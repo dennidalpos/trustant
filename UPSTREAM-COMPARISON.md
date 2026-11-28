@@ -1027,7 +1027,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 390 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 392 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1072,7 +1072,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `DEPS` | M | +200/-150 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 23 more |
 | `LICENSE` | M | +76/-17 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 14 more |
 | `NOTICE` | M | +22588/-1504 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
-| `README.md` | M | +26/-302 |  | 9a890fc2 2026-11-28 Replace README with the standard model<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 44 more |
+| `README.md` | M | +78/-302 |  | 5be8c46f 2026-11-29 Rewrite the README with setup per system and the path from download to production<br>9a890fc2 2026-11-28 Replace README with the standard model<br>... and 45 more |
 | `REFERENCE.md` | A | +286/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>9a890fc2 2026-11-28 Replace README with the standard model |
 | `SECURITY.md` | A | +19/-0 |  | d5a36a3c 2026-11-28 Standardize security policy and code owners<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `aaa.code-workspace` | M | +20/-26 | **yes** | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
