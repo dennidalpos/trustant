@@ -15,7 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """Generate guida.html for each guide app from one template and shared sections."""
-import os, sys
+import os
+import sys
 
 OUT = sys.argv[1]  # directory receiving <app>/guida.html
 
