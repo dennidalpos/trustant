@@ -8,7 +8,7 @@ the matching feature specification is updated.
 
 Status: backlog
 
-Trustant Code must recognize application requirements that imply background or
+The assistant must recognize application requirements that imply background or
 periodic work, including settings such as "run every N minutes". It must not
 implement only the settings UI or persist an interval without connecting it to
 a real OpenServerless scheduled action.
@@ -32,7 +32,7 @@ The implementation must distinguish two cases:
    whether work is due, and prevents duplicate concurrent execution.
 
 Before implementation, extend the OpenServerless MCP action tool with a bounded
-schedule/cron input. Trustant Code must not bypass the existing protection of
+schedule/cron input. The assistant must not bypass the existing protection of
 generated `__main__.py` files or create action ZIP files manually.
 
 Completion requirements:
