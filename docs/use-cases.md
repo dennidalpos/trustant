@@ -171,7 +171,7 @@ Credentials belong in an operator-managed secret or process environment, never i
 | Goal | Do this |
 |---|---|
 | Restart the dev loop | `./run.sh` inside Ubuntu (macOS: `./ssh.sh ./run.sh`), Ctrl+C to stop |
-| Update after a `git pull` | `git pull --ff-only --recurse-submodules`, `git submodule update --init --recursive`, `./setup.sh`, `./run.sh` |
+| Update after a `git pull` | `git pull --ff-only`, `./setup.sh`, `./run.sh` |
 | Stop the environment | `./start.sh -s` (macOS) or `.\start.ps1 -s` (Windows) |
 | Discard the environment | `./start.sh -k` or `.\start.ps1 -k`: removes the VM or distribution, not your checkout |
 

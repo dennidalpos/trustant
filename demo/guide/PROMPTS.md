@@ -1,13 +1,8 @@
 # Prompts to recreate the Demo test apps
 
-These prompts rebuild the guide apps listed in [README.md](README.md) from the
-assistant of a new Trustant app. They do not change how Trustant sets apps up:
-each app is created from Add App with the mode named below, and the assistant
-only edits the app's own sources. Nothing here is copied from the upstream
-repository; the guides are original text.
-
-Create the app first (name in the table), press Edit once so the workbench
-exists, then paste the common prompt followed by the app-specific one.
+Rebuild the apps in [README.md](README.md) with the assistant. Create each app from
+Add App with the mode below, press Edit once, then paste the common prompt followed by
+the app prompt. The assistant edits only the app's own sources; the guides are original text.
 
 ## Common prompt
 
@@ -26,16 +21,16 @@ do not print deploy output unfiltered.
 
 | App | Created with | Prompt |
 |---|---|---|
-| `guidaprovider` | New application, starter `trureact` | Explain how to choose the AI provider (Private, Cloud, Sovereign) when creating an app, what each choice stores, and where the React entry point, Vite output and OpenServerless actions live. Add a second page `/trureact.html` on creating an app from the TruReact starter. |
-| `guidastarter` | New application, My Application Starter | Explain starting from your own GitHub repository: name rules (6–20 alphanumeric, starts with a letter), `org/repo` format, the bare working repository, the first launch on Edit. Add a live check that validates a typed name and repository and shows the derived paths and host. Keep the starter's own technical page as `/riferimento.html`. |
-| `guidatruchat` | New application, starter `truchat` | Explain starting from a catalog starter: what the starter provides, which AI values it needs, and what the first launch does. |
-| `guidatemplate` | From a template, `truingest` | Explain creating an app from a template: what is copied, which parameters the actions take, and how redeploy relates to them. Never place a credential in an action parameter. |
+| `guidaprovider` | New application, starter `trureact` | Explain how to choose the AI provider (Private, Cloud, Sovereign), what each choice stores, and where the React entry point, Vite output and OpenServerless actions live. Add `/trureact.html` on creating an app from the TruReact starter. |
+| `guidastarter` | New application, My Application Starter | Explain starting from your own GitHub repository: name rules (6–20 alphanumeric, starts with a letter), `org/repo` format, the bare working repository, the first launch on Edit. Add a live check of a typed name and repository showing the derived paths and host. Keep the starter's own page as `/riferimento.html`. |
+| `guidatruchat` | New application, starter `truchat` | Explain starting from a catalog starter: what it provides, which AI values it needs, what the first launch does. |
+| `guidatemplate` | From a template, `truingest` | Explain creating an app from a template: what is copied, which parameters the actions take, how redeploy relates to them. Never put a credential in an action parameter. |
 | `guidashared` | New application, My Application Starter | Explain Export and Import of shared variables between apps and what is and is not carried over. |
-| `guidapublish` | New application, My Application Starter | Explain Publish, Redeploy and Clean: what each does to the cluster and to the repository, and what is irreversible. |
-| `provachecklist` | New application, My Application Starter | Build a 34-item checklist for working with the assistant (filters, persistence in `localStorage`, keyboard use), with each item checkable and the state saved across reloads. |
+| `guidapublish` | New application, My Application Starter | Explain Publish, Redeploy and Clean: what each does to the cluster and the repository, and what is irreversible. |
+| `provachecklist` | New application, My Application Starter | Build a 34-item checklist for working with the assistant (filters, persistence in `localStorage`, keyboard use), each item checkable, state saved across reloads. |
 
 ## Notes
 
 - Run `ops ide login` before each `ops ide deploy`: the login is global and decides the target user.
-- The prompts are a starting point; the assistant output differs per run and per model.
-- Keep the apps in the Demo workbench. They are tests, not part of the product.
+- Output differs per run and per model; treat the prompts as a starting point.
+- These are tests: keep them in the Demo workbench, not in the product.

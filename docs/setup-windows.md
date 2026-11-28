@@ -130,7 +130,7 @@ Do not use `localhost:11434` for this: inside the distribution it is the distrib
 |---|---|
 | `start.ps1` refuses to run | Execution policy (see above) |
 | Error about `--name` or `--location` | Old `wsl.exe`: run `wsl --update` |
-| `start.ps1` aborts on CRLF line endings, or scripts fail with `$'\r'` errors | The repository ships a `.gitattributes` that forces LF, but an older checkout or the `oplugins-truinst` submodule can still be CRLF. Follow the renormalization commands the script prints, or re-clone |
+| `start.ps1` aborts on CRLF line endings, or scripts fail with `$'\r'` errors | The repository ships a `.gitattributes` that forces LF, but an older checkout can still be CRLF. Follow the renormalization commands the script prints, or re-clone |
 | Path error right at the start | The checkout path has a space or is not on a drive letter |
 | Browser shows HTTP 400 or redirects | Use the printed `trustant.<ip>.nip.io` URL |
 | Chat never answers | Provider endpoint unreachable or context too small (see the Ollama section) |

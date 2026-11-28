@@ -100,7 +100,7 @@ system. Apply the same Nuvolaris-style graphic language to these Trustant
 pages as they are migrated:
 
 - `web/index.html` — splash, provider choice, sign-in/configuration modals.
-- `web/configure.html` — provider, model, OpenCode, and Git user settings.
+- `web/configure.html` — provider, model, and Git user settings.
 - `web/app.html` — workbench top bar, menus, dialogs, and utility modals.
 - `web/appconfig.html` — per-app environment editor.
 - `web/debug.html` — activation log utility window; it uses the shared light
@@ -483,7 +483,7 @@ Show a waiting modal until the api call completes. Once completed the modal shou
 Calculate LEFT and RIGHT url from the location.
 Expect a domain in format `<protocol>://trustant.<domain>[:<port>]`,
 show an error if it is not in this format. Let:
-- LEFT is `<protocol>://opencode.<domain>:<port>`
+- LEFT is `<protocol>://truacp.<domain>:<port>`
 - RIGHT is `<protocol>://vite.<domain>:<port>`
 - URLDIR is the URL-encoded absolute path for the directory of the application
 - B64DIR is the base64-url-safe encoded absolute path for compatibility

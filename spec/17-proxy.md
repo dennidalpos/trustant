@@ -6,7 +6,7 @@ configures nginx as a host-rewriting reverse proxy in front of the Go app.
 ## Why it exists
 
 [middleware.go](../middleware.go) routes by the **first label** of the request
-hostname -- `trustant.`, `opencode.`, `vite.` -- and rejects every other prefix
+hostname -- `trustant.`, `truacp.`, `vite.` -- and rejects every other prefix
 with a 400 that names the corrected URL (see
 [0-preflight.md](0-preflight.md)). The rest of the hostname is not free: the app
 expects the canonical `miniops.me` form, so reaching it under a LAN address, a
@@ -84,7 +84,7 @@ curl -s -H 'Host: trustant.example.com' http://127.0.0.1:8911/api/version
 
 Against an echoing upstream, the mapping holds for every shape:
 `trustant.example.com`, `vite.<ip>.nip.io`, and a multi-label
-`opencode.foo.bar.baz` all arrive as `<label>.miniops.me`, a bare `localhost`
+`truacp.foo.bar.baz` all arrive as `<label>.miniops.me`, a bare `localhost`
 arrives as `trustant.miniops.me`, and an explicit `:8911` in the request's
 `Host` is stripped rather than carried through.
 

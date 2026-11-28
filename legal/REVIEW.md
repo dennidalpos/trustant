@@ -140,8 +140,6 @@ in this register, are no longer tracked and were removed from it.
 | `web/trustant-logo-small.png` | `e5ad92afcef328909c0cd5be8af0b388bd7616dbba25e946b1a54202aba13368` | First-party Trustant artwork, confirmed by the owner. |
 | `web/trustant-logo.svg` | `4634c3087e71f577325131fab2dd4faa285f1d6a679d66bd563b982c93a4990b` | First-party Trustant artwork, confirmed by the owner. |
 | `web/favicon.ico` | `5cc2560eddb2d9f841e425f3dfc701a47b0fedf3d2b969730bcead80bfee06e6` | First-party project asset, confirmed by the owner. |
-| `spec/action-deploy-guard-flow.svg` | `7743f9ade18be5e39e2742ddb940dc594ef7abd6343b077f1d6bb226d1bd7235` | First-party diagram of the project, confirmed by the owner. |
-| `spec/application-test-completion-gate.svg` | `1ef034cbb132702ce1291dbf546ec68b1928a1affed3660a982a3a3bae07a1e7` | First-party diagram of the project, confirmed by the owner. |
 | `spec/git-pull-flow.svg` | `e565c6ced55777c900e0705d05e965b78aa2062ff9ce22fb055d3f9f116c270e` | First-party diagram of the project, confirmed by the owner. |
 | `spec/trustant-auth-flow.svg` | `d3fd788f4551af8551fecca55f87692253633d07143f01a84aae6cb1a5000b55` | First-party diagram of the project, confirmed by the owner. |
 | `spec/trustant-code-integration.svg` | `82ec9ac5cefd329ecb1994147da56cc2314b754ae473fa4e7c66705584ef22f4` | First-party diagram of the project, confirmed by the owner. |

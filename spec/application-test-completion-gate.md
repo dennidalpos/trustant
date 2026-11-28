@@ -1,15 +1,7 @@
 # Application completion checks (TruACP and Pi)
 
-> The former OpenCode completion gate (`trustant_completion_check`, the session
-> plugin, its recovery turns and raw-command guards) was removed with the
-> OpenCode runtime. It is not enforced anywhere. This document specifies what
-> exists today for TruACP with Pi. The previous text stays in Git history; see
-> [pi.md](pi.md) "Trustant execution policy" for why Pi has no tool-call gate.
-
-> `application-test-completion-gate.svg` illustrates the removed OpenCode flow.
-> It is kept as a historical record and is not current behaviour. The
-> `issue98-*`, `opencode-guardrail-flow` and `provider-e2e-flow` diagrams were
-> deleted on 2026-11-25 (owner decision, task #29) and stay in Git history.
+> Nothing is enforced at tool-call level. See [pi.md](pi.md) "Trustant execution
+> policy" for why Pi has no tool-call gate.
 
 ## Goal
 

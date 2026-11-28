@@ -67,7 +67,7 @@ scripts as ANSI.
   copy only warns: the download step fetches whatever is missing. With
   `TRUSTANT_DIR`, `<target>` is its parent directory.
 - `TRUSTANT_REF` is an optional branch or tag, passed to `git clone --branch`.
-- Clone: `git clone --recurse-submodules https://github.com/trustant/trustant`.
+- Clone: `git clone https://github.com/trustant/trustant`.
   If the clone fails, the partial folder is removed.
 - **Downloads**, after `.env` is written, into `<target>/trustant/dist` with
   the exact names and URLs `start.sh` uses (`ensure_deb`,

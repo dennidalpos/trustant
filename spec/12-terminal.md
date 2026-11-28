@@ -76,7 +76,7 @@ This endpoint is a remote shell — the most sensitive surface in the app. It is
 protected by three independent gates:
 
 1. **Host routing** — `hostnameMiddleware` serves `/api/*` only on the
-   `trustant.<domain>` prefix, never on `vite.` or `opencode.`.
+   `trustant.<domain>` prefix, never on `vite.` or `truacp.`.
 2. **Session auth** — `/api/terminal/` is not in `publicAuthPath`, so
    `authManager.middleware` requires a valid signed session whenever
    `TRUSTANT_AUTH_MODE` is enabled.
@@ -325,7 +325,7 @@ so `build.sh` can keep cross-compiling `linux/amd64` and `linux/arm64` with
   typed (the reported bug)
 - accepts sibling labels and the bare domain under the host the request
   arrived on (`vite.<domain>`, `<domain>`)
-- proxied: accepts `trustant.`/`vite.`/`opencode.` over any domain, rejects an
+- proxied: accepts `trustant.`/`vite.`/`truacp.` over any domain, rejects an
   unroutable label (`evil.<ip>.nip.io`), a bare label and a trailing-dot name
 - the proxied relaxation does not leak into the direct case: on an `nip.io`
   Host, `trustant.evil.com` and `trustant.miniops.me` are both rejected

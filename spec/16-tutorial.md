@@ -130,7 +130,7 @@ so the observer does not feed itself.
 # Reaching controls inside TruACP
 
 Steps of the Templates tutorial point at controls inside the left iframe, which
-is served from `opencode.<domain>` — a different origin, so the page cannot
+is served from `truacp.<domain>` — a different origin, so the page cannot
 read that DOM. The TruACP UI ships a tour bridge (`web/tour-bridge.ts` in the
 `acp/` directory):
 

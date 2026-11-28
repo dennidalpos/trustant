@@ -509,8 +509,8 @@ them:
 - `vite.<domain>` is the browser-visible app host through Trustant
   proxy/ingress. Use it only after managed deployment is confirmed and only
   when external browser or ingress routing is in scope.
-- `opencode.<domain>` is the legacy browser-visible hostname that proxies
-  TruACP for ingress and WAF compatibility.
+- `truacp.<domain>` is the browser-visible hostname that proxies
+  TruACP.
 - `OPS_APIHOST` is the configured OpenServerless API host for Trustant and
   `ops ide` orchestration. It must never be bound into an action, exposed as
   `ctx.OPS_APIHOST`, read by an action module, or emitted as

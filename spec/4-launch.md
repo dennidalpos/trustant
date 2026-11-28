@@ -225,10 +225,8 @@ below. `node_modules/` itself stays ignored.
 
 ## agent project bookkeeping
 
-None. Under pi there is no project-identity bookkeeping at launch: no
-deterministic project id written into the workbench git dir, and no agent
-database to prune. Both steps existed only for OpenCode's `opencode.db` project
-registry and were removed with it.
+None. There is no project-identity bookkeeping at launch: no project id
+written into the workbench git dir and no agent database to prune.
 
 The only path resolution that remains is `canonicalWorkbenchPath`, which
 resolves `<workbenchdir>/<app>` through symlinks (the pod's
@@ -309,11 +307,6 @@ snapshot from an already-selected workspace configuration after a pod image
 replacement. This happens before serving launch requests and does not make
 launch a configuration writer.
 
-The removed OpenCode generator is not retained as an unreachable compatibility
-path: the Go binary does not embed a session-enforcement JavaScript plugin and
-the Node test package does not depend on `@opencode-ai/plugin`. This keeps the
-hard cutover observable in both shipped code and dependency metadata.
-
 What launch writes into `<workbenchdir>/<app>/` is:
 
 - `.mcp.json` — the credential-free standard MCP discovery config
@@ -324,7 +317,7 @@ What launch writes into `<workbenchdir>/<app>/` is:
   discarded. Every entry uses `lifecycle: "eager"` so its initial connection is
   attempted when the Pi session starts;
 - `AGENTS.md` — the Trustant-managed instruction block. The long assistant
-  guidance (formerly a separate `opencode.md`) is folded into the managed
+  guidance is folded into the managed
   block. Existing app-local notes outside the markers are preserved.
   `CLAUDE.md` is **not** generated: launch links it to `AGENTS.md`
   (see [13-gitignore.md](13-gitignore.md));
@@ -888,24 +881,14 @@ validates the token and its expiry, and clears cached identity on failure.
 
 ### Narrow secret-access guardrail
 
-Launch installs no OpenCode permission block and no session-enforcement plugin.
-The generated `permission` deny rules (`ops action` shell commands, edits to
-`packages/**/__main__.py` and `packages/**/*.zip`) and the old
-`~/.config/opencode/plugins/trustant-guardrails.js` recovery/completion state
-machine are gone. The checkers remain advisory: they can catch implementation
-drift after the fact and cannot block an ordinary code or deploy tool call.
+Launch installs no permission block and no session-enforcement plugin. The
+checkers are advisory: they can catch implementation drift after the fact and
+cannot block an ordinary code or deploy tool call.
 
 Issue #57 installs a deterministic Pi execution-policy extension and the owned
 Pi core. Launch supplies only the typed manifest and installed extension path;
-the removed `TRUSTANT_PI_EXTENSION` placeholder remains forbidden. See
+the `TRUSTANT_PI_EXTENSION` placeholder remains forbidden. See
 "Guardrails" in [pi.md](pi.md).
-
-> [action-deploy-guard-flow.svg](action-deploy-guard-flow.svg) still depicts the
-> removed OpenCode guardrail state machine and no longer reflects the
-> implementation.
-
-There is also no OpenCode agent-metadata normalization: `.opencode/agent/*.md`
-`color:` frontmatter is neither read nor rewritten.
 
 Launch `truacp` (see [the TruACP specification](../acp/SPEC.md) §10a) with the
 variables from the workbench `.env` appended to the process environment. TruACP is the standalone
@@ -974,7 +957,7 @@ watcher, repeated checker calls, or infer state from archive paths.
 
 truacp owns all session/cwd state internally, so there is no session POST and no
 `X-Opencode-Directory` header. Browser-visible traffic reaches truacp through
-the Trustant ingress/proxy path on port 8910: `opencode.<domain>` is a plain
+the Trustant ingress/proxy path on port 8910: `truacp.<domain>` is a plain
 reverse proxy to the pod-local truacp on `:4096` (the middleware no longer
 rewrites session/project/directory URLs).
 
@@ -986,7 +969,7 @@ then return:
   "skills_added": <true if skills were freshly added this launch>
 }`
 
-The app UI iframe loads truacp at `opencode.<domain>/`; no base64-dir/session
+The app UI iframe loads truacp at `truacp.<domain>/`; no base64-dir/session
 URL is constructed anymore.
 
 # DELETE /api/launch
