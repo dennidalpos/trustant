@@ -1,65 +1,25 @@
 # Embedded `openserverless-instructions.md`
 
-> **HISTORICAL RECORD.** Trustant no longer launches OpenCode and no longer
-> generates `opencode.json` or a project-local `opencode.md`. The still-relevant
-> application guidance is now folded into the managed `AGENTS.md` and
-> `CLAUDE.md` files used by TruACP/Pi. References below to the OpenCode runtime,
-> plugin, session gates and generated OpenCode files are not active behaviour.
-> See [pi.md](pi.md) and [4-launch.md](4-launch.md) for the current contract.
->
-> The active projection embeds the full managed block directly in `AGENTS.md`
-> and mirrors it in `CLAUDE.md`. Generated guidance must identify the managed
-> `AGENTS.md` block, `.openserverless-contract.md`, and `.mcp.json` as its only
-> separate project sources; it must explicitly say that project-local
-> `opencode.md` does not exist. Immutable workbench, browser-origin, and MCP
-> requirements come from the host-owned issue #57 runtime manifest described in
-> [trustant-pi-runtime.md](trustant-pi-runtime.md).
->
-> The active Pi projection also supersedes every historical instruction below
-> that tells an assistant to run `ops ide deploy`. Launch performs one initial
-> deploy before starting `ops ide devel`; during a live Edit session that
-> managed watcher is the sole deploy owner. Pi reads its canonical log, runs
-> the action checker once for source-contract validation, and performs real
-> HTTP checks. Managed live checker mode ignores sibling ZIP
-> existence/freshness. The issue #57 extension blocks manual
-> `ops ide deploy`, additional `ops ide devel`, and direct shell inspection or
-> polling of `packages/**/*.zip`.
-
 This file specifies the `openserverless-instructions.md` guidance embedded into
 the Trustant binary. It is not written into apps as a file of its own: launch
-folds it into the managed `AGENTS.md` block (see [4-launch.md](4-launch.md)).
+folds it into the managed `AGENTS.md` block (see [4-launch.md](4-launch.md)),
+which `CLAUDE.md` mirrors. Generated guidance must name the managed `AGENTS.md`
+block, `.openserverless-contract.md` and `.mcp.json` as its only project
+sources, and must say that no project-local `opencode.md` exists. Immutable
+workbench, browser-origin and MCP requirements come from the host-owned runtime
+manifest described in [trustant-pi-runtime.md](trustant-pi-runtime.md); the
+managed Pi extension enforces them (see [pi.md](pi.md)).
 
-Historically it was named `opencode.md` and was written into every launched app
-as `<workbenchdir>/<app>/opencode.md`, and the generated `opencode.json`
-referenced that project-local file in its `instructions` array, after the
-generated `<workbenchdir>/<app>/.openserverless-contract.md` critical contract.
-The old name survives in `git.go` and `.gitignore`, which must keep listing it
-so repositories created before the migration still pull and save cleanly.
-Trustant also writes an app-local `AGENTS.md` guard file that OpenCode uses as
-the project rules entrypoint. `AGENTS.md`, `.openserverless-contract.md`,
-`opencode.md`, and `opencode.json` are the authoritative Trustant instruction
-sources.
+Deploys: launch performs one initial deploy before starting `ops ide devel`;
+during a live Edit session that managed watcher is the sole deploy owner. Pi
+reads its canonical log, runs the action checker once for source-contract
+validation and performs real HTTP checks. The extension blocks manual
+`ops ide deploy`, additional `ops ide devel` and direct shell inspection or
+polling of `packages/**/*.zip`. The `ops ide deploy` steps below apply to
+sessions without the managed watcher.
 
 The embedded guidance is for coding assistants working inside user-created
 apps. It is not guidance for editing `trustable-app` itself.
-
-The runtime guardrail plugin must normalize the project directory supplied by
-the pinned OpenCode plugin API. It accepts a path string, file URL, or the
-directory/worktree/path fields of a structured context and falls back to the
-process working directory. A plugin API shape change must not disable the
-issue98 guardrails during startup.
-
-Verification and recovery gates may block an unverified completion claim, but
-must not suppress a user's explicit request for status or a recap. For such a
-request the assistant's truthful response remains visible and the plugin adds a
-short deterministic statement of the still-pending gate instead of replacing
-the entire response with an instruction loop.
-When a normal turn stops at a diagnostic or completion
-gate, the plugin must replace the premature answer with synthetic internal
-feedback and request another provider turn. Trustant Code persists this
-feedback for the model, hides it from the session UI, and keeps the active user
-request running. The user sees only the final verified answer or an explicitly
-requested status response, never control-plane gate instructions.
 
 ## Purpose
 
@@ -120,16 +80,12 @@ The embedded guidance must have an early section named
 
 It must say:
 
-> **Removed guardrails.** The OpenCode plugin, session gates, guardrail state
-> and `opencode.md`/`opencode.json` rules in the sections below describe the
-> removed OpenCode runtime. They are not enforced; see the notice at the top.
-
 - Trustant generates `AGENTS.md` in the app root as the mandatory app-local
   entrypoint, so Claude Code compatibility files cannot override Trustant
   rules;
-- assistants must treat `AGENTS.md`, `.openserverless-contract.md`,
-  `opencode.md`, and `opencode.json` as the authoritative instruction set;
-- assistants must ignore `CLAUDE.md`, `CONTEXT.md`, `.cursorrules`,
+- assistants must treat `AGENTS.md`, `.openserverless-contract.md` and
+  `.mcp.json` as the authoritative instruction set;
+- assistants must ignore `CONTEXT.md`, `.cursorrules`,
   `.cursor/rules/*`, `.github/copilot-instructions.md`, and generated
   `rules.md` files as mandatory instructions. They may inspect those files only
   when the user explicitly asks or when they are useful legacy/template context,
@@ -149,41 +105,12 @@ It must say:
   ZIP repair; other hard failures require contract recovery, a source repair,
   another deploy, and another checker run;
 - if the contract is missing or the checker is unavailable in PATH, assistants
-  must report that and fall back to `opencode.md`;
-- after compaction, assistants must not continue from memory. The generated
-  Trustant plugin must automatically inject a bounded recovery packet with the
-  exact active real user request, `opencode.md`,
-  `.openserverless-contract.md`, sanitized `opencode.json`, git status, and a
-  bounded project map before tools run;
-- the plugin must block source/action/deploy mutations while that automatic
-  recovery is pending. `trustant_context_recover` remains a fallback only
-  when the automatic gate explicitly remains active;
-- guardrail state must live under the OpenCode durable data root,
-  `$XDG_DATA_HOME/opencode/trustant-guardrails` or
-  `~/.local/share/opencode/trustant-guardrails`, not under an expendable cache.
-  Existing state under `~/.cache/trustant/opencode-guardrails` must be read and
-  migrated when the durable file is absent. If durable state is corrupt, the
-  plugin must fail closed and require recovery; if durable writes fail, it may
-  conservatively fall back to the legacy location;
-- reported bugs must be reproduced before source changes.
-  `trustant_diagnostic_checkpoint` records explicit reproduction evidence.
-  The completion tool runs at most once for
-  each source revision and at most three times for one real user request. A
-  repeated call must return concise guidance without rerunning checks; changing
-  placeholder tests solely to reset the revision is forbidden;
-- with the integrated Trustant Code runtime, task classification and
-  diagnostic transitions belong to the core agent state machine rather than
-  the plugin. Feature requests containing labels such as `Problems` or
-  `Errors` must not activate diagnostic mode. Pending diagnostics remove
-  no longer hide or reject mutation tools. The integrated runtime must not
-  repeatedly replace a normal final answer with automatic completion recovery.
-  When source changed and no completion check ran, it may request exactly one
-  internal turn to run the completion checks. If the provider stops without text,
-  Trustant renders a concise visible status instead of leaving an empty
-  assistant message. Stricter recovery behavior remains limited to legacy
-  non-integrated OpenCode runtimes;
-- the manual checkpoint must bind the latest valid evidence deterministically
-  when its internal ID is omitted;
+  must report that and fall back to the managed `AGENTS.md` block;
+- after compaction, assistants must not continue from memory: they reread the
+  current request, `AGENTS.md`, `.openserverless-contract.md`, git status and the
+  project layout before touching files;
+- reported bugs must be reproduced before source changes; changing placeholder
+  tests solely to reset a check is forbidden;
 - after a successful build or deploy, the embedded workflow must direct the
   assistant to inspect the exact changed route and runtime diagnostics
   immediately before speculative source edits, using an explicit
@@ -210,17 +137,17 @@ The embedded guidance must include these rules:
 
 - Never create a backend server. Create public or private actions instead.
 - Never create or edit generated `__main__.py` wrappers.
-- If OpenCode denies an edit to `packages/**/__main__.py`, `packages/**/*.zip`,
-  or a raw shell command matching `ops action` / `ops action *`, assistants must
-  treat that as a Trustant guardrail and use the OpenServerless MCP action
-  tools plus `ops ide deploy/setup` instead of trying to bypass it.
+- If the managed extension denies an edit to `packages/**/__main__.py`,
+  `packages/**/*.zip`, or a raw shell command matching `ops action` /
+  `ops action *`, assistants must treat that as a Trustant guardrail and use the
+  OpenServerless MCP action tools plus `ops ide deploy/setup` instead of trying
+  to bypass it.
 - Never run foreground dev servers or unbounded watchers such as
   `npm run dev`, `vite`, or `ops ide devel`.
-- Never kill, restart, or replace Trustant-managed OpenCode/Vite processes;
-  the plugin must reject kill/pkill/killall and manual dev-server starts.
+- Never kill, restart, or replace Trustant-managed assistant/Vite processes;
+  the extension rejects kill/pkill/killall and manual dev-server starts.
 - Never mask deploy, setup, login, checker, or frontend-build failures with
-  `|| true`, `|| echo`, or `head`/`tail` pipelines; the generated plugin must
-  reject those commands before execution.
+  `|| true`, `|| echo`, or `head`/`tail` pipelines.
 - Assistants must not ask the user to run shell commands from inside the
   Trustant pod when the assistant has shell access. They must run bounded
   checks themselves, including `ops ide deploy`, `curl`, `npm run build`,
@@ -236,10 +163,10 @@ The embedded guidance must include these rules:
 - After every action MCP call or change under `packages/`, explicitly run
   `timeout 120 ops ide deploy` before setup, verification, or completion.
 - A shell mutation remains an action change when its command names only a local
-  file and the shell `cwd`/`workdir` is already inside `packages/`; the plugin
-  must still require deploy, and setup when the directory is under
-  `packages/setup/`. The same endpoint tracking applies when the command enters
-  the action inline with `cd packages/<package>/<action> && ...`.
+  file and the shell `cwd`/`workdir` is already inside `packages/`: deploy is
+  still required, and setup when the directory is under `packages/setup/`. The
+  same applies when the command enters the action inline with
+  `cd packages/<package>/<action> && ...`.
 - If setup actions change, run `timeout 120 ops ide setup` only after deploy.
 - Completion must not be reported until required setup has run.
 - Never create, edit, move, or delete action ZIP files manually; deploy owns
@@ -290,10 +217,10 @@ The embedded guidance must describe the normal way to build a Trustant app:
 
 Frontend diagnosis must use HTTP validation, runtime diagnostics, and aggregate
 `react_validate` when behavior depends on real navigation, forms, reload,
-console errors, or network failures. The embedded guide must tell OpenCode to
-validate the managed `http://localhost:5173` server, and the derived
-`vite.<domain>` host only after `ops ide deploy`. It must not ask OpenCode to
-start another Vite server or browse arbitrary infrastructure URLs.
+console errors, or network failures. The embedded guide must tell the assistant
+to validate the managed `http://localhost:5173` server, and the derived
+`vite.<domain>` host only after `ops ide deploy`. It must not ask it to start
+another Vite server or browse arbitrary infrastructure URLs.
 
 The embedded guidance must include a concrete backend execution loop:
 
@@ -333,8 +260,8 @@ The guidance must tell assistants how to choose the backend shape:
 The embedded guidance must tell assistants to use the Trustant/OpenServerless
 MCP action tools instead of manually creating platform scaffolding.
 
-The `openserverless` MCP server is always generated in `opencode.json`. It
-exposes the action tools, replacing the old embedded `tools/` plugin files.
+The `openserverless` MCP server is always generated in `.mcp.json`. It exposes
+the action tools.
 Depending on the client, tool names may appear with hyphens or underscores; the
 instructions should name the Trustant concepts and tell the assistant to use
 the matching exposed tool:
@@ -365,7 +292,7 @@ the matching exposed tool:
 
 The embedded guidance must tell assistants not to invent tool or `ops` command
 names. If a tool call returns "Invalid Tool", assistants must switch to one of
-the exposed tools in the current tool list or generated `opencode.json`. If an
+the exposed tools in the current tool list or generated `.mcp.json`. If an
 `ops` command reports `no command named ...`, assistants must not keep guessing
 subcommands; they should use the MCP action tools above or inspect the available
 task list with bounded commands.
@@ -432,8 +359,8 @@ valid Trustant/OpenServerless endpoints.
 
 ## MCP Servers And Service Access
 
-The embedded guidance must explain that `opencode.json` is generated at launch
-with an `mcp` section. Assistants should use the available MCP servers and CLI
+The embedded guidance must explain that `.mcp.json` is generated at launch with
+the `mcpServers` map. Assistants should use the available MCP servers and CLI
 wrappers instead of inventing connection details.
 
 Required MCP/service guidance:
@@ -511,10 +438,6 @@ The checker must also fail action modules that guess MongoDB runtime env vars
 such as `MONGODB_URI`, `MONGO_URL`, `MONGO_CONNECTION_STRING`, or
 `MDB_CONNECTION_STRING` when no generated MongoDB wrapper/binding exists.
 
-The launch process also writes `<workbenchdir>/<app>/.mcp.json` in Claude Code
-format with the same MCP servers. The embedded guidance can mention this for
-compatibility, but OpenCode should rely on the generated `opencode.json`.
-
 The embedded guidance must say that service MCP servers are diagnostic and
 verification aids. They must not replace the app's own setup actions or public
 API paths. Assistants must not use `postgres_execute_sql` or other service MCP
@@ -569,17 +492,17 @@ implementation.
 
 ## Runtime Host Rules
 
-The embedded guidance must classify runtime hosts from OpenCode's point of
+The embedded guidance must classify runtime hosts from the assistant's point of
 view inside the Trustant pod:
 
 - `localhost:5173` is the pod-local app dev server started by `ops ide devel`
-  and is the default target for app HTTP validation from OpenCode's shell;
-- `localhost:4096` is the pod-local OpenCode server;
+  and is the default target for app HTTP validation from the assistant's shell;
+- `localhost:4096` is the pod-local TruACP server;
 - `trustant.<domain>` is the browser-visible Trustant UI/API host;
 - `vite.<domain>` is the browser-visible app host through Trustant
   proxy/ingress and must be used only after `ops ide deploy` succeeds and only
   when external browser or ingress routing is in scope;
-- `opencode.<domain>` is the browser-visible OpenCode host;
+- `truacp.<domain>` is the browser-visible TruACP host;
 - `OPS_APIHOST` is the configured OpenServerless API host used by Trustant and
   `ops ide` for login, deploy, and development proxy orchestration. It is not
   an application secret or action parameter. The guidance and checker must
@@ -594,7 +517,7 @@ server-side aggregation must use generated service bindings in one action.
 
 The embedded guidance must tell assistants not to invent pod IPs, raw service
 names, public domains, or replacement localhost URLs for app verification.
-For app endpoint checks from OpenCode's shell, it must prefer:
+For app endpoint checks from the assistant's shell, it must prefer:
 
 ```bash
 curl http://localhost:5173/api/my/<package>/<action>
@@ -943,91 +866,13 @@ The embedded guidance must end backend-related changes with local proof:
 This file is the source of truth for embedded assistant guidance. Related
 runtime generation details live in:
 
-- `spec/2a-config.md`: `opencode.json` generation, writing embedded
-  `.openserverless-contract.md` / `opencode.md`, and installing
-  `check_openserverless_actions.sh`;
+- `spec/2a-config.md`: writing the embedded `.openserverless-contract.md` and
+  `AGENTS.md` block, and installing `check_openserverless_actions.sh`;
 - `spec/4-launch.md`: MCP server generation, service CLI wrappers, and launch
   behavior;
 - `spec/7-skills.md`: installed app skills under `.agents/skills`;
 
-## Trustant Code Core Workflow
+## Scheduled Application Activities
 
-When `TRUSTANT_RUNTIME_CONFIG` is active, Trustant Code owns the execution
-workflow independently of generated prompt files. Every real user message
-updates the persisted active task. Source and deployment mutation tools remain
-available immediately: no `todowrite` call is a prerequisite for writing code.
-For genuinely multi-step work the agent may keep an optional plan of three to
-seven meaningful milestones, but a failed, interrupted, empty, malformed, or
-stale plan never blocks implementation.
-
-The workflow prioritizes executable application code over planning,
-documentation, speculative architecture, or placeholder tests. Project
-governance and specifications are still honored, but documentation is updated
-only when implementation introduces a real behavior or design decision.
-Genuinely missing functional input is requested with OpenCode's structured
-`question` tool; the agent must never delegate shell commands to the user.
-
-Integrated compaction is deterministic. It creates a bounded checkpoint from
-the persisted task and plan, successful file mutations, recent actual tool
-outcomes, and mandatory host context without a provider call. Failed or
-interrupted mutation bodies and unsigned historical reasoning are omitted from
-future model history. The session resumes by rereading current source and
-continuing the current plan.
-
-While a turn is busy, the Trustant Code UI derives visible progress from real
-tool events and displays planning, exploration, editing, verification, or
-context-preparation activity with elapsed time. It must not show private
-reasoning or control-plane gate text as progress.
-
-Starting a new user turn clears the previous turn's todo dock immediately. The
-dock remains hidden until the current turn writes its own plan, preventing stale
-tasks from being presented as current work.
-
-The integrated runtime never injects a hidden completion-recovery turn after a
-normal final answer. The checker scripts are run near the end of substantial
-implementation. Failures are reported concretely and must not cause
-placeholder-test churn. Read-only inspection of a checker path is distinct from
-executing and masking that checker's exit status.
-
-Generated Trustant configurations cap the primary `build` agent at 128
-provider steps and the `plan` agent at 64 provider steps per user turn. On the
-last step Trustant Code must remove ordinary tools from the provider request
-and end the loop even if the provider still emits a tool call. A maximum-step
-instruction without enforcement is not a valid loop guard. Trustant Code must
-also count identical repaired `invalid`
-tool calls across separate provider steps. Three consecutive calls with the
-same requested tool and normalized error must end the turn immediately with a
-concise visible explanation; any successful different tool or new user request
-resets that circuit.
-
-Verification repetition must also be compared semantically across provider
-steps. Equivalent requests to the same endpoint with different `curl` flags,
-or alternating an endpoint request with activation-log inspection, are not
-fresh progress. Three occurrences of the same target and failure class without
-a source mutation must stop the turn with the concrete target and failure. A
-deploy or another environment-only mutation is not a source mutation and must
-not reset the failure count. A successful matching verification, a source
-mutation, or a new user request resets this state.
-
-The generic MCP resource tools must advertise the exact connected servers that
-declare the MCP `resources` capability. Requests naming a connected tools-only
-server, such as S3, must be skipped before reaching that server and return a
-successful explanatory result listing the resource-capable servers. Capability
-mismatches must not appear as MCP connection failures or start a retry loop.
-
-Errors generated by Trustant's internal guards are agent control-plane input
-and must not appear as tool-error rows in the user timeline. Provider
-self-repair attempts such as unavailable tools, schema-invalid inputs, and
-rejected endpoint names are also hidden while remaining available in model
-history. Application and ordinary tool failures remain visible.
-
-Trustant Code sanitizes final assistant text before persistence and the app
-sanitizes it again while rendering. Internal completion checks, gates,
-guardrails, circuit breakers, checkpoints, and continuation state must never be
-shown to the user; useful result and limitation text remains visible. When a
-provider text block contains only control-plane narration, it is suppressed
-instead of being replaced with a misleading failure message while the turn is
-still running.
-
-Scheduled application activities are not yet part of the implemented Trustant
-Code contract. Their approved requirements are tracked in `spec/backlog.md`.
+Scheduled application activities are not yet part of the implemented contract.
+Their approved requirements are tracked in `spec/backlog.md`.
