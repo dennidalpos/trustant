@@ -41,3 +41,26 @@ Edit is pressed in the app list. The links to `/guida.html` in the React apps' h
 small edits in the app sources and are not part of this kit.
 
 To rebuild the test apps with the assistant instead, see [PROMPTS.md](PROMPTS.md).
+
+## Fixes for the `truingest` template
+
+[truingest-fixes.patch](truingest-fixes.patch) holds the changes made in the
+`guidatemplate` workbench to the template's actions (the template itself is
+external to this repository and is not vendored here). After creating the app
+from the template and pressing Edit once, apply it from the workbench root and
+redeploy:
+
+```text
+git apply /path/to/truingest-fixes.patch
+ops ide login
+ops ide deploy
+```
+
+It makes `rag/export` and `rag/export_stream` read the JSONL written by
+`rag/chunk`, adds an optional `OPENAI_REASONING_EFFORT` (use `none` with
+thinking models such as Qwen), signs `rag/geturl` download links against
+`S3_PUBLIC`, reads Tika output as UTF-8, and drops the unused `OLLAMA_TOKEN`
+declaration from the `hello` actions. Two things stay outside the patch:
+`rag/export` needs an action timeout above the default 60 s for a full file
+(about 220 s for 18 chunks with a 4B model), and Extract needs a Tika service
+reachable as `http://tika:9998` in the cluster.

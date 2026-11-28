@@ -1,0 +1,182 @@
+diff --git a/packages/hello/llm/__main__.py b/packages/hello/llm/__main__.py
+index ca084da..f8de62f 100644
+--- a/packages/hello/llm/__main__.py
++++ b/packages/hello/llm/__main__.py
+@@ -3,5 +3,4 @@
+ #--param OLLAMA_PROTO $OLLAMA_PROTO
+ #--param OLLAMA_HOST $OLLAMA_HOST
+-#--param OLLAMA_TOKEN $AUTH
+ import llm
+ def main(args):
+diff --git a/packages/hello/sllm/__main__.py b/packages/hello/sllm/__main__.py
+index 0cd08d9..8c7e7fe 100644
+--- a/packages/hello/sllm/__main__.py
++++ b/packages/hello/sllm/__main__.py
+@@ -3,5 +3,4 @@
+ #--param OLLAMA_PROTO $OLLAMA_PROTO
+ #--param OLLAMA_HOST $OLLAMA_HOST
+-#--param OLLAMA_TOKEN $AUTH
+ import sllm
+ 
+diff --git a/packages/hello/vdb/__main__.py b/packages/hello/vdb/__main__.py
+index fbe3605..dd4250f 100644
+--- a/packages/hello/vdb/__main__.py
++++ b/packages/hello/vdb/__main__.py
+@@ -2,5 +2,4 @@
+ #--web true
+ #--param OLLAMA_HOST $OLLAMA_HOST
+-#--param OLLAMA_TOKEN $AUTH
+ #--param MILVUS_HOST $MILVUS_HOST
+ #--param MILVUS_PORT $MILVUS_PORT
+diff --git a/packages/rag/export/export.py b/packages/rag/export/export.py
+index c2a6f38..87f9102 100644
+--- a/packages/rag/export/export.py
++++ b/packages/rag/export/export.py
+@@ -10,4 +10,22 @@ from datetime import datetime
+ 
+ 
++def parse_chunks(raw):
++    """Read the chunks file: JSONL written by rag/chunk ({"assistant": text} per line) or JSON {"chunks": [...]}."""
++    raw = raw.strip()
++    try:
++        data = json.loads(raw)
++        if isinstance(data, dict):
++            return data.get("chunks", [])
++    except json.JSONDecodeError:
++        pass
++    chunks = []
++    for line in raw.splitlines():
++        line = line.strip()
++        if line:
++            item = json.loads(line)
++            chunks.append(item.get("assistant", "") if isinstance(item, dict) else str(item))
++    return chunks
++
++
+ def export(args):
+     """
+@@ -45,6 +63,5 @@ def export(args):
+         # Retrieve chunks from S3
+         response = s3_client.get_object(Bucket=bucket, Key=s3_key)
+-        chunks_data = json.loads(response['Body'].read().decode('utf-8'))
+-        chunks = chunks_data.get("chunks", [])
++        chunks = parse_chunks(response['Body'].read().decode('utf-8'))
+ 
+     except Exception as e:
+@@ -59,9 +76,12 @@ def export(args):
+     model = args.get("OPENAI_MODEL", os.getenv("OPENAI_MODEL", "gpt-3.5-turbo"))
+ 
++    # Optional: set to 'none' for thinking models (e.g. Qwen) so the answer is not spent on reasoning
++    effort = args.get("OPENAI_REASONING_EFFORT", os.getenv("OPENAI_REASONING_EFFORT"))
++
+     # Process each chunk into Q&A pairs
+     jsonl_lines = []
+     for chunk in chunks:
+         try:
+-            qa_pair = generate_qa_pair(chunk, api_key, base_url, model)
++            qa_pair = generate_qa_pair(chunk, api_key, base_url, model, effort)
+             if qa_pair:
+                 # Add user line with role/content format
+@@ -112,5 +132,5 @@ def export(args):
+ 
+ 
+-def generate_qa_pair(chunk_text, api_key, base_url, model):
++def generate_qa_pair(chunk_text, api_key, base_url, model, effort=None):
+     """
+     Generate a question-answer pair from a text chunk using OpenAI-compatible API.
+@@ -143,6 +163,8 @@ Text:
+ {chunk_text}"""
+ 
++        extra = {"reasoning_effort": effort} if effort else {}
+         response = client.chat.completions.create(
+             model=model,
++            **extra,
+             messages=[
+                 {"role": "user", "content": prompt}
+diff --git a/packages/rag/export_stream/export_stream.py b/packages/rag/export_stream/export_stream.py
+index b86cf01..fe9b018 100644
+--- a/packages/rag/export_stream/export_stream.py
++++ b/packages/rag/export_stream/export_stream.py
+@@ -10,4 +10,22 @@ from datetime import datetime
+ 
+ 
++def parse_chunks(raw):
++    """Read the chunks file: JSONL written by rag/chunk ({"assistant": text} per line) or JSON {"chunks": [...]}."""
++    raw = raw.strip()
++    try:
++        data = json.loads(raw)
++        if isinstance(data, dict):
++            return data.get("chunks", [])
++    except json.JSONDecodeError:
++        pass
++    chunks = []
++    for line in raw.splitlines():
++        line = line.strip()
++        if line:
++            item = json.loads(line)
++            chunks.append(item.get("assistant", "") if isinstance(item, dict) else str(item))
++    return chunks
++
++
+ def export_stream(args):
+     """
+@@ -48,6 +66,5 @@ def export_stream(args):
+         # Retrieve chunks from S3
+         response = s3_client.get_object(Bucket=bucket, Key=s3_key)
+-        chunks_data = json.loads(response['Body'].read().decode('utf-8'))
+-        chunks = chunks_data.get("chunks", [])
++        chunks = parse_chunks(response['Body'].read().decode('utf-8'))
+ 
+     except Exception as e:
+diff --git a/packages/rag/geturl/__main__.py b/packages/rag/geturl/__main__.py
+index 71507d8..0d18aad 100644
+--- a/packages/rag/geturl/__main__.py
++++ b/packages/rag/geturl/__main__.py
+@@ -23,4 +23,6 @@ def init_s3(args, ctx):
+   sec = args.get("S3_SECRET_KEY", os.getenv("S3_SECRET_KEY"))
+   cfg = Config(signature_version='s3v4')
++  ctx.S3_KEY = key
++  ctx.S3_SEC = sec
+   ctx.S3_CLIENT = boto3.client('s3', region_name='us-east-1', endpoint_url=url, aws_access_key_id=key, aws_secret_access_key=sec, config=cfg)
+   ctx.S3_DATA = args.get("S3_BUCKET_DATA", os.getenv("S3_BUCKET_DATA"))
+diff --git a/packages/rag/geturl/geturl.py b/packages/rag/geturl/geturl.py
+index c840724..4ea1de3 100644
+--- a/packages/rag/geturl/geturl.py
++++ b/packages/rag/geturl/geturl.py
+@@ -26,5 +26,15 @@ def main(args, ctx=None):
+             return {"error": "S3 data bucket not configured"}
+ 
+-        # Presigned GET URL (works for private buckets; valid 1 hour).
++        # Presigned GET URL (works for private buckets; valid 1 hour). When a public
++        # S3 endpoint is configured the URL is signed against that host, so the
++        # browser can use it as is (the signature covers the Host header).
++        if s3_public:
++            import boto3
++            from botocore.client import Config
++            client = boto3.client(
++                "s3", region_name="us-east-1", endpoint_url=s3_public.rstrip("/"),
++                aws_access_key_id=ctx.S3_KEY, aws_secret_access_key=ctx.S3_SEC,
++                config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
++            )
+         presigned = client.generate_presigned_url(
+             "get_object",
+@@ -42,7 +52,6 @@ def main(args, ctx=None):
+         if s3_public:
+             public_url = f"{s3_public}/{bucket}/{s3_key}"
++            # Informational only: it is not signed, so the private bucket refuses it.
+             result["public_url"] = public_url
+-            # Prefer the public URL for browser downloads when available.
+-            result["download_url"] = public_url
+ 
+         return result
+diff --git a/packages/rag/ingest/ingest.py b/packages/rag/ingest/ingest.py
+index 2e27152..b9e566d 100644
+--- a/packages/rag/ingest/ingest.py
++++ b/packages/rag/ingest/ingest.py
+@@ -90,5 +90,5 @@ def ingest(args):
+             return {"error": f"Tika extraction failed: {tika_response.status_code}"}
+ 
+-        extracted_text = tika_response.text
++        extracted_text = tika_response.content.decode('utf-8', errors='replace')
+ 
+         # Store extracted text back to S3
