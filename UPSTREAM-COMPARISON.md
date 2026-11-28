@@ -1027,7 +1027,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 388 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 390 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1092,7 +1092,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `demo/guide/PROMPTS.md` | A | +36/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>6a698ef6 2026-11-28 Add prompts to recreate the Demo guide test apps |
 | `demo/guide/README.md` | A | +57/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>c1a12676 2026-11-28 Add the truingest template fixes as a patch in the Demo guide<br>... and 3 more |
-| `demo/guide/build_guides.py` | A | +523/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>393fb1f7 2026-11-28 Record the rag/export findings in the template guide<br>... and 3 more |
+| `demo/guide/build_guides.py` | A | +524/-0 |  | eab04433 2026-11-29 Split the multiple imports in the Demo guide generator<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
 | `demo/guide/guide-kit.css` | A | +66/-0 |  | a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
 | `demo/guide/guide-kit.js` | A | +100/-0 |  | b1348e29 2026-11-28 Add the Demo guide to the TruReact starter<br>a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
 | `demo/guide/install.sh` | A | +54/-0 |  | b1348e29 2026-11-28 Add the Demo guide to the TruReact starter<br>a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
