@@ -1,35 +1,85 @@
 # Trustant
 
-Development environment for creating, editing, running and publishing web applications backed by OpenServerless.
+Development environment for creating, editing, running and publishing web applications backed by [OpenServerless](https://openserverless.apache.org). [Website](https://trustant.ai) · [Demo](https://trustant.ai/#video?v=demo)
 
-## Purpose
+## What it is
 
-Trustant combines a browser UI, the TruACP/Pi coding assistant, Git repositories for application source and local development services. It runs as a server used from a web browser; the repository has no desktop application. [Demo](https://trustant.ai/#video?v=demo) · [Website](https://trustant.ai)
+Trustant runs as a server that you open in a web browser. You describe an application in a chat; the TruACP/Pi coding assistant edits its source, a live preview shows the result, and Git records every change. Applications are a React frontend plus Python actions on a local OpenServerless cluster, and can be published to a production cluster. The repository has no desktop application.
 
-## Requirements
+| Piece | What it does |
+|---|---|
+| Web UI and Go server | App list, workbench (assistant, preview, file viewer, terminal), configuration, Git, launch and publish |
+| TruACP and Pi | The assistant host and the coding agent that edits the checkout and calls MCP tools |
+| Vite preview | Live preview of the application you are building |
+| OpenServerless on k3s | Local serverless cluster where applications deploy; PostgreSQL, Redis, S3, Milvus and MongoDB are available as services |
+| AI provider | Cloud AI, Trustant Cloud, or Private AI (any OpenAI-compatible endpoint, including a local Ollama) |
 
-- Git, and a host that can run the Ubuntu toolchain: Windows with WSL2, macOS with Lima, or Ubuntu 24.04 (amd64 or arm64) with systemd and a user with passwordless sudo.
-- Network access: setup downloads the pinned serverless package and dependencies.
+```mermaid
+flowchart LR
+    B[Browser] -->|trustant.DOMAIN| G[Go server :8910<br/>UI, API, Git, launch, publish]
+    B -->|truacp.DOMAIN| A[TruACP assistant]
+    B -->|vite.DOMAIN| V[Vite preview]
+    A --> P[Pi agent] -->|HTTP /v1| M[(AI provider)]
+    G --> W[(Bare repos and checkouts)]
+    A --> W
+    V --> W
+    G -->|ops ide deploy| K[OpenServerless on k3s]
+    P -.->|MCP| S[postgres, redis, s3, milvus, mongodb]
+```
 
-## First setup
+More detail: [how it works](docs/how-it-works.md).
+
+## Setup by operating system
+
+Every system needs Git, 8 GB of memory, 4 CPUs, 50 GB of free disk and network access (the first start downloads about 4.5 GB). Start scripts prepare the host, run `setup.sh` and start the development loop (`run.sh`).
+
+| System | Runs Trustant in | Prerequisites | Command | Guide |
+|---|---|---|---|---|
+| Windows 10/11 | WSL2 distribution `trudev` | WSL2, checkout path with a drive letter and no spaces | `.\start.ps1` | [Windows](docs/setup-windows.md) |
+| macOS | Lima VM `trudev` | `brew install lima`, short checkout path | `./start.sh` | [macOS](docs/setup-macos.md) |
+| Ubuntu 24.04 (amd64, arm64) | The machine itself, with k3s on the host | systemd, passwordless `sudo`, ports 80 and 443 free | `./start.sh` | [Ubuntu](docs/setup-ubuntu.md) |
 
 ```powershell
 git clone https://github.com/trustant/trustant.git
 cd trustant
-.\start.ps1      # Windows: creates the WSL2 distribution `trudev`
+.\start.ps1      # Windows. On macOS and Ubuntu run ./start.sh
 ```
 
-On macOS (`brew install lima` first) and on Ubuntu, run `./start.sh` instead. The script prepares the host, runs `setup.sh` and starts the development loop (`run.sh`). Open the Trustant URL it prints, configure a provider and model in the UI, then create or import an application. Startup creates `.env` if absent. Step-by-step guides: [Windows](docs/setup-windows.md), [macOS](docs/setup-macos.md), [Ubuntu](docs/setup-ubuntu.md).
+When the loop is ready it prints a URL such as `http://trustant.<ip>.nip.io:8910/`. Open that URL: `localhost` and bare IP addresses are redirected to it. Startup creates `.env` if absent. The `-k` option of the start scripts destroys the VM or unregisters the WSL distribution and its filesystem: use it only to discard that environment.
 
-## Usage
+## From download to production
 
-Use the app list to create or import an application, then work in its workbench: assistant, preview, file viewer, terminal and configuration. Save source with the Git controls. Publishing to a remote production destination and provisioning need a valid license; Git push and development deploys do not. See [use cases](docs/use-cases.md) and [how it works](docs/how-it-works.md).
+```mermaid
+flowchart TD
+    D[Clone the repository] --> S[Run the start script for your system]
+    S --> U[Open the printed Trustant URL]
+    U --> C[Choose an AI provider and test the model]
+    C --> N[Create an application<br/>starter, template or import]
+    N --> E[Edit: chat with the assistant, watch the preview]
+    E --> V[Open Dev: check it on the local cluster]
+    V --> G[Commit and, if configured, push to Git]
+    G --> L[Install a license in Configuration]
+    L --> P[Publish: API host, user, password]
+    P --> R[Open the production URL and test the main flow]
+```
 
-The `-k` option of the start scripts destroys the VM or unregisters the WSL distribution and its filesystem: use it only to discard that environment.
+1. **Download and start.** Clone the repository and run the start script for your system (see above).
+2. **Choose a provider.** On first run pick Cloud AI, Trustant Cloud or Private AI, and let Trustant test the model. See [configure AI and publish](docs/publish-with-ai.md).
+3. **Create an application** from the app list: from a starter, from a template, or by importing a repository.
+4. **Build it.** Press **Edit**, describe the change to the assistant and check the preview. Use **Open Dev** to test on the local development cluster. Add backend services and share secrets between applications as needed ([use cases](docs/use-cases.md)).
+5. **Save.** **Commit** records the change; push it to your Git remote if one is configured. Keep credentials out of source repositories.
+6. **Publish.** Have the production OpenServerless API host, user and password ready, install a valid license under **Configuration** that covers the destination host, then use **Publish** from the app list and wait for **Published successfully**.
+7. **Verify.** Open the production URL and test the app's main flow, including services and model calls.
+
+| Action | License |
+|---|---|
+| Commit, Git push, development deploy | not required |
+| Publish to a remote production host | valid license covering the host |
+| Provisioning an app on a host | valid license covering the host |
+
+Details: [publishing](spec/6-publish.md) and [license](spec/14-license.md).
 
 ## Build and test
-
-### Local checks
 
 Run Go checks in the prepared Ubuntu environment (the root package does not compile on Windows):
 
@@ -45,4 +95,6 @@ The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) also assume POSIX pat
 
 ## Documentation and security
 
-[Docs index](docs/README.md) · [Specifications](spec/) · [Full previous README](REFERENCE.md) (configuration, hostnames, publishing, troubleshooting) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Security policy](SECURITY.md) · [License](LICENSE), [NOTICE](NOTICE), [DEPS](DEPS) and [CREDITS.md](CREDITS.md).
+[Docs index](docs/README.md) · [Specifications](spec/) · [Full reference](REFERENCE.md) (configuration, hostnames, publishing, troubleshooting) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Security policy](SECURITY.md) · [License](LICENSE), [NOTICE](NOTICE), [DEPS](DEPS) and [CREDITS.md](CREDITS.md).
+
+Local authentication is off by default: port `8910` is served over plain HTTP to every host that can reach it, so run Trustant on a trusted network or enable it as described in [spec/authentication.md](spec/authentication.md).
