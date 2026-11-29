@@ -20,8 +20,8 @@ number beyond the last 4 digits; decrement stock); v1/status (db, s3 and redis s
 latest calls from the log). Admin area with opaque Redis sessions (auth_setup): v1/admin-login
 (if no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
 v1/admin-logout, v1/admin-products (list, create, update, delete), v1/admin-images (upload a
-product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 2 MB max, return the
-public URL), v1/admin-orders (list and change status with a tracking code), v1/admin-shipping
+product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 700 KB max decoded
+(the gateway rejects larger request bodies before the action runs), return the public URL), v1/admin-orders (list and change status with a tracking code), v1/admin-shipping
 (manage options). The page / shows the API state and the log of recent calls with their
 caller. Verify every endpoint with curl on the local server and report what you verified.
 ```
@@ -33,8 +33,8 @@ Review your own work and fix what you find, then redeploy with your tool and re-
 curl: every endpoint must answer 200 or a clear JSON error, never 500; JSON responses must
 not contain datetime or Decimal values that OpenServerless cannot serialize; do not use Redis
 SCAN (the ACL forbids it); no credential, password or token in the sources, in files or in
-the answers; the image upload must refuse other types and files over 2 MB; stock must never
-go negative. Report briefly.
+the answers; the image upload must refuse other types and files over 700 KB with a JSON error;
+stock must never go negative. Report briefly.
 ```
 
 ## 3. `vetrina`: the public shop
@@ -52,7 +52,12 @@ choice, a SUMMARY with the quote computed by the server (op quote) and an explic
 confirmation BEFORE ordering; 5) simulated payment (test card accepted or declined according
 to the API) and an order confirmation page with number and tracking; 6) /admin area: the first
 start creates the admin, then sign-in, product CRUD with image upload, order list with status
-and tracking changes, shipping options. Add an always-visible "Communication between apps"
+and tracking changes, shipping options. Rules for the admin area: after every successful create, update, delete
+or status change, refetch the list from the API (or update the state from the response)
+so the change shows at once without reloading the page; before uploading an image, reject
+other types and files over 700 KB and downscale larger photos in the browser (canvas, JPEG
+or WebP) to fit; handle a non-JSON answer (413, gateway HTML, reset connection) by showing
+"image too large or upload refused" instead of a parse error. Add an always-visible "Communication between apps"
 panel showing vetrinadb's host, the last call, its outcome and latency. No credentials in the
 code. When done, build, redeploy with your own tool and verify with curl or the browser that
 catalog, cart, a test order and the admin work; then restore the demo data (no test orders).

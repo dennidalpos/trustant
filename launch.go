@@ -255,6 +255,72 @@ func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
 	return mcp
 }
 
+// wskPropsPath is the OpenWhisk properties file written by `ops -login`, the
+// first thing `ops ide deploy` requires. WSK_CONFIG_FILE overrides the default.
+func wskPropsPath() string {
+	if p := os.Getenv("WSK_CONFIG_FILE"); p != "" {
+		return p
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, ".wskprops")
+}
+
+// wskPropsHasSession reports whether the properties file carries both APIHOST
+// and AUTH. `ops ide login` exits 0 even when its inner login fails, so a clean
+// exit alone does not prove a session exists.
+func wskPropsHasSession(data []byte) bool {
+	var host, auth bool
+	for _, line := range strings.Split(string(data), "\n") {
+		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if !ok || strings.TrimSpace(value) == "" {
+			continue
+		}
+		switch strings.TrimSpace(key) {
+		case "APIHOST":
+			host = true
+		case "AUTH":
+			auth = true
+		}
+	}
+	return host && auth
+}
+
+// runOpsIDELogin runs `ops ide login` in dir and verifies that it left a
+// session. The properties file is removed first so a stale one from a previous
+// app cannot pass for this login. A login that succeeded only in appearance is
+// retried once; if it still left no session the error says so, instead of the
+// deploy failing later with "please run ops ide login first".
+func runOpsIDELogin(dir string) ([]byte, error) {
+	path := wskPropsPath()
+	var output []byte
+	for attempt := 1; attempt <= 2; attempt++ {
+		if path != "" {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
+			}
+		}
+		loginCmd := exec.Command("ops", "ide", "login")
+		loginCmd.Dir = dir
+		out, err := loginCmd.CombinedOutput()
+		output = out
+		if err != nil {
+			return output, err
+		}
+		if path == "" {
+			return output, nil
+		}
+		if data, rerr := os.ReadFile(path); rerr == nil && wskPropsHasSession(data) {
+			return output, nil
+		}
+		log.Printf("ops ide login exited 0 but left no session in %s (attempt %d), output: %s", path, attempt, string(out))
+		removeOpsConfig()
+	}
+	return output, fmt.Errorf("login finished without creating a session (%s has no APIHOST/AUTH)", path)
+}
+
 // logOpsServiceBlocks reports which service blocks are present in
 // ~/.ops/config.json after `ops ide login`. The MCP servers and CLI wrappers are
 // generated only for present blocks (see buildMCPFromOpsConfig), so a missing
@@ -1347,9 +1413,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	// previous app's service blocks would survive and be indistinguishable from
 	// this app's — a wrong service binding, not noise. See shared.go.
 	removeOpsConfig()
-	loginCmd := exec.Command("ops", "ide", "login")
-	loginCmd.Dir = workbenchPath
-	if output, err := loginCmd.CombinedOutput(); err != nil {
+	if output, err := runOpsIDELogin(workbenchPath); err != nil {
 		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide login failed: %s", string(output))})
 		return

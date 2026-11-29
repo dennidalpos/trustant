@@ -69,3 +69,18 @@ func TestRestoreMissingWorkbenchCheckoutsClonesWithoutOverwritingExisting(t *tes
 		t.Fatalf("existing workbench was overwritten, got %q", string(data))
 	}
 }
+
+func TestWskPropsHasSession(t *testing.T) {
+	cases := map[string]bool{
+		"APIHOST=https://h\nAUTH=u:p\nNAMESPACE=u\n": true,
+		"APIHOST=https://h\r\nAUTH=u:p\r\n":          true,
+		"APIHOST=https://h\n":                        false,
+		"APIHOST=https://h\nAUTH=\n":                 false,
+		"":                                           false,
+	}
+	for in, want := range cases {
+		if got := wskPropsHasSession([]byte(in)); got != want {
+			t.Errorf("wskPropsHasSession(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

@@ -281,6 +281,13 @@ resolution alike. A missing file is success. See [18-shared.md](18-shared.md).
 
 If it terminates with 0 continue otherwise return error
 
+A zero exit is not proof of a session: the login task skips its inner `ops -login`
+failure and still exits 0, after which `ops ide deploy` stops with "please run
+ops ide login first". `runOpsIDELogin` therefore deletes `~/.wskprops`
+(`WSK_CONFIG_FILE` when set) before each attempt and requires non-empty `APIHOST`
+and `AUTH` there afterwards. If they are missing it deletes `~/.ops/config.json`
+and retries once, then returns an error naming the missing session.
+
 After `ops ide login` succeeds, regenerate the app `.env` before `ops ide clean`
 and `ops ide deploy`. Login refreshes `~/.ops/config.json` with the current app
 service bindings. Service credentials such as MongoDB must stay out of the
