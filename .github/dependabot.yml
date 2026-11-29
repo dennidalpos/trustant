@@ -12,3 +12,15 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/acp/extensions"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/mcp"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/image"
+    schedule:
+      interval: "weekly"
