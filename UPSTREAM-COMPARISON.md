@@ -50,7 +50,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +17/-33 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 9 more |
-| `pi-acp` | removed | +0/-1 | (auto) 3bcb5f66 2026-11-26 pi-acp: metadati del repository su trustant/pi-acp; 63a1c0bd 2026-11-23 Aggiornamento dipendenze: typescript-eslint 8.74.0 in pi-acp; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); ef31b952 2026-11-23 Migrazione dipendenze passo 2: eslint 10 in pi-acp (#097); ... and 6 more |
+| `pi-acp` | removed | +0/-1 | (auto) 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README; 3bcb5f66 2026-11-26 pi-acp: metadati del repository su trustant/pi-acp; 63a1c0bd 2026-11-23 Aggiornamento dipendenze: typescript-eslint 8.74.0 in pi-acp; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); ... and 7 more |
 | `pi.integrity` | modified | +7/-6 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `pi.version` | modified | +11/-12 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `run.sh` | modified | +1/-1 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -156,13 +156,14 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustant/pi-acp
 - Baseline vendored by the fork: `4e526e5f64eaec647d78c919ba9dc071197c2517` (nested in acp, vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: none (nested inside the `acp` gitlink)
-- Files changed since the baseline: 12; every other file is identical to the baseline.
+- Files changed since the baseline: 13; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | removed | +0/-23 | Removed: workflow of the standalone repository; the root repository's CI covers it. |
 | `.github/workflows/github-release.yml` | removed | +0/-45 | Removed: release workflow of the standalone repository (unused inside this repository). |
 | `.github/workflows/npm-publish.yml` | removed | +0/-26 | Removed: npm publishing is not used; Trustant packages the source directly. |
+| `README.md` | modified | +1/-1 | Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged. |
 | `package-lock.json` | modified | +753/-749 | Lockfile regenerated for the same upgrade. |
 | `package.json` | modified | +11/-11 | Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin. |
 | `src/acp/agent.ts` | modified | +4/-6 | Adapted to the SDK compatibility layer. |
@@ -288,6 +289,16 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -      - run: npm run build --if-present
 -      - run: npm test
 -      - run: npm publish --provenance
+```
+
+#### `README.md`
+
+```diff
+@@ -58,3 +58,3 @@ npm install -g @earendil-works/pi-coding-agent
+
+-### Add pi-acp to your ACP client, e.g. [Zed](https://zed.dev/docs/agents/external-agents/)
++### Add pi-acp to your ACP client, e.g. [Zed](https://zed.dev/docs/ai/external-agents)
+
 ```
 
 `package-lock.json`: lockfile, +753/-749 lines, not reproduced.
@@ -1027,7 +1038,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 392 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 394 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1134,11 +1145,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 8 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +563/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 24 more |
+| `legal/VENDORED.md` | A | +564/-0 |  | 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 25 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +304/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 3 more |
+| `legal/upstream_compare.py` | A | +305/-0 |  | 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 4 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
