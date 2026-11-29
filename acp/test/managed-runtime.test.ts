@@ -18,12 +18,20 @@
 import { mkdir, realpath, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolveManagedPiRuntime } from "../server/managed-runtime";
 import {
 	buildPiSessionRequestMeta,
 	buildSessionMcpServers,
 } from "../src/acp/acp-client";
+import { registerPrivateRuntimeFiles } from "./helpers/private-runtime-files";
+
+vi.mock("fs", async (importOriginal) => {
+	const { withPrivateRuntimeFileModes } = await import(
+		"./helpers/private-runtime-files"
+	);
+	return withPrivateRuntimeFileModes(await importOriginal());
+});
 
 async function managedFixture(root: string) {
 	const workbench = join(root, "workbench", "example");
@@ -64,6 +72,7 @@ async function managedFixture(root: string) {
 		}),
 		{ mode: 0o600 },
 	);
+	await registerPrivateRuntimeFiles(watcherLog, mcpConfig);
 	await writeFile(
 		manifestPath,
 		JSON.stringify({

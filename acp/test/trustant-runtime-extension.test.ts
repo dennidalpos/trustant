@@ -18,7 +18,7 @@
 import { mkdir, mkdtemp, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	loadTrustantRuntimeManifest,
 	isManagedActionMutation,
@@ -47,6 +47,14 @@ import {
 	requestTrustantRedeploy,
 	trustantRuntimeSystemPrompt,
 } from "../extensions/trustant-runtime";
+import { registerPrivateRuntimeFiles } from "./helpers/private-runtime-files";
+
+vi.mock("node:fs", async (importOriginal) => {
+	const { withPrivateRuntimeFileModes } = await import(
+		"./helpers/private-runtime-files"
+	);
+	return withPrivateRuntimeFileModes(await importOriginal());
+});
 
 describe("Trustant Pi runtime extension", () => {
 	it("moves the provider repetition guard to upstream Pi's extension boundary", () => {
@@ -126,6 +134,7 @@ describe("Trustant Pi runtime extension", () => {
 			}),
 			{ mode: 0o600 },
 		);
+		await registerPrivateRuntimeFiles(watcherLog, mcpConfig);
 		await writeFile(
 			manifestPath,
 			JSON.stringify({
