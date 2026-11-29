@@ -20,9 +20,11 @@ number beyond the last 4 digits; decrement stock); v1/status (db, s3 and redis s
 latest calls from the log). Admin area with opaque Redis sessions (auth_setup): v1/admin-login
 (if no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
 v1/admin-logout, v1/admin-products (list, create, update, delete), v1/admin-images (upload a
-product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 700 KB max decoded
-(the gateway rejects larger request bodies before the action runs), return the public URL), v1/admin-orders (list and change status with a tracking code), v1/admin-shipping
-(manage options). The page / shows the API state and the log of recent calls with their
+product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 700 KB max decoded:
+the gateway rejects request bodies above 1 MiB before the action runs, so the client must
+send the base64 once, in a single field; return the public URL),
+v1/admin-orders (list and change status with a tracking code), v1/admin-shipping (manage
+options). The page / shows the API state and the log of recent calls with their
 caller. Verify every endpoint with curl on the local server and report what you verified.
 ```
 
@@ -52,19 +54,28 @@ choice, a SUMMARY with the quote computed by the server (op quote) and an explic
 confirmation BEFORE ordering; 5) simulated payment (test card accepted or declined according
 to the API) and an order confirmation page with number and tracking; 6) /admin area: the first
 start creates the admin, then sign-in, product CRUD with image upload, order list with status
-and tracking changes, shipping options. Rules for the admin area: after every successful create, update, delete
-or status change, refetch the list from the API (or update the state from the response)
-so the change shows at once without reloading the page; before uploading an image, reject
-other types and files over 700 KB and downscale larger photos in the browser (canvas, JPEG
-or WebP) to fit; handle a non-JSON answer (413, gateway HTML, reset connection) by showing
-"image too large or upload refused" instead of a parse error. Add an always-visible "Communication between apps"
+and tracking changes, shipping options. Add an always-visible "Communication between apps"
 panel showing vetrinadb's host, the last call, its outcome and latency. No credentials in the
 code. When done, build, redeploy with your own tool and verify with curl or the browser that
 catalog, cart, a test order and the admin work; then restore the demo data (no test orders).
 Do it all on your own and report at the end.
 ```
 
-## 4. Corrective prompts (only if needed)
+## 4. `vetrina`: admin area rules (same assistant, after prompt 3)
+
+```text
+Review the /admin area against these rules and fix what does not follow them, then redeploy
+and check in the browser. After every successful create, update, delete or status change,
+refetch the list from the API (or update the state from the response) so the change shows
+at once without reloading the page. Before uploading an image, reject other types and files
+over 700 KB, and downscale larger photos in the browser (canvas, JPEG or WebP) to fit.
+Send the base64 string once, in a single JSON field (never repeat it under several names),
+so the whole request body stays below 1 MiB. If
+the answer is not JSON (413, gateway HTML, connection reset), show "image too large or
+upload refused" instead of a parse error. Report briefly.
+```
+
+## 5. Corrective prompts (only if needed)
 
 Use these in the assistant of the app that shows the problem.
 
@@ -78,7 +89,7 @@ Something returns 500 or "internal server error". Reproduce it with curl, read t
 fix it, redeploy and show the corrected answer.
 ```
 
-## 5. `vetrinadb`: back to the initial state
+## 6. `vetrinadb`: back to the initial state
 
 ```text
 Return vetrinadb to its first-start state: delete the existing admin and all admin sessions
@@ -92,6 +103,11 @@ briefly.
 
 ## Notes
 
-- Prompt 3 is long on purpose: the assistant works unattended and checks itself.
+- Prompt 3 is long on purpose: the assistant works unattended and checks itself. Prompt 4
+  holds the admin-area rules apart so the page design and the behaviour rules read separately.
+- The gateway rejects request bodies above 1 MiB (measured on the Demo: 1,048,576 bytes
+  pass, 1,048,584 get 413). Base64 adds a third, so one copy of the image fits up to about
+  780 KB decoded; 700 KB leaves room for the JSON. A client that repeats the string in
+  three fields (as one generated shop did) only fits about 260 KB.
 - Do not type a password into any prompt. The admin account is created from the `/admin`
   form of the shop.

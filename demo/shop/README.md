@@ -17,16 +17,22 @@ so you can see the traffic from both sides.
 
 ## Steps
 
+0. Sign in to Trustant if asked, with your own credentials. Names take 6 to 20 letters and
+   digits, starting with a letter. The assistant needs a few minutes per prompt: wait for it
+   to stop before the next one, and check its model selector first.
 1. **Add App** with the starter `trureact`, name `vetrinadb`. Press **Edit** once, then paste
-   prompt 1 and then prompt 2 from [PROMPTS.md](PROMPTS.md).
+   prompt 1 and then prompt 2 from [PROMPTS.md](PROMPTS.md). The assistant reads the
+   OpenServerless instructions shipped with Trustant, so the prompts only name the pieces.
 2. Open `vetrinadb`'s page `/` and check that PostgreSQL, Redis and S3 are green.
-3. **Add App** with the starter `trureact`, name `vetrina`. Press **Edit**, then paste prompt 3.
+3. **Add App** with the starter `trureact`, name `vetrina`. Press **Edit**, then paste prompt 3
+   and then prompt 4.
    Only one app is open in Edit at a time: opening the other one stops this one's preview.
 4. Open the shop, add items to the cart, go through checkout (summary first, then confirm), pay
    with a test card, and follow the order.
 5. Open `/admin` on the shop. On first start the database app has no admin: the first sign-in
-   creates it with the email and password **you** type. Add a product with an image and move an
-   order to *shipped* with a tracking code.
+   creates it with the email and password **you** type. Add a product with an image (up to
+   700 KB; larger photos are shrunk in the browser. The gateway refuses request bodies above
+   1 MiB) and move an order to *shipped* with a tracking code.
 6. Publish both apps when you want them outside development.
 
 ## Test data
@@ -34,7 +40,7 @@ so you can see the traffic from both sides.
 - Card `4242 4242 4242 4242` is accepted; `4000 0000 0000 0002` is declined. Bank transfer
   and cash on delivery leave the order awaiting payment. Payments and shipments are simulated:
   no real card number is stored (last four digits only) and no carrier is called.
-- Orders you place stay in the archive. Prompt 5 in [PROMPTS.md](PROMPTS.md) returns the
+- Orders you place stay in the archive. Prompt 6 in [PROMPTS.md](PROMPTS.md) returns the
   database app to its initial state.
 
 ## Notes

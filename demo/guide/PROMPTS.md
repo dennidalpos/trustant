@@ -1,12 +1,14 @@
 # Prompts to create the example apps
 
 Create each app as described in [README.md](README.md), press Edit once, then paste the
-common prompt followed by the prompt of that example.
+common prompt followed by the prompt of that example. The prompts are in English; translate
+them if you want the answers in another language.
 
 ## Common prompt
 
 ```text
-Build a page /guida.html for this app, in the language I write in, with five numbered
+Build a page /guida.html for this app, in the language I write in, served as a static
+file from the app's own public folder so that it opens at /guida.html, with five numbered
 sections: 1. Goal, 2. What you do, 3. What happens underneath, 4. Result, 5. Live check.
 Use plain HTML and CSS with no dependencies; keep it accessible (landmarks, one h1,
 labelled controls, visible focus). In section 5 show a table the browser fills in at

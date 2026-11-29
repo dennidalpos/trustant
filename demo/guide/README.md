@@ -15,12 +15,21 @@ over HTTPS, so they are available on every installation.
 
 ## Flow for each example
 
-1. In Trustant press **Add App**, choose **New application** and pick the starter from
-   the table.
-2. Press **Edit** once: it creates the workbench the assistant works in.
-3. Open the assistant and paste the common prompt followed by the example prompt from
-   [PROMPTS.md](PROMPTS.md).
-4. Review what the assistant changed, then deploy the app from Trustant.
+0. Sign in to Trustant if your installation asks for it. Type your own credentials; never
+   put them in a prompt.
+1. In Trustant press **Add App**, choose **New application**, pick the starter from the
+   table and type a name of 6 to 20 letters and digits, starting with a letter (for
+   example `guidaprovider`).
+2. Press **Edit** once. It creates the workbench, signs in to the serverless platform and
+   deploys the starter, so the preview already works. This takes about a minute.
+3. In the assistant panel, check the model selector, then paste the common prompt followed
+   by the example prompt from [PROMPTS.md](PROMPTS.md). The prompts are in English: translate
+   them into your language first if you want the page in it. The assistant needs a few
+   minutes; wait for it to stop.
+4. Open `/guida.html` in the preview and review what the assistant changed. The preview
+   shows the changes at once; the deployed app does not. Reopening Edit reuses the running
+   workbench and does not deploy again: use **Utils > Redeploy** in the editor to update the
+   deployed app. **Publish** is only for moving the app to production.
 
 ## Good to know
 
