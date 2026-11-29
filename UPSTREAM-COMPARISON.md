@@ -23,7 +23,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 121; every other file is identical to the baseline.
+- Files changed since the baseline: 122; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `extensions/requirements.txt` | modified | +7/-7 | (auto) 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
-| `extensions/trustant-runtime.ts` | modified | +47/-0 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
+| `extensions/trustant-runtime.ts` | modified | +69/-1 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +17/-33 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 9 more |
@@ -54,7 +54,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `pi.integrity` | modified | +7/-6 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `pi.version` | modified | +11/-12 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `run.sh` | modified | +1/-1 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `server/acp-host.ts` | modified | +13/-0 | (auto) 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
+| `server/acp-host.ts` | modified | +19/-0 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `server/claude-version.ts` | modified | +2/-1 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `server/config-store.ts` | modified | +2/-2 | (auto) 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `server/index.ts` | modified | +11/-5 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -62,7 +62,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `server/session-host.ts` | modified | +25/-3 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `setup.md` | modified | +45/-24 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 3 more |
 | `setup.sh` | modified | +102/-165 | (auto) 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
-| `src/acp/acp-client.ts` | modified | +12/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); b59b684f 2026-11-21 Show live ACP tool output and align Node types; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
+| `src/acp/acp-client.ts` | modified | +15/-1 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); b59b684f 2026-11-21 Show live ACP tool output and align Node types; ... and 1 more |
 | `src/acp/acp-handler.ts` | modified | +7/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; b59b684f 2026-11-21 Show live ACP tool output and align Node types; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `src/acp/permission-handler.ts` | modified | +3/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `src/acp/terminal-handler.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
@@ -126,7 +126,8 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `styles.css` | removed | +0/-2330 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `test/acp-handler-activity.test.ts` | modified | +62/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `test/claude-install.test.ts` | modified | +114/-5 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
-| `test/managed-runtime.test.ts` | modified | +7/-5 | (auto) 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 8d2938d6 2026-11-21 Compare canonical paths in the managed runtime test |
+| `test/helpers/private-runtime-files.ts` | added | +47/-0 | Supplies POSIX permission metadata for registered runtime fixtures on Windows. |
+| `test/managed-runtime.test.ts` | modified | +17/-6 | Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks. |
 | `test/modal.test.ts` | added | +58/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `test/notebook-ui.test.ts` | modified | +3/-2 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `test/pi-ai-retry-patch.test.ts` | added | +177/-0 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
@@ -134,7 +135,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `test/provider-stream.integration.ts` | added | +178/-0 | (auto) b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `test/setup-script.test.ts` | modified | +7/-18 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/stubs/obsidian.ts` | removed | +0/-31 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `test/trustant-runtime-extension.test.ts` | modified | +51/-0 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
+| `test/trustant-runtime-extension.test.ts` | modified | +102/-2 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. |
 | `tsconfig.eslint.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `tsconfig.json` | modified | +3/-3 | (auto) 19ef5423 2026-11-23 Major fase 2: TypeScript 7.0.2 in acp, pi-acp e react-mcp restano su 5.9 (#92); da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
@@ -1038,7 +1039,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 399 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 402 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1075,7 +1076,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `.sbcheck-ignore` | A | +109/-0 |  | 8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>01481528 2026-11-27 sb check: ignore di un messaggio di commit storico<br>... and 2 more |
 | `AGENTS.md` | M | +42/-145 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 34 more |
-| `CHANGELOG.md` | A | +124/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 17 more |
+| `CHANGELOG.md` | A | +132/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 18 more |
 | `CLAUDE.md` | M | +1/-258 | **yes** | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +61/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 9 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1087,7 +1088,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `SECURITY.md` | A | +19/-0 |  | d5a36a3c 2026-11-28 Standardize security policy and code owners<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `aaa.code-workspace` | M | +20/-26 | **yes** | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +69/-0 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119) |
-| `auth.go` | M | +92/-11 |  | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 1 more |
+| `auth.go` | M | +98/-11 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 2 more |
 | `auth_host.go` | A | +312/-0 |  | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>... and 1 more |
 | `auth_host_test.go` | A | +329/-0 |  | 1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `auth_proxy_test.go` | A | +89/-0 |  | ceda923a 2026-11-24 Chiave del limite di login affidabile dietro un proxy (#120) |
@@ -1102,6 +1103,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `demo/guide/PROMPTS.md` | A | +28/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 2 more |
 | `demo/guide/README.md` | A | +31/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 5 more |
+| `demo/shop/PROMPTS.md` | A | +92/-0 |  | d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
+| `demo/shop/README.md` | A | +44/-0 |  | d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
 | `docs/README.md` | A | +36/-0 |  | 2a863657 2026-11-27 Document AI provider setup and production publishing<br>035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows<br>... and 2 more |
 | `docs/ci-environments.md` | A | +29/-0 |  | 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup<br>31e446fe 2026-11-25 Docs: esito del primo run del workflow Environments e copertura mancante<br>... and 1 more |
 | `docs/how-it-works.md` | A | +136/-0 |  | 5ad82aac 2026-11-25 Aggiorna Ollama a 0.40.18 e aggiunge le guide in docs/ |
@@ -1130,8 +1133,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `image/image.sh` | M | +9/-11 |  | f4eef0c4 2026-11-27 image.sh: repository dell'immagine da TRUSTANT_IMAGE come build.sh<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink |
 | `image/ops-prereq-error.patch` | A | +84/-0 |  | bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3 |
 | `improvement_plan_issue98.md` | D | +0/-817 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
+| `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
+| `internal_token_test.go` | A | +141/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +106/-84 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup<br>... and 6 more |
+| `launch.go` | M | +109/-84 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 7 more |
 | `launch_lifecycle_test.go` | M | +150/-0 |  | 728801cc 2026-11-26 Test: attesa piu' lunga per l'avvio del watcher node su runner ARM64<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `launch_progress_test.go` | M | +27/-9 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `legal/COMPONENTS.json` | A | +7868/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 23 more |
@@ -1139,11 +1144,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 8 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +564/-0 |  | 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 25 more |
+| `legal/VENDORED.md` | A | +566/-0 |  | c38095c1 2026-11-29 Fix ACP runtime test fixtures on Windows<br>6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>... and 26 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +305/-0 |  | 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 4 more |
+| `legal/upstream_compare.py` | A | +308/-0 |  | c38095c1 2026-11-29 Fix ACP runtime test fixtures on Windows<br>6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README<br>... and 5 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1151,7 +1156,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `main_test.go` | M | +16/-4 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>fedf1ee9 2026-11-25 Isola la home e la config Pi durante go test<br>... and 1 more |
 | `memory.go` | M | +6/-1 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
-| `middleware.go` | M | +19/-9 |  | a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 1 more |
+| `middleware.go` | M | +28/-9 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 2 more |
 | `ollama_instances.go` | A | +464/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `ollama_instances_test.go` | A | +315/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `ollama_local.go` | A | +187/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
@@ -1201,15 +1206,15 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/2-repo.md` | M | +18/-10 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119)<br>... and 1 more |
 | `spec/20-legal.md` | M | +64/-4 |  | d8f11bf9 2026-11-26 Legal: registri top-level, pi-acp su trustant/pi-acp, esiti immagine v1.0.3<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 2 more |
 | `spec/2a-config.md` | M | +141/-29 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 9 more |
-| `spec/3-app.md` | M | +13/-5 | **yes** | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02)<br>... and 1 more |
-| `spec/4-launch.md` | M | +46/-45 | **yes** | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama<br>... and 7 more |
+| `spec/3-app.md` | M | +15/-6 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
+| `spec/4-launch.md` | M | +56/-46 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 8 more |
 | `spec/6-publish.md` | M | +9/-2 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 3 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +55/-154 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 2 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +123/-6 |  | 1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 5 more |
+| `spec/authentication.md` | M | +170/-6 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>... and 6 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +68/-50 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>27bacfea 2026-11-26 Ingress truacp-ing a 8910 via patch applicata dal build, senza push al submodulo<br>... and 7 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
@@ -1254,14 +1259,15 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/ollama-instances.test.mjs` | A | +238/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `tests/private-default-model.spec.mjs` | A | +93/-0 |  | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
+| `tests/redeploy.spec.mjs` | A | +125/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `tests/test_legal_deps.py` | A | +80/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
 | `timeouts.go` | A | +55/-0 |  | 7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +45/-0 |  | 7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `tools/lint.mjs` | A | +104/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `truacp_runtime_test.go` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
+| `truacp_runtime_test.go` | M | +2/-1 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
-| `web/app.html` | M | +196/-149 | **yes** | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 7 more |
+| `web/app.html` | M | +265/-171 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 8 more |
 | `web/applist.html` | M | +310/-133 | **yes** | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>cbe741d8 2026-11-27 applist: evita l'autofill del browser nella ricerca app<br>... and 12 more |
 | `web/configure.html` | M | +329/-122 | **yes** | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 12 more |
 | `web/index.html` | M | +121/-88 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI<br>... and 6 more |
