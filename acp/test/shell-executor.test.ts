@@ -22,6 +22,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { executeShellCommand } from "../server/shell-executor";
 
 const temporaryDirectories: string[] = [];
+const isWindows = process.platform === "win32";
 
 afterEach(async () => {
 	await Promise.all(
@@ -36,7 +37,10 @@ describe("server shell executor", () => {
 		const cwd = await mkdtemp(join(tmpdir(), "truacp-shell-"));
 		temporaryDirectories.push(cwd);
 
-		const result = await executeShellCommand({ command: "pwd", cwd });
+		const result = await executeShellCommand({
+			command: isWindows ? "cd" : "pwd",
+			cwd,
+		});
 
 		expect(await realpath(result.stdout.trim())).toBe(await realpath(cwd));
 		expect(result.exitCode).toBe(0);
@@ -44,26 +48,28 @@ describe("server shell executor", () => {
 
 	it("captures stdout, stderr, and a nonzero exit without rejecting", async () => {
 		const result = await executeShellCommand({
-			command: "printf stdout; printf stderr >&2; exit 7",
+			command: isWindows
+				? "echo stdout&echo stderr>&2&exit /b 7"
+				: "printf stdout; printf stderr >&2; exit 7",
 			cwd: process.cwd(),
 		});
 
-		expect(result.stdout).toBe("stdout");
-		expect(result.stderr).toBe("stderr");
+		expect(result.stdout.trimEnd()).toBe("stdout");
+		expect(result.stderr.trimEnd()).toBe("stderr");
 		expect(result.exitCode).toBe(7);
 		expect(result.timedOut).toBe(false);
 	});
 
 	it("bounds runtime and captured output", async () => {
 		const timed = await executeShellCommand({
-			command: "sleep 1",
+			command: isWindows ? "for /L %i in (1,1,1000000) do @rem" : "sleep 1",
 			cwd: process.cwd(),
 			timeoutMs: 25,
 		});
 		expect(timed.timedOut).toBe(true);
 
 		const capped = await executeShellCommand({
-			command: "printf 1234567890",
+			command: isWindows ? "echo 1234567890" : "printf 1234567890",
 			cwd: process.cwd(),
 			maxOutputBytes: 5,
 		});
@@ -76,10 +82,13 @@ describe("server shell executor", () => {
 		process.env.TRUSTANT_SHELL_TEST_SECRET = "must-not-cross";
 		try {
 			const result = await executeShellCommand({
-				command: 'printf "%s" "$TRUSTANT_SHELL_TEST_SECRET"',
+				command: isWindows
+					? "if defined TRUSTANT_SHELL_TEST_SECRET (echo present) else (echo absent)"
+					: 'if [ "${TRUSTANT_SHELL_TEST_SECRET+x}" ]; then printf present; else printf absent; fi',
 				cwd: process.cwd(),
 			});
-			expect(result.stdout).toBe("");
+			expect(result.exitCode).toBe(0);
+			expect(result.stdout.trimEnd()).toBe("absent");
 		} finally {
 			if (previous === undefined) {
 				delete process.env.TRUSTANT_SHELL_TEST_SECRET;

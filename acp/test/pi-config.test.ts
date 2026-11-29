@@ -130,11 +130,14 @@ describe("Pi native configuration", () => {
 			defaultModel: "coder",
 			enabledModels: ["local/*"],
 		});
-		expect((await stat(join(dir, "models.json"))).mode & 0o777).toBe(0o600);
-		expect((await stat(join(dir, "auth.json"))).mode & 0o777).toBe(0o600);
-		expect((await stat(join(dir, "settings.json"))).mode & 0o777).toBe(
-			0o644,
-		);
+		// Node's Windows mode bits do not describe file access ACLs.
+		if (process.platform !== "win32") {
+			expect((await stat(join(dir, "models.json"))).mode & 0o777).toBe(0o600);
+			expect((await stat(join(dir, "auth.json"))).mode & 0o777).toBe(0o600);
+			expect((await stat(join(dir, "settings.json"))).mode & 0o777).toBe(
+				0o644,
+			);
+		}
 	});
 
 	it("uses the provider selected by Trustant settings", async () => {

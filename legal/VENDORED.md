@@ -411,9 +411,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 70 unmodified, 45 modified, 8 added, 62 removed
+- Files: 67 unmodified, 48 modified, 8 added, 62 removed
 
-#### Modified (45)
+#### Modified (48)
 
 - `.gitignore`
 - `.vscode/extensions.json`
@@ -449,7 +449,10 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/claude-install.test.ts`
 - `test/managed-runtime.test.ts`
 - `test/notebook-ui.test.ts`
+- `test/pi-config.test.ts`
 - `test/setup-script.test.ts`
+- `test/shell-executor.test.ts`
+- `test/shell-route.test.ts`
 - `test/trustant-runtime-extension.test.ts`
 - `tsconfig.json`
 - `vitest.config.mts`

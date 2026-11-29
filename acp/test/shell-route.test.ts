@@ -15,6 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { realpath } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import { routes, type RouteContext } from "../server/routes";
 
@@ -36,14 +37,16 @@ describe("POST /api/session/shell", () => {
 			ctx,
 			{
 				sessionId: "session-current",
-				command: "printf route-ok",
+				command: process.platform === "win32" ? "cd" : "pwd",
 				cwd: "/browser/must/not/control/this",
 			} as never,
 		);
 
 		expect(activeSessionDirectory).toHaveBeenCalledWith("session-current");
 		expect(redactSensitive).toHaveBeenCalledOnce();
-		expect(result.stdout).toBe("route-ok");
 		expect(result.exitCode).toBe(0);
+		expect(await realpath(result.stdout.trim())).toBe(
+			await realpath(process.cwd()),
+		);
 	});
 });
