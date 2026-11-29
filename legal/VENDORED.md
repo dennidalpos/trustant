@@ -539,10 +539,11 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 67 unmodified, 8 modified, 1 added, 3 removed
+- Files: 66 unmodified, 9 modified, 1 added, 3 removed
 
-#### Modified (8)
+#### Modified (9)
 
+- `README.md`
 - `package-lock.json`
 - `package.json`
 - `src/acp/agent.ts`

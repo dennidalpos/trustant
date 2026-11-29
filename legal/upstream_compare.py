@@ -88,6 +88,7 @@ REASONS = {
     "acp/pi-acp/package.json": "Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin.",
     "acp/pi-acp/package-lock.json": "Lockfile regenerated for the same upgrade.",
     "acp/pi-acp/src/acp/sdk-compat.ts": "New file: compatibility layer for the ACP SDK 2.x API used by the fork.",
+    "acp/pi-acp/README.md": "Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged.",
     "acp/pi-acp/src/acp/agent.ts": "Adapted to the SDK compatibility layer.",
     "acp/pi-acp/src/acp/session.ts": "Adapted to the SDK compatibility layer.",
     "acp/pi-acp/src/index.ts": "Entry point adapted to the SDK compatibility layer.",

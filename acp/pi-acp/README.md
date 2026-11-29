@@ -56,7 +56,7 @@ npm install -g @earendil-works/pi-coding-agent
 
 ## Install
 
-### Add pi-acp to your ACP client, e.g. [Zed](https://zed.dev/docs/agents/external-agents/)
+### Add pi-acp to your ACP client, e.g. [Zed](https://zed.dev/docs/ai/external-agents)
 
 #### Using ACP Registry in Zed or other clients that support it:
 
