@@ -1038,7 +1038,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 394 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 397 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1101,13 +1101,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `configure.go` | M | +376/-227 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 9 more |
 | `configure_test.go` | M | +253/-10 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 6 more |
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
-| `demo/guide/PROMPTS.md` | A | +36/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>6a698ef6 2026-11-28 Add prompts to recreate the Demo guide test apps |
-| `demo/guide/README.md` | A | +57/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>c1a12676 2026-11-28 Add the truingest template fixes as a patch in the Demo guide<br>... and 3 more |
-| `demo/guide/build_guides.py` | A | +524/-0 |  | eab04433 2026-11-29 Split the multiple imports in the Demo guide generator<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `demo/guide/guide-kit.css` | A | +66/-0 |  | a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
-| `demo/guide/guide-kit.js` | A | +100/-0 |  | b1348e29 2026-11-28 Add the Demo guide to the TruReact starter<br>a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
-| `demo/guide/install.sh` | A | +54/-0 |  | b1348e29 2026-11-28 Add the Demo guide to the TruReact starter<br>a53f9511 2026-11-28 Add the Demo creation-mode guide kit and generator |
-| `demo/guide/truingest-fixes.patch` | A | +182/-0 |  | c1a12676 2026-11-28 Add the truingest template fixes as a patch in the Demo guide |
+| `demo/guide/PROMPTS.md` | A | +28/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 2 more |
+| `demo/guide/README.md` | A | +31/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 5 more |
 | `docs/README.md` | A | +36/-0 |  | 2a863657 2026-11-27 Document AI provider setup and production publishing<br>035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows<br>... and 2 more |
 | `docs/ci-environments.md` | A | +29/-0 |  | 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup<br>31e446fe 2026-11-25 Docs: esito del primo run del workflow Environments e copertura mancante<br>... and 1 more |
 | `docs/how-it-works.md` | A | +136/-0 |  | 5ad82aac 2026-11-25 Aggiorna Ollama a 0.40.18 e aggiunge le guide in docs/ |
