@@ -19,10 +19,8 @@ action parameters.
 
 | Created with | Prompt |
 |---|---|
-| New application, starter `trureact` | Explain how to choose the AI provider (Private, Cloud, Sovereign), what each choice stores, and where the React entry point, Vite output and OpenServerless actions live. |
+| New application, starter `trureact` | Explain how to choose the AI provider (Cloud AI, Private AI, and Sovereign AI when it is enabled on this installation), what each choice stores, and where the React entry point, Vite output and OpenServerless actions live. |
 | New application, starter `truchat` | Explain starting from a catalog starter: what it provides, which AI values it needs, what the first launch does. |
-| New application, My Application Starter | Explain starting from your own GitHub repository: name rules (6–20 alphanumeric, starts with a letter), `org/repo` format, the working repository, the first launch on Edit. Add a live check of a typed name and repository showing the derived paths and host. |
-| New application, My Application Starter | Build a 34-item checklist for working with the assistant (filters, persistence in `localStorage`, keyboard use), each item checkable, state saved across reloads. |
 
 ## Notes
 
