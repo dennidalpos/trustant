@@ -1,0 +1,44 @@
+# Two apps that talk to each other: an online shop
+
+This demo shows how Trustant builds a small system made of **two separate applications**.
+Nothing is imported or pre-built: you create both apps from scratch and Trustant's
+assistant writes all the code from the prompts in [PROMPTS.md](PROMPTS.md).
+
+| App | Role | What it contains |
+|---|---|---|
+| `vetrinadb` | Database and API | PostgreSQL, S3 and Redis actions: catalog, orders, simulated payment, admin sessions, product images |
+| `vetrina` | Public shop and admin area | React pages for showcases, cart, checkout, order tracking and `/admin`; no backend of its own |
+
+The shop's browser calls the API of `vetrinadb` directly, on a different host
+(cross-origin). OpenServerless web actions already answer with `access-control-allow-origin: *`,
+so no proxy is needed. The shop shows every call it makes in a "communication between apps"
+panel (host, outcome, latency), and `vetrinadb` records the caller's `Origin` in its own log,
+so you can see the traffic from both sides.
+
+## Steps
+
+1. **Add App** with the starter `trureact`, name `vetrinadb`. Press **Edit** once, then paste
+   prompt 1 and then prompt 2 from [PROMPTS.md](PROMPTS.md).
+2. Open `vetrinadb`'s page `/` and check that PostgreSQL, Redis and S3 are green.
+3. **Add App** with the starter `trureact`, name `vetrina`. Press **Edit**, then paste prompt 3.
+   Only one app is open in Edit at a time: opening the other one stops this one's preview.
+4. Open the shop, add items to the cart, go through checkout (summary first, then confirm), pay
+   with a test card, and follow the order.
+5. Open `/admin` on the shop. On first start the database app has no admin: the first sign-in
+   creates it with the email and password **you** type. Add a product with an image and move an
+   order to *shipped* with a tracking code.
+6. Publish both apps when you want them outside development.
+
+## Test data
+
+- Card `4242 4242 4242 4242` is accepted; `4000 0000 0000 0002` is declined. Bank transfer
+  and cash on delivery leave the order awaiting payment. Payments and shipments are simulated:
+  no real card number is stored (last four digits only) and no carrier is called.
+- Orders you place stay in the archive. Prompt 5 in [PROMPTS.md](PROMPTS.md) returns the
+  database app to its initial state.
+
+## Notes
+
+- Output differs per run and per model. The prompts are written so that the assistant checks
+  its own work with `curl` and redeploys; if it stops early, use the corrective prompts.
+- The apps are learning material: keep them apart from your real applications.

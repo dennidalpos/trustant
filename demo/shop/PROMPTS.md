@@ -1,0 +1,92 @@
+# Prompts to build the shop with a separate database app
+
+Paste each prompt in the assistant of the app named in its heading, in order. Write in your
+own language: the assistant answers in it. See [README.md](README.md) for the steps.
+
+## 1. `vetrinadb`: database and API
+
+```text
+This app is the DATABASE and API backend of an online shop with showcases. Another separate
+app, "vetrina", will be the public site and will call your API from the browser (a different
+host), so responses must work cross-origin. Create v1 actions with PostgreSQL, S3 and Redis,
+using the MCP tools. Tables, with idempotent setup/database and demo data: products (name,
+description, price in cents, stock, category, showcase, image, active), shipping options,
+orders with lines, admin, and an api_log of calls that records the caller's Origin.
+Endpoints: v1/catalog (public read: showcases with products and shipping options); v1/orders
+(op quote returns the summary before ordering with totals computed server-side, op create
+confirms, GET reads an order; payment is SIMULATED: test card 4242 4242 4242 4242 accepted,
+4000 0000 0000 0002 declined, bank transfer and cash on delivery stay pending; store no card
+number beyond the last 4 digits; decrement stock); v1/status (db, s3 and redis state and the
+latest calls from the log). Admin area with opaque Redis sessions (auth_setup): v1/admin-login
+(if no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
+v1/admin-logout, v1/admin-products (list, create, update, delete), v1/admin-images (upload a
+product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 2 MB max, return the
+public URL), v1/admin-orders (list and change status with a tracking code), v1/admin-shipping
+(manage options). The page / shows the API state and the log of recent calls with their
+caller. Verify every endpoint with curl on the local server and report what you verified.
+```
+
+## 2. `vetrinadb`: hardening (same assistant, after prompt 1)
+
+```text
+Review your own work and fix what you find, then redeploy with your tool and re-check with
+curl: every endpoint must answer 200 or a clear JSON error, never 500; JSON responses must
+not contain datetime or Decimal values that OpenServerless cannot serialize; do not use Redis
+SCAN (the ACL forbids it); no credential, password or token in the sources, in files or in
+the answers; the image upload must refuse other types and files over 2 MB; stock must never
+go negative. Report briefly.
+```
+
+## 3. `vetrina`: the public shop
+
+```text
+Build the public storefront of an online shop in this React/Vite app, with no backend of its
+own: the data lives in the separate app "vetrinadb", whose REST API is at
+https://<host>/api/my/v1/ (catalog, orders, admin-login, admin-me, admin products, orders,
+shipping and images, status; read its answers with curl to discover the parameters). Derive
+vetrinadb's host by replacing the first label of the current host with "vetrinadb" (with an
+optional override stored in localStorage) and call the API from the browser (cross-origin).
+Pages: 1) showcases with a product grid, images, price, availability and category filters;
+2) product page; 3) cart (quantity, remove, total); 4) checkout: customer data, shipping
+choice, a SUMMARY with the quote computed by the server (op quote) and an explicit
+confirmation BEFORE ordering; 5) simulated payment (test card accepted or declined according
+to the API) and an order confirmation page with number and tracking; 6) /admin area: the first
+start creates the admin, then sign-in, product CRUD with image upload, order list with status
+and tracking changes, shipping options. Add an always-visible "Communication between apps"
+panel showing vetrinadb's host, the last call, its outcome and latency. No credentials in the
+code. When done, build, redeploy with your own tool and verify with curl or the browser that
+catalog, cart, a test order and the admin work; then restore the demo data (no test orders).
+Do it all on your own and report at the end.
+```
+
+## 4. Corrective prompts (only if needed)
+
+Use these in the assistant of the app that shows the problem.
+
+```text
+The last redeploy did not finish or the endpoint still shows old behaviour. Check the deployed
+action with curl, fix the cause, redeploy with your tool and confirm the new behaviour.
+```
+
+```text
+Something returns 500 or "internal server error". Reproduce it with curl, read the action log,
+fix it, redeploy and show the corrected answer.
+```
+
+## 5. `vetrinadb`: back to the initial state
+
+```text
+Return vetrinadb to its first-start state: delete the existing admin and all admin sessions
+in Redis so that admin-login answers has_admin:false, bootstrap:true and the first POST
+creates the account chosen by the user. Also delete the test orders (with their lines and
+events) and empty api_log, leaving the catalog and stock at the seed values and the shipping
+options as seeded. Do not create any admin and do not leave passwords or tokens in files.
+Redeploy if needed, verify with curl (catalog, admin-login, status, no orders) and report
+briefly.
+```
+
+## Notes
+
+- Prompt 3 is long on purpose: the assistant works unattended and checks itself.
+- Do not type a password into any prompt. The admin account is created from the `/admin`
+  form of the shop.
