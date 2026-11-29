@@ -1,57 +1,29 @@
-# Creation-mode guides for the Demo
+# Create your first apps with the assistant
 
-Seven small apps in the Demo workbench, one per way of creating an app in Trustant.
-Each serves `/guida.html` with the same sections: Intento, Cosa fai tu, Cosa succede
-sotto, Risultato, Verifica dal vivo.
+After installing Trustant on your own infrastructure nothing is pre-built: you create
+each app yourself, from a prompt. This guide shows how, one example per way of creating
+an app. The apps are small demos meant to show what happens at each step; nothing here
+modifies Trustant or its templates.
 
-| App | Mode explained | Built from |
+| Example | How you create it | What it shows |
 |---|---|---|
-| `guidaprovider` | provider choice | starter `trureact` |
-| `guidastarter` | New application, own starter | own starter repository |
-| `guidatruchat` | New application, catalog starter | starter `truchat` |
-| `guidatemplate` | From a template | template `truingest` |
-| `guidashared` | Share: Export and Import | own starter repository |
-| `guidapublish` | Publish, Redeploy, Clean | own starter repository |
-| `provachecklist` | working with the assistant | own starter repository |
+| Guide to the AI provider | New application, starter `trureact` | Choosing the provider (Private, Cloud, Sovereign) and where the React entry point, Vite output and OpenServerless actions live |
+| Guide to a catalog starter | New application, starter `truchat` | What a catalog starter provides and what the first launch does |
+| Guide to your own starter | New application, My Application Starter | Starting from your own GitHub repository |
+| Working with the assistant | New application, My Application Starter | A checklist app built entirely by prompt |
 
-## Files
+## Flow for each example
 
-- `guide-kit.css`, `guide-kit.js`: shared style, navigation between guides and live probes.
-- `build_guides.py <out-dir>`: writes `<out-dir>/<app>/guida.html` (and `guidaprovider/trureact.html`)
-  from one template. Quoted messages come from the server log, the rest follows `spec/`.
-- `install.sh`: runs the generator and copies pages and kit into each workbench.
-- `PROMPTS.md`: prompts to rebuild the apps with the assistant.
-- `truingest-fixes.patch`: fixes for the `truingest` template.
+1. In Trustant press **Add App** and choose the mode from the table.
+2. Press **Edit** once: it creates the workbench the assistant works in.
+3. Open the assistant and paste the common prompt followed by the example prompt from
+   [PROMPTS.md](PROMPTS.md).
+4. Review what the assistant changed, then deploy the app from Trustant.
 
-## Use
+## Good to know
 
-```bash
-./install.sh                       # WORKBENCH=... to change the root
-cd "$WORKBENCH/<app>" && ops ide login && ops ide deploy
-```
-
-- Run `ops ide login` before each deploy: the login is global and decides the target user.
-- Never print deploy output unfiltered: action parameters can contain tokens.
-- Create the apps from Trustant (Add App); a workbench exists only after pressing Edit once.
-
-## `truingest` template fixes
-
-The template is external and not vendored here. After creating `guidatemplate` and
-pressing Edit once, apply the patch from the workbench root and redeploy:
-
-```text
-git apply /path/to/truingest-fixes.patch
-ops ide login
-ops ide deploy
-```
-
-What it changes:
-
-- `rag/export` and `rag/export_stream` read the JSONL written by `rag/chunk`.
-- Optional `OPENAI_REASONING_EFFORT` (use `none` with thinking models such as Qwen).
-- `rag/geturl` signs download links against `S3_PUBLIC`.
-- Tika output is read as UTF-8; the unused `OLLAMA_TOKEN` is dropped from `hello`.
-
-Not in the patch: `rag/export` needs an action timeout above 60 s for a full file
-(about 220 s for 18 chunks with a 4B model), and Extract needs Tika reachable as
-`http://tika:9998` in the cluster.
+- The assistant edits only the app's own sources; it never needs deploy configuration,
+  secrets or action parameters.
+- Results differ per run and per model: treat the prompts as a starting point and refine
+  them in the same conversation.
+- Keep these apps for learning; build your real applications as separate apps.
