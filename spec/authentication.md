@@ -200,6 +200,49 @@ Login is the only exception because no session exists yet; it still requires a
 same-origin `Origin`. API clients must obtain a session and send the CSRF header
 explicitly.
 
+Browser code must reach an effectful route with `fetch`, never `EventSource`:
+`EventSource` cannot send `X-Trustant-CSRF`, so the server would refuse the
+request before the handler runs and the page would wait for events that never
+come. Streaming responses (Server-Sent Events) are read from the `fetch` body
+instead, and a non-success status is shown to the user.
+
+## Internal redeploy credential
+
+The managed assistant runs on the same machine as Trustant and has no browser
+session, yet its `trustant_runtime_redeploy` tool must start the same safe
+full redeploy as Utils > Redeploy (`GET /api/redeploy`, see
+[4-launch.md](4-launch.md)). It authenticates with an internal credential
+instead of a session, in every deployment (authentication on or off, any host
+name, no DNS needed):
+
+- **Token**: 32 random bytes, hex encoded, created on first use and stored in
+  `<state dir>/internal-token` with mode `0600`, so a server restart gives the
+  same value and an assistant launched earlier keeps working. If the file cannot
+  be written, a process-local token is used and an assistant launched before a
+  restart must be relaunched.
+- **Delivery**: the launcher sets `TRUSTANT_INTERNAL_TOKEN` for TruACP; the ACP
+  host passes it only to Pi's explicit agent environment. It is removed from
+  the environment inherited by every other agent (Codex, Claude) and is never
+  written to the runtime manifest, `.mcp.json`, logs or application files.
+- **Use**: the tool sends `X-Trustant-Internal: <token>` to
+  `http://127.0.0.1:8910/api/redeploy?name=<app>` and does not follow redirects.
+- **Acceptance** (`internalRedeployRequest`): only `GET /api/redeploy`, only from
+  a loopback peer, only without `X-Forwarded-For`, `X-Real-IP` or `Forwarded`,
+  and only with a token that matches in constant time. Such a request skips the
+  IP-to-`nip.io` redirect (`middleware.go`) and the session/CSRF check
+  (`auth.go`). Every other route, method or peer keeps the normal rules, so the
+  token grants nothing else.
+- **Scope**: the redeploy handler still confirms that the named app owns the
+  running session before signaling anything, so the token cannot redeploy an
+  app that is not the one currently launched.
+- **Failures are explicit**: a redirect, `401` or `403` makes the tool fail with
+  a message asking to relaunch the app so it receives a current credential; the
+  redeploy stays required. It never waits silently.
+
+Why not the browser path: without a session the server answers `401`, and the
+request to `127.0.0.1` is first redirected to `trustant.127.0.0.1.nip.io`, a
+name an offline machine cannot resolve (the tool then reports `fetch failed`).
+
 ## Security properties and limits
 
 - Session identifiers are random and authenticated with HMAC-SHA256 using the
@@ -219,6 +262,10 @@ explicitly.
 Unit tests cover disabled compatibility, configuration loading, password hash
 validation, login throttling, cookie flags, bounded/expiring sessions, page/API
 authentication, CSRF on normal mutations and effectful GET routes, and logout.
+`internal_token_test.go` covers the internal redeploy credential: persistence
+and file mode, every rejection rule, and the combined host and authentication
+middleware. `tests/redeploy.spec.mjs` covers the browser side: the CSRF header,
+the completion page, and visible errors for a refused or truncated redeploy.
 
 ## Development-mode stream
 

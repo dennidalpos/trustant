@@ -268,6 +268,9 @@ export class AcpClient {
 		for (const name of [
 			"TRUSTANT_RUNTIME_CONFIG",
 			"TRUSTANT_PI_EXTENSION_PATH",
+			// Redeploy credential: only Pi's managed extension receives it, through
+			// the explicit agent env (acp-host.ts), never by inheritance.
+			"TRUSTANT_INTERNAL_TOKEN",
 			"TRUSTANT_MCP_CONFIG",
 			"DATABASE_URI",
 			"MDB_MCP_CONNECTION_STRING",

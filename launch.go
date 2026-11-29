@@ -1530,6 +1530,9 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"TRUSTANT_MANAGED_RUNTIME=1",
 		"TRUSTANT_RUNTIME_CONFIG=" + runtimeManifestPath,
 		"TRUSTANT_PI_EXTENSION_PATH=" + extensionPath,
+		// Lets the assistant's redeploy tool authenticate to this server
+		// without a browser session (see internal_token.go).
+		"TRUSTANT_INTERNAL_TOKEN=" + internalToken(),
 		"PI_SKIP_VERSION_CHECK=1",
 		// Claude Code is not shipped in the image; TruACP installs it on demand
 		// once the user accepts Anthropic's terms. Put that install on the

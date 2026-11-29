@@ -478,7 +478,7 @@ them would leave the other entry point live and allow a second concurrent run.
 When triggered:
 
 - Replace the right iframe content with a spinner and status message "Redeploying..."
-- Open an EventSource to `GET /api/redeploy?name=<NAME>`
+- Call `GET /api/redeploy?name=<NAME>` with `fetch` (not `EventSource`, which cannot send the `X-Trustant-CSRF` header the route requires when local authentication is on) and read the Server-Sent Events from the response body
 - The API streams SSE events (`event: status`) updating the iframe status text as each step progresses:
   - Terminating ops ide devel
   - Waiting for port 5173 to be free
@@ -488,6 +488,7 @@ When triggered:
   - Waiting for dev server to be ready (HTTP HEAD check)
 - On `event: done`, show "Redeploy complete", the action list in a code block, and an OK link pointing to `<RIGHT><ROUTE>?<QUERY>#<ROUTE>`
 - On `event: error`, stop the spinner and show the error in red
+- On a non-success HTTP status, show "Redeploy refused (HTTP <status>)" with the response text; if the stream ends without `done` or `error`, show "Redeploy ended without a result". The status page never keeps spinning after the request has ended, and both buttons are restored in every case
 
 # Clean
 

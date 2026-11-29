@@ -621,11 +621,14 @@ describe("Trustant Pi runtime extension", () => {
 			),
 		).toBeUndefined();
 
+		process.env.TRUSTANT_INTERNAL_TOKEN = "internal-token-value";
 		let requestedUrl = "";
+		let requestedInit: RequestInit | undefined;
 		const result = await requestTrustantRedeploy(
 			"example",
-			async (input) => {
+			async (input, init) => {
 				requestedUrl = String(input);
+				requestedInit = init;
 				return new Response(
 					[
 						"event: status",
@@ -640,6 +643,14 @@ describe("Trustant Pi runtime extension", () => {
 				);
 			},
 		);
+		// The server serves a loopback redeploy only with the internal token and
+		// the call must never follow its IP-to-nip.io redirect.
+		expect(requestedInit?.redirect).toBe("manual");
+		expect(
+			(requestedInit?.headers as Record<string, string>)[
+				"X-Trustant-Internal"
+			],
+		).toBe("internal-token-value");
 		expect(requestedUrl).toBe(
 			"http://127.0.0.1:8910/api/redeploy?name=example",
 		);
@@ -655,6 +666,35 @@ describe("Trustant Pi runtime extension", () => {
 				);
 			}),
 		).rejects.toThrow("ops ide deploy failed");
+		await expect(
+			requestTrustantRedeploy(
+				"example",
+				async () => new Response("", { status: 401 }),
+				180_000,
+				"",
+			),
+		).rejects.toThrow("internal credential is missing");
+		await expect(
+			requestTrustantRedeploy(
+				"example",
+				async () => new Response("", { status: 403 }),
+				180_000,
+				"stale",
+			),
+		).rejects.toThrow("not accepted");
+		await expect(
+			requestTrustantRedeploy(
+				"example",
+				async () =>
+					new Response("", {
+						status: 307,
+						headers: { Location: "http://trustant.127.0.0.1.nip.io:8910/" },
+					}),
+				180_000,
+				"stale",
+			),
+		).rejects.toThrow("redirected");
+		delete process.env.TRUSTANT_INTERNAL_TOKEN;
 		await expect(
 			requestTrustantRedeploy(
 				"example",

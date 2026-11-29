@@ -10,11 +10,11 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `e7d98ed` | directory | `9786f79` | n/a (offline) |
-| `mcp` | `baf1400` | directory | `baf1400` | n/a (offline) |
-| `oplugins` | `455258e` | directory | `27b281e` | n/a (offline) |
-| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | n/a (offline) |
-| `skills` | `56d349b` | directory | `56d349b` | n/a (offline) |
+| `acp` | `e7d98ed` | directory | `9786f79` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
+| `mcp` | `baf1400` | directory | `baf1400` | same commit |
+| `oplugins` | `455258e` | directory | `27b281e` | baseline is 0 commit(s) behind and 47 commit(s) ahead of it |
+| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
+| `skills` | `56d349b` | directory | `56d349b` | same commit |
 
 `acp/pi-acp` has no gitlink of its own in the original repository: it is nested inside `acp`.
 
@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; n/a (offline)
+- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 121; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -590,7 +590,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
+- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; baseline is 0 commit(s) behind and 47 commit(s) ahead of it
 - Files changed since the baseline: 10; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -881,7 +881,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/skills
 - Baseline vendored by the fork: `56d349b6174e53707723ed839c252995122dc46d` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; n/a (offline)
+- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; same commit
 - Files changed since the baseline: 0; every other file is identical to the baseline.
 
 No file differs from the baseline: the directory is identical to the original gitlink commit.
@@ -890,7 +890,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/openserverless-mcp
 - Baseline vendored by the fork: `baf14007f9106cfd63b1396fd5d374f7dd9b7537` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; n/a (offline)
+- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; same commit
 - Files changed since the baseline: 5; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -995,7 +995,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/oplugins-truinst
 - Baseline vendored by the fork: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e` (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository)
-- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; n/a (offline)
+- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 3; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |

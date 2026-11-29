@@ -46,6 +46,14 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Utils > Redeploy no longer spins forever with local authentication on: it
+  reads the stream with `fetch`, which sends the CSRF header, and shows a
+  refusal or an unfinished stream as an error.
+- The assistant's redeploy tool works without help: it authenticates to the
+  server with an internal credential (`TRUSTANT_INTERNAL_TOKEN`, loopback only,
+  redeploy only) and no longer follows the redirect to a `nip.io` name that an
+  offline machine cannot resolve. See
+  [spec/authentication.md](spec/authentication.md).
 - TruACP serves the Trustant favicon on its direct URL.
 - Chrome validates the GitHub repository format in the New Application dialog.
 - The development proxy preserves S3 request signatures so static files deploy

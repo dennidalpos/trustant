@@ -115,6 +115,15 @@ func parseHostname(r *http.Request) (hostname, port, protocol string) {
 // hostnameMiddleware wraps an http.Handler with hostname verification, IP redirect, and host-based routing
 func hostnameMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// WHY: the assistant calls http://127.0.0.1:8910/api/redeploy from the
+		// same machine. The IP-to-nip.io redirect below would send it to a name
+		// the machine cannot resolve offline, so a token-bearing loopback redeploy
+		// is served directly; the auth middleware re-checks it.
+		if internalRedeployRequest(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		hostname, port, protocol := parseHostname(r)
 
 		// If hostname is "localhost", redirect to trustant.127.0.0.1.nip.io

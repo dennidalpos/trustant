@@ -993,7 +993,12 @@ not equivalent to a Pi shell call that races the active watcher.
 
 The managed Pi extension exposes this same operation as
 `trustant_runtime_redeploy`, using the co-located
-`http://127.0.0.1:8910/api/redeploy` endpoint. After one or more successful
+`http://127.0.0.1:8910/api/redeploy` endpoint. The tool has no browser session:
+it sends the internal credential (`X-Trustant-Internal`, from
+`TRUSTANT_INTERNAL_TOKEN`) and does not follow redirects, which the server
+accepts for a loopback `GET /api/redeploy` only
+([authentication.md](authentication.md), "Internal redeploy credential"). A
+redirect, `401` or `403` is a tool failure that asks for a relaunch. After one or more successful
 OpenServerless `action_new` creations, Pi calls it once after the coherent
 action/wiring/source batch and before watcher status, checker, HTTP, or browser
 verification. The extension treats an SSE `error`, non-success HTTP response,
@@ -1001,6 +1006,10 @@ timeout, or missing `done` event as a tool failure and keeps redeploy required.
 An idempotent `action_new` no-op does not trigger this requirement.
 
 Response content type: `text/event-stream`
+
+The launcher adds `TRUSTANT_INTERNAL_TOKEN=<token>` to the environment of
+TruACP among the managed-runtime controls (see
+[authentication.md](authentication.md)).
 
 ## Validate
 

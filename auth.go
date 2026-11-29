@@ -240,6 +240,12 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// WHY: the co-located assistant has no browser session; it proves
+		// itself with the per-installation internal token, for redeploy only.
+		if internalRedeployRequest(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 
 		session := a.requestSession(r)
 		if session == nil {

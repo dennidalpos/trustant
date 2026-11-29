@@ -37,6 +37,7 @@ func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
 		`writeTrustantPiRuntimeManifest(app, workbenchPath, browserURL, watcherLogPath)`,
 		`"TRUSTANT_RUNTIME_CONFIG=" + runtimeManifestPath`,
 		`"TRUSTANT_PI_EXTENSION_PATH=" + extensionPath`,
+		`"TRUSTANT_INTERNAL_TOKEN=" + internalToken()`,
 		`if piDefaultModel(cfg) == ""`,
 		`"PI_SKIP_VERSION_CHECK=1"`,
 	} {

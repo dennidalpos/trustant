@@ -147,6 +147,12 @@ export function buildAgentConfig(
 				// Read by the extension before every provider request, so the
 				// toolbar Thinking selector applies without restarting Pi.
 				...(thinkFile ? { TRUSTANT_THINK_FILE: thinkFile } : {}),
+				// WHY: lets trustant_runtime_redeploy authenticate to the Trustant
+				// server, which the assistant reaches without a browser session. Set
+				// by the Trustant launcher; absent in standalone use.
+				...(process.env.TRUSTANT_INTERNAL_TOKEN
+					? { TRUSTANT_INTERNAL_TOKEN: process.env.TRUSTANT_INTERNAL_TOKEN }
+					: {}),
 			};
 		}
 	}

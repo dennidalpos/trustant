@@ -1361,6 +1361,7 @@ export async function requestTrustantRedeploy(
 	app: string,
 	fetchImpl: TrustantRedeployFetch = fetch,
 	timeoutMs = 180_000,
+	internalToken: string | undefined = process.env.TRUSTANT_INTERNAL_TOKEN,
 ): Promise<TrustantRedeployResult> {
 	const url = new URL("http://127.0.0.1:8910/api/redeploy");
 	url.searchParams.set("name", app);
@@ -1369,14 +1370,34 @@ export async function requestTrustantRedeploy(
 	try {
 		let response: Response;
 		try {
+			// WHY: this call has no browser session. The server accepts a loopback
+			// GET /api/redeploy that carries the per-installation internal token
+			// and serves it directly, without the IP-to-nip.io redirect and without
+			// the session/CSRF check (spec/authentication.md).
 			response = await fetchImpl(url, {
-				headers: { Accept: "text/event-stream" },
+				headers: {
+					Accept: "text/event-stream",
+					...(internalToken
+						? { "X-Trustant-Internal": internalToken }
+						: {}),
+				},
+				redirect: "manual",
 				signal: controller.signal,
 			});
 		} catch (error) {
 			const detail =
 				error instanceof Error ? error.message : String(error);
 			throw new Error(`Trustant redeploy request failed: ${detail}`);
+		}
+		if (response.status >= 300 && response.status < 400) {
+			throw new Error(
+				`Trustant redeploy was redirected (HTTP ${response.status}) instead of served: the server does not recognise the internal credential. Relaunch the app from Trustant so it receives a current one.`,
+			);
+		}
+		if (response.status === 401 || response.status === 403) {
+			throw new Error(
+				`Trustant redeploy was refused (HTTP ${response.status}): the internal credential is ${internalToken ? "not accepted" : "missing"}. Relaunch the app from Trustant so it receives a current one.`,
+			);
 		}
 		if (!response.ok) {
 			throw new Error(
