@@ -129,6 +129,13 @@ Italian use the browser voice, or a pay-as-you-go key with a model that lists It
 with its 48 voices, `qwen-audio-3.1-tts-flash` with the Italian voice Rugiada). What a plan includes can be
 checked only by calling it.
 
+Round trip on the same key, Italian text through `qwen-audio-3.0-tts-plus` (voice `longanlingxin`) and back
+through `qwen-audio-3.0-asr-flash`: three sentences came back almost identical (only "ElettraFutura" for
+"ElettroFutura", hyphens dropped in codes such as `CL1001`, and one "CEP" for "CAP"), so the 3.0 voice is
+intelligible in Italian even if the model documents only Mandarin and English. This measures
+intelligibility, not naturalness or accent: listen to it before choosing it. The ASR also drops hyphens
+from spoken codes, which the agent must normalise.
+
 Model discovery in Settings: the page asks `v1/settings` for the models and the provider is
 read, never typed by hand:
 
