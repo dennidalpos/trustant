@@ -145,14 +145,15 @@ draft, the last 20 turns and the last agent sentences.
 For a test without the page, add a small script in the repository (not an action) that plays
 the page's role with curl: it reads the erp catalog, starts a call, sends sentences and runs the
 need_erp loop against the erp's public URL.
-Model: an OpenAI-compatible chat completions API with tool calling, base URL QWEN_BASE_URL,
-model QWEN_MODEL, key QWEN_API_KEY. Bind the NAMES QWEN_API_KEY, QWEN_BASE_URL and QWEN_MODEL to
-v1/turn and v1/settings (they read them) with the action-add-secret tool, otherwise the values typed
-in Env never reach the actions and the app stays in MOCK mode; check with v1/settings read that
-key configured is true and mock false; never read, create
+Model: any OpenAI-compatible chat completions API with tool calling (Qwen Cloud, OpenAI, Ollama,
+vLLM, OpenRouter...). Nothing provider-specific is hardcoded in names, defaults or lists. The ONLY
+variable in Env is the key, named PROVIDER_API_KEY: bind that NAME to v1/turn and v1/settings with the
+action-add-secret tool, otherwise the value typed in Env never reaches the actions and the app stays in
+MOCK mode; check with v1/settings read that key configured is true and mock false; never read, create
 or edit .env files, never set or ask for a value, never put a value in the sources or in your
-answers: the user types the values in Trustant. QWEN_API_KEY may be empty (a local Ollama needs
-none). Use only libraries the action runtime ships (openai or requests). Ask for minimal or no
+answers: the user types the key in Trustant. PROVIDER_API_KEY may be empty (a local Ollama needs
+none). The base URL, the text model and the audio settings are NOT variables: they are settings of the
+app, saved in ag_settings and edited in the Settings panel (see B4), never typed in Env. Use only libraries the action runtime ships (openai or requests). Ask for minimal or no
 reasoning if the model allows it and keep a budget of 20 seconds per turn; when it runs out
 answer naturally ("one moment, the system is slow today"), never with a technical error text.
 If the model variables are missing, run in a clearly labelled MOCK mode with rule-based replies
@@ -239,12 +240,13 @@ with the test script: a yes creates one ticket visible in the erp, a no creates 
 ```text
 Add a table ag_settings (key and value) and a public action v1/settings with the operations
 read, update, test_model and test_voice (test_voice is completed in B6). This is a demo: no
-sign-in, the action is open. Settings, with validation and defaults: text model (default from
-QWEN_MODEL, otherwise the first listed model; never a hardcoded provider model name), temperature, agent name, company name, greeting, language (it-IT default, en-US), tone
+sign-in, the action is open. Settings, with validation and defaults: provider base URL (OpenAI-compatible,
+empty means MOCK mode), text model (default: the first model listed by the provider, never a hardcoded
+provider model name), temperature, agent name, company name, greeting, language (it-IT default, en-US), tone
 (free text, 300 characters at most, appended to the fixed rules and never replacing them),
 voice mode (provider or browser), provider voice, browser voice, speaking rate, ASR model and
-TTS model (defaults from QWEN_ASR_MODEL and QWEN_TTS_MODEL). The key comes ONLY from the
-environment, is never stored and never returned: read reports only key configured true or false
+TTS model and an audio base URL (all empty by default and chosen in the panel, with generic labels).
+The key comes ONLY from the environment (PROVIDER_API_KEY), is never stored and never returned: read reports only key configured true or false
 and MOCK mode true or false. The agent reads the settings at the start of every turn. test_model
 makes one short call and reports outcome and latency. The provider is any OpenAI-compatible
 one (Qwen Cloud, OpenAI, Ollama, vLLM, OpenRouter...): add the operation list_models, a GET of
@@ -309,13 +311,12 @@ CL-1001), check that the erp console shows the same calls, and report.
 ### B6. Provider voice
 
 ```text
-Add the provider voice, the default voice mode. Variables: QWEN_API_KEY, QWEN_AUDIO_BASE_URL,
-QWEN_ASR_MODEL, QWEN_TTS_MODEL; declare the new names with action-add-secret and never read,
-print or write key values. Read the provider documentation first (Qwen Cloud Token Plan, best
+Add the provider voice, the default voice mode. The audio base URL, the ASR model and the TTS model are settings of the
+app (B4), not variables; the key is PROVIDER_API_KEY, already bound, never read, printed or written. Read the provider documentation first (Qwen Cloud Token Plan, best
 practices for speech recognition and speech synthesis): speech recognition with
-QWEN_ASR_MODEL uses the DashScope protocol at <QWEN_AUDIO_BASE_URL>/services/aigc/multimodal-
-generation/generation; speech synthesis with QWEN_TTS_MODEL is a POST to
-<QWEN_AUDIO_BASE_URL>/services/audio/tts/SpeechSynthesizer and returns an audio URL that
+the ASR model setting uses the DashScope protocol at <audio base URL setting>/services/aigc/multimodal-
+generation/generation; speech synthesis with the TTS model setting is a POST to
+<audio base URL setting>/services/audio/tts/SpeechSynthesizer and returns an audio URL that
 expires. Check in the documentation which languages and voices the models support, list the
 voices suitable for Italian with their names, and if Italian is not supported or an endpoint
 shape is not documented or does not work, stop and report what is missing instead of guessing.

@@ -214,31 +214,33 @@ In that case the page falls back to the browser voice.
 > must not be used for custom application backends or automation scripts, and a violation may
 > lead to suspension of the plan or revocation of the key. This app is an application backend.
 > Using the Token Plan here is the owner's decision and risk. For a compliant setup use a
-> pay-as-you-go key with a spending limit: the code is the same, only the values in Env change.
+> pay-as-you-go key with a spending limit: the code is the same, only the key and the settings change.
 
 Free alternative for the text model: a local Ollama with a Qwen model (for example
-`qwen3.5:9b` on a GPU with 8 GB). Set `QWEN_BASE_URL` to `http://<address>:11434/v1`, leave
-`QWEN_API_KEY` empty and keep the browser voice. The Ollama must listen on the network and be
+`qwen3.5:9b` on a GPU with 8 GB). Set the provider base URL in Settings to `http://<address>:11434/v1`, leave
+`PROVIDER_API_KEY` empty and keep the browser voice. The Ollama must listen on the network and be
 reachable from the Trustant environment, see [docs/ollama.md](../../docs/ollama.md).
 
 ## Environment variables
 
-Names only: you type the values in Trustant (**Env** on the app in the application list, then
-**Utils > Redeploy**), never in a prompt. The assistant must also bind the names to the actions
-(prompt B1, `action-add-secret`): typing them in Env is not enough. Check in Settings that the
-provider shows as configured and the model lists are filled. The `QWEN_*` names are historical:
-any OpenAI-compatible provider can be used through them.
+Only the key is a variable, because a secret does not belong in the settings. Everything else is
+set in the app, in **Settings**.
+
+Names only: you type the key in Trustant (**Env** on the app in the application list, then
+**Utils > Redeploy**), never in a prompt. The assistant must also bind the name to the actions
+(prompt B1, `action-add-secret`): typing it in Env is not enough.
 
 App `centralino`:
 
 | Variable | Value |
 |---|---|
-| `QWEN_API_KEY` | the key; never shown in the page |
-| `QWEN_BASE_URL` | OpenAI-compatible base URL, for the Token Plan `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` |
-| `QWEN_AUDIO_BASE_URL` | DashScope base URL for speech, for the Token Plan `https://token-plan.maas.qwencloudapi.com/api/v1` |
-| `QWEN_MODEL` | `qwen3.8-flash` |
-| `QWEN_ASR_MODEL` | `qwen-audio-3.0-asr-flash` |
-| `QWEN_TTS_MODEL` | `qwen-audio-3.0-tts-plus` |
+| `PROVIDER_API_KEY` | the provider key, empty for a local Ollama; never shown in the page |
+
+In **Settings**, after the key is bound: the provider base URL (for Qwen Cloud Token Plan
+`https://token-plan.maas.qwencloudapi.com/compatible-mode/v1`), then the text model chosen from the
+list the provider returns, and for the provider voice the audio base URL (Token Plan
+`https://token-plan.maas.qwencloudapi.com/api/v1`), the ASR and TTS models and the voice. Provider
+and models are not fixed: any OpenAI-compatible provider works.
 
 App `erpdemo`: none. No variable links the two apps: the page derives the `erpdemo` host.
 
@@ -255,7 +257,7 @@ prompt: wait for it to stop before the next one. Only one app is open in **Edit*
 | 1 | Application list | **Add App**, starter `trureact`, name `erpdemo` (the call page looks for exactly this name) | The app is listed |
 | 2 | `erpdemo`, **Edit** | Paste A1, A2, A3 | The assistant reports the seed counts, the tools verified and the cross-origin check |
 | 3 | `erpdemo` | Press **Commit**; publish it if `http://erpdemo.localhost:8910/` does not answer with Edit closed | The console page opens at `http://erpdemo.localhost:8910/` |
-| 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set the variables above (or none, for MOCK mode) | The variables are saved |
+| 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set `PROVIDER_API_KEY` (or nothing, for MOCK mode) | The variable is saved |
 | 5 | `centralino`, **Edit** | Paste B1, B2, B3, B4 | The assistant's test script identifies a customer and an employee and gets one refusal |
 | 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erpdemo` console shows the same requests |
 | 7 | `centralino`, **Edit** | Paste B6, then B7 | The assistant lists the Italian voices found; push to talk works |
@@ -357,7 +359,7 @@ tone or agent name in Settings and the next turn uses them.
 - The Trustant ingress can occasionally stall a browser POST on a stale keep-alive connection;
   the page times out and retries. Actions bound before a database credential rotation may need
   a redeploy.
-- Without `QWEN_*` the agent runs in MOCK mode (scripted replies): the flow, the identification
+- Without a provider base URL the agent runs in MOCK mode (scripted replies): the flow, the identification
   and the tickets work, the language understanding does not. The provider voice (B6) needs the
   audio variables; the browser voice needs a browser with speech recognition.
 - Use fictitious data only: the audio goes to the model provider (or to the browser vendor with
