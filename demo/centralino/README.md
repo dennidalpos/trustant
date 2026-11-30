@@ -113,6 +113,13 @@ sequenceDiagram
   P-->>U: risposta a voce
 ```
 
+Voices in Settings work like the models: the provider voices come from a catalog built into
+the app (the provider has no list endpoint; for Qwen: 48 voices, all with Italian, 10 of them Chinese
+dialect personas hidden by default), with an "Italiano" badge and the Italian persona Dolce first. The
+browser voices are the ones Chrome or Edge declare (the "Google" and "Microsoft" names) and are used only
+in browser mode; "Nessuna" clears the choice. The two modes are exclusive: a Google voice is never
+applied to a Qwen model and `Cherry` never to the browser.
+
 Model discovery in Settings: the page asks `v1/settings` for the models and the provider is
 read, never typed by hand:
 
@@ -139,6 +146,9 @@ sequenceDiagram
   end
   ST-->>P: ids ordinati, count
   P-->>U: menu popolati (Refresh per rileggere)
+  P->>ST: list_voices
+  ST-->>P: catalogo voci del modello (nome, genere, Italiano)
+  P-->>U: voci elencate; modalita browser: voci del browser o Nessuna
 ```
 
 The voice is a chain of calls, not a live audio stream. When `v1/turn` needs the `erpdemo` it

@@ -254,8 +254,19 @@ this action), an empty list with a short reason on failure or in MOCK mode. The 
 fills the model fields as selects from list_models as soon as it loads, with a "Refresh models"
 button, the count of models read, and a free value when the list is empty; the ASR and TTS
 fields list only ids that look like audio models and say that the provider voice needs a
-DashScope-compatible provider while the browser voice works with any. Verify every operation
-with curl and report.
+DashScope-compatible provider while the browser voice works with any.
+Voices follow the same idea: the user cannot know the names or whether they are Italian, so add
+the operation list_voices. The provider has no voices endpoint, so it returns a built-in catalog
+(a small data module, no network) for qwen3-tts-flash and qwen3-tts-flash-realtime, each voice with
+name, gender, description, languages and an italian flag (the official Alibaba list gives 48 voices, all
+with Italian; Jada, Dylan, Li, Marcus, Roy, Peter, Sunny, Eric, Rocky and Kiki are Chinese dialect
+personas, hidden behind a "Show dialect voices" toggle), and an empty list with a reason for any other
+model, which leaves the field as free text. The page shows the voices with an "Italiano" badge, the
+Italian persona Dolce first for it-IT, and validates the stored voice against the catalog only when it is
+not empty. The voice fields depend on the voice mode: provider shows TTS model, provider voice and rate;
+browser shows the browser voices and the rate. The browser voice list starts with "Nessuna: usa solo la
+voce del modello" so a chosen browser voice can be cleared, and saving an empty browser voice works.
+Verify every operation with curl and report.
 ```
 
 ### B5. The call page
