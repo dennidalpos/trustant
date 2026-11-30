@@ -138,6 +138,9 @@ func parseEnvDistBindings(content string) []EnvBinding {
 // checkout and falling back to the workspace bare repo so an app that has never
 // been launched can still be inspected. Missing file → nil.
 func readAppEnvDistBindings(appName string) []EnvBinding {
+	if !isSafePathSegment(appName) {
+		return nil
+	}
 	if data, err := os.ReadFile(filepath.Join(WorkbenchDir, appName, ".env.dist")); err == nil {
 		return parseEnvDistBindings(string(data))
 	}

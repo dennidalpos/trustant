@@ -50,7 +50,7 @@ echo "Waiting for CI run for tag $TAG..."
 # The GitHub repo whose Actions runs are watched. Same org as the image
 # (ghcr.io/trustant/trustant), but this is the repo, not the image name.
 REPO="trustant/trustant"
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
     RUN_ID=$(gh run list --repo "$REPO" --limit 5 --json databaseId,headBranch,status \
         --jq ".[] | select(.headBranch==\"$TAG\") | .databaseId" | head -1)
     if [ -n "$RUN_ID" ]; then

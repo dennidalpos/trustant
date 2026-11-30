@@ -2530,7 +2530,7 @@ func handleOllamaConnect(w http.ResponseWriter, r *http.Request) {
 
 // runOllamaSignin executes `ollama signin` and returns the first
 // https://ollama.com/connect URL it finds in the output, or "" if none.
-var ollamaConnectURLPattern = regexp.MustCompile(`https://ollama\.com/connect\S*`)
+var ollamaConnectURLPattern = regexp.MustCompile(`(?:^|[\s"'(<])(https://ollama\.com/connect\S*)`)
 
 func runOllamaSignin() string {
 	cmd := exec.Command("ollama", "signin")
@@ -2546,7 +2546,10 @@ func runOllamaSignin() string {
 	} else {
 		log.Printf("ollama signin: output:\n%s", output)
 	}
-	return ollamaConnectURLPattern.FindString(output)
+	if m := ollamaConnectURLPattern.FindStringSubmatch(output); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 func ollamaSigninEnv() []string {
@@ -2616,6 +2619,23 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must be a parseable URL with scheme and host"})
+		return
+	}
+
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must use http or https"})
+		return
+	}
+	if parsed.User != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must not contain credentials"})
+		return
+	}
+	// Never let this proxy reach link-local addresses (cloud metadata services).
+	if ip := net.ParseIP(parsed.Hostname()); ip != nil && (ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()) {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must not point to a link-local address"})
 		return
 	}
 
@@ -2940,6 +2960,9 @@ func isEnvDistFixedKey(name string) bool {
 // workbench directory, filling any declared-but-empty variable from the shared
 // pool (see shared.go).
 func generateAppEnvFiles(appName string) error {
+	if !isSafePathSegment(appName) {
+		return fmt.Errorf("invalid app name %q", appName)
+	}
 	cfg, err := loadTrustantConfig()
 	if err != nil {
 		return err

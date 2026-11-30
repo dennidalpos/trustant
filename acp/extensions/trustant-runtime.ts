@@ -1023,7 +1023,7 @@ export function managedShellCommandBlockReason(
 		return "Trustant blocked a destructive Git recovery command. Inspect the current diff and repair only the intended files without discarding application work.";
 	}
 	const managedCommand =
-		/^(?:timeout\s+\S+\s+)?(?:env\s+(?:\S+=\S+\s+)*)?(?:command\s+)?ops\s+ide\s+(deploy|devel)\b/;
+		/^(?:timeout\s+\S+\s+)?(?:env\s+(?:[^\s=]+=\S*\s+)*)?(?:command\s+)?ops\s+ide\s+(deploy|devel)\b/;
 	const blocked = command
 		.split(/&&|\|\||;|\||\r?\n/)
 		.map((segment) => segment.trim())

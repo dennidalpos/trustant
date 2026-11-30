@@ -69,7 +69,6 @@ make_tag() {
     TAG="${TRUSTANT_BUILD_TAG:-${KEY}_${VERSION}_$(date +%y.%j.%H%M)}"
     BRANCH="${TRUSTANT_BUILD_BRANCH:-$(git branch --show-current 2>/dev/null || true)}"
     BRANCH="${BRANCH:-detached}"
-    STREAM="${TRUSTANT_BUILD_STREAM:-$BRANCH}"
     echo "New Tag: $TAG"
 
     git tag -l | xargs -r git tag -d

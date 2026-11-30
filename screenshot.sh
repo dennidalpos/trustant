@@ -767,8 +767,7 @@ PY
 # middleware is not yet mounted, and a probe of only one would let the loop start
 # against a dead endpoint.
 wait_for_shutter() {
-  local attempt
-  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
     if curl -fsS --max-time 3 "$URL" 2>/dev/null | grep -qF "$SHUTTER_ID"; then
       # 204 is the empty queue, i.e. our middleware answered. Vite's SPA
       # fallback would answer 200 with index.html instead.

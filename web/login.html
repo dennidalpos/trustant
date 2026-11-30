@@ -60,7 +60,7 @@
     <script>
         function safeNext() {
             const value = new URLSearchParams(window.location.search).get('next') || '/';
-            if (!value.startsWith('/') || value.startsWith('//')) return '/';
+            if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/';
             return value;
         }
 

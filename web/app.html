@@ -602,8 +602,17 @@
             });
         });
 
-        const leftURL = getCookie('LEFT');
-        const rightURL = getCookie('RIGHT');
+        // Preview URLs come from cookies: only plain http(s) origins are framed.
+        function httpOnly(value) {
+            try {
+                const u = new URL(value, window.location.href);
+                return (u.protocol === 'http:' || u.protocol === 'https:') ? value : '';
+            } catch (e) {
+                return '';
+            }
+        }
+        const leftURL = httpOnly(getCookie('LEFT'));
+        const rightURL = httpOnly(getCookie('RIGHT'));
         const appName = getCookie('NAME');
         const currentRoute = getCookie('ROUTE') || '/';
 
@@ -953,7 +962,7 @@
         }
 
         function confirmRoute() {
-            const newRoute = document.getElementById('routeInput').value || '/';
+            const newRoute = (document.getElementById('routeInput').value || '/').replace(/^(?!\/)/, '/');
             document.cookie = `ROUTE=${encodeURIComponent(newRoute)};path=/`;
             document.getElementById('routeLabel').textContent = newRoute;
 

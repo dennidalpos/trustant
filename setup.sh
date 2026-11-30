@@ -363,9 +363,9 @@ LOCAL_BIN="$HOME/.local/bin"
 mkdir -p "$LOCAL_BIN"
 FIRST_ENTRY="${ORIGINAL_PATH%%:*}"
 if [[ "$FIRST_ENTRY" == "$LOCAL_BIN" ]]; then
-  ok "~/.local/bin is the first entry in PATH"
+  ok "$HOME/.local/bin is the first entry in PATH"
 else
-  warn "~/.local/bin is not the first entry in PATH (first is: ${FIRST_ENTRY})"
+  warn "$HOME/.local/bin is not the first entry in PATH (first is: ${FIRST_ENTRY})"
   warn "Prepend it by adding to your shell rc: export PATH=\"\$HOME/.local/bin:\$PATH\""
 fi
 
@@ -436,6 +436,7 @@ else
   mkdir -p "$HOME/.ops/tmp"
   [[ -r /etc/rancher/k3s/k3s.yaml ]] || sudo test -r /etc/rancher/k3s/k3s.yaml \
     || fail "local k3s kubeconfig is not readable at /etc/rancher/k3s/k3s.yaml"
+  # shellcheck disable=SC2024  # the kubeconfig copy must be owned by the invoking user
   sudo cat /etc/rancher/k3s/k3s.yaml > "$KUBECONFIG_FILE" || fail "failed to read /etc/rancher/k3s/k3s.yaml"
   chmod 600 "$KUBECONFIG_FILE"
   ok "kubeconfig written to $KUBECONFIG_FILE"

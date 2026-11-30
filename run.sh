@@ -22,7 +22,7 @@
 # `ops ide login`; production pods continue to use native Kubernetes DNS.
 # Run ./setup.sh first to provision the toolchain + MCP servers.
 #
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 # Go embeds _build.txt at compile time. Release builds create it in build.sh,
 # while a fresh worktree has no copy because the file is intentionally ignored.
@@ -110,6 +110,7 @@ source ./.env
 
 # main() builds the auth manager before the Go-side loadEnv reads .env, so the
 # TRUSTANT_AUTH_* values sourced above must be in the process environment.
+# shellcheck disable=SC2163  # exporting each variable by name is intended
 for _auth_var in $(compgen -v TRUSTANT_AUTH_); do export "$_auth_var"; done
 unset _auth_var
 
@@ -338,6 +339,7 @@ KUBEFWD_PID_FILE="$KUBEFWD_RUNTIME_DIR/kubefwd.pid"
 # then execs kubefwd, preserving that PID as the process run.sh must supervise.
 # The PID file starts absent inside a private directory: Linux can reject root
 # writes to a user-created regular file directly under sticky /tmp.
+# shellcheck disable=SC2024  # the log must stay user-owned, so the redirect runs unprivileged
 sudo -n sh -c 'printf "%s\n" "$$" >"$1"; shift; exec "$@"' sh \
     "$KUBEFWD_PID_FILE" kubefwd svc \
     -f 'metadata.name!=trustant-svc' \

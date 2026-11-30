@@ -14,4 +14,4 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 # shellcheck shell=bash
-ssh -i ~/Library/Application\ Support/Trustant/id_ed25519 trustant@$(cat ~/Library/Application\ Support/Trustant/current.ip)  sudo cat /etc/rancher/k3s/k3s.yaml >~/.ops/tmp/kubeconfig
+ssh -i ~/Library/Application\ Support/Trustant/id_ed25519 trustant@"$(cat ~/Library/Application\ Support/Trustant/current.ip)" sudo cat /etc/rancher/k3s/k3s.yaml >~/.ops/tmp/kubeconfig

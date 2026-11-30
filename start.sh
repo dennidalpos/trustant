@@ -97,6 +97,7 @@ fi
 # The VM lives in this checkout, under data/lima, not in ~/.lima: LIMA_HOME
 # moves Lima's whole home (instances and _config), and every limactl call below
 # inherits it. A VM left in ~/.lima by an older start.sh is ignored, not moved.
+# shellcheck disable=SC2155  # the exact export form is asserted by start_script_test.go
 export LIMA_HOME="$(pwd)/data/lima"
 LIMA_KEY="$LIMA_HOME/_config/user"           # shared identity limactl ssh uses
 # The cluster package is published on pub.trustant.ai under a fixed naming
@@ -231,6 +232,7 @@ trap 'restore_tty; exit 130' INT TERM
 # otherwise take the existing-VM path and skip provisioning. See issue #220.
 start_vm() {
   local on_abort="$1"; shift
+  # shellcheck disable=SC2064  # $on_abort is expanded now on purpose
   trap "start_vm_abort $on_abort" INT TERM
   restore_tty
   local rc=0

@@ -74,7 +74,7 @@ beforeAll(async () => {
 		);
 	}
 
-	const entry = manifest.exports["./api/*"].import.replace(
+	const entry = manifest.exports["./api/*"].import.replaceAll(
 		"*",
 		"openai-completions",
 	);

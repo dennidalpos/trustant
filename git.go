@@ -809,9 +809,15 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Only the revert command the UI issues is accepted. Arbitrary git
+	// arguments would allow command execution (-c core.sshCommand=..., --upload-pack).
+	if req.Cmd != "checkout ." {
+		http.Error(w, "Unsupported command", http.StatusBadRequest)
+		return
+	}
+
 	// Execute git command
-	args := strings.Fields(req.Cmd)
-	cmd := exec.Command("git", args...)
+	cmd := exec.Command("git", "checkout", ".")
 	cmd.Dir = workbenchPath
 
 	output, err := cmd.CombinedOutput()

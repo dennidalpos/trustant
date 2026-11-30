@@ -446,6 +446,13 @@ async function handleRequest(
 		else if (/^Upstream:|^Partial mutation:/.test(message)) status = 502;
 		else if (/not initialized|Unknown agent|No live client/.test(message))
 			status = 409;
+		// Unclassified failures are logged server-side; the client only gets a
+		// generic message so internal paths and details are not exposed.
+		if (status === 500) {
+			console.error("[server] unhandled route error:", err);
+			send(res, status, { error: "Internal server error" });
+			return;
+		}
 		send(res, status, { error: message });
 	}
 }

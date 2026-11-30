@@ -80,6 +80,9 @@ func readOllamaInstanceKey(id string) string {
 }
 
 func writeOllamaInstanceKey(id, key string) error {
+	if !ollamaInstanceIDPattern.MatchString(id) {
+		return fmt.Errorf("invalid instance id")
+	}
 	path := ollamaInstanceKeyPath(id)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err

@@ -38,7 +38,7 @@ var (
 	managedGitHubCommandTimeout = 20 * time.Second
 	managedGitHubLoginTimeout   = 10 * time.Minute
 	githubDeviceCodePattern     = regexp.MustCompile(`\b[A-Z0-9]{4}-[A-Z0-9]{4}\b`)
-	githubDeviceURLPattern      = regexp.MustCompile(`https://github\.com/login/device`)
+	githubDeviceURLPattern      = regexp.MustCompile(`(?:^|\s)(https://github\.com/login/device)\b`)
 	errGitHubLoginInProgress    = errors.New("a GitHub login is already in progress")
 	managedGitHubLogin          githubLoginController
 	managedGitHubCredentialsMu  sync.Mutex
@@ -412,7 +412,9 @@ func (c *githubLoginController) consume(message string) {
 		c.deviceCode = githubDeviceCodePattern.FindString(c.messageBuffer)
 	}
 	if c.deviceURL == "" {
-		c.deviceURL = githubDeviceURLPattern.FindString(c.messageBuffer)
+		if m := githubDeviceURLPattern.FindStringSubmatch(c.messageBuffer); m != nil {
+			c.deviceURL = m[1]
+		}
 	}
 }
 

@@ -353,8 +353,17 @@ func parseGitRemoteOrigin(configContent string) string {
 	return ""
 }
 
+// isSafePathSegment reports whether name can be used as a single directory
+// name below the workspace or workbench: no separators, no dot segments.
+func isSafePathSegment(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\\\x00") && filepath.Base(name) == name
+}
+
 // getAppRepo returns the repo (org/name) for a given app by reading its git remote origin
 func getAppRepo(name string) string {
+	if !isSafePathSegment(name) {
+		return ""
+	}
 	// Try bare repo config first
 	gitConfigPath := filepath.Join(WorkspaceDir, "workspace", name, "config")
 	if _, err := os.Stat(gitConfigPath); os.IsNotExist(err) {
