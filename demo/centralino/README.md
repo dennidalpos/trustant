@@ -47,18 +47,18 @@ flowchart LR
     A["v1/asr<br/>voce → testo"]
     T["v1/turn<br/>agente, decide cosa chiedere"]
     S["v1/tts<br/>testo → voce"]
-    ST["v1/settings"]
-    CR[("Redis<br/>sessione, token erp,<br/>bozza ticket")]
+    ST["v1/settings<br/>impostazioni, list_models"]
+    CR[("Redis<br/>sessione, token erp,<br/>bozza ticket,<br/>cache elenco modelli")]
     CP[("PostgreSQL<br/>ag_settings")]
   end
 
   subgraph E["App erpdemo"]
     API["v1/tools, v1/identify, v1/call<br/>decide livello e ruolo"]
-    ER[("Redis<br/>token dei chiamanti")]
+    ER[("Redis<br/>token dei chiamanti,<br/>limite identificazioni")]
     DB[("PostgreSQL<br/>clienti, ordini, fatture,<br/>prodotti, dipendenti,<br/>ticket, call_log")]
   end
 
-  Q["Qwen Cloud<br/>testo con tool,<br/>riconoscimento e sintesi"]
+  Q["Provider OpenAI-compatibile<br/>(es. Qwen Cloud)<br/>testo con tool, elenco /models,<br/>voce se DashScope"]
 
   U --> P
   P -- "/api/my, stessa origine" --> A
@@ -70,6 +70,8 @@ flowchart LR
   S --> Q
   T <--> CR
   ST --> CP
+  ST -- "GET /models" --> Q
+  ST <--> CR
   P -- "cross-origin, host erpdemo.*" --> API
   API <--> ER
   API <--> DB
@@ -85,7 +87,7 @@ sequenceDiagram
   participant P as Pagina centralino
   participant A as centralino v1/asr
   participant T as centralino v1/turn
-  participant Q as Qwen
+  participant Q as Provider
   participant E as erp v1/call
   participant S as centralino v1/tts
 
@@ -109,6 +111,34 @@ sequenceDiagram
   S->>Q: sintesi
   S-->>P: audio
   P-->>U: risposta a voce
+```
+
+Model discovery in Settings: the page asks `v1/settings` for the models and the provider is
+read, never typed by hand:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Tu
+  participant P as Pagina centralino
+  participant ST as centralino v1/settings
+  participant R as Redis
+  participant Q as Provider
+
+  U->>P: apre Impostazioni
+  P->>ST: read
+  ST-->>P: impostazioni, key_configured, mock
+  P->>ST: list_models
+  ST->>R: elenco in cache?
+  alt in cache (5 minuti)
+    R-->>ST: ids
+  else vuota
+    ST->>Q: GET /models (chiave nel header)
+    Q-->>ST: elenco modelli
+    ST->>R: salva
+  end
+  ST-->>P: ids ordinati, count
+  P-->>U: menu popolati (Refresh per rileggere)
 ```
 
 The voice is a chain of calls, not a live audio stream. When `v1/turn` needs the `erpdemo` it
