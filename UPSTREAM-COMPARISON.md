@@ -1042,7 +1042,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 404 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 410 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1069,7 +1069,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/ISSUE_TEMPLATE/config.yml` | A | +5/-0 |  | f1c3d85e 2026-11-19 docs: add CREDITS.md and align directives and issue template link<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/PULL_REQUEST_TEMPLATE.md` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
-| `.github/dependabot.yml` | A | +14/-0 |  | 2e5d430f 2026-11-17 chore: security baseline (CODEOWNERS, Dependabot) (#1) |
+| `.github/dependabot.yml` | A | +26/-0 |  | 9f6723d5 2026-11-30 Dependabot: cover pip and docker manifests<br>2e5d430f 2026-11-17 chore: security baseline (CODEOWNERS, Dependabot) (#1) |
 | `.github/workflows/environments.yml` | A | +217/-0 |  | 035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +15/-13 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2691b0c1 2026-11-27 images.yml: repository per l'immagine configurabile con la variabile TRUSTANT_IMAGE<br>... and 2 more |
@@ -1104,10 +1104,12 @@ No file differs from the baseline: the directory is identical to the original gi
 | `configure.go` | M | +376/-227 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 9 more |
 | `configure_test.go` | M | +253/-10 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 6 more |
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
-| `demo/guide/PROMPTS.md` | A | +28/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 2 more |
-| `demo/guide/README.md` | A | +31/-0 |  | 1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>5652edc5 2026-11-29 Rewrite the Demo guide as prompts to create apps from scratch<br>... and 5 more |
-| `demo/shop/PROMPTS.md` | A | +92/-0 |  | d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
-| `demo/shop/README.md` | A | +44/-0 |  | d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
+| `demo/centralino/PROMPTS.md` | A | +257/-0 |  | 9e63fdf7 2026-11-30 Add ticketing, admin area, call history and diagrams to the switchboard demo<br>be628488 2026-11-30 Add the virtual switchboard demo prompts (centralino) |
+| `demo/centralino/README.md` | A | +221/-0 |  | 9e63fdf7 2026-11-30 Add ticketing, admin area, call history and diagrams to the switchboard demo<br>be628488 2026-11-30 Add the virtual switchboard demo prompts (centralino) |
+| `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
+| `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
+| `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |
+| `demo/shop/README.md` | A | +50/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
 | `docs/README.md` | A | +36/-0 |  | 2a863657 2026-11-27 Document AI provider setup and production publishing<br>035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows<br>... and 2 more |
 | `docs/ci-environments.md` | A | +29/-0 |  | 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup<br>31e446fe 2026-11-25 Docs: esito del primo run del workflow Environments e copertura mancante<br>... and 1 more |
 | `docs/how-it-works.md` | A | +136/-0 |  | 5ad82aac 2026-11-25 Aggiorna Ollama a 0.40.18 e aggiunge le guide in docs/ |
@@ -1139,9 +1141,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +141/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +109/-84 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 7 more |
+| `launch.go` | M | +173/-84 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 8 more |
 | `launch_lifecycle_test.go` | M | +150/-0 |  | 728801cc 2026-11-26 Test: attesa piu' lunga per l'avvio del watcher node su runner ARM64<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `launch_progress_test.go` | M | +27/-9 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
+| `launch_test.go` | M | +15/-0 |  | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `legal/COMPONENTS.json` | A | +7868/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 23 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
@@ -1210,7 +1213,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/20-legal.md` | M | +64/-4 |  | d8f11bf9 2026-11-26 Legal: registri top-level, pi-acp su trustant/pi-acp, esiti immagine v1.0.3<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 2 more |
 | `spec/2a-config.md` | M | +141/-29 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 9 more |
 | `spec/3-app.md` | M | +15/-6 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
-| `spec/4-launch.md` | M | +56/-46 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 8 more |
+| `spec/4-launch.md` | M | +63/-46 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 9 more |
 | `spec/6-publish.md` | M | +9/-2 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 3 more |
