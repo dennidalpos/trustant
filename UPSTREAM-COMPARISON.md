@@ -46,7 +46,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `extensions/requirements.txt` | modified | +7/-7 | (auto) 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
-| `extensions/trustant-runtime.ts` | modified | +69/-1 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
+| `extensions/trustant-runtime.ts` | modified | +70/-2 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +17/-33 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 9 more |
@@ -57,7 +57,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `server/acp-host.ts` | modified | +19/-0 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `server/claude-version.ts` | modified | +2/-1 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `server/config-store.ts` | modified | +2/-2 | (auto) 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
-| `server/index.ts` | modified | +11/-5 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
+| `server/index.ts` | modified | +18/-5 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `server/managed-runtime.ts` | modified | +1/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp |
 | `server/session-host.ts` | modified | +25/-3 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `setup.md` | modified | +45/-24 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 3 more |
@@ -133,7 +133,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `test/pi-ai-retry-patch.test.ts` | added | +177/-0 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/pi-config.test.ts` | modified | +8/-5 | Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform. |
 | `test/platform.test.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `test/provider-stream.integration.ts` | added | +178/-0 | (auto) b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
+| `test/provider-stream.integration.ts` | added | +178/-0 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `test/setup-script.test.ts` | modified | +7/-18 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/shell-executor.test.ts` | modified | +17/-8 | Exercises command execution and environment filtering with native commands for Windows and POSIX shells. |
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
@@ -1042,7 +1042,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 410 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 415 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1096,16 +1096,16 @@ No file differs from the baseline: the directory is identical to the original gi
 | `auth_host_test.go` | A | +329/-0 |  | 1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `auth_proxy_test.go` | A | +89/-0 |  | ceda923a 2026-11-24 Chiave del limite di login affidabile dietro un proxy (#120) |
 | `auth_warning_test.go` | A | +20/-0 |  | 2daaf7e2 2026-11-24 Avvisa all'avvio quando l'autenticazione e disattivata (#121) |
-| `bind.go` | M | +200/-70 |  | 7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>... and 4 more |
+| `bind.go` | M | +203/-70 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama<br>... and 5 more |
 | `bind_test.go` | M | +114/-0 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `biome.jsonc` | A | +55/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `build.sh` | M | +2/-2 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>27bacfea 2026-11-26 Ingress truacp-ing a 8910 via patch applicata dal build, senza push al submodulo |
+| `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
-| `configure.go` | M | +376/-227 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 9 more |
+| `configure.go` | M | +401/-229 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 10 more |
 | `configure_test.go` | M | +253/-10 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 6 more |
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
-| `demo/centralino/PROMPTS.md` | A | +257/-0 |  | 9e63fdf7 2026-11-30 Add ticketing, admin area, call history and diagrams to the switchboard demo<br>be628488 2026-11-30 Add the virtual switchboard demo prompts (centralino) |
-| `demo/centralino/README.md` | A | +221/-0 |  | 9e63fdf7 2026-11-30 Add ticketing, admin area, call history and diagrams to the switchboard demo<br>be628488 2026-11-30 Add the virtual switchboard demo prompts (centralino) |
+| `demo/centralino/PROMPTS.md` | A | +402/-0 |  | c9d0dca4 2026-11-30 Rebuild the switchboard demo as two apps talking through the browser<br>6032773b 2026-11-30 Simplify the switchboard demo: supplier call center, open admin, provider voice<br>... and 2 more |
+| `demo/centralino/README.md` | A | +322/-0 |  | c9d0dca4 2026-11-30 Rebuild the switchboard demo as two apps talking through the browser<br>6032773b 2026-11-30 Simplify the switchboard demo: supplier call center, open admin, provider voice<br>... and 2 more |
 | `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |
@@ -1125,8 +1125,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `envsafe.go` | A | +39/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
 | `files.go` | M | +4/-0 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `files_test.go` | M | +56/-0 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
-| `git.go` | M | +11/-3 | **yes** | cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
-| `github.go` | M | +8/-8 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
+| `git.go` | M | +19/-5 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
+| `github.go` | M | +12/-10 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `gitignore.go` | M | +2/-2 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `gitssh_test.go` | A | +41/-0 |  | cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
 | `go.mod` | M | +4/-2 |  | 2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
@@ -1141,7 +1141,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +141/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +173/-84 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 8 more |
+| `launch.go` | M | +175/-84 | **yes** | 27a2a501 2026-11-30 Clear the global ops config before every ops ide login attempt<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 9 more |
 | `launch_lifecycle_test.go` | M | +150/-0 |  | 728801cc 2026-11-26 Test: attesa piu' lunga per l'avvio del watcher node su runner ARM64<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `launch_progress_test.go` | M | +27/-9 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_test.go` | M | +15/-0 |  | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
@@ -1163,7 +1163,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `memory.go` | M | +6/-1 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
 | `middleware.go` | M | +28/-9 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 2 more |
-| `ollama_instances.go` | A | +464/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
+| `ollama_instances.go` | A | +467/-0 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 2 more |
 | `ollama_instances_test.go` | A | +315/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `ollama_local.go` | A | +187/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
@@ -1174,26 +1174,27 @@ No file differs from the baseline: the directory is identical to the original gi
 | `package.json` | M | +7/-8 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>... and 4 more |
 | `predefined_env_test.go` | M | +54/-41 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `preflight.go` | M | +19/-25 |  | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
-| `prep.sh` | M | +1/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
+| `prep.sh` | M | +2/-1 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `provision.go` | M | +25/-25 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `provision_test.go` | M | +5/-5 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `proxy_test.go` | A | +41/-0 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `prune_test.go` | M | +276/-2 |  | 8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 1 more |
 | `publish.go` | M | +45/-65 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
-| `publish.sh` | M | +8/-15 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
+| `publish.sh` | M | +9/-16 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
 | `publish_imports_test.go` | M | +135/-0 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +52/-48 |  | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness<br>... and 2 more |
 | `react-mcp/package.json` | M | +2/-2 |  | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +162/-76 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 4 more |
-| `run.sh` | M | +97/-19 | **yes** | 4a5f5afa 2026-11-28 Prune stale CNI hostPort chains in run.sh after the namespace check<br>5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check<br>... and 4 more |
+| `repo.go` | M | +171/-76 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 5 more |
+| `run.sh` | M | +100/-20 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>4a5f5afa 2026-11-28 Prune stale CNI hostPort chains in run.sh after the namespace check<br>... and 5 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime_log.go` | M | +11/-0 |  | 8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
 | `safefile.go` | A | +79/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_test.go` | A | +75/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_unix.go` | A | +21/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_windows.go` | A | +19/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
+| `screenshot.sh` | M | +1/-2 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
-| `setup.sh` | M | +98/-24 | **yes** | 2421fedc 2026-11-28 Prune stale CNI hostPort chains before waiting for OpenWhisk<br>e8025cbf 2026-11-28 Retry the OpenWhisk probe in setup.sh after a k3s restart<br>... and 22 more |
+| `setup.sh` | M | +101/-26 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>2421fedc 2026-11-28 Prune stale CNI hostPort chains before waiting for OpenWhisk<br>... and 23 more |
 | `setup_test.go` | M | +320/-41 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>4a5f5afa 2026-11-28 Prune stale CNI hostPort chains in run.sh after the namespace check<br>... and 10 more |
 | `shared.go` | M | +43/-36 |  | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124)<br>... and 2 more |
 | `shared_test.go` | M | +2/-2 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
@@ -1242,8 +1243,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/trustant-pi-runtime.md` | M | +5/-6 |  | b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
 | `spec/user_provisioning.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `start.sh` | M | +61/-28 | **yes** | 2421fedc 2026-11-28 Prune stale CNI hostPort chains before waiting for OpenWhisk<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 6 more |
+| `start.sh` | M | +63/-28 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>2421fedc 2026-11-28 Prune stale CNI hostPort chains before waiting for OpenWhisk<br>... and 7 more |
 | `start_script_test.go` | M | +21/-0 |  | f5ef96bb 2026-11-25 start.sh: OLLAMA_EXTERNAL=1 salta l'installazione del servizio Ollama locale<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
+| `sync-branch.sh` | M | +1/-1 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
 | `terminal.go` | M | +7/-7 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `test-prompt.md` | D | +0/-26 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `tests/applist-labels.test.mjs` | A | +35/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49) |
@@ -1273,15 +1275,16 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tools/lint.mjs` | A | +104/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `truacp_runtime_test.go` | M | +2/-1 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
-| `web/app.html` | M | +265/-171 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 8 more |
-| `web/applist.html` | M | +310/-133 | **yes** | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>cbe741d8 2026-11-27 applist: evita l'autofill del browser nella ricerca app<br>... and 12 more |
-| `web/configure.html` | M | +329/-122 | **yes** | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 12 more |
+| `web/app.html` | M | +277/-174 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 9 more |
+| `web/applist.html` | M | +311/-134 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 13 more |
+| `web/configure.html` | M | +330/-123 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>... and 13 more |
 | `web/index.html` | M | +121/-88 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI<br>... and 6 more |
 | `web/js/bind.js` | M | +185/-7 |  | 066da171 2026-11-25 UI: menu accessibili, etichette dei campi e modelli di chat filtrati<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>... and 1 more |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/ollama-instances.js` | A | +351/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 2 more |
 | `web/js/ollama-local.js` | A | +131/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `web/js/toolbar-collapse.js` | M | +1/-1 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
+| `web/login.html` | M | +1/-1 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
 | `web/trustant-ui.css` | M | +254/-14 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 9 more |
 | `web/wa-trustant.jpeg` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `workbench_symlink_test.go` | A | +70/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench |
