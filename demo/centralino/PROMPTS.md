@@ -259,7 +259,9 @@ fields list only ids that look like audio models and say that the provider voice
 DashScope-compatible provider while the browser voice works with any.
 Voices follow the same idea: the user cannot know the names or whether they are Italian, so add
 the operation list_voices. The provider has no voices endpoint, so it returns a built-in catalog
-(a small data module, no network) for qwen3-tts-flash and qwen3-tts-flash-realtime, each voice with
+(a small data module, no network) per TTS model (qwen3-tts-flash with 48 voices; qwen-audio-3.0-tts-plus with longanlingxin F and longanlufeng M;
+qwen-audio-3.1-tts-flash with longanhuan_v3.1, longanlingxin_v3.1, longanfengyue_v3.1, xunanchuan_v3.1 and the
+Italian voice qwen-audio-3.1-tts-flash-rugiada_it, which takes language_hints ["it"]), each voice with
 name, gender, description, languages and an italian flag (the official Alibaba list gives 48 voices, all
 with Italian; Jada, Dylan, Li, Marcus, Roy, Peter, Sunny, Eric, Rocky and Kiki are Chinese dialect
 personas, hidden behind a "Show dialect voices" toggle), and an empty list with a reason for any other
@@ -312,19 +314,25 @@ CL-1001), check that the erp console shows the same calls, and report.
 
 ```text
 Add the provider voice, the default voice mode. The audio base URL, the ASR model and the TTS model are settings of the
-app (B4), not variables; the key is PROVIDER_API_KEY, already bound, never read, printed or written. Read the provider documentation first (Qwen Cloud Token Plan, best
-practices for speech recognition and speech synthesis): speech recognition with
-the ASR model setting uses the DashScope protocol at <audio base URL setting>/services/aigc/multimodal-
-generation/generation; speech synthesis with the TTS model setting is a POST to
-<audio base URL setting>/services/audio/tts/SpeechSynthesizer and returns an audio URL that
-expires. Check in the documentation which languages and voices the models support, list the
-voices suitable for Italian with their names, and if Italian is not supported or an endpoint
-shape is not documented or does not work, stop and report what is missing instead of guessing.
-Add actions v1/asr (short audio as base64, 700 KB at most, language hint from the settings,
+app (B4), not variables; the key is PROVIDER_API_KEY, already bound, never read, printed or written.
+Documented and verified protocol (DashScope family): speech synthesis is a POST to <audio base URL
+setting>/services/audio/tts/SpeechSynthesizer with Authorization Bearer <key>, body {model, input: {text,
+voice, format: "mp3", language_hints: [two-letter language code], rate}}, and answers
+output.audio.url, a file valid 24 hours (fetch it in the action). Speech recognition is a POST to
+<audio base URL setting>/services/aigc/multimodal-generation/generation with body {model, input: {messages:
+[{role: "user", content: [{type: "input_audio", input_audio: {data: "data:audio/<type>;base64,<data>"}}]}]},
+parameters: {format matching the recording (webm, wav, mp3, opus), language_hints: [code]}} and answers the
+transcript at output.text. A voice belongs to ONE model: a voice of another model fails with
+InvalidParameter. The models available depend on the key and the plan, so before building, call both
+endpoints once with the models chosen in Settings and report what answers; a model that answers "Model not
+exist" is not part of the plan. If Italian is not documented for the chosen model, say so in the panel but
+do not block it (verified: qwen-audio-3.0-tts-plus read Italian intelligibly). If an endpoint shape does not
+work, stop and report what is missing instead of guessing. The speech recognizer drops hyphens from spoken
+codes (CL1001, ORD20250001): normalise them in the agent before matching. Add actions v1/asr (short audio as base64, 700 KB at most, language hint from the settings,
 returns text) and v1/tts (text, voice and rate from the settings, returns the audio, fetched by
 the action from the returned URL and sent as base64 so it never expires in the page). Complete
-test_voice in v1/settings and add in the Settings panel a voice selector with the documented
-voices and a "Listen" button that plays a fixed Italian sample.
+test_voice in v1/settings (it synthesizes a fixed Italian sample with the chosen model and voice) and add a
+"Listen" button per voice in the Settings panel that plays it.
 In the page, with voice mode provider: push to talk is a TOGGLE (a click or the space bar starts
 recording with a visible timer, a second click or space stops and sends; never stop on pointer
 leave, pointer cancel, blur or mouse up; cancel only on hang up or an explicit cancel button);
