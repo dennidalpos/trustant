@@ -120,6 +120,15 @@ browser voices are the ones Chrome or Edge declare (the "Google" and "Microsoft"
 in browser mode; "Nessuna" clears the choice. The two modes are exclusive: a Google voice is never
 applied to a Qwen model and `Cherry` never to the browser.
 
+Verified on 2026-11-30 with a Qwen Cloud Token Plan key: the synthesis endpoint
+`<audio base URL>/services/audio/tts/SpeechSynthesizer` answers for `qwen-audio-3.0-tts-plus` (voice
+`longanlingxin`, mp3 returned) but `qwen3-tts-flash` and `qwen-audio-3.1-tts-flash` answer "Model not exist"
+on that plan, so their voices cannot be used with it. The voices belong to the model (`Serena` with the 3.0
+model fails with `InvalidParameter`), and the 3.0 voices are documented only for Mandarin and English: for
+Italian use the browser voice, or a pay-as-you-go key with a model that lists Italian (`qwen3-tts-flash`
+with its 48 voices, `qwen-audio-3.1-tts-flash` with the Italian voice Rugiada). What a plan includes can be
+checked only by calling it.
+
 Model discovery in Settings: the page asks `v1/settings` for the models and the provider is
 read, never typed by hand:
 
