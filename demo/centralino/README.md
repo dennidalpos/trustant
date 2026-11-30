@@ -300,6 +300,12 @@ tone or agent name in Settings and the next turn uses them.
   prompts; one covers an `erpdemo` that the call page cannot reach.
 - The data pass through the browser of the person making the call. In production the
   switchboard would reach the company systems from the server side, through connectors.
+- Hardening already in the prompts: the `erpdemo` caps input lengths, escapes LIKE searches,
+  compares references case-insensitively, limits failed identifications to 10 per minute per
+  caller, waits its simulated latency before opening the database connection and never shows
+  database errors; its console polls without piling up and pauses in a hidden tab. The
+  `centralino` caps the catalog (40 tools, 32 KB), fills the greeting without `str.format`,
+  logs errors without personal data and never retries `v1/turn` or `create_ticket`.
 - Each turn has a 20 second budget and falls back to a natural "one moment". The first turn
   after a pause can be slow (cold start of the actions).
 - The endpoints are public and every model call costs money or plan quota. The settings and

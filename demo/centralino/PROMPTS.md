@@ -77,11 +77,15 @@ the delivery postal code or the company name (case and punctuation insensitive),
 employee, first_name, last_name, staff_number, passcode} (all matching one active employee,
 passcode compared as SHA-256). On success it returns an opaque random token stored in Redis
 for 30 minutes with level, role, department, display name and customer code; on failure
-{ok: false} without saying which value is wrong.
+{ok: false} without saying which value is wrong. Cap the inputs (company name 120, names 60,
+codes and references 40, search text 80, ticket subject 120, ticket description 2000) and refuse
+longer values with a clear message. Rate limit in Redis: at most 10 failed identifications per
+minute per caller key, then a refusal. Escape % and _ in every LIKE search and compare order
+references and tracking codes case-insensitively.
 v1/call takes {token optional, tool, args, caller}. THIS app decides: it checks that the tool
 exists, that the token's level and role allow it and that the arguments concern the identified
-customer; then it runs a parameterized query (no free-form SQL anywhere), waits a simulated
-latency of 200 to 800 ms and returns {tool, request, response, outcome: ok, refused or
+customer; then it waits a simulated latency of 200 to 800 ms BEFORE opening the database
+connection (never while holding it), runs a parameterized query (no free-form SQL anywhere) and returns {tool, request, response, outcome: ok, refused or
 not_found, ms}. A refusal is a normal answer, never an exception or a 500. Every call, allowed
 or refused, is written to call_log. Verify every tool and one refusal per level with curl and
 report what you verified.
@@ -97,7 +101,11 @@ the last 50 calls from call_log, refreshed every 2 seconds, newest first, each w
 request, outcome (ok, refused, not found, with a word and a colour) and milliseconds; a click
 opens the response. Side area: tabs with a read-only preview of customers, orders, employees
 (without passcodes) and tickets, so the audience sees that a ticket created by voice appears
-here. Add the small public action this page needs to read call_log and the previews. Show
+here. Add the small public action this page needs to read call_log and the previews; on a
+database error it answers a generic message (never the exception text) and logs the exception
+type to stderr. The polling must not pile up: skip a tick while a request is in flight, abort
+it after 6 seconds, pause while the tab is hidden and resume when it is visible, clean up on
+unmount. Show
 every text as plain text, never as HTML. Accessible: landmarks, one h1, labelled controls,
 visible focus. Build, redeploy with your own tool, open the page and report. Finally check
 with curl that v1/tools, v1/identify and v1/call answer a POST with an Origin header of
@@ -119,7 +127,11 @@ data or tables into this app.
 Build the agent with two public actions and a browser-side tool loop.
 v1/call starts and ends a call: start takes the erp tool catalog (the page reads it from erp
 v1/tools), creates a random session id on the server, keeps the catalog in the session and
-returns the greeting.
+returns the greeting. Cap the catalog the page sends: at most 40 tools, name 64 characters,
+description 400, 32 KB serialized; reject anything larger. A custom greeting replaces {company}
+and {agent} with plain str.replace, never str.format. In v1/call and v1/turn the catch-all
+except logs the exception type and a short traceback to stderr, without caller text, tokens or
+personal data, and returns the same generic error.
 v1/turn takes session_id and either text (a new caller sentence) or tool_results (the answers
 of the erp to the requests of the previous step). It returns one of two shapes:
 - {status: "need_erp", requests: [{id, action: identify or call, body}]}: the agent needs the
@@ -249,6 +261,10 @@ page does, at <erp host>/api/my/v1/... On Call, read erp v1/tools and pass it to
 if the erp does not answer, say it in one line with the host tried. After every v1/turn that
 answers need_erp, send each request to the erp, then send the results back to v1/turn, until a
 reply arrives (at most 4 steps); the status pill shows "consulting the server" meanwhile.
+Every request has a timeout. Retry on timeout only the idempotent ones (start, end, settings,
+catalog, erp reads): never v1/turn and never the erp create_ticket, because repeating them
+would duplicate a turn or a ticket; on a v1/turn timeout show a short line and let the caller
+repeat the sentence.
 Main area: the company name and the number being called, a
 status pill (idle, ringing, in call, listening, agent speaking), a large Call / Hang up control,
 a large push-to-talk control (disabled until the voice steps, with the text "voice in the next
