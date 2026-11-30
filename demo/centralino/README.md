@@ -12,16 +12,16 @@ the prompts in [PROMPTS.md](PROMPTS.md):
 
 | App | Role | Page |
 |---|---|---|
-| `erp` | Internal data server: identifies callers, decides what each one may see, answers the queries, logs every call | "Server console": live log of the requests received, preview of the tables |
+| `erpdemo` | Internal data server: identifies callers, decides what each one may see, answers the queries, logs every call | "Server console": live log of the requests received, preview of the tables |
 | `centralino` | Switchboard: AI operator (listens, reasons, speaks) | Simulated phone call: transcript, push to talk, "Server interno" panel, settings |
 
 Trustant apps do not call each other's actions from the server, so the two apps talk through
 the browser, as in the [shop demo](../shop/README.md): when the operator needs a datum,
-`v1/turn` answers "need the server" with the request, the call page sends it to the `erp`
+`v1/turn` answers "need the server" with the request, the call page sends it to the `erpdemo`
 (cross-origin; web actions answer with `access-control-allow-origin: *`) and passes the answer
-back to `v1/turn`, which replies. The `erp` decides what each caller may see; the operator
-only receives the answer. The call page finds the `erp` by replacing the first label of its own
-host with `erp` (`centralino.localhost:8910` becomes `erp.localhost:8910`), with an override
+back to `v1/turn`, which replies. The `erpdemo` decides what each caller may see; the operator
+only receives the answer. The call page finds the `erpdemo` by replacing the first label of its own
+host with `erpdemo` (`centralino.localhost:8910` becomes `erpdemo.localhost:8910`), with an override
 in Settings.
 
 Show the two pages side by side: what the caller says on the left, what the server receives on
@@ -40,7 +40,7 @@ flowchart LR
 
   subgraph B["Browser"]
     P["centralino: pagina /<br/>chiamata, trascrizione,<br/>pannello Server interno,<br/>Impostazioni"]
-    L["erp: pagina /<br/>console del server"]
+    L["erpdemo: pagina /<br/>console del server"]
   end
 
   subgraph C["App centralino"]
@@ -52,7 +52,7 @@ flowchart LR
     CP[("PostgreSQL<br/>ag_settings")]
   end
 
-  subgraph E["App erp"]
+  subgraph E["App erpdemo"]
     API["v1/tools, v1/identify, v1/call<br/>decide livello e ruolo"]
     ER[("Redis<br/>token dei chiamanti")]
     DB[("PostgreSQL<br/>clienti, ordini, fatture,<br/>prodotti, dipendenti,<br/>ticket, call_log")]
@@ -70,13 +70,13 @@ flowchart LR
   S --> Q
   T <--> CR
   ST --> CP
-  P -- "cross-origin, host erp.*" --> API
+  P -- "cross-origin, host erpdemo.*" --> API
   API <--> ER
   API <--> DB
   L --> DB
 ```
 
-One caller sentence, with one query to the `erp`:
+One caller sentence, with one query to the `erpdemo`:
 
 ```mermaid
 sequenceDiagram
@@ -111,15 +111,15 @@ sequenceDiagram
   P-->>U: risposta a voce
 ```
 
-The voice is a chain of calls, not a live audio stream. When `v1/turn` needs the `erp` it
+The voice is a chain of calls, not a live audio stream. When `v1/turn` needs the `erpdemo` it
 answers `need_erp`; the page runs the query and calls `v1/turn` again with the result, at most
 4 times per sentence. Identification works the same way: when the caller has given all the
-data, `v1/turn` asks the page to call `erp` `v1/identify`, and the token the `erp` returns
+data, `v1/turn` asks the page to call `erpdemo` `v1/identify`, and the token the `erpdemo` returns
 stays in the switchboard's session. The provider's realtime voice model needs a WebSocket that
 serverless actions cannot hold and that must not run in the browser (it would expose the key).
 
 A hypothetical production setup: the page is replaced by the existing switchboard and the
-`erp` by connectors to the company's real systems, reached from the server side:
+`erpdemo` by connectors to the company's real systems, reached from the server side:
 
 ```mermaid
 flowchart LR
@@ -197,10 +197,10 @@ App `centralino`:
 | `QWEN_ASR_MODEL` | `qwen-audio-3.0-asr-flash` |
 | `QWEN_TTS_MODEL` | `qwen-audio-3.0-tts-plus` |
 
-App `erp`: none. No variable links the two apps: the page derives the `erp` host.
+App `erpdemo`: none. No variable links the two apps: the page derives the `erpdemo` host.
 
 Without the model variables `centralino` runs in a labelled **MOCK mode** (rule-based replies,
-same `erp` queries), so the whole flow can be tried first.
+same `erpdemo` queries), so the whole flow can be tried first.
 
 ## Steps
 
@@ -209,12 +209,12 @@ prompt: wait for it to stop before the next one. Only one app is open in **Edit*
 
 | # | Where | Do | Check before going on |
 |---|---|---|---|
-| 1 | Application list | **Add App**, starter `trureact`, name `erp` (the call page looks for exactly this name) | The app is listed |
-| 2 | `erp`, **Edit** | Paste A1, A2, A3 | The assistant reports the seed counts, the tools verified and the cross-origin check |
-| 3 | `erp` | Press **Commit**; publish it if `http://erp.localhost:8910/` does not answer with Edit closed | The console page opens at `http://erp.localhost:8910/` |
+| 1 | Application list | **Add App**, starter `trureact`, name `erpdemo` (the call page looks for exactly this name) | The app is listed |
+| 2 | `erpdemo`, **Edit** | Paste A1, A2, A3 | The assistant reports the seed counts, the tools verified and the cross-origin check |
+| 3 | `erpdemo` | Press **Commit**; publish it if `http://erpdemo.localhost:8910/` does not answer with Edit closed | The console page opens at `http://erpdemo.localhost:8910/` |
 | 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set the variables above (or none, for MOCK mode) | The variables are saved |
 | 5 | `centralino`, **Edit** | Paste B1, B2, B3, B4 | The assistant's test script identifies a customer and an employee and gets one refusal |
-| 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erp` console shows the same requests |
+| 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erpdemo` console shows the same requests |
 | 7 | `centralino`, **Edit** | Paste B6, then B7 | The assistant lists the Italian voices found; push to talk works |
 | 8 | `centralino`, **Edit** | Paste B8 | 18 scenarios reported, MOCK and real model separately |
 | 9 | `centralino` | Press **Commit**; after changing variables, **Utils > Redeploy** (2 to 3 minutes; the first calls may answer 202 or 401) | The MOCK label disappears once the model answers |
@@ -233,7 +233,7 @@ these addresses, in Chrome or Edge on the computer where the microphone is conne
 | `http://vite.localhost:8910/` | Development preview, only while **Edit** is open on the app (otherwise 502) | Works |
 | `http://centralino.<node-ip>.nip.io:8910/` | Address printed at start | Disabled: not a secure context |
 
-The `erp` console needs no microphone: `http://erp.localhost:8910/`. Replace `8910` with the
+The `erpdemo` console needs no microphone: `http://erpdemo.localhost:8910/`. Replace `8910` with the
 port the Demo prints.
 
 If the button stays disabled or nothing is heard:
@@ -265,7 +265,7 @@ The passcodes are demo values written in the seed, not credentials.
 ## Demo script
 
 Press **Call**, click push to talk (or the space bar), speak, click again to send. If a code is
-not understood, type it in the text box. Watch the `erp` console while you talk.
+not understood, type it in the text box. Watch the `erpdemo` console while you talk.
 
 Customer:
 
@@ -297,12 +297,20 @@ tone or agent name in Settings and the next turn uses them.
 ## Notes
 
 - Output differs per run and per model. If the assistant stops early, use the corrective
-  prompts; one covers an `erp` that the call page cannot reach.
+  prompts; one covers an `erpdemo` that the call page cannot reach.
 - The data pass through the browser of the person making the call. In production the
   switchboard would reach the company systems from the server side, through connectors.
 - Each turn has a 20 second budget and falls back to a natural "one moment". The first turn
   after a pause can be slow (cold start of the actions).
-- The endpoints are public and every model call costs money or plan quota.
+- The endpoints are public and every model call costs money or plan quota. The settings and
+  the identification have no sign-in or rate limit, and the browser relay can be forged by
+  anyone who can open the page: acceptable for a demo, not for production.
+- The Trustant ingress can occasionally stall a browser POST on a stale keep-alive connection;
+  the page times out and retries. Actions bound before a database credential rotation may need
+  a redeploy.
+- Without `QWEN_*` the agent runs in MOCK mode (scripted replies): the flow, the identification
+  and the tickets work, the language understanding does not. The provider voice (B6) needs the
+  audio variables; the browser voice needs a browser with speech recognition.
 - Use fictitious data only: the audio goes to the model provider (or to the browser vendor with
   the browser voice).
 - For a real installation: sign-in for the settings and the console, real connectors with

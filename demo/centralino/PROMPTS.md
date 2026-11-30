@@ -2,12 +2,12 @@
 
 The demo is made of two Trustant apps, built in this order:
 
-- **Part A, app `erp`**: the supplier's internal data server (customers, parcels, invoices,
+- **Part A, app `erpdemo`**: the supplier's internal data server (customers, parcels, invoices,
   products, employees, tickets). It identifies callers, decides what each one may see and
   answers the queries. Its page is a "server console" that shows every request it receives.
 - **Part B, app `centralino`**: the switchboard. Its page simulates the phone call (transcript,
   push to talk, settings); its actions run the AI operator, which listens, reasons and speaks.
-  When the operator needs company data, the call page sends the request to the `erp` app from
+  When the operator needs company data, the call page sends the request to the `erpdemo` app from
   the browser (cross-origin, as in the [shop demo](../shop/README.md)) and passes the answer
   back to the operator: Trustant apps do not call each other's actions from the server.
 
@@ -19,7 +19,7 @@ microphone addresses and the reference data.
 It is a representative demo: no sign-in and no production hardening on purpose. All data is
 fictitious.
 
-## Part A: app `erp`
+## Part A: app `erpdemo`
 
 ### A1. Data
 
@@ -111,7 +111,7 @@ the actions (https://<host>/api/my/v1/...).
 
 ```text
 This app is a virtual switchboard answering the single phone number of ElettroFutura S.r.l.
-The company data live in ANOTHER Trustant app, the internal server "erp", with public actions
+The company data live in ANOTHER Trustant app, the internal server "erpdemo", with public actions
 v1/tools, v1/identify and v1/call (JSON POST, cross-origin). Actions of this app must NOT call
 the erp: Trustant apps do not call each other's actions from the server. The erp is called by
 THIS app's page, from the browser, and the results come back to the agent. Do not copy the erp
@@ -242,8 +242,8 @@ report.
 ```text
 Build the page / of this React/Vite app as a simulated phone call to the supplier. It talks to
 this app's actions with relative /api/my/... URLs and to the erp app directly from the browser
-(cross-origin): derive the erp host by replacing the first label of the current host with "erp"
-(centralino.localhost:8910 and vite.localhost:8910 both become erp.localhost:8910), with an
+(cross-origin): derive the erp host by replacing the first label of the current host with "erpdemo"
+(centralino.localhost:8910 and vite.localhost:8910 both become erpdemo.localhost:8910), with an
 override in the Settings panel stored in localStorage, and call https or http as the current
 page does, at <erp host>/api/my/v1/... On Call, read erp v1/tools and pass it to v1/call start;
 if the erp does not answer, say it in one line with the host tried. After every v1/turn that
@@ -378,7 +378,7 @@ redeploy and confirm.
 
 ## Back to the initial state
 
-In the app `erp`:
+In the app `erpdemo`:
 
 ```text
 Restore every table to the seed values exactly as seeded (tickets created by the switchboard are
