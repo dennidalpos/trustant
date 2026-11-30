@@ -302,6 +302,9 @@ func runOpsIDELogin(dir string) ([]byte, error) {
 				log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
 			}
 		}
+		// ops ide login merges into the global ~/.ops/config.json: clear it before
+		// every attempt, the retry included, so no stale service block survives.
+		removeOpsConfig()
 		loginCmd := exec.Command("ops", "ide", "login")
 		loginCmd.Dir = dir
 		out, err := loginCmd.CombinedOutput()
@@ -316,7 +319,6 @@ func runOpsIDELogin(dir string) ([]byte, error) {
 			return output, nil
 		}
 		log.Printf("ops ide login exited 0 but left no session in %s (attempt %d), output: %s", path, attempt, string(out))
-		removeOpsConfig()
 	}
 	return output, fmt.Errorf("login finished without creating a session (%s has no APIHOST/AUTH)", path)
 }
