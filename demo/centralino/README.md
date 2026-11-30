@@ -162,7 +162,7 @@ calling) and through the DashScope API for speech:
 
 | Model | Use |
 |---|---|
-| `qwen3.8-flash` | Default text model: fast, with tool calling. `qwen3.8-max`, `qwen3.7-plus`, `qwen4-max` can be chosen in Settings |
+| `qwen3.8-flash` | Example text model: fast, with tool calling. Settings lists the models the provider itself returns (`GET <base URL>/models`), so any OpenAI-compatible provider works |
 | `qwen-audio-3.0-asr-flash` | Speech to text (up to 5 minutes per request) |
 | `qwen-audio-3.0-tts-plus` | Text to speech (returns an audio file) |
 
@@ -184,7 +184,10 @@ reachable from the Trustant environment, see [docs/ollama.md](../../docs/ollama.
 ## Environment variables
 
 Names only: you type the values in Trustant (**Env** on the app in the application list, then
-**Utils > Redeploy**), never in a prompt.
+**Utils > Redeploy**), never in a prompt. The assistant must also bind the names to the actions
+(prompt B1, `action-add-secret`): typing them in Env is not enough. Check in Settings that the
+provider shows as configured and the model lists are filled. The `QWEN_*` names are historical:
+any OpenAI-compatible provider can be used through them.
 
 App `centralino`:
 

@@ -147,7 +147,9 @@ the page's role with curl: it reads the erp catalog, starts a call, sends senten
 need_erp loop against the erp's public URL.
 Model: an OpenAI-compatible chat completions API with tool calling, base URL QWEN_BASE_URL,
 model QWEN_MODEL, key QWEN_API_KEY. Bind the NAMES QWEN_API_KEY, QWEN_BASE_URL and QWEN_MODEL to
-the actions that need them with the action-add-secret tool; never read, create
+v1/turn and v1/settings (they read them) with the action-add-secret tool, otherwise the values typed
+in Env never reach the actions and the app stays in MOCK mode; check with v1/settings read that
+key configured is true and mock false; never read, create
 or edit .env files, never set or ask for a value, never put a value in the sources or in your
 answers: the user types the values in Trustant. QWEN_API_KEY may be empty (a local Ollama needs
 none). Use only libraries the action runtime ships (openai or requests). Ask for minimal or no
@@ -238,15 +240,22 @@ with the test script: a yes creates one ticket visible in the erp, a no creates 
 Add a table ag_settings (key and value) and a public action v1/settings with the operations
 read, update, test_model and test_voice (test_voice is completed in B6). This is a demo: no
 sign-in, the action is open. Settings, with validation and defaults: text model (default from
-QWEN_MODEL, with a suggested list qwen3.8-flash, qwen3.8-max, qwen3.7-plus, qwen4-max and a free
-field), temperature, agent name, company name, greeting, language (it-IT default, en-US), tone
+QWEN_MODEL, otherwise the first listed model; never a hardcoded provider model name), temperature, agent name, company name, greeting, language (it-IT default, en-US), tone
 (free text, 300 characters at most, appended to the fixed rules and never replacing them),
 voice mode (provider or browser), provider voice, browser voice, speaking rate, ASR model and
 TTS model (defaults from QWEN_ASR_MODEL and QWEN_TTS_MODEL). The key comes ONLY from the
 environment, is never stored and never returned: read reports only key configured true or false
 and MOCK mode true or false. The agent reads the settings at the start of every turn. test_model
-makes one short call and reports outcome and latency. Verify every operation with curl and
-report.
+makes one short call and reports outcome and latency. The provider is any OpenAI-compatible
+one (Qwen Cloud, OpenAI, Ollama, vLLM, OpenRouter...): add the operation list_models, a GET of
+<base URL>/models with the key as Bearer (timeout 10 s, never echo the key), accepting the
+{data:[{id}]} shape or a plain list, sorted unique ids cached 5 minutes in Redis (bind Redis to
+this action), an empty list with a short reason on failure or in MOCK mode. The settings page
+fills the model fields as selects from list_models as soon as it loads, with a "Refresh models"
+button, the count of models read, and a free value when the list is empty; the ASR and TTS
+fields list only ids that look like audio models and say that the provider voice needs a
+DashScope-compatible provider while the browser voice works with any. Verify every operation
+with curl and report.
 ```
 
 ### B5. The call page
