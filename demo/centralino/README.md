@@ -58,7 +58,7 @@ flowchart LR
     DB[("PostgreSQL<br/>clienti, ordini, fatture,<br/>prodotti, dipendenti,<br/>ticket, call_log")]
   end
 
-  Q["Provider OpenAI-compatibile<br/>(es. Qwen Cloud)<br/>testo con tool, elenco /models,<br/>voce se DashScope"]
+  Q["Provider scelto nelle Impostazioni<br/>openai, Claude, Gemini<br/>testo con tool, elenco modelli,<br/>voce: DashScope, openai, Gemini"]
 
   U --> P
   P -- "/api/my, stessa origine" --> A
@@ -213,18 +213,30 @@ flowchart LR
 
 ## The model
 
-The agent uses Qwen Cloud through its OpenAI-compatible API for the text model (with tool
-calling) and through the DashScope API for speech:
+The demo is provider-agnostic. The text model is reached through one adapter chosen in **Settings**
+(`provider type`), and speech through another (`audio provider type`):
 
-| Model | Use |
-|---|---|
-| `qwen3.8-flash` | Example text model: fast, with tool calling. Settings lists the models the provider itself returns (`GET <base URL>/models`), so any OpenAI-compatible provider works |
-| `qwen-audio-3.0-asr-flash` | Speech to text (up to 5 minutes per request) |
-| `qwen-audio-3.0-tts-plus` | Text to speech (returns an audio file) |
+| Setting | Options | How the app reads it |
+|---|---|---|
+| Provider type | `openai` (any OpenAI-compatible API: OpenAI, Qwen Cloud, Ollama, vLLM, OpenRouter), `anthropic` (Claude), `gemini` (Google) | Models listed by the provider itself: `GET <base>/models`, `<base>/v1/models` or `<base>/v1beta/models`; token limits when the API gives them |
+| Audio provider type | `dashscope` (verified live), `openai`, `gemini` | Voices come from a catalog built into the app (no provider lists them), models from the model list |
+| Voice mode | `provider` or `browser` | The browser voices are the ones Chrome or Edge declare |
 
-The provider documentation does not state which languages and voices the audio models support:
-prompt B6 makes the assistant check, list the Italian voices and stop if Italian is missing.
-In that case the page falls back to the browser voice.
+Where an API exposes a parameter (models, token limits, supported methods) the panel reads it;
+otherwise it shows a manual field with a hint. Nothing is hardcoded for one provider. The OpenAI,
+Claude and Gemini adapters (text and audio) were written from each provider's documentation and are
+checked with mocked responses; only the OpenAI-compatible text adapter and the DashScope audio adapter
+have been run live (on a Qwen Cloud Token Plan key). Run the others live only with a key of that provider.
+
+Models and plans differ: with the Token Plan key tried here, `qwen-audio-3.0-asr-flash` (speech to
+text, up to 5 minutes per request) and `qwen-audio-3.0-tts-plus` (text to speech) worked; the same
+page's `qwen3-tts-flash` and `qwen-audio-3.1-tts-flash` answered "Model not exist". Prompt B6 makes
+the assistant call each endpoint once and report what answers.
+
+Measured latency on that plan: synthesis about 2 s for a short sentence (0.7 s plus 0.02 s per
+character; streamed it is faster because the file download is skipped), recognition about 2 s, the
+text model 4 to 5 s, a whole turn about 10 s. Synthesizing the reply sentence by sentence makes the
+first words arrive after about 1.2 s.
 
 > **Token Plan:** the Qwen Cloud Token Plan includes these models, but its terms of use say it
 > must not be used for custom application backends or automation scripts, and a violation may
@@ -233,9 +245,10 @@ In that case the page falls back to the browser voice.
 > pay-as-you-go key with a spending limit: the code is the same, only the key and the settings change.
 
 Free alternative for the text model: a local Ollama with a Qwen model (for example
-`qwen3.5:9b` on a GPU with 8 GB). Set the provider base URL in Settings to `http://<address>:11434/v1`, leave
-`PROVIDER_API_KEY` empty and keep the browser voice. The Ollama must listen on the network and be
-reachable from the Trustant environment, see [docs/ollama.md](../../docs/ollama.md).
+`qwen3.5:9b` on a GPU with 8 GB). Set the provider type to `openai` and the base URL in Settings to
+`http://<address>:11434/v1`, leave `PROVIDER_API_KEY` empty and keep the browser voice. The Ollama
+must listen on the network and be reachable from the Trustant environment, see
+[docs/ollama.md](../../docs/ollama.md).
 
 ## Environment variables
 
@@ -250,13 +263,14 @@ App `centralino`:
 
 | Variable | Value |
 |---|---|
-| `PROVIDER_API_KEY` | the provider key, empty for a local Ollama; never shown in the page |
+| `PROVIDER_API_KEY` | the text provider key, empty for a local Ollama; never shown in the page |
+| `PROVIDER_AUDIO_API_KEY` | optional: the key of the voice provider when it is a different one; empty means the first key |
 
-In **Settings**, after the key is bound: the provider base URL (for Qwen Cloud Token Plan
-`https://token-plan.maas.qwencloudapi.com/compatible-mode/v1`), then the text model chosen from the
-list the provider returns, and for the provider voice the audio base URL (Token Plan
-`https://token-plan.maas.qwencloudapi.com/api/v1`), the ASR and TTS models and the voice. Provider
-and models are not fixed: any OpenAI-compatible provider works.
+In **Settings**, after the key is bound: the provider type and base URL (a typical one is suggested
+per type; for the Qwen Cloud Token Plan `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1`),
+then the text model chosen from the list the provider returns; for the provider voice the audio provider
+type and base URL (Token Plan `https://token-plan.maas.qwencloudapi.com/api/v1`), the ASR and TTS models
+and the voice.
 
 App `erpdemo`: none. No variable links the two apps: the page derives the `erpdemo` host.
 
