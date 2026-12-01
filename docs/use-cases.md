@@ -170,7 +170,7 @@ A fresh install has no login and serves plain HTTP on port `8910`, which exposes
 - Keep the host on a trusted network or behind a firewall, and
 - Enable local administrator authentication with your own credentials by setting `TRUSTANT_AUTH_MODE=local` together with the username, password hash and session key variables described in [spec/authentication.md](../spec/authentication.md).
 
-Credentials belong in an operator-managed secret or process environment. With local authentication enabled, the assistant uses a separate session on the TruACP hostname. The preview and registered application hosts bypass the Trustant session check.
+Credentials belong in an operator-managed secret or process environment. With local authentication enabled, the assistant, the preview and registered application hosts each use a separate session on their own hostname; an application opened in its own tab signs in through `/auth/host-open`.
 
 ## 9. Update, restart and reset
 

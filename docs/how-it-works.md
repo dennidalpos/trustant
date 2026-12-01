@@ -9,8 +9,8 @@ This guide explains the moving parts. For installation on your system see the [s
 ```mermaid
 flowchart LR
     B[Browser] -->|trustant.DOMAIN| G[Go server :8910<br/>UI, API, Git, launch, publish]
-    B -->|truacp.DOMAIN| A[TruACP assistant :4096]
-    B -->|vite.DOMAIN| V[Vite preview :5173]
+    B -->|truacp.DOMAIN via :8910| A[TruACP assistant :4096]
+    B -->|vite.DOMAIN via :8910| V[Vite preview :5173]
     A -->|spawns| P[Pi / Codex / Claude agent]
     P -->|HTTP /v1| M[(AI provider<br/>Ollama, private endpoint, cloud)]
     G --> WS[(WORKSPACE_DIR<br/>bare repos + trustant.json)]
@@ -43,8 +43,10 @@ flowchart TD
     M -->|trustant| U[UI and Go API]
     M -->|truacp| A["Assistant host session check in local auth mode"]
     A -->|allowed| T["TruACP 127.0.0.1:4096"]
-    M -->|vite| V[Vite 127.0.0.1:5173]
-    M -->|registered app name| AP[That app's dev service]
+    M -->|vite| VS["Host session check in local auth mode"]
+    VS -->|allowed| V[Vite 127.0.0.1:5173]
+    M -->|registered app name| AS["Host session check in local auth mode"]
+    AS -->|allowed| AP[That app's dev service]
     M -->|other| X[HTTP 400 and a suggested URL]
 ```
 
@@ -135,4 +137,4 @@ With license enforcement on (the default), pushing to Git and deploying to the l
 
 ## Authentication
 
-Local administrator authentication is optional and off by default. Port `8910` serves plain HTTP, so keep it on a trusted network. With `TRUSTANT_AUTH_MODE=local`, the Trustant UI and APIs require a session on protected routes, and TruACP uses a separate session on its own hostname. Vite and registered application hosts bypass the Trustant session check. See [authentication](../spec/authentication.md).
+Local administrator authentication is optional and off by default. Port `8910` serves plain HTTP, so keep it on a trusted network. With `TRUSTANT_AUTH_MODE=local`, the Trustant UI and APIs require a session on protected routes, and TruACP, the Vite preview and registered application hosts each use a separate session on their own hostname (an application opened in its own tab signs in through `/auth/host-open`). With authentication off, the server still refuses state-changing API calls sent by pages of other sites. See [authentication](../spec/authentication.md).

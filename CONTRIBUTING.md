@@ -53,7 +53,11 @@ downloaded binary, an ops prerequisite or a package in the image — update
 ## Before you open a pull request
 
 - `npm run lint` passes.
-- `go test ./...` passes.
+- `gofmt -l` reports nothing, and `go vet ./...` and `go test -race ./...` pass
+  in the Ubuntu environment (CI also vets the Windows and macOS targets).
+- The CI workflow [tests.yml](.github/workflows/tests.yml) is green: Go, Node
+  (TruACP, Pi ACP, React MCP, MCP, UI helpers) and Lint (Biome, Ruff, legal
+  tooling tests).
 - `./deps.sh` was rerun if dependencies changed.
 - Specs under [spec/](spec/) are updated when behaviour changes — the spec is
   the source of truth, and is iterated on before the code.
@@ -77,7 +81,7 @@ The command runs Go vet for Linux, Biome for JavaScript, TypeScript, HTML
 Python, ShellCheck for shell scripts, Hadolint for Dockerfiles,
 PSScriptAnalyzer for PowerShell, and syntax validation for TOML. It covers
 Trustant, the vendored TruACP and Pi ACP sources, React MCP, and tests.
-Submodules keep their own tooling. Generated bundles and third-party
+Generated bundles and third-party
 browser assets are excluded. Higher-severity diagnostics are the gate
 for ShellCheck, Hadolint and PSScriptAnalyzer.
 

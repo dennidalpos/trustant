@@ -81,15 +81,19 @@ Details: [publishing](spec/6-publish.md) and [license](spec/14-license.md).
 
 ## Build and test
 
-Run Go checks in the prepared Ubuntu environment (the root package does not compile on Windows):
+Run Go tests in the prepared Ubuntu environment, where Trustant runs. The package also builds and passes `go vet` on Windows and macOS, so editors and quick checks work there:
 
 ```bash
 if [ ! -f _build.txt ]; then
   printf 'Version: %s\nBuild: local-test\nBranch: development\nStream: development\n' "$(cat version.txt)" > _build.txt
 fi
-go test ./...
+go vet ./...
+go test -race ./...
 npm run test:tutorial
+npm run lint
 ```
+
+CI ([tests.yml](.github/workflows/tests.yml)) runs the same checks plus `gofmt`, the Ollama, TruACP, Pi ACP, React MCP and MCP suites, Biome, Ruff and the legal tooling tests.
 
 The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) also assume POSIX paths. Release tooling is in [spec/build.md](spec/build.md): `build.sh --tag` and `--build` can replace local tags and commit.
 
@@ -97,4 +101,4 @@ The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) also assume POSIX pat
 
 [Docs index](docs/README.md) · [Specifications](spec/) · [Full reference](REFERENCE.md) (configuration, hostnames, publishing, troubleshooting) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Security policy](SECURITY.md) · [License](LICENSE), [NOTICE](NOTICE), [DEPS](DEPS) and [CREDITS.md](CREDITS.md).
 
-Local authentication is off by default: port `8910` is served over plain HTTP to every host that can reach it, so run Trustant on a trusted network or enable it as described in [spec/authentication.md](spec/authentication.md).
+Local authentication is off by default: port `8910` is served over plain HTTP to every host that can reach it, so run Trustant on a trusted network or enable it as described in [spec/authentication.md](spec/authentication.md). Even with it off, state-changing API calls from pages of other sites are refused.

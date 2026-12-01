@@ -204,9 +204,9 @@ The Go listener on `:8910` dispatches by the first hostname label, as implemente
 | Host | Destination |
 |---|---|
 | `trustant.<domain>` | Trustant UI and Go API |
-| `truacp.<domain>` | TruACP assistant on `127.0.0.1:4096` |
-| `vite.<domain>` | Vite preview on `127.0.0.1:5173` |
-| Registered application name | That application's development service |
+| `truacp.<domain>` | TruACP assistant on `127.0.0.1:4096` (host session in local auth mode) |
+| `vite.<domain>` | Vite preview on `127.0.0.1:5173` (host session in local auth mode) |
+| Registered application name | That application's development service (host session in local auth mode) |
 | Unknown label | HTTP 400 with a suggested Trustant URL |
 
 ```mermaid
@@ -217,14 +217,16 @@ flowchart LR
     M -->|trustant| U[UI and Go API]
     M -->|truacp| A["Assistant host session check in local auth mode"]
     A -->|allowed| T["127.0.0.1:4096"]
-    M -->|vite| V[127.0.0.1:5173]
-    M -->|registered app name| AP[App dev service]
+    M -->|vite| VS["Host session check in local auth mode"]
+    VS -->|allowed| V[127.0.0.1:5173]
+    M -->|registered app name| AS["Host session check in local auth mode"]
+    AS -->|allowed| AP[App dev service]
     M -->|other| X[HTTP 400 + suggested URL]
 ```
 
 Requests using `localhost`, an IPv4 address, or a hostname without a dot receive an HTTP 307 redirect to the Trustant FQDN. Use the printed FQDN for browser access and hostname-routing checks. These surfaces use separate hostnames.
 
-Local administrator authentication is optional and disabled by default; the server logs a warning at startup while it is off, and port 8910 uses plain HTTP, so use it on a trusted network. See [authentication scope and configuration](spec/authentication.md) before exposing the environment outside your development machine.
+Local administrator authentication is optional and disabled by default; the server logs a warning at startup while it is off, and port 8910 uses plain HTTP, so use it on a trusted network. While it is off, state-changing API calls sent by pages of other sites are still refused (`Sec-Fetch-Site`, with an Origin fallback). The server bounds header reads and idle connections. See [authentication scope and configuration](spec/authentication.md) before exposing the environment outside your development machine.
 
 ## Contributing and testing
 
@@ -236,16 +238,18 @@ The `web/` UI uses HTML and JavaScript with Tailwind. During development the ser
 
 ### Local checks
 
-Run Go checks in the prepared Ubuntu environment; the root package does not compile on Windows (it uses `syscall.Kill` and `Setpgid`). `go.mod` declares the required Go version. A clean checkout lacks `_build.txt`, which `main.go` embeds. `run.sh` generates it before starting Air; to run tests without starting services, create local test metadata first:
+Run Go tests in the prepared Ubuntu environment, where Trustant runs. Process-group calls (`Setpgid`, `Kill`) live in `proc_unix.go`, with stubs in `proc_windows.go`, so the package also builds and passes `go vet` on Windows and macOS (`GOOS=windows go vet .`); tests that need process groups or a PTY are tagged `!windows`. `go.mod` declares the required Go version. A clean checkout lacks `_build.txt`, which `main.go` embeds. `run.sh` generates it before starting Air; to run tests without starting services, create local test metadata first:
 
 ```bash
 if [ ! -f _build.txt ]; then
   printf 'Version: %s\nBuild: local-test\nBranch: development\nStream: development\n' "$(cat version.txt)" > _build.txt
 fi
-go test ./...
+gofmt -l $(git ls-files '*.go')
+go vet ./...
+CGO_ENABLED=1 go test -race ./...
 ```
 
-The file is Git-ignored. Existing metadata is preserved by this example.
+The file is Git-ignored. Existing metadata is preserved by this example. The race detector needs `gcc`; CI ([tests.yml](.github/workflows/tests.yml)) runs these commands on amd64 and arm64.
 
 On Windows, open the checkout in an editor connected to the prepared WSL
 distribution so the Go language server uses the Linux toolchain. In an
@@ -257,7 +261,11 @@ The lightweight Node checks use the built-in test runner:
 
 ```bash
 npm run test:tutorial
+npm run test:ollama-local
+npm run test:ollama-instances
 ```
+
+`npm run lint` runs every linter (see [CONTRIBUTING.md](CONTRIBUTING.md)); CI runs Biome, Ruff and `python3 -m unittest tests/test_legal_deps.py` in its Lint job, and the MCP suite with `npm test` in `mcp/`.
 
 The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) assume POSIX paths and processes. Run these suites in the Ubuntu environment; they are not reliable on a native Windows host.
 

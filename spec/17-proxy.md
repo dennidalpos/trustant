@@ -65,7 +65,12 @@ The proxy must preserve behaviour the app depends on:
   streamed AI responses. `client_max_body_size 0` and one-hour read/send
   timeouts; `proxy_buffering off` so streamed output is not held back.
 - **`X-Forwarded-Host`** carries the name the client actually used, since `Host`
-  no longer does.
+  no longer does. The server trusts it only when `Host` is under `miniops.me`
+  (`forwardedClientHost` in `crosssite.go`): the terminal and the cross-site
+  guard compare the Origin with it, and the 401 page of a gated host builds its
+  login link from it ([authentication.md](authentication.md)).
+- **`X-Forwarded-Proto`** is `$scheme`. The server reads only its first value
+  and only `http` or `https` (`parseHostname`), for redirects and cookie flags.
 
 ## Ordering
 

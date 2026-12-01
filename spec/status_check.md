@@ -39,7 +39,7 @@ Public, unauthenticated endpoint that lets clients fetch:
 1. A per-version operator message (e.g. "please update", "deprecated").
 2. The catalog of model ids the proxy is willing to serve, grouped by provider, with their upstream context-window limits.
 
-This document is the contract for client implementers. Companion to `spec/SPEC.md` §4.
+This document is the contract for client implementers. Companion to `spec/SPEC.md` §4 of the ai-proxy repository (not this one).
 
 ## Request
 

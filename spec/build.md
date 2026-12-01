@@ -80,8 +80,9 @@ Note that updating `opsroot.json` only records the tag in the working tree.
 `oplugins-truinst/` is a normal directory of this repository (formerly a
 release-repository gitlink), so the file ships with the commit that `publish.sh`
 pushes; there is no separate plugin-repo push and no `patches/` directory. The
-`truacp-ing` ingress forwards to port 8910 so the Trustant server checks the host
-session (spec/authentication.md) instead of exposing TruACP on 4096 directly; that
+`truacp-ing` and `vite-ing` ingresses forward to port 8910 so the Trustant server
+checks the host session (spec/authentication.md) instead of exposing TruACP on
+4096 and Vite on 5173 directly; that
 change lives directly in `oplugins-truinst/trustant/{ingress.md,nginx.yaml,traefik.yaml}`.
 
 ## Container runtime

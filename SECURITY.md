@@ -16,4 +16,5 @@ You can expect an acknowledgement within a few days. Confirmed issues are fixed 
 
 - In scope: the Go server and its API, the web UI, the launch, publish and license flows, the managed assistant runtime, and the setup and release scripts in this repository.
 - Out of scope: vulnerabilities in third-party dependencies that are not reachable from Trustant (report them upstream), and issues that require an already compromised development machine.
+- Deployment: local authentication is off by default and port `8910` is plain HTTP, so run Trustant on a trusted network or set `TRUSTANT_AUTH_MODE=local` ([spec/authentication.md](spec/authentication.md)). With authentication off, state-changing API calls from pages of other sites are still refused; with it on, the assistant, the Vite preview and application hosts need a host session.
 - Secrets must never be committed; see [AGENTS.md](AGENTS.md) for how credentials are kept in their authentication stores.

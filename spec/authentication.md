@@ -31,21 +31,21 @@ Every request on port `8910` passes `hostnameMiddleware` first, then (for the
 
 ```mermaid
 flowchart TD
-    R["Request on :8910<br/>main.go ListenAndServe"] --> H{"hostnameMiddleware<br/>middleware.go:107"}
-    H -->|"localhost or IPv4 host"| N1["307 to trustant.IP.nip.io<br/>middleware.go:112-126"]
-    H -->|"host without a dot"| N2["307 to trustant.LOCALIP.nip.io<br/>middleware.go:129-143"]
-    H -->|"first label trustant"| A{"auth.middleware<br/>auth.go:222"}
+    R["Request on :8910<br/>main.go newHTTPServer"] --> H{"hostnameMiddleware<br/>middleware.go"}
+    H -->|"localhost or IPv4 host"| N1["307 to trustant.IP.nip.io<br/>middleware.go"]
+    H -->|"host without a dot"| N2["307 to trustant.LOCALIP.nip.io<br/>middleware.go"]
+    H -->|"first label trustant"| A{"auth.middleware<br/>auth.go"}
     H -->|"first label truacp"| G{"hostGate truacp<br/>auth_host.go"}
-    G -->|"auth disabled or valid host session"| T["truacpProxy 127.0.0.1:4096<br/>middleware.go:45"]
+    G -->|"auth disabled or valid host session"| T["truacpProxy 127.0.0.1:4096<br/>middleware.go"]
     G -->|"no host session: 401, or redeem token at /__trustant/auth"| X2["rejected<br/>auth_host.go"]
     H -->|"first label vite"| GV{"hostGate vite<br/>auth_host.go"}
     GV -->|"auth disabled or valid host session"| V["viteProxy 127.0.0.1:5173<br/>middleware.go"]
     H -->|"other label"| D{"registered application?<br/>developmentApplicationHost<br/>middleware.go"}
     D -->|yes| GA{"hostGate app<br/>auth_host.go"}
     GA -->|"auth disabled or valid host session"| P["proxy to developmentApplicationURL<br/>repo.go"]
-    D -->|no| E["Invalid Hostname page<br/>middleware.go:164-199"]
-    A -->|"auth disabled, public path or valid session"| M["DefaultServeMux<br/>main.go:115-176"]
-    A -->|"no session: 401 for /api/, else redirect to /login.html"| X["rejected<br/>auth.go:300"]
+    D -->|no| E["Invalid Hostname page<br/>middleware.go"]
+    A -->|"auth disabled, public path or valid session"| M["DefaultServeMux<br/>main.go"]
+    A -->|"no session: 401 for /api/, else redirect to /login.html"| X["rejected<br/>auth.go"]
     M --> API["/api/* handlers and /api/auth/*"]
     M --> S["static web/ or embedded files"]
 ```

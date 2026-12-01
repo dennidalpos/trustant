@@ -1,5 +1,15 @@
 # Testing other operating systems in CI
 
+Every push to `main` and every pull request runs [`.github/workflows/tests.yml`](../.github/workflows/tests.yml):
+
+| Job | Runs on | What it checks |
+|---|---|---|
+| Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
+| Node | `ubuntu-24.04`, `macos-15` | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
+| Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests |
+
+Not yet in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote and network), Hadolint and PSScriptAnalyzer; run them locally with `npm run lint`.
+
 The workflow [`.github/workflows/environments.yml`](../.github/workflows/environments.yml) checks the start scripts and the install path on systems a maintainer may not have at hand. It runs only on demand: open **Actions → Environments → Run workflow**.
 
 | Job | Runs on | What it proves | What it does not prove |

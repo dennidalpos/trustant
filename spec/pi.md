@@ -6,8 +6,9 @@ Trustant does not execute it directly: `truacp` serves the React UI on port
 
 The browser-visible hostname is `truacp.<domain>`. On port 8910, Trustant's
 hostname middleware forwards that host to `127.0.0.1:4096` without URL,
-directory, or session rewriting. The bundled Kubernetes `truacp-ing` ingress
-routes to service port 4096 directly. TruACP owns its working directory and ACP
+directory, or session rewriting, behind the host session gate when local
+authentication is on. The bundled Kubernetes `truacp-ing` ingress routes to
+service port 8910, so the cluster path passes the same gate. TruACP owns its working directory and ACP
 session state. See [preflight routing](0-preflight.md).
 
 ## Source and version pinning
