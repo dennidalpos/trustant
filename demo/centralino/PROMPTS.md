@@ -483,8 +483,16 @@ redeploy and confirm.
 In the app `erpdemo`:
 
 ```text
-Restore every table to the seed values exactly as seeded (tickets created by the switchboard are
-removed), empty call_log and delete every token in Redis. Verify with curl and report briefly.
+End the demo calls before resetting. Restore the PostgreSQL demo data to the seed values,
+remove the demo tickets, and empty call_log. Use a one-off reset and keep normal setup
+non-destructive. Verify through v1/console with curl that the seed data are present and that
+the tickets and log views are empty.
+
+For Redis, let the existing ERP identification tokens expire. They expire 30 minutes after
+issue or last use, whichever is later. Keep the demo idle until that window has passed. If you
+cannot verify the last token activity, count 30 minutes from when the demo calls ended. Do not
+list Redis keys (the app ACL forbids SCAN and KEYS), change the ACL, or add a reset action.
+Report the PostgreSQL checks and when the token expiry window ends.
 ```
 
 In the app `centralino`:
