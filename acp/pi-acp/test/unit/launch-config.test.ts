@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import { parseTrustantPiLaunch, piLaunchArgs } from '../../src/pi-rpc/launch-config.js'
 
 test('Trustant Pi launch config defaults preserve normal discovery', () => {
@@ -32,19 +33,22 @@ test('Trustant Pi launch config produces discrete validated argv entries', () =>
   assert.deepEqual(piLaunchArgs(parsed), [
     '--no-extensions',
     '--extension',
-    '/workspace/app/extensions/my extension.ts',
+    resolve('/workspace/app/extensions/my extension.ts'),
     '--no-skills',
     '--skill',
     '/shared/skills',
     '--prompt-template',
-    '/workspace/app/prompts',
+    resolve('/workspace/app/prompts'),
     '--session-dir',
-    '/workspace/app/.pi-sessions'
+    resolve('/workspace/app/.pi-sessions')
   ])
 })
 
 test('Trustant Pi launch config forwards the MCP project server policy only as "allow"', () => {
-  const parsed = parseTrustantPiLaunch({ trustant: { piLaunch: { version: 1, mcpProjectServers: 'allow' } } }, '/workspace/app')
+  const parsed = parseTrustantPiLaunch(
+    { trustant: { piLaunch: { version: 1, mcpProjectServers: 'allow' } } },
+    '/workspace/app'
+  )
   assert.deepEqual(piLaunchArgs(parsed), ['--mcp-project-servers', 'allow'])
   assert.throws(
     () => parseTrustantPiLaunch({ trustant: { piLaunch: { version: 1, mcpProjectServers: 'ask' } } }, '/workspace/app'),

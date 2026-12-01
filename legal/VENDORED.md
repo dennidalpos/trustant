@@ -284,9 +284,9 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/svkozak/pi-acp
 - Baseline revision: `9e857dcc05a057404eb1537e5f31e5aef88a5863`
 - License: MIT, Copyright (c) 2025 Sergii Kozak
-- Files: 54 unmodified, 15 modified, 8 added, 2 removed upstream files
+- Files: 53 unmodified, 16 modified, 9 added, 2 removed upstream files
 
-### Modified (15)
+### Modified (16)
 
 - `README.md`
 - `package-lock.json`
@@ -298,19 +298,21 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `src/index.ts`
 - `src/pi-rpc/process.ts`
 - `test/component/session-events.test.ts`
+- `test/component/session-list-and-load.test.ts`
 - `test/component/session-load-toolresult.test.ts`
 - `test/helpers/fakes.ts`
 - `test/unit/pi-commands.test.ts`
 - `test/unit/session-config-options.test.ts`
 - `test/unit/startup-info-env.test.ts`
 
-### Added (8)
+### Added (9)
 
 - `.gitattributes`
 - `TRUSTANT_FORK.md`
 - `src/acp/sdk-compat.ts`
 - `src/acp/translate/bash.ts`
 - `src/pi-rpc/launch-config.ts`
+- `test/component/session-context-usage.test.ts`
 - `test/component/session-delete.test.ts`
 - `test/component/session-watchdog.test.ts`
 - `test/unit/launch-config.test.ts`
@@ -320,7 +322,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `.github/workflows/github-release.yml`
 - `.github/workflows/npm-publish.yml`
 
-### Unmodified (54)
+### Unmodified (53)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 
@@ -549,9 +551,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 65 unmodified, 10 modified, 2 added, 3 removed
+- Files: 63 unmodified, 12 modified, 3 added, 3 removed
 
-#### Modified (10)
+#### Modified (12)
 
 - `README.md`
 - `package-lock.json`
@@ -561,12 +563,15 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `src/index.ts`
 - `src/pi-rpc/launch-config.ts`
 - `src/pi-rpc/process.ts`
+- `test/component/session-events.test.ts`
+- `test/component/session-list-and-load.test.ts`
 - `test/helpers/fakes.ts`
 - `test/unit/launch-config.test.ts`
 
-#### Added (2)
+#### Added (3)
 
 - `src/acp/sdk-compat.ts`
+- `test/component/session-context-usage.test.ts`
 - `test/component/session-watchdog.test.ts`
 
 #### Removed (3)
