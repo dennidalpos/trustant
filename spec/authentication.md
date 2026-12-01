@@ -17,8 +17,10 @@ In local mode the assistant host `truacp.<domain>` has its own host-only
 session (see "Assistant host session"). The Kubernetes ingress `truacp-ing`
 sends it to service port `8910`, so the Go server is the only way in and applies
 that check; before this change it went straight to port `4096` and bypassed it.
-`vite.<domain>` (ingress to `5173`) and registered application hosts still
-bypass the Trustant session middleware, on port `8910` and through the ingress.
+The Vite preview `vite.<domain>` and registered application hosts are gated the
+same way (decision of the owner, 2026-12-01, superseding the exposure accepted
+in #115 for these hosts). The `vite-ing` ingress now also sends its host to
+port `8910` instead of `5173`.
 
 See [trustant-auth-flow.svg](trustant-auth-flow.svg).
 
@@ -36,9 +38,11 @@ flowchart TD
     H -->|"first label truacp"| G{"hostGate truacp<br/>auth_host.go"}
     G -->|"auth disabled or valid host session"| T["truacpProxy 127.0.0.1:4096<br/>middleware.go:45"]
     G -->|"no host session: 401, or redeem token at /__trustant/auth"| X2["rejected<br/>auth_host.go"]
-    H -->|"first label vite"| V["viteProxy 127.0.0.1:5173<br/>middleware.go:46"]
-    H -->|"other label"| D{"registered application?<br/>proxyDevelopmentApplication<br/>middleware.go:58"}
-    D -->|yes| P["proxy to developmentApplicationURL<br/>repo.go:223"]
+    H -->|"first label vite"| GV{"hostGate vite<br/>auth_host.go"}
+    GV -->|"auth disabled or valid host session"| V["viteProxy 127.0.0.1:5173<br/>middleware.go"]
+    H -->|"other label"| D{"registered application?<br/>developmentApplicationHost<br/>middleware.go"}
+    D -->|yes| GA{"hostGate app<br/>auth_host.go"}
+    GA -->|"auth disabled or valid host session"| P["proxy to developmentApplicationURL<br/>repo.go"]
     D -->|no| E["Invalid Hostname page<br/>middleware.go:164-199"]
     A -->|"auth disabled, public path or valid session"| M["DefaultServeMux<br/>main.go:115-176"]
     A -->|"no session: 401 for /api/, else redirect to /login.html"| X["rejected<br/>auth.go:300"]
@@ -51,10 +55,10 @@ hosts to `trustant.<ip>.nip.io`, then routes on the first hostname label.
 `trustant` goes through the session check (skipped when authentication is
 disabled or the path is public) to the API handlers and static UI. `truacp`
 goes through the host session check to the reverse proxy on port `4096` (a
-pass-through when authentication is disabled); `vite` goes straight to the proxy
-on `5173` and does not pass any session check. Any other label is proxied to that application when
-it is a registered repository (`getAppRepo`); otherwise the server shows an
-"Invalid Hostname" page.
+pass-through when authentication is disabled); `vite` goes through the same
+check to the proxy on `5173`. Any other label is proxied, through the same
+check, to that application when it is a registered repository (`getAppRepo`);
+otherwise the server shows an "Invalid Hostname" page.
 
 ## Startup warning
 
@@ -71,16 +75,21 @@ without login, and the following surfaces are reachable by anyone who can reach
 the port:
 
 - the `api terminal` shell, file and deploy APIs of the Trustant host;
-- `truacp.<domain>` (in local mode it is protected, see below), and
-  `vite.<domain>` and registered application hosts, which bypass the local
-  session even when local mode is on (see Scope).
+- `truacp.<domain>`, `vite.<domain>` and registered application hosts (in local
+  mode they are protected by host sessions, see below).
 
 The risk is accepted for development on a trusted network, which is the
 supported deployment of the default configuration. Mitigations: the startup
-warning above, `TRUSTANT_AUTH_MODE=local` for any shared or exposed host, and
-network-level controls (firewall, loopback-only port publishing, private
-network) for the proxied hosts. Revisit the decision if a bind-address setting
-is introduced or host sessions are extended to `vite` and application hosts.
+warning above, `TRUSTANT_AUTH_MODE=local` for any shared or exposed host (which
+since 2026-12-01 also gates `vite` and application hosts), the cross-site guard
+below, and network-level controls (firewall, loopback-only port publishing,
+private network). Revisit the decision if a bind-address setting is introduced.
+
+The server bounds only the header read (`ReadHeaderTimeout` 30 s), idle
+keep-alive (5 minutes) and header size (1 MiB), so a slow client cannot hold
+connections open (`newHTTPServer` in `main.go`). There is no read or write
+deadline: launch progress (SSE), the terminal (WebSocket), proxied assistant
+turns and large uploads legitimately last for minutes.
 
 ## Cross-site guard
 
@@ -111,18 +120,30 @@ With local authentication on, the guard is not installed: the CSRF token and
 ## Assistant host session
 
 Decision (owner, task #4, 2026-11-26): with `TRUSTANT_AUTH_MODE=local`, the
-assistant host `truacp.<domain>` requires a session of its own. With
-authentication disabled nothing changes.
+assistant host `truacp.<domain>` requires a session of its own. Extended on
+2026-12-01 to the Vite preview `vite.<domain>` and to registered application
+hosts (`gatedHost`). With authentication disabled nothing changes.
 
 Flow:
 
 1. The signed-in UI (`web/app.html`) calls `POST /api/auth/host-token` with
-   `{"host":"truacp"}`. The call needs the session and the CSRF header. Only
-   `truacp` is accepted; any other host is a 400. The token is random, valid
-   for one minute, single use, and bound to the session and to that host (at
-   most 256 pending tokens).
-2. The UI loads the assistant frame at
-   `<truacp host>/__trustant/auth?token=<token>&next=%2F`.
+   `{"host":"truacp"}` or `{"host":"vite"}`. The call needs the session and the
+   CSRF header. Only gated labels are accepted (`truacp`, `vite`, a registered
+   application name); any other host is a 400. The token is random, valid for
+   one minute, single use, and bound to the session and to that host (at most
+   256 pending tokens).
+2. The UI loads the frame at
+   `<host>/__trustant/auth?token=<token>&next=<path>` (the preview keeps its
+   route and query in `next` and its fragment after it).
+
+A gated host opened in its own tab (an application host typed in the address
+bar, a preview link) has no frame to hand it a token. Its 401 page links to
+`trustant.<domain>/auth/host-open?host=<label>&next=<path>`, a page (not an
+API, so an anonymous visit goes through the login and comes back) that mints
+the token for the signed-in session and sends the browser to the redemption
+path. The target is built in the browser from `location`, replacing only the
+first label, so the name and port the user typed survive the host-rewriting
+proxy and the redirect cannot leave the user's domain.
 3. `hostGate` redeems the token on the proxied host, sets the cookie
    `trustant_host_session` (`__Host-trustant_host_session` over HTTPS) and
    redirects to `next`, which is kept to a local path (anything else becomes `/`).
@@ -142,13 +163,14 @@ session: logging out, expiry (eight hours) or a restart close the assistant host
 too. Requests without a valid cookie get a 401 page that links to the login
 host. The cookie is removed from the request before it is proxied to TruACP.
 
-HTTP and WebSocket both pass the gate. A WebSocket handshake that carries an
-`Origin` different from the host is refused with 403; a handshake without
-`Origin` is a non-browser client and is allowed once it has the cookie.
+HTTP and WebSocket both pass the gate. A WebSocket handshake from another
+origin is refused with 403 (`sameUpgradeOrigin`, which applies the cross-site
+rules of `crosssite.go`, so Vite HMR keeps working behind the proxy); a
+handshake without `Origin` or `Sec-Fetch-Site` is a non-browser client and is
+allowed once it has the cookie.
 
-Limits: the check does not apply to `vite.<domain>` or application hosts;
-port `4096` itself is still a cluster service port and anything that reaches it
-inside the cluster is not checked; an application host on the same domain can
+Limits: ports `4096` and `5173` are still cluster service ports and anything
+that reaches them inside the cluster is not checked; an application host on the same domain can
 set cookies for the parent domain (cookie tossing), which the host-prefixed
 cookie name only resists over HTTPS.
 
@@ -292,6 +314,9 @@ authentication, CSRF on normal mutations and effectful GET routes, and logout.
 and file mode, every rejection rule, and the combined host and authentication
 middleware. `tests/redeploy.spec.mjs` covers the browser side: the CSRF header,
 the completion page, and visible errors for a refused or truncated redeploy.
+`crosssite_test.go` covers the cross-site guard and the fetch-metadata rules of
+the terminal; `hardening_test.go` covers the server timeouts, the
+`X-Forwarded-Proto` filter, the hostname cache and the `/auth/host-open` page.
 
 ## Development-mode stream
 

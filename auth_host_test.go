@@ -21,6 +21,8 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -81,7 +83,7 @@ func TestHostGateIsTransparentWithAuthDisabled(t *testing.T) {
 	}
 	// A label that is not gated is never wrapped, even with auth on.
 	rec := httptest.NewRecorder()
-	testAuthManager().hostGate("vite", next).ServeHTTP(rec, hostRequest(http.MethodGet, "/"))
+	testAuthManager().hostGate("not-gated", next).ServeHTTP(rec, hostRequest(http.MethodGet, "/"))
 	if rec.Code != http.StatusTeapot {
 		t.Fatalf("ungated label = %d, want pass-through", rec.Code)
 	}
@@ -123,7 +125,7 @@ func TestHostSessionFlow(t *testing.T) {
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("token without CSRF = %d, want 403", rec.Code)
 	}
-	if code, _ := hostTokenFor(t, handler, cookie, csrf, "vite"); code != http.StatusBadRequest {
+	if code, _ := hostTokenFor(t, handler, cookie, csrf, "not-gated"); code != http.StatusBadRequest {
 		t.Fatalf("token for an ungated host = %d, want 400", code)
 	}
 	anon := authRequest(http.MethodPost, "http://trustant.example.test/api/auth/host-token", []byte(`{"host":"truacp"}`))
@@ -257,7 +259,7 @@ func TestHostGateRejectsForeignWebSocketOrigin(t *testing.T) {
 	}
 }
 
-func TestHostnameMiddlewareGatesTruacpAndLeavesOtherHosts(t *testing.T) {
+func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 	originalTruacp, originalVite, originalAuth := truacpProxy, viteProxy, hostAuth
 	originalWorkspace := WorkspaceDir
 	WorkspaceDir = t.TempDir()
@@ -287,8 +289,22 @@ func TestHostnameMiddlewareGatesTruacpAndLeavesOtherHosts(t *testing.T) {
 	if rec := serve("http://truacp.example.test:8910/x"); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("truacp without a host session = %d, want 401", rec.Code)
 	}
-	if rec := serve("http://vite.example.test/x"); rec.Code != http.StatusOK || rec.Body.String() != "vite" {
-		t.Fatalf("vite = %d %q, want it unchanged", rec.Code, rec.Body.String())
+	if rec := serve("http://vite.example.test/x"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("vite without a host session = %d, want 401", rec.Code)
+	}
+	// A registered application host is gated as well.
+	repo := filepath.Join(WorkspaceDir, "workspace", "demoapp")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "config"), []byte("[remote \"origin\"]\n\turl = https://github.com/acme/demoapp.git\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if rec := serve("http://demoapp.example.test/x"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("application host without a host session = %d, want 401", rec.Code)
+	}
+	if rec := serve("http://otherapp.example.test/x"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unregistered host = %d, want the invalid-hostname page", rec.Code)
 	}
 	if rec := serve("http://trustant.example.test/"); rec.Code != http.StatusOK || rec.Body.String() != "trustant" {
 		t.Fatalf("trustant = %d %q", rec.Code, rec.Body.String())

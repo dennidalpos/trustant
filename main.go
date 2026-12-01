@@ -23,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 //go:embed web
@@ -91,6 +92,27 @@ func limitBody(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// Server timeouts. Only the header read and idle keep-alive are bounded:
+// launch progress is streamed (SSE), the terminal is a WebSocket, assistant
+// turns are proxied for minutes and uploads may be large on a slow link, so a
+// ReadTimeout or WriteTimeout would cut legitimate requests. Bounding the
+// header read is what stops a slowloris client from holding connections.
+const (
+	serverReadHeaderTimeout = 30 * time.Second
+	serverIdleTimeout       = 5 * time.Minute
+	serverMaxHeaderBytes    = 1 << 20
+)
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: serverReadHeaderTimeout,
+		IdleTimeout:       serverIdleTimeout,
+		MaxHeaderBytes:    serverMaxHeaderBytes,
+	}
 }
 
 func noStoreHTML(next http.Handler) http.Handler {
@@ -224,7 +246,7 @@ func main() {
 	log.Println("Starting server on :8910")
 	// Wrap with hostname verification middleware (implements spec points 7 & 8)
 	handler := hostnameMiddleware(auth.middleware(limitBody(http.DefaultServeMux)))
-	if err := http.ListenAndServe(":8910", handler); err != nil {
+	if err := newHTTPServer(":8910", handler).ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }

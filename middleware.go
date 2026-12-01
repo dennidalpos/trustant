@@ -27,6 +27,8 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 )
 
 // ipPattern matches IPv4 addresses
@@ -75,8 +77,14 @@ func newSilentProxy(host string) *httputil.ReverseProxy {
 	return proxy
 }
 
+// developmentApplicationHost reports whether a host label names a registered
+// application, whose development service hostnameMiddleware proxies.
+func developmentApplicationHost(appName string) bool {
+	return namePattern.MatchString(appName) && getAppRepo(appName) != ""
+}
+
 func proxyDevelopmentApplication(w http.ResponseWriter, r *http.Request, appName string) bool {
-	if !namePattern.MatchString(appName) || getAppRepo(appName) == "" {
+	if !developmentApplicationHost(appName) {
 		return false
 	}
 	targetValue := developmentApplicationURL(appName)
@@ -124,7 +132,12 @@ func parseHostname(r *http.Request) (hostname, port, protocol string) {
 	if r.TLS != nil {
 		protocol = "https"
 	}
-	if fwdProto := r.Header.Get("X-Forwarded-Proto"); fwdProto != "" {
+	// X-Forwarded-Proto comes from the proxy chain (nginx, traefik, a tunnel)
+	// and is also client-settable. A forged value only shapes the response to
+	// the client that sent it, so it is not trusted for access decisions; it is
+	// still reduced to its first element and to http/https, so it can never
+	// put another scheme into a redirect Location.
+	if fwdProto := strings.ToLower(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])); fwdProto == "http" || fwdProto == "https" {
 		protocol = fwdProto
 	}
 
@@ -193,10 +206,17 @@ func hostnameMiddleware(next http.Handler) http.Handler {
 			// With local authentication on, a host session is required (auth_host.go).
 			hostAuth.hostGate("truacp", truacpProxy).ServeHTTP(w, r)
 		case "vite":
-			// Proxy pass to port 5173
-			viteProxy.ServeHTTP(w, r)
+			// Proxy pass to port 5173. The preview serves application source,
+			// so with local authentication on it needs a host session too.
+			hostAuth.hostGate("vite", viteProxy).ServeHTTP(w, r)
 		default:
-			if proxyDevelopmentApplication(w, r, hostPart) {
+			if developmentApplicationHost(hostPart) {
+				app := hostPart
+				hostAuth.hostGate(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if !proxyDevelopmentApplication(w, r, app) {
+						w.WriteHeader(http.StatusBadGateway)
+					}
+				})).ServeHTTP(w, r)
 				return
 			}
 			// Unknown host prefix - show error
@@ -239,8 +259,33 @@ func hostnameMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// getLocalHostname returns the first IP address from 'hostname -I'
+// localHostnameTTL bounds how long the redirect target for dotless hosts is
+// reused. The value only changes when the machine's address changes, and
+// resolving it shells out, which a client must not be able to trigger per
+// request.
+const localHostnameTTL = time.Minute
+
+var localHostnameCache struct {
+	sync.Mutex
+	value   string
+	expires time.Time
+}
+
+// getLocalHostname returns the first IP address from 'hostname -I', cached for
+// localHostnameTTL.
 func getLocalHostname() string {
+	localHostnameCache.Lock()
+	defer localHostnameCache.Unlock()
+	now := time.Now()
+	if localHostnameCache.value != "" && now.Before(localHostnameCache.expires) {
+		return localHostnameCache.value
+	}
+	localHostnameCache.value = resolveLocalHostname()
+	localHostnameCache.expires = now.Add(localHostnameTTL)
+	return localHostnameCache.value
+}
+
+func resolveLocalHostname() string {
 	cmd := exec.Command("hostname", "-I")
 	output, err := cmd.Output()
 	if err != nil {

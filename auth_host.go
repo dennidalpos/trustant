@@ -42,8 +42,16 @@ const (
 	hostTokenRequestLimit = 1 << 10
 )
 
-// gatedHostLabels are the routing labels that require a host session.
-var gatedHostLabels = map[string]bool{"truacp": true}
+// gatedHostLabels are the fixed routing labels that require a host session:
+// the assistant and the Vite preview, which serves application source.
+var gatedHostLabels = map[string]bool{"truacp": true, "vite": true}
+
+// gatedHost reports whether a host label requires a host session: a fixed
+// label, or the name of a registered application, whose development service
+// hostnameMiddleware proxies.
+func gatedHost(label string) bool {
+	return gatedHostLabels[label] || developmentApplicationHost(label)
+}
 
 // hostAuth is the manager that gates the proxied hosts. main sets it; it stays
 // nil in tests that exercise routing alone, which leaves the hosts open.
@@ -88,14 +96,23 @@ func (a *authManager) handleHostToken(w http.ResponseWriter, r *http.Request) {
 		Host string `json:"host"`
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, hostTokenRequestLimit)
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !gatedHostLabels[req.Host] {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !gatedHost(req.Host) {
 		writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "unknown host"})
 		return
 	}
-	token, err := randomToken(a.random, 32)
+	token, err := a.mintHostToken(session, req.Host)
 	if err != nil {
 		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{"error": "failed to create token"})
 		return
+	}
+	writeAuthJSON(w, http.StatusOK, map[string]any{"token": token, "path": hostAuthPath})
+}
+
+// mintHostToken stores a single-use token for one host label.
+func (a *authManager) mintHostToken(session *authSession, label string) (string, error) {
+	token, err := randomToken(a.random, 32)
+	if err != nil {
+		return "", err
 	}
 	now := a.now()
 	a.mu.Lock()
@@ -117,9 +134,65 @@ func (a *authManager) handleHostToken(w http.ResponseWriter, r *http.Request) {
 		}
 		delete(a.hostTokens, oldestKey)
 	}
-	a.hostTokens[token] = &hostToken{sessionID: session.ID, label: req.Host, expires: now.Add(hostTokenTTL)}
+	a.hostTokens[token] = &hostToken{sessionID: session.ID, label: label, expires: now.Add(hostTokenTTL)}
 	a.mu.Unlock()
-	writeAuthJSON(w, http.StatusOK, map[string]any{"token": token, "path": hostAuthPath})
+	return token, nil
+}
+
+// hostOpenPath is the page on the trustant host that opens a gated host in a
+// new browsing context: an application host typed in the address bar, or the
+// preview opened in its own tab. It is a page, not an API, so an anonymous
+// visit goes through the login and comes back.
+const hostOpenPath = "/auth/host-open"
+
+// safeHostNext keeps a post-login path on the same host.
+func safeHostNext(next string) string {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") || next == hostAuthPath {
+		return "/"
+	}
+	return next
+}
+
+// handleHostOpen (GET /auth/host-open?host=<label>&next=<path>) mints a token
+// for the gated host and sends the browser to its redemption path. The target
+// is built in the browser from location, so the name and port the user typed
+// survive the host-rewriting proxy; only the first label is replaced, so the
+// redirect cannot leave the user's domain.
+func (a *authManager) handleHostOpen(w http.ResponseWriter, r *http.Request) {
+	if !a.enabled {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	session, _ := r.Context().Value(authContextKey{}).(*authSession)
+	if session == nil {
+		a.unauthorized(w, r)
+		return
+	}
+	label := r.URL.Query().Get("host")
+	if !gatedHost(label) {
+		http.Error(w, "Unknown host", http.StatusBadRequest)
+		return
+	}
+	token, err := a.mintHostToken(session, label)
+	if err != nil {
+		http.Error(w, "Failed to create token", http.StatusInternalServerError)
+		return
+	}
+	target := hostAuthPath + "?token=" + url.QueryEscape(token) + "&next=" + url.QueryEscape(safeHostNext(r.URL.Query().Get("next")))
+	labelJSON, _ := json.Marshal(label)
+	targetJSON, _ := json.Marshal(target)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	fmt.Fprintf(w, `<!DOCTYPE html><html><head><title>Opening</title></head><body><p>Opening&hellip;</p><script>
+const host = location.host.split('.'); host[0] = %s;
+location.replace(location.protocol + '//' + host.join('.') + %s);
+</script></body></html>`, labelJSON, targetJSON)
 }
 
 // redeemHostToken consumes a token. It is single use and bound to one label.
@@ -220,7 +293,7 @@ func isLoopbackHostname(r *http.Request) bool {
 // it is the handler itself. Otherwise every request needs a host session,
 // except the token redemption path.
 func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
-	if a == nil || !a.enabled || !gatedHostLabels[label] {
+	if a == nil || !a.enabled || !gatedHost(label) {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -230,7 +303,7 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 		}
 		session := a.hostSession(r, label)
 		if session == nil {
-			a.hostUnauthorized(w, r)
+			a.hostUnauthorized(w, r, label)
 			return
 		}
 		if isWebSocketUpgrade(r) && !sameUpgradeOrigin(r) {
@@ -250,27 +323,32 @@ func (a *authManager) serveHostAuth(w http.ResponseWriter, r *http.Request, labe
 	}
 	session, ok := a.redeemHostToken(r.URL.Query().Get("token"), label)
 	if !ok {
-		a.hostUnauthorized(w, r)
+		a.hostUnauthorized(w, r, label)
 		return
 	}
-	next := r.URL.Query().Get("next")
-	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") || next == hostAuthPath {
-		next = "/"
-	}
+	next := safeHostNext(r.URL.Query().Get("next"))
 	a.setHostCookie(w, r, label, session)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
-func (a *authManager) hostUnauthorized(w http.ResponseWriter, r *http.Request) {
+func (a *authManager) hostUnauthorized(w http.ResponseWriter, r *http.Request, label string) {
 	hostname, port, protocol := parseHostname(r)
+	if forwarded := forwardedClientHost(r); forwarded != "" {
+		hostname, port = forwarded, ""
+	}
 	login := ""
 	if dot := strings.Index(hostname, "."); dot > 0 {
 		login = protocol + "://trustant." + hostname[dot+1:]
 		if port != "" {
 			login += ":" + port
 		}
+		next := r.URL.Path
+		if next == hostAuthPath {
+			next = "/"
+		}
+		login += hostOpenPath + "?host=" + url.QueryEscape(label) + "&next=" + url.QueryEscape(safeHostNext(next))
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -288,14 +366,11 @@ func isWebSocketUpgrade(r *http.Request) bool {
 
 // sameUpgradeOrigin rejects a WebSocket handshake from another origin. A
 // handshake without an Origin header comes from a non-browser client, which
-// cannot ride on the cookie of a victim, so it is allowed.
+// cannot ride on the cookie of a victim, so it is allowed. Behind the
+// host-rewriting proxy the Origin is compared with X-Forwarded-Host, so Vite
+// HMR keeps working there (crosssite.go).
 func sameUpgradeOrigin(r *http.Request) bool {
-	origin := strings.TrimSpace(r.Header.Get("Origin"))
-	if origin == "" {
-		return true
-	}
-	u, err := url.Parse(origin)
-	return err == nil && strings.EqualFold(u.Host, r.Host)
+	return !crossSiteBrowserRequest(r)
 }
 
 // stripHostCookie removes the host session cookie before the request reaches

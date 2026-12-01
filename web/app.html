@@ -643,31 +643,33 @@
         // host-only session: trade the Trustant login for a one-time token and
         // let the host redeem it (spec/authentication.md). With authentication
         // off the endpoint answers 404 and the frame loads the plain URL.
-        async function openAssistantFrame(base) {
-            const frame = document.getElementById('leftFrame');
+        // The preview host vite.<domain> is gated the same way. Once redeemed,
+        // the host cookie lets later reloads and route changes load plain URLs.
+        async function openGatedFrame(frameId, host, base, next, fragment) {
+            const frame = document.getElementById(frameId);
             try {
                 const response = await fetch('/api/auth/host-token', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ host: 'truacp' })
+                    body: JSON.stringify({ host })
                 });
                 if (response.ok) {
                     const data = await response.json();
-                    frame.src = `${base}${data.path}?token=${encodeURIComponent(data.token)}&next=%2F`;
+                    frame.src = `${base}${data.path}?token=${encodeURIComponent(data.token)}&next=${encodeURIComponent(next)}${fragment}`;
                     return;
                 }
             } catch (error) {
                 // fall through to the plain URL
             }
-            frame.src = `${base}/`;
+            frame.src = `${base}${next}${fragment}`;
         }
         if (leftURL) {
-            openAssistantFrame(leftURL);
+            openGatedFrame('leftFrame', 'truacp', leftURL, '/', '');
         }
         if (rightURL) {
             const currentQuery = getCookie('QUERY') || '';
             const q = currentQuery ? '?' + currentQuery : '';
-            document.getElementById('rightFrame').src = rightURL + currentRoute + q + '#' + currentRoute;
+            openGatedFrame('rightFrame', 'vite', rightURL, currentRoute + q, '#' + currentRoute);
         }
 
         // Git status tracking

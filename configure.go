@@ -1481,7 +1481,8 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 	// fail with exit 128.
 	if cfg.Git != nil {
 		gitConfigGlobal := func(key, val string) error {
-			c := exec.Command("git", "config", "--global", key, val)
+			// "--" keeps a value that starts with a dash from being read as an option.
+			c := exec.Command("git", "config", "--global", "--", key, val)
 			if home, err := os.UserHomeDir(); err == nil {
 				c.Dir = home
 			}

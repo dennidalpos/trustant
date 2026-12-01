@@ -229,6 +229,7 @@ func (a *authManager) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/auth/session", a.handleSession)
 	mux.HandleFunc("/api/auth/logout", a.handleLogout)
 	mux.HandleFunc("/api/auth/host-token", a.handleHostToken)
+	mux.HandleFunc(hostOpenPath, a.handleHostOpen)
 }
 
 func (a *authManager) middleware(next http.Handler) http.Handler {

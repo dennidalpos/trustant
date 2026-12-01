@@ -77,7 +77,7 @@ spec:
               service:
                 name: trustant-svc
                 port:
-                  number: 5173
+                  number: 8910
   #tls:
   #  - hosts:
   #      - vite.$DOMAIN

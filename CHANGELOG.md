@@ -88,6 +88,19 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- With authentication disabled (the default), effectful API calls from another
+  site are refused (`Sec-Fetch-Site`, with an Origin fallback), so a visited
+  page can no longer deploy, publish or write files through the browser.
+- The terminal WebSocket accepts only same-origin pages; behind the
+  host-rewriting proxy it checks `X-Forwarded-Host` instead of the routing label
+  alone.
+- With `TRUSTANT_AUTH_MODE=local`, the Vite preview and registered application
+  hosts need a host session like the assistant host; `vite-ing` now goes
+  through port 8910. A host opened in its own tab signs in through
+  `/auth/host-open`.
+- The server bounds header reads and idle connections, caches the address used
+  for dotless-host redirects instead of running `hostname -I` per request, and
+  accepts only `http`/`https` in `X-Forwarded-Proto`.
 - `mcp/`: `zod` 4.6.7 (GHSA-mrhx-c7xc-m3w5) and the Python pins certifi
   2026.10.18, dnspython 2.9.2, langgraph 1.2.14, langgraph-sdk 0.4.6, nltk
   3.10.4, pymongo 4.18.3 and soupsieve 4.0 resolve the open Dependabot alerts
