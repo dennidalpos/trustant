@@ -30,11 +30,20 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Check Go formatting
+        run: |
+          unformatted="$(gofmt -l $(git ls-files '*.go'))"
+          if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
       - name: Test Go packages
         run: |
           umask 022
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
-          go test ./...
+          go vet ./...
+          CGO_ENABLED=1 go test -race ./...
+      - name: Vet on Windows and macOS targets
+        run: |
+          GOOS=windows go vet .
+          GOOS=darwin go vet .
 
   node:
     name: Node (${{ matrix.runner }})
@@ -52,8 +61,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Test tutorial fixtures
-        run: npm run test:tutorial
+      - name: Test UI helper fixtures
+        run: |
+          npm run test:tutorial
+          npm run test:ollama-local
+          npm run test:ollama-instances
       - name: Test and build TruACP
         working-directory: acp
         run: |
@@ -75,3 +87,32 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+      - name: Test OpenServerless MCP
+        working-directory: mcp
+        run: |
+          npm ci
+          npm test
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Biome
+        run: |
+          npm ci --ignore-scripts
+          git ls-files -z '*.js' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.jsx' '*.html' '*.css' '*.json' '*.jsonc' '*.yml' '*.yaml' \
+            | xargs -0 node node_modules/@biomejs/biome/bin/biome lint
+      - name: Ruff
+        run: |
+          # pipx avoids the externally managed system Python of the runner.
+          git ls-files -z '*.py' image/mcp-s3 image/redis-mcp | xargs -0 pipx run --spec ruff==0.14.14 ruff check --no-cache
+      - name: Legal tooling tests
+        run: python3 -m unittest tests/test_legal_deps.py
