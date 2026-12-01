@@ -516,7 +516,10 @@ The chat UI connects to a default agent and lets the user switch:
   Once idle, switching clears the prior turns/session/permission and reconnects.
 - While Pi is active, the composer becomes a red **Stop** action. The adapter
   publishes `piAcp.activity` metadata and the UI shows its label plus elapsed
-  time. This is activity, not a fabricated percentage: Pi does not expose a
+  time, an estimate of the output received so far (about 4 characters per
+  token, from the streamed message and thought chunks) and, after 10 s without
+  any update, how long the turn has been quiet, so a slow turn can be told
+  from a stuck one. This is activity, not a fabricated percentage: Pi does not expose a
   reliable total-work denominator.
 - The header row **never wraps** (#211). As the panel narrows, the agent,
   model and thinking/reasoning dropdowns shrink (with ellipsis) down to

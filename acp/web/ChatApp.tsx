@@ -98,6 +98,7 @@ import { isChatNearBottom } from "./chat-scroll";
 import { HeaderActionButton } from "./HeaderActionButton";
 import { Modal } from "./Modal";
 import { toolStatusPresentation } from "./tool-status";
+import { formatTurnProgress } from "./turn-progress";
 
 // ---- view model -----------------------------------------------------------
 
@@ -242,6 +243,7 @@ export function ChatApp(): React.ReactElement {
 	const [streamStatus, setStreamStatus] =
 		useState<SessionStreamStatus>("live");
 	const [elapsedSeconds, setElapsedSeconds] = useState(0);
+	const [turnProgress, setTurnProgress] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [turns, setTurns] = useState<Turn[]>([]);
 	// Keep ACP text out of notebook state, which is saved to disk.
@@ -317,6 +319,10 @@ export function ChatApp(): React.ReactElement {
 	const sessionRef = useRef<string | null>(null);
 	const configReconcileRef = useRef(false);
 	const activityStartedAtRef = useRef<number | null>(null);
+	// Output received and time of the last update for the running turn, kept in
+	// refs so streaming does not re-render; the elapsed timer publishes them.
+	const turnReceivedCharsRef = useRef(0);
+	const lastTurnUpdateAtRef = useRef(0);
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const followOutputRef = useRef(true);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -466,12 +472,15 @@ export function ChatApp(): React.ReactElement {
 		if (!running) {
 			activityStartedAtRef.current = null;
 			setElapsedSeconds(0);
+			setTurnProgress("");
 			return;
 		}
 		if (activityStartedAtRef.current === null) {
 			activityStartedAtRef.current = Date.now();
+			turnReceivedCharsRef.current = 0;
+			lastTurnUpdateAtRef.current = Date.now();
 		}
-		const updateElapsed = () =>
+		const updateElapsed = () => {
 			setElapsedSeconds(
 				Math.max(
 					0,
@@ -482,6 +491,16 @@ export function ChatApp(): React.ReactElement {
 					),
 				),
 			);
+			setTurnProgress(
+				formatTurnProgress({
+					receivedChars: turnReceivedCharsRef.current,
+					idleSeconds: Math.max(
+						0,
+						Math.floor((Date.now() - lastTurnUpdateAtRef.current) / 1000),
+					),
+				}),
+			);
+		};
 		updateElapsed();
 		const timer = window.setInterval(updateElapsed, 1000);
 		return () => window.clearInterval(timer);
@@ -489,6 +508,10 @@ export function ChatApp(): React.ReactElement {
 
 	const applyUpdate = useCallback((u: SessionUpdate) => {
 		const notebookNodeId = activeNotebookNodeRef.current;
+		lastTurnUpdateAtRef.current = Date.now();
+		if (u.type === "agent_message_chunk" || u.type === "agent_thought_chunk") {
+			turnReceivedCharsRef.current += u.text.length;
+		}
 		if (
 			(u.type === "tool_call" || u.type === "tool_call_update") &&
 			u.sessionId === sessionRef.current &&
@@ -2810,6 +2833,11 @@ export function ChatApp(): React.ReactElement {
 										? "Waiting for an update…"
 										: activity?.label || "Working"}
 						</span>
+						{turnProgress && !permission && (
+							<span className="activity-progress" aria-hidden="true">
+								{turnProgress}
+							</span>
+						)}
 						{/* Keep per-second timer updates out of the status announcement. */}
 						<span className="activity-elapsed" aria-hidden="true">
 							{formatElapsed(elapsedSeconds)}

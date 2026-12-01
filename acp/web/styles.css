@@ -456,6 +456,11 @@ body {
 	border-radius: 50%;
 	animation: activity-spin 0.8s linear infinite;
 }
+.activity-progress {
+	margin-left: 0.75rem;
+	color: var(--muted);
+	font-size: 0.85em;
+}
 .activity-elapsed {
 	margin-left: auto;
 	font-family: var(--mono);
