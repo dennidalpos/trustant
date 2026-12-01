@@ -44,6 +44,7 @@ import {
 	pythonRuntimeLibraries,
 	readTrustantRuntimeStatus,
 	recordManagedMcpBootstrapResult,
+	redeployTimeoutFromEnv,
 	requestTrustantRedeploy,
 	trustantRuntimeSystemPrompt,
 } from "../extensions/trustant-runtime";
@@ -725,6 +726,63 @@ describe("Trustant Pi runtime extension", () => {
 				5,
 			),
 		).rejects.toThrow("timed out after 5ms");
+	});
+
+	it("allows slow redeploys and reports the step that was running at the timeout", async () => {
+		expect(redeployTimeoutFromEnv(undefined)).toBe(600_000);
+		expect(redeployTimeoutFromEnv("")).toBe(600_000);
+		expect(redeployTimeoutFromEnv("nonsense")).toBe(600_000);
+		expect(redeployTimeoutFromEnv("-5")).toBe(600_000);
+		expect(redeployTimeoutFromEnv("900000")).toBe(900_000);
+
+		const encoder = new TextEncoder();
+		await expect(
+			requestTrustantRedeploy(
+				"example",
+				async (_input, init) => {
+					const body = new ReadableStream<Uint8Array>({
+						start(controller) {
+							controller.enqueue(
+								encoder.encode(
+									"event: status\ndata: Terminating ops ide devel...\n\nevent: status\ndata: Deploying actions (ops ide deploy)...\n\n",
+								),
+							);
+							init?.signal?.addEventListener(
+								"abort",
+								() => controller.error(new Error("stream aborted")),
+								{ once: true },
+							);
+						},
+					});
+					return new Response(body, { status: 200 });
+				},
+				50,
+				"",
+			),
+		).rejects.toThrow(
+			"timed out after 50ms (last step: Deploying actions (ops ide deploy)...)",
+		);
+
+		const streamed = await requestTrustantRedeploy(
+			"example",
+			async () => {
+				const body = new ReadableStream<Uint8Array>({
+					start(controller) {
+						controller.enqueue(
+							encoder.encode("event: status\ndata: Deploying"),
+						);
+						controller.enqueue(
+							encoder.encode(" actions\n\nevent: done\ndata: /guest/v1/users\n\n"),
+						);
+						controller.close();
+					},
+				});
+				return new Response(body, { status: 200 });
+			},
+			5_000,
+			"",
+		);
+		expect(streamed).toEqual({ app: "example", actionList: "/guest/v1/users" });
 	});
 
 	it("does not hold file edits, shell, or discovery behind MCP discovery", () => {

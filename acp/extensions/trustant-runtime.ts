@@ -1357,16 +1357,54 @@ export function parseTrustantRedeployEvents(
 	return events;
 }
 
+// WHY: a real redeploy of a large app (ops ide deploy, then the watcher and the
+// preview port) was measured at up to 180 s, the former hard limit, so slow runs
+// failed after the host had already finished the work. TRUSTANT_REDEPLOY_TIMEOUT_MS
+// overrides the default for slower machines.
+const DEFAULT_REDEPLOY_TIMEOUT_MS = 600_000;
+
+export function redeployTimeoutFromEnv(
+	raw: string | undefined = process.env.TRUSTANT_REDEPLOY_TIMEOUT_MS,
+): number {
+	const value = Number(raw);
+	return raw && Number.isFinite(value) && value > 0
+		? value
+		: DEFAULT_REDEPLOY_TIMEOUT_MS;
+}
+
+// Reads the event stream as it arrives so a timeout can say which step was
+// running. Responses without a stream body fall back to reading the whole text.
+async function readRedeployBody(
+	response: Response,
+	onStatus: (status: string) => void,
+): Promise<string> {
+	const reader = response.body?.getReader?.();
+	if (!reader) return response.text();
+	const decoder = new TextDecoder();
+	let text = "";
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		text += decoder.decode(value, { stream: true });
+		const last = parseTrustantRedeployEvents(text)
+			.filter((entry) => entry.event === "status")
+			.pop();
+		if (last) onStatus(last.data);
+	}
+	return text + decoder.decode();
+}
+
 export async function requestTrustantRedeploy(
 	app: string,
 	fetchImpl: TrustantRedeployFetch = fetch,
-	timeoutMs = 180_000,
+	timeoutMs = redeployTimeoutFromEnv(),
 	internalToken: string | undefined = process.env.TRUSTANT_INTERNAL_TOKEN,
 ): Promise<TrustantRedeployResult> {
 	const url = new URL("http://127.0.0.1:8910/api/redeploy");
 	url.searchParams.set("name", app);
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), timeoutMs);
+	let lastStatus = "";
 	try {
 		let response: Response;
 		try {
@@ -1404,7 +1442,11 @@ export async function requestTrustantRedeploy(
 				`Trustant redeploy returned HTTP ${response.status} ${response.statusText}`.trim(),
 			);
 		}
-		const events = parseTrustantRedeployEvents(await response.text());
+		const events = parseTrustantRedeployEvents(
+			await readRedeployBody(response, (status) => {
+				lastStatus = status;
+			}),
+		);
 		const failure = events.find((entry) => entry.event === "error");
 		if (failure) {
 			throw new Error(
@@ -1423,7 +1465,7 @@ export async function requestTrustantRedeploy(
 	} catch (error) {
 		if (controller.signal.aborted) {
 			throw new Error(
-				`Trustant redeploy timed out after ${timeoutMs}ms`,
+				`Trustant redeploy timed out after ${timeoutMs}ms${lastStatus ? ` (last step: ${lastStatus})` : ""}`,
 			);
 		}
 		throw error;
