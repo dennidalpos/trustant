@@ -229,12 +229,20 @@ Clicking on the button back will:
   "You have uncommitted changes. The workbench is temporary: if the application
   is restarted, uncommitted work is permanently lost. Committing is the only way
   to keep it."
-  with buttons "Go back anyway" and "Cancel"
+  with buttons "Go back anyway", "Commit and go back" and "Cancel", a checkbox
+  "Commit automatically when going back" (also in the Commit dialog), and an
+  error line shown only after a failed commit
 
   Going back is not itself destructive — it only stops the subprocesses. The
   loss happens on restart, because the workbench does not survive one (see
   [4-launch.md](4-launch.md)). The modal warns about that risk, not about the
   navigation.
+- "Commit and go back" calls `POST /api/git/save` (the same endpoint and message as
+  the Commit button) and then goes back. If the commit fails, the workbench stays
+  open and the modal shows the error.
+- The checkbox stores `trustant.autoCommitOnBack` in the browser's `localStorage`
+  (default off). When it is on and the status is not clean, Back commits without
+  showing the warning; a failed commit shows the warning with the error.
 - If the user clicks "Cancel", do nothing (stay on page)
 - If the user clicks "Go back anyway" or the status was clean:
   - invoke the DELETE /api/launch to stop running subprocess

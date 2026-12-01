@@ -1,0 +1,109 @@
+/*
+ * Copyright 2025-2026 Nuvolaris Inc
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import { test, expect } from "@playwright/test";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const origin = "http://trustant.example.test";
+const assets = new URL("../web/", import.meta.url);
+const fileTypes = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".js": "application/javascript",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+};
+
+// Opens the workbench with uncommitted changes. `save` answers POST /api/git/save.
+async function openDirtyWorkbench(page, save) {
+  const calls = [];
+  await page.context().addCookies([{ name: "NAME", value: "demo", url: origin }]);
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const path = url.pathname;
+    if (path === "/api/auth/session") {
+      return route.fulfill({ json: { enabled: false } });
+    }
+    if (path === "/api/configuration") return route.fulfill({ json: { provider: "private" } });
+    if (path.startsWith("/api/git/status/")) {
+      return route.fulfill({ json: { clean: false, changed: 2, added: 0, deleted: 0 } });
+    }
+    if (path === "/api/git/save") {
+      calls.push("save");
+      return save(route);
+    }
+    if (path === "/api/launch" && route.request().method() === "DELETE") {
+      calls.push("launch-delete");
+      return route.fulfill({ json: {} });
+    }
+    if (path.startsWith("/api/")) return route.fulfill({ json: {} });
+    if (path === "/applist.html") return route.fulfill({ contentType: "text/html", body: "applist" });
+    const contentType = fileTypes[extname(path)];
+    if (!contentType) return route.fulfill({ status: 404 });
+    return route.fulfill({ path: fileURLToPath(new URL(`.${path}`, assets)), contentType });
+  });
+  await page.goto(`${origin}/app.html`);
+  await expect(page.locator("#gitText")).toHaveText("2 changed");
+  return calls;
+}
+
+const saved = (route) => route.fulfill({ json: { message: "Committed" } });
+
+test("without the option Back warns and does not commit", async ({ page }) => {
+  const calls = await openDirtyWorkbench(page, saved);
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedModal")).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+test("Commit and go back saves first, then leaves", async ({ page }) => {
+  const calls = await openDirtyWorkbench(page, saved);
+  await page.locator("#backBtn").click();
+  await page.locator("#commitAndBackBtn").click();
+  await page.waitForURL("**/applist.html");
+  expect(calls).toEqual(["save", "launch-delete"]);
+});
+
+test("the stored option makes Back commit without asking", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("trustant.autoCommitOnBack", "1"));
+  const calls = await openDirtyWorkbench(page, saved);
+  await page.locator("#backBtn").click();
+  await page.waitForURL("**/applist.html");
+  expect(calls).toEqual(["save", "launch-delete"]);
+});
+
+test("ticking the option in the dialog is remembered", async ({ page }) => {
+  await openDirtyWorkbench(page, saved);
+  await page.locator("#backBtn").click();
+  await page.locator("#unsavedModal .autoCommitToggle").check();
+  expect(await page.evaluate(() => localStorage.getItem("trustant.autoCommitOnBack"))).toBe("1");
+});
+
+test("a failed commit keeps the workbench open and shows the reason", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("trustant.autoCommitOnBack", "1"));
+  const calls = await openDirtyWorkbench(page, (route) =>
+    route.fulfill({ json: { error: "git add failed: locked" } }),
+  );
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedError")).toContainText("git add failed: locked");
+  await expect(page.locator("#unsavedModal")).toBeVisible();
+  expect(calls).toEqual(["save"]);
+  expect(page.url()).toContain("/app.html");
+});

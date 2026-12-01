@@ -251,6 +251,10 @@
             </div>
             <h3 id="saveTitle" class="text-lg font-medium mb-2">Commit Changes</h3>
             <p id="saveMessage" class="text-[color:var(--nu-muted)] mb-4">Commit all changes to workspace?</p>
+            <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
+                <input type="checkbox" class="autoCommitToggle" onchange="setAutoCommitOnBack(this.checked)">
+                Commit automatically when going back
+            </label>
             <div id="saveConfirmButtons" class="flex gap-3">
                 <button onclick="hideSaveModal()"
                     class="nu-btn nu-btn-secondary flex-1">
@@ -276,6 +280,11 @@
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <h3 class="text-lg font-medium mb-2 text-[color:var(--nu-signal)]">Uncommitted Changes</h3>
             <p class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
+            <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-red-700 nu-code nu-output p-3 whitespace-pre-wrap"></p>
+            <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
+                <input type="checkbox" class="autoCommitToggle" onchange="setAutoCommitOnBack(this.checked)">
+                Commit automatically when going back
+            </label>
             <div class="flex gap-3">
                 <button onclick="hideUnsavedModal()"
                     class="nu-btn nu-btn-secondary flex-1">
@@ -284,6 +293,10 @@
                 <button onclick="forceGoBack()"
                     class="nu-btn nu-btn-danger flex-1">
                     Go back anyway
+                </button>
+                <button id="commitAndBackBtn" onclick="commitAndGoBack()"
+                    class="nu-btn nu-btn-primary flex-1">
+                    Commit and go back
                 </button>
             </div>
         </div>
@@ -797,20 +810,78 @@
             }
         }
 
+        // The workbench is temporary, so the owner can opt in to committing when leaving Edit.
+        // Stored per browser (default off) and shared by the Commit and Uncommitted Changes dialogs.
+        const AUTO_COMMIT_KEY = 'trustant.autoCommitOnBack';
+
+        function autoCommitOnBack() {
+            return localStorage.getItem(AUTO_COMMIT_KEY) === '1';
+        }
+
+        function setAutoCommitOnBack(enabled) {
+            localStorage.setItem(AUTO_COMMIT_KEY, enabled ? '1' : '0');
+            syncAutoCommitToggles();
+        }
+
+        function syncAutoCommitToggles() {
+            const enabled = autoCommitOnBack();
+            document.querySelectorAll('.autoCommitToggle').forEach((box) => { box.checked = enabled; });
+        }
+        syncAutoCommitToggles();
+
         // Back with unsaved changes warning
         async function goBack() {
             // Check for unsaved changes first
             if (!gitStatusClean) {
-                document.getElementById('unsavedModal').classList.remove('hidden');
-                document.getElementById('unsavedModal').classList.add('flex');
+                if (autoCommitOnBack()) {
+                    await commitAndGoBack();
+                    return;
+                }
+                showUnsavedModal();
                 return;
             }
             forceGoBack();
         }
 
+        function showUnsavedModal(errorText) {
+            const error = document.getElementById('unsavedError');
+            error.textContent = errorText || '';
+            error.classList.toggle('hidden', !errorText);
+            document.getElementById('unsavedModal').classList.remove('hidden');
+            document.getElementById('unsavedModal').classList.add('flex');
+        }
+
         function hideUnsavedModal() {
             document.getElementById('unsavedModal').classList.add('hidden');
             document.getElementById('unsavedModal').classList.remove('flex');
+        }
+
+        // Uses the same endpoint as the Commit button. On failure the workbench stays open and
+        // the dialog shows the reason, so nothing is lost silently.
+        async function commitAndGoBack() {
+            const commitBtn = document.getElementById('commitAndBackBtn');
+            const backBtn = document.getElementById('backBtn');
+            commitBtn.disabled = true;
+            backBtn.disabled = true;
+            try {
+                const response = await fetch('/api/git/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: appName })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.error) {
+                    showUnsavedModal('Commit failed, nothing was lost: ' + (data.error || response.statusText));
+                    return;
+                }
+            } catch (error) {
+                showUnsavedModal('Commit failed, nothing was lost: ' + error.message);
+                return;
+            } finally {
+                commitBtn.disabled = false;
+                backBtn.disabled = false;
+            }
+            forceGoBack();
         }
 
         async function forceGoBack() {
