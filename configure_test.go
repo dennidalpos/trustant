@@ -1176,6 +1176,56 @@ import stack_status
 	}
 }
 
+func runCheckerWithEnv(t *testing.T, envFile, wrapper string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
+		t.Fatalf("write contract: %s", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(envFile), 0644); err != nil {
+		t.Fatalf("write env: %s", err)
+	}
+	actionDir := filepath.Join(dir, "packages", "v1", "turn")
+	if err := os.MkdirAll(actionDir, 0755); err != nil {
+		t.Fatalf("mkdir action: %s", err)
+	}
+	if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte(wrapper), 0644); err != nil {
+		t.Fatalf("write wrapper: %s", err)
+	}
+	if err := os.WriteFile(filepath.Join(actionDir, "turn.py"), []byte("def main(args, ctx=None):\n    return {'ok': True}\n"), 0644); err != nil {
+		t.Fatalf("write module: %s", err)
+	}
+	writeActionDeployArtifact(t, actionDir)
+
+	out, err := exec.Command("bash", "check_openserverless_actions.sh", dir).CombinedOutput()
+	if err != nil {
+		t.Fatalf("checker should pass with warnings only, err=%s output=%s", err, strings.TrimSpace(string(out)))
+	}
+	return string(out)
+}
+
+func TestOpenServerlessCheckerWarnsOnEnvNamesNoActionBinds(t *testing.T) {
+	out := runCheckerWithEnv(t, "QWEN_API_KEY=secret-value\nOPS_USER=x\nPOSTGRES_URL=y\n", "#--kind python:default\nimport turn\n")
+	if !strings.Contains(out, "WARN  .env: QWEN_API_KEY") {
+		t.Fatalf("expected a warning for the unbound variable, output=%s", out)
+	}
+	if strings.Contains(out, "secret-value") {
+		t.Fatalf("checker must never print Env values, output=%s", out)
+	}
+	for _, managed := range []string{"OPS_USER", "POSTGRES_URL"} {
+		if strings.Contains(out, ".env: "+managed) {
+			t.Fatalf("%s is Trustant-managed or service-bound and must not warn, output=%s", managed, out)
+		}
+	}
+}
+
+func TestOpenServerlessCheckerAcceptsBoundEnvNames(t *testing.T) {
+	out := runCheckerWithEnv(t, "QWEN_API_KEY=secret-value\n", "#--kind python:default\n#--param QWEN_API_KEY \"$QWEN_API_KEY\"\nimport turn\n")
+	if strings.Contains(out, ".env:") {
+		t.Fatalf("a bound variable must not warn, output=%s", out)
+	}
+}
+
 func TestOpenServerlessCheckerIgnoresVendoredPythonDependencies(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {

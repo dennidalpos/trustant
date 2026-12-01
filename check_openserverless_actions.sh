@@ -196,6 +196,26 @@ if [ -d packages ]; then
   done
 fi
 
+# WHY: variables filled in the Env tab reach an action only through a generated
+# `#--param NAME "$NAME"` binding. A name in .env that no wrapper binds leaves the
+# app silently in its fallback mode (for example MOCK with key_configured false).
+# Only variable NAMES are read from .env; values are never printed or inspected.
+if [ -d packages ] && [ -f .env ]; then
+  env_names="$(grep -Eo '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=' .env 2>/dev/null |
+    sed -E 's/^[[:space:]]*(export[[:space:]]+)?//; s/=$//' | sort -u)"
+  bound_names="$(find packages -mindepth 3 -maxdepth 3 -type f -name __main__.py -exec grep -hEo '^#--param[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' {} + 2>/dev/null |
+    awk '{print $2}' | sort -u)"
+  while IFS= read -r env_name; do
+    [ -n "$env_name" ] || continue
+    case "$env_name" in
+      OPS_*|POSTGRES_*|REDIS_*|S3_*|MILVUS_*|MONGO*|MDB_*) continue ;;
+    esac
+    if ! grep -qxF "$env_name" <<<"$bound_names"; then
+      warn ".env: $env_name" "Variable is set in Env but no action binds it (no #--param $env_name in any packages/*/*/__main__.py). Bind it with action-add-secret on the endpoints that read it, then redeploy; until then the app runs without it."
+    fi
+  done <<<"$env_names"
+fi
+
 if [ -d src ]; then
   while IFS= read -r ui_file; do
     if grep -Eq 'window\.open\([^)]*/api/my/|window\.open\([^)]*`/api/my/|window\.open\([^)]*"/api/my/|window\.open\([^)]*'\''/api/my/' "$ui_file"; then

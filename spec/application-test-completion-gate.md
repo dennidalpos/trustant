@@ -19,7 +19,7 @@ The scripts live in the repository root and are installed once in the user
 
 | Script | Checks |
 | --- | --- |
-| `check_openserverless_actions.sh` | OpenServerless action source contract |
+| `check_openserverless_actions.sh` | OpenServerless action source contract; warns about variable names in `.env` that no action binds with `#--param` (names only, values are never read or printed; `OPS_*` and service-prefixed names are skipped) |
 | `check_trustant_frontend.sh` | Frontend contract (for example no localStorage identity as authentication) |
 | `check_trustant_app.sh` | Aggregate: runs the two above, each with a 60 second timeout, and exits non-zero if any fails |
 
