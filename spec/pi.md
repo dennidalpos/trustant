@@ -243,7 +243,9 @@ finishes the coherent action/wiring/source batch and calls
 co-located `/api/redeploy` SSE path as the Trustant UI, so the watcher is
 stopped before the full deploy and restarted afterward. The call waits up to
 `TRUSTANT_REDEPLOY_TIMEOUT_MS` (default 600000) and a timeout names the step that
-was running; an idempotent `action_new` no-op does not request it. Watcher status, checker, HTTP, and
+was running, and each step is forwarded to the tool's progress update so the
+user sees it while the redeploy runs; an idempotent `action_new` no-op does not
+request it. Watcher status, checker, HTTP, and
 browser verification are blocked until the required redeploy succeeds.
 Trustant mirrors the restarted watcher output into a private, bounded log
 outside the workbench and declares it in the version-2 managed manifest. Pi

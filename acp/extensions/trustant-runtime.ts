@@ -158,6 +158,11 @@ interface TrustantExtensionApi {
 		execute(
 			toolCallId: string,
 			params: { lines?: number },
+			signal?: AbortSignal,
+			onUpdate?: (partial: {
+				content: Array<{ type: "text"; text: string }>;
+				details: unknown;
+			}) => void,
 		): Promise<{
 			content: Array<{ type: "text"; text: string }>;
 			details: unknown;
@@ -1382,14 +1387,20 @@ async function readRedeployBody(
 	if (!reader) return response.text();
 	const decoder = new TextDecoder();
 	let text = "";
+	let reported = "";
 	for (;;) {
 		const { done, value } = await reader.read();
 		if (done) break;
 		text += decoder.decode(value, { stream: true });
-		const last = parseTrustantRedeployEvents(text)
+		// Only whole events: a chunk can end in the middle of a status line.
+		const complete = text.slice(0, text.lastIndexOf("\n\n") + 2);
+		const last = parseTrustantRedeployEvents(complete)
 			.filter((entry) => entry.event === "status")
 			.pop();
-		if (last) onStatus(last.data);
+		if (last && last.data !== reported) {
+			reported = last.data;
+			onStatus(last.data);
+		}
 	}
 	return text + decoder.decode();
 }
@@ -1399,6 +1410,7 @@ export async function requestTrustantRedeploy(
 	fetchImpl: TrustantRedeployFetch = fetch,
 	timeoutMs = redeployTimeoutFromEnv(),
 	internalToken: string | undefined = process.env.TRUSTANT_INTERNAL_TOKEN,
+	onStatus?: (status: string) => void,
 ): Promise<TrustantRedeployResult> {
 	const url = new URL("http://127.0.0.1:8910/api/redeploy");
 	url.searchParams.set("name", app);
@@ -1445,6 +1457,7 @@ export async function requestTrustantRedeploy(
 		const events = parseTrustantRedeployEvents(
 			await readRedeployBody(response, (status) => {
 				lastStatus = status;
+				onStatus?.(status);
 			}),
 		);
 		const failure = events.find((entry) => entry.event === "error");
@@ -1631,9 +1644,21 @@ export default function trustantRuntimeExtension(
 			properties: {},
 			additionalProperties: false,
 		},
-		async execute() {
+		async execute(_toolCallId, _params, _signal, onUpdate) {
 			const current = loadTrustantRuntimeManifest();
-			const result = await requestTrustantRedeploy(current.app);
+			// WHY: a redeploy takes minutes and its deploy step is silent, so the
+			// step in progress is the only sign of life the user can see.
+			const result = await requestTrustantRedeploy(
+				current.app,
+				undefined,
+				undefined,
+				undefined,
+				(status) =>
+					onUpdate?.({
+						content: [{ type: "text", text: `Redeploy: ${status}` }],
+						details: { ok: false, inProgress: true, step: status },
+					}),
+			);
 			return {
 				content: [
 					{

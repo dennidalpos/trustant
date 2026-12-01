@@ -763,6 +763,7 @@ describe("Trustant Pi runtime extension", () => {
 			"timed out after 50ms (last step: Deploying actions (ops ide deploy)...)",
 		);
 
+		const statuses: string[] = [];
 		const streamed = await requestTrustantRedeploy(
 			"example",
 			async () => {
@@ -781,7 +782,10 @@ describe("Trustant Pi runtime extension", () => {
 			},
 			5_000,
 			"",
+			(status) => statuses.push(status),
 		);
+		// The status split across two chunks is reported once, whole.
+		expect(statuses).toEqual(["Deploying actions"]);
 		expect(streamed).toEqual({ app: "example", actionList: "/guest/v1/users" });
 	});
 
