@@ -544,9 +544,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 66 unmodified, 9 modified, 1 added, 3 removed
+- Files: 65 unmodified, 10 modified, 1 added, 3 removed
 
-#### Modified (9)
+#### Modified (10)
 
 - `README.md`
 - `package-lock.json`
@@ -555,6 +555,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `src/acp/session.ts`
 - `src/index.ts`
 - `src/pi-rpc/launch-config.ts`
+- `src/pi-rpc/process.ts`
 - `test/helpers/fakes.ts`
 - `test/unit/launch-config.test.ts`
 

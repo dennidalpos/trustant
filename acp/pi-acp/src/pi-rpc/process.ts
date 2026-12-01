@@ -64,9 +64,7 @@ type PiRpcResponse = {
 }
 
 type PiExtensionUiResponse =
-  | { id: string; value: string }
-  | { id: string; confirmed: boolean }
-  | { id: string; cancelled: true }
+  { id: string; value: string } | { id: string; confirmed: boolean } | { id: string; cancelled: true }
 
 export type PiRpcEvent = Record<string, unknown>
 
@@ -85,6 +83,8 @@ export class PiRpcProcess {
   private readonly pending = new Map<string, { resolve: (v: PiRpcResponse) => void; reject: (e: unknown) => void }>()
   private eventHandlers: Array<(ev: PiRpcEvent) => void> = []
   private readonly preludeLines: string[] = []
+  private exitHandlers: Array<() => void> = []
+  private exited = false
 
   private constructor(child: ChildProcessWithoutNullStreams) {
     this.child = child
@@ -119,9 +119,11 @@ export class PiRpcProcess {
     })
 
     child.on('exit', (code, signal) => {
+      this.exited = true
       const err = new Error(`pi process exited (code=${code}, signal=${signal})`)
       for (const [, p] of this.pending) p.reject(err)
       this.pending.clear()
+      for (const h of this.exitHandlers) h()
     })
 
     child.on('error', err => {
@@ -219,8 +221,18 @@ export class PiRpcProcess {
     }
   }
 
+  /** False once the pi process has exited (crash, kill or watchdog); the session needs a fresh process. */
+  isAlive(): boolean {
+    return !this.exited
+  }
+
+  onExit(handler: () => void): void {
+    this.exitHandlers.push(handler)
+  }
+
   dispose(signal: NodeJS.Signals | number = 'SIGTERM'): void {
-    if (this.child.killed) return
+    // A SIGTERM already sent to a wedged pi must not block the forced kill that follows.
+    if (this.child.killed && signal !== 'SIGKILL') return
     try {
       this.child.kill(signal as any)
     } catch {

@@ -170,9 +170,9 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `README.md` | modified | +1/-1 | Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged. |
 | `package-lock.json` | modified | +753/-749 | Lockfile regenerated for the same upgrade. |
 | `package.json` | modified | +11/-11 | Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin. |
-| `src/acp/agent.ts` | modified | +4/-6 | Adapted to the SDK compatibility layer. |
+| `src/acp/agent.ts` | modified | +4/-6 | Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited. |
 | `src/acp/sdk-compat.ts` | added | +108/-0 | New file: compatibility layer for the ACP SDK 2.x API used by the fork. |
-| `src/acp/session.ts` | modified | +2/-3 | Adapted to the SDK compatibility layer. |
+| `src/acp/session.ts` | modified | +2/-3 | Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi. |
 | `src/index.ts` | modified | +4/-3 | Entry point adapted to the SDK compatibility layer. |
 | `src/pi-rpc/launch-config.ts` | modified | +9/-0 | Change to the `_meta.trustant.piLaunch` launch contract (see acp/pi-acp/TRUSTANT_FORK.md). |
 | `test/helpers/fakes.ts` | modified | +1/-1 | Test fake updated for the SDK change. |
@@ -1042,7 +1042,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 415 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 426 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1104,8 +1104,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `configure.go` | M | +401/-229 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 10 more |
 | `configure_test.go` | M | +253/-10 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 6 more |
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
-| `demo/centralino/PROMPTS.md` | A | +402/-0 |  | c9d0dca4 2026-11-30 Rebuild the switchboard demo as two apps talking through the browser<br>6032773b 2026-11-30 Simplify the switchboard demo: supplier call center, open admin, provider voice<br>... and 2 more |
-| `demo/centralino/README.md` | A | +322/-0 |  | c9d0dca4 2026-11-30 Rebuild the switchboard demo as two apps talking through the browser<br>6032773b 2026-11-30 Simplify the switchboard demo: supplier call center, open admin, provider voice<br>... and 2 more |
+| `demo/centralino/PROMPTS.md` | A | +512/-0 |  | e4573f2f 2026-12-01 Rewrite the switchboard demo prompts and guide for provider-agnostic adapters<br>0d56cb2f 2026-12-01 Rewrite prompts B4 and B6 with the verified provider voice protocol and per-model voice catalogs<br>... and 9 more |
+| `demo/centralino/README.md` | A | +411/-0 |  | e4573f2f 2026-12-01 Rewrite the switchboard demo prompts and guide for provider-agnostic adapters<br>5e5654af 2026-11-30 Record the Italian TTS to ASR round trip on the Token Plan key<br>... and 11 more |
 | `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |

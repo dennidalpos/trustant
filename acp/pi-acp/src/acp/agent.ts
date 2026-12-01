@@ -446,7 +446,15 @@ export class PiAcpAgent implements ACPAgent {
   }
 
   async prompt(params: PromptRequest): Promise<PromptResponse> {
-    const session = await this.restoreSession(params.sessionId)
+    let session = await this.restoreSession(params.sessionId)
+
+    // pi was killed (stall watchdog, Stop on a wedged turn) or crashed: respawn it from the
+    // persisted session file with the same launch options.
+    if (session.proc.isAlive?.() === false) {
+      const { cwd, mcpServers, launchConfig } = session
+      this.sessions.close(params.sessionId)
+      session = await this.restoreSession(params.sessionId, { cwd, mcpServers, launchConfig })
+    }
 
     const { message, images } = promptToPiMessage(params.prompt)
 

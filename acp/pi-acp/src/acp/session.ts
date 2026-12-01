@@ -40,6 +40,16 @@ type SessionCreateParams = {
 
 export type StopReason = 'end_turn' | 'cancelled' | 'error'
 
+// Slow local models can stay silent for minutes, hence the generous default. 0 disables the watchdog.
+const DEFAULT_TURN_IDLE_TIMEOUT_MS = 10 * 60_000
+
+function turnIdleTimeoutFromEnv(): number {
+  const raw = process.env.PI_ACP_TURN_IDLE_TIMEOUT_MS
+  if (raw === undefined || raw.trim() === '') return DEFAULT_TURN_IDLE_TIMEOUT_MS
+  const value = Number(raw)
+  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_TURN_IDLE_TIMEOUT_MS
+}
+
 type PendingTurn = {
   resolve: (reason: StopReason) => void
   reject: (err: unknown) => void
@@ -223,7 +233,8 @@ export class SessionManager {
       mcpServers: params.mcpServers,
       proc,
       conn: params.conn,
-      fileCommands: params.fileCommands ?? []
+      fileCommands: params.fileCommands ?? [],
+      launchConfig: params.launchConfig
     })
 
     this.sessions.set(sessionId, session)
@@ -250,7 +261,8 @@ export class SessionManager {
       mcpServers: params.mcpServers,
       proc: params.proc,
       conn: params.conn,
-      fileCommands: params.fileCommands ?? []
+      fileCommands: params.fileCommands ?? [],
+      launchConfig: params.launchConfig
     })
 
     this.sessions.set(sessionId, session)
@@ -299,6 +311,12 @@ export class PiAcpSession {
   // before completing a `session/prompt` request.
   private lastEmit: Promise<void> = Promise.resolve()
 
+  // Launch options this session's pi was started with; reused when pi is respawned after a stall.
+  readonly launchConfig?: EffectivePiLaunchConfig
+  private readonly idleTimeoutMs: number
+  private lastEventAt = Date.now()
+  private watchdog: NodeJS.Timeout | null = null
+
   constructor(opts: {
     sessionId: string
     cwd: string
@@ -306,6 +324,8 @@ export class PiAcpSession {
     proc: PiRpcProcess
     conn: AgentSideConnection
     fileCommands?: FileSlashCommand[]
+    launchConfig?: EffectivePiLaunchConfig
+    idleTimeoutMs?: number
   }) {
     this.sessionId = opts.sessionId
     this.cwd = opts.cwd
@@ -313,8 +333,73 @@ export class PiAcpSession {
     this.proc = opts.proc
     this.conn = opts.conn
     this.fileCommands = opts.fileCommands ?? []
+    this.launchConfig = opts.launchConfig
+    this.idleTimeoutMs = opts.idleTimeoutMs ?? turnIdleTimeoutFromEnv()
 
-    this.proc.onEvent(ev => this.handlePiEvent(ev))
+    this.proc.onEvent(ev => {
+      this.lastEventAt = Date.now()
+      this.handlePiEvent(ev)
+    })
+    this.proc.onExit?.(() => {
+      void this.abandonTurn('error', 'Pi stopped unexpectedly. It will restart with your next message.')
+    })
+  }
+
+  /**
+   * WHY: a wedged pi (no provider connection, no events) would keep the turn in "Thinking" and
+   * Stop in "Stopping" forever. The turn is abandoned and pi is killed; the agent respawns it
+   * on the next prompt from the persisted session file.
+   */
+  private startWatchdog(): void {
+    this.stopWatchdog()
+    this.lastEventAt = Date.now()
+    if (this.idleTimeoutMs <= 0) return
+
+    const interval = Math.min(Math.max(Math.floor(this.idleTimeoutMs / 10), 20), 5_000)
+    this.watchdog = setInterval(() => {
+      if (!this.pendingTurn) return this.stopWatchdog()
+      // A running tool (e.g. a long build) is silent by nature; only model/provider silence is a stall.
+      for (const status of this.currentToolCalls.values()) if (status === 'in_progress') return
+      if (Date.now() - this.lastEventAt < this.idleTimeoutMs) return
+
+      const minutes = Math.max(1, Math.round(this.idleTimeoutMs / 60_000))
+      void this.abandonTurn(
+        'error',
+        `Pi did not respond for ${this.idleTimeoutMs >= 60_000 ? `${minutes} min` : `${Math.round(this.idleTimeoutMs / 1000)} s`}, so the turn was stopped. Pi will restart with your next message.`
+      )
+    }, interval)
+    this.watchdog.unref?.()
+  }
+
+  private stopWatchdog(): void {
+    if (this.watchdog) clearInterval(this.watchdog)
+    this.watchdog = null
+  }
+
+  /** Ends the running turn with `reason`, kills pi and drops queued prompts. No-op without a running turn. */
+  private async abandonTurn(reason: StopReason, text: string): Promise<void> {
+    const turn = this.pendingTurn
+    if (!turn) return
+    this.pendingTurn = null
+    this.stopWatchdog()
+    this.inAgentLoop = false
+    this.currentToolCalls.clear()
+
+    try {
+      this.proc.dispose?.('SIGKILL')
+    } catch {
+      // already gone
+    }
+
+    const queued = this.turnQueue.splice(0, this.turnQueue.length)
+    this.emit({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
+    this.activityState = 'idle'
+    this.emitActivity('idle', 'Idle', false)
+    this.emit({ sessionUpdate: 'session_info_update', _meta: { piAcp: { queueDepth: 0, running: false } } })
+    await this.flushEmits()
+
+    turn.resolve(reason)
+    for (const t of queued) t.resolve(reason)
   }
 
   setStartupInfo(text: string) {
@@ -395,7 +480,16 @@ export class PiAcpSession {
     }
 
     // Abort the currently running turn (if any). If nothing is running, this is a no-op.
-    await this.proc.abort()
+    try {
+      await this.proc.abort()
+    } catch (err) {
+      // WHY: an unresponsive pi must not leave Stop on "Stopping"; kill it and end the turn.
+      if (!this.pendingTurn) throw err
+      await this.abandonTurn(
+        'cancelled',
+        'Pi did not respond to Stop, so it was terminated. It will restart with your next message.'
+      )
+    }
   }
 
   wasCancelRequested(): boolean {
@@ -480,6 +574,7 @@ export class PiAcpSession {
     this.inAgentLoop = false
 
     this.pendingTurn = { resolve: t.resolve, reject: t.reject }
+    this.startWatchdog()
     this.emitActivity('thinking', 'Thinking', true)
 
     // Publish queue depth (0 because we're starting the turn now).
@@ -505,6 +600,7 @@ export class PiAcpSession {
         }
 
         this.pendingTurn = null
+        this.stopWatchdog()
         this.inAgentLoop = false
         this.emitActivity('idle', 'Idle', false)
 
@@ -834,6 +930,7 @@ export class PiAcpSession {
           const reason: StopReason = this.cancelRequested ? 'cancelled' : 'end_turn'
           this.pendingTurn?.resolve(reason)
           this.pendingTurn = null
+          this.stopWatchdog()
           this.inAgentLoop = false
 
           // Start next queued prompt, if any.

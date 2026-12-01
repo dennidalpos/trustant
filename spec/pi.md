@@ -262,7 +262,11 @@ that pathological response. There is deliberately no global provider-step or
 turn budget: a healthy long run may exceed 300 turns.
 
 Inside a live turn, the TruACP Stop control sends ACP `session/cancel` to the
-current Pi session. The fork bounds the Pi abort request, reports explicit
+current Pi session. The fork bounds the Pi abort request (an unresponsive Pi is
+killed and the turn ends as cancelled), runs an idle watchdog that ends a turn
+with no Pi events for `PI_ACP_TURN_IDLE_TIMEOUT_MS` (default 600000, 0 disables;
+running tools are exempt) by killing Pi, and respawns Pi from the persisted
+session with the same launch options on the next prompt. It reports explicit
 stopping/idle activity, exposes retry and compaction as control-plane status
 rather than assistant prose, and includes Pi extension commands in the command
 catalog. The UI shows activity plus elapsed time, not an invented completion
