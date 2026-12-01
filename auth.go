@@ -233,7 +233,9 @@ func (a *authManager) registerRoutes(mux *http.ServeMux) {
 
 func (a *authManager) middleware(next http.Handler) http.Handler {
 	if a == nil || !a.enabled {
-		return next
+		// No session and no CSRF token: refuse cross-site browser requests
+		// instead (crosssite.go).
+		return crossSiteGuard(next)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if publicAuthPath(r.URL.Path) {

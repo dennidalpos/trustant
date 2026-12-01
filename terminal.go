@@ -144,10 +144,17 @@ func releaseTerminalSession(name string, session *terminalSession) {
 // every upgrade behind the proxy, and pinning to miniops.me only rejected local
 // development on an nip.io name.
 //
-// The proxied branch deliberately does not check the Origin's domain, only its
-// label — see spec/12-terminal.md for the widening this accepts and for the
-// X-Forwarded-Host tightening that would close it.
+// Sec-Fetch-Site, when the browser sends it, decides alone: only same-origin
+// passes. Without it, the proxied branch compares the Origin with the
+// X-Forwarded-Host the proxy sets, and falls back to the Origin's label only
+// when that header is missing — see spec/12-terminal.md.
 func terminalSameOrigin(r *http.Request) bool {
+	// A browser that sends Sec-Fetch-Site states the relation itself, and no
+	// proxy rewrites it: only a same-origin page may open a shell. This closes
+	// the label-only widening below for every current browser.
+	if site := strings.ToLower(strings.TrimSpace(r.Header.Get(secFetchSiteHeader))); site != "" {
+		return site == "same-origin"
+	}
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
 	if origin == "" {
 		// No Origin at all is a non-browser client (tests, curl). Browsers
@@ -178,6 +185,11 @@ func terminalSameOrigin(r *http.Request) bool {
 	// no longer carries the name the user typed. Accept the Origin on its
 	// routing label alone.
 	if originSharesDomain(requestHost, proxyCanonicalDomain) {
+		// When the proxy forwards the name the client used, the domain is
+		// checkable again; only without it does the label rule apply.
+		if forwarded := forwardedClientHost(r); forwarded != "" {
+			return host == forwarded
+		}
 		return isRoutingLabelHost(host)
 	}
 	return false

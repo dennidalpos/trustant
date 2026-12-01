@@ -128,24 +128,21 @@ protected by three independent gates:
    proxy is not an option, since translating the hostname is the proxy's entire
    purpose.
 
-   **Trade-off.** On a proxied request the Origin's *domain* is not checked,
-   only its label — nginx has already discarded the domain the user typed, so
-   there is nothing left to compare it against. A page on any domain that can
-   reach the proxy could therefore open a terminal socket in a browser holding a
-   valid session. This is the same class of trust the earlier unconditional
-   `miniops.me` acceptance granted, and it is now at least confined to requests
-   that genuinely arrived through the proxy: a direct connection no longer
-   accepts a `miniops.me` Origin at all.
+   **Fetch metadata first.** Before any of the shapes above, a browser that
+   sends `Sec-Fetch-Site` decides alone: only `same-origin` passes, so a page on
+   another site (`cross-site`) or a sibling application host (`same-site`) is
+   refused whatever label its Origin carries. Proxies do not rewrite the
+   header, so this holds behind nginx too. The shapes above apply only to
+   clients that do not send it.
 
-   **The recorded tightening**, if this is later judged too loose: have nginx
-   send `proxy_set_header X-Forwarded-Host $host` and trust it *only* when
-   `r.Host` is `*.miniops.me`. That restores the one fact the rewrite destroys
-   and makes the domain checkable again. It is not required for correctness —
-   the label rule above is sufficient — and it was not taken because it needs a
-   ConfigMap change deployed by `ensure_openserverless_proxy`. Note the header is
-   client-settable, which is why the `r.Host` condition is load-bearing: a
-   request reaching `trustant-svc:8910` directly could otherwise forge it on a
-   remote-shell endpoint.
+   **Proxied domain check.** `proxy.sh` sends `X-Forwarded-Host $host`. When
+   `r.Host` is under `miniops.me` and that header is present, the Origin's
+   hostname must equal it (`forwardedClientHost` in `crosssite.go`). Only
+   without the header does the label rule above apply; that fallback is the
+   residual widening, reachable only from browsers that predate
+   `Sec-Fetch-Site`. The header is client-settable, which is why the `r.Host`
+   condition is load-bearing: a browser reaching port 8910 directly cannot set
+   a `miniops.me` Host, so its forged header is ignored.
 
    Independent of all this, a request with no `Origin` header at all is a
    non-browser client (tests, curl) and is allowed; browsers always send it

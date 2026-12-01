@@ -82,6 +82,32 @@ network-level controls (firewall, loopback-only port publishing, private
 network) for the proxied hosts. Revisit the decision if a bind-address setting
 is introduced or host sessions are extended to `vite` and application hosts.
 
+## Cross-site guard
+
+The accepted risk above covers clients that reach the port, not pages the user
+merely visits. With authentication disabled there is no session and no CSRF
+token, so `authManager.middleware` wraps the mux in `crossSiteGuard`
+(`crosssite.go`) instead. For every request that `effectfulAuthRequest`
+classifies as effectful (any method other than GET, HEAD and OPTIONS except the
+login, plus the effectful GETs `/api/launch/*`, `/api/configure`,
+`/api/ollama-connect` and `/api/redeploy`), it answers `403` with
+`{"error":"cross-site request rejected"}` when the request is a cross-site
+browser request:
+
+1. When `Sec-Fetch-Site` is present it decides alone: `same-origin` and `none`
+   (a navigation typed in the address bar) pass; `same-site` and `cross-site`
+   are rejected. `same-site` is rejected because application hosts share the
+   site of the Trustant host and run arbitrary application code. Proxies do
+   not rewrite this header, so it works behind the host-rewriting proxy.
+2. Without it, a request with no `Origin` is a non-browser client (curl, tests,
+   the co-located assistant) and passes. Otherwise the Origin's hostname must
+   equal the request hostname, or, when `Host` is under `miniops.me` (set only
+   by the proxy, [17-proxy.md](17-proxy.md)), the first `X-Forwarded-Host`.
+   Ports are ignored, because nginx's `$host` carries none.
+
+With local authentication on, the guard is not installed: the CSRF token and
+`sameRequestOrigin` already reject these requests.
+
 ## Assistant host session
 
 Decision (owner, task #4, 2026-11-26): with `TRUSTANT_AUTH_MODE=local`, the
