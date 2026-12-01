@@ -2835,7 +2835,7 @@
     {
       "section": "npm-mcp",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cross-spawn",
       "source": "path:mcp/node_modules/cross-spawn",
@@ -4355,7 +4355,7 @@
     {
       "section": "npm-reactmcp",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cross-spawn",
       "source": "path:react-mcp/node_modules/cross-spawn",
