@@ -313,7 +313,7 @@ func runTerminalSession(parent context.Context, conn *websocket.Conn, name, work
 
 	// Reap the shell as soon as it exits. This must run concurrently with
 	// teardown: an exited-but-unreaped process is a zombie and still answers
-	// syscall.Kill(pid, 0), so terminateProcessGroup could never observe a
+	// killProcess(pid, 0), so terminateProcessGroup could never observe a
 	// clean exit and would always burn the full grace period before SIGKILL.
 	waited := make(chan struct{})
 	go func() {
@@ -415,7 +415,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 		cmd.Dir = workbenchPath
 		cmd.Env = terminalEnvironment(workbenchPath)
 		if setpgid {
-			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+			cmd.SysProcAttr = procGroupAttr()
 		}
 		return cmd
 	}
@@ -582,11 +582,11 @@ func terminateProcessGroup(cmd *exec.Cmd, reaped <-chan struct{}) {
 	// Setpgid was denied it shares the server's group, and signalling that
 	// would kill the server — target just the shell instead.
 	target := pid
-	if pgid, err := syscall.Getpgid(pid); err == nil && pgid == pid {
+	if pgid, err := getpgid(pid); err == nil && pgid == pid {
 		target = -pgid
 	}
 
-	_ = syscall.Kill(target, syscall.SIGTERM)
+	_ = killProcess(target, syscall.SIGTERM)
 
 	// Wait for the leader to be reaped, then SIGKILL whatever is left in the
 	// group. Polling Kill(-pgid, 0) cannot stand in for this: the leader stays
@@ -595,5 +595,5 @@ func terminateProcessGroup(cmd *exec.Cmd, reaped <-chan struct{}) {
 	case <-reaped:
 	case <-time.After(terminalShutdownGrace):
 	}
-	_ = syscall.Kill(target, syscall.SIGKILL)
+	_ = killProcess(target, syscall.SIGKILL)
 }

@@ -87,7 +87,7 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	for key, value := range parseEnvFile(filepath.Join(workbenchPath, ".env")) {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = procGroupAttr()
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -151,10 +151,10 @@ func terminateCommandGroupOnCancel(done <-chan struct{}, cmd *exec.Cmd) {
 		return
 	}
 	pid := cmd.Process.Pid
-	if pgid, err := syscall.Getpgid(pid); err == nil {
-		_ = syscall.Kill(-pgid, syscall.SIGTERM)
+	if pgid, err := getpgid(pid); err == nil {
+		_ = killProcess(-pgid, syscall.SIGTERM)
 		time.Sleep(500 * time.Millisecond)
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		_ = killProcess(-pgid, syscall.SIGKILL)
 		return
 	}
 	_ = cmd.Process.Kill()

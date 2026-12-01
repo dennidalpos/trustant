@@ -13,6 +13,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// Process groups and PTYs exist only on Unix, where Trustant runs.
+
+//go:build !windows
+
 package main
 
 import (

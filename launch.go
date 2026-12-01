@@ -872,7 +872,7 @@ func processGroupAlive(pgid int) bool {
 	if pgid <= 0 {
 		return false
 	}
-	err := syscall.Kill(-pgid, 0)
+	err := killProcess(-pgid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)
 }
 
@@ -948,7 +948,7 @@ func reclaimPort(port int) bool {
 				continue
 			}
 			log.Printf("reclaimPort: killing orphaned pid %d holding port %d", pid, port)
-			syscall.Kill(pid, syscall.SIGKILL)
+			killProcess(pid, syscall.SIGKILL)
 		}
 	}
 	// Give the OS a moment to release the socket, then confirm.
@@ -1005,7 +1005,7 @@ func removePgidFile() {
 // killPgid forcefully terminates a process group by its pgid
 func killPgid(pgid int) error {
 	// Kill the entire process group (negative pgid)
-	err := syscall.Kill(-pgid, syscall.SIGKILL)
+	err := killProcess(-pgid, syscall.SIGKILL)
 	if err != nil && err != syscall.ESRCH {
 		return err
 	}
@@ -1615,7 +1615,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	managedEnv = append(managedEnv, notebookEnv...)
 	truacpCmd.Env = appendEnvironmentOverrides(truacpCmd.Env, managedEnv...)
 	// Keep truacp, pi-acp, Pi and ops ide devel in one process group.
-	truacpCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	truacpCmd.SysProcAttr = procGroupAttr()
 
 	// Log exactly what we are about to run so failures are visible in the air console.
 	if bin, lookErr := exec.LookPath("truacp"); lookErr != nil {
@@ -1642,7 +1642,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	log.Printf("truacp: started pid=%d in directory: %s", truacpCmd.Process.Pid, workbenchPath)
 
 	// Get the process group ID
-	pgid, err := syscall.Getpgid(truacpCmd.Process.Pid)
+	pgid, err := getpgid(truacpCmd.Process.Pid)
 	if err != nil {
 		truacpCmd.Process.Kill()
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to get process group: %s", err)})
@@ -1696,7 +1696,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	develCmd.Stderr = develOutput
 	develCmd.Env = appServiceRuntimeEnv(os.Environ())
 	// Join the same process group as truacp.
-	develCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pgid: pgid}
+	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
 
 	if err := develCmd.Start(); err != nil {
 		fmt.Fprintf(develLog, "[trustant] watcher failed to start: %s\n", err)
@@ -1887,7 +1887,7 @@ func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
 	if err != nil || current != app || pgid <= 0 {
 		return false
 	}
-	if group, err := syscall.Getpgid(pgid); err != nil || group != pgid {
+	if group, err := getpgid(pgid); err != nil || group != pgid {
 		return false
 	}
 	procDir := filepath.Join("/proc", strconv.Itoa(pgid))
@@ -1905,7 +1905,7 @@ func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
 }
 
 func processInGroup(pid, pgid int) bool {
-	group, err := syscall.Getpgid(pid)
+	group, err := getpgid(pid)
 	return err == nil && group == pgid
 }
 
@@ -2025,7 +2025,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	if len(develPids) > 0 {
 		for _, pid := range develPids {
 			if processInGroup(pid, pgid) {
-				syscall.Kill(pid, syscall.SIGTERM)
+				killProcess(pid, syscall.SIGTERM)
 			}
 		}
 		deadline := time.Now().Add(5 * time.Second)
@@ -2044,7 +2044,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 		}
 		for _, pid := range develPids {
 			if processInGroup(pid, pgid) {
-				syscall.Kill(pid, syscall.SIGKILL)
+				killProcess(pid, syscall.SIGKILL)
 			}
 		}
 	}
@@ -2097,7 +2097,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	develCmd.Stdout = develOutput
 	develCmd.Stderr = develOutput
 	develCmd.Env = appServiceRuntimeEnv(os.Environ())
-	develCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pgid: pgid}
+	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
 
 	if err := develCmd.Start(); err != nil {
 		fmt.Fprintf(develLog, "[trustant] watcher failed to restart: %s\n", err)

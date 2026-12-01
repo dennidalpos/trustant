@@ -77,14 +77,30 @@ func TestInternalRedeployRequestRules(t *testing.T) {
 		t.Fatal("loopback IPv6 with the token must be accepted")
 	}
 	for name, req := range map[string]*http.Request{
-		"no token":       redeployRequest("", "127.0.0.1:5000"),
-		"wrong token":    redeployRequest(strings.Repeat("a", len(token)), "127.0.0.1:5000"),
-		"remote peer":    redeployRequest(token, "192.0.2.10:5000"),
-		"bad peer":       redeployRequest(token, "not-an-address"),
-		"forwarded":      func() *http.Request { r := redeployRequest(token, "127.0.0.1:5000"); r.Header.Set("X-Forwarded-For", "198.51.100.1"); return r }(),
-		"other path":     func() *http.Request { r := redeployRequest(token, "127.0.0.1:5000"); r.URL.Path = "/api/launch/demo"; return r }(),
-		"other method":   func() *http.Request { r := redeployRequest(token, "127.0.0.1:5000"); r.Method = http.MethodPost; return r }(),
-		"other path too": func() *http.Request { r := redeployRequest(token, "127.0.0.1:5000"); r.URL.Path = "/api/redeploy/x"; return r }(),
+		"no token":    redeployRequest("", "127.0.0.1:5000"),
+		"wrong token": redeployRequest(strings.Repeat("a", len(token)), "127.0.0.1:5000"),
+		"remote peer": redeployRequest(token, "192.0.2.10:5000"),
+		"bad peer":    redeployRequest(token, "not-an-address"),
+		"forwarded": func() *http.Request {
+			r := redeployRequest(token, "127.0.0.1:5000")
+			r.Header.Set("X-Forwarded-For", "198.51.100.1")
+			return r
+		}(),
+		"other path": func() *http.Request {
+			r := redeployRequest(token, "127.0.0.1:5000")
+			r.URL.Path = "/api/launch/demo"
+			return r
+		}(),
+		"other method": func() *http.Request {
+			r := redeployRequest(token, "127.0.0.1:5000")
+			r.Method = http.MethodPost
+			return r
+		}(),
+		"other path too": func() *http.Request {
+			r := redeployRequest(token, "127.0.0.1:5000")
+			r.URL.Path = "/api/redeploy/x"
+			return r
+		}(),
 	} {
 		if internalRedeployRequest(req) {
 			t.Errorf("%s must not be accepted", name)
