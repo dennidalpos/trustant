@@ -272,6 +272,11 @@ then the text model chosen from the list the provider returns; for the provider 
 type and base URL (Token Plan `https://token-plan.maas.qwencloudapi.com/api/v1`), the ASR and TTS models
 and the voice.
 
+You can also set the key without Env: in the call page **Settings** there is a write-only key field
+(stored per user in the database, never shown again, only "set" or "not set" with its source `env` or
+`ui`; the Env key wins when both exist). Once a key and a base URL exist, **Refresh models** lists the
+provider's models for the text model choice. Use Env when the key must not live in the database.
+
 App `erpdemo`: none. No variable links the two apps: the page derives the `erpdemo` host.
 
 Without the model variables `centralino` runs in a labelled **MOCK mode** (rule-based replies,
