@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 91 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 93 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (91)
+### Added (93)
 
 - `.env.example`
 - `.gitattributes`
@@ -115,6 +115,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/tool-status.test.ts`
 - `test/tour-bridge.test.ts`
 - `test/trustant-runtime-extension.test.ts`
+- `test/turn-progress.test.ts`
 - `web/ChatApp.tsx`
 - `web/HeaderActionButton.tsx`
 - `web/Modal.tsx`
@@ -135,6 +136,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `web/tool-status.ts`
 - `web/tour-bridge.ts`
 - `web/transport.ts`
+- `web/turn-progress.ts`
 
 ### Removed (134)
 
@@ -282,7 +284,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/svkozak/pi-acp
 - Baseline revision: `9e857dcc05a057404eb1537e5f31e5aef88a5863`
 - License: MIT, Copyright (c) 2025 Sergii Kozak
-- Files: 54 unmodified, 15 modified, 7 added, 2 removed upstream files
+- Files: 54 unmodified, 15 modified, 8 added, 2 removed upstream files
 
 ### Modified (15)
 
@@ -302,7 +304,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `test/unit/session-config-options.test.ts`
 - `test/unit/startup-info-env.test.ts`
 
-### Added (7)
+### Added (8)
 
 - `.gitattributes`
 - `TRUSTANT_FORK.md`
@@ -310,6 +312,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `src/acp/translate/bash.ts`
 - `src/pi-rpc/launch-config.ts`
 - `test/component/session-delete.test.ts`
+- `test/component/session-watchdog.test.ts`
 - `test/unit/launch-config.test.ts`
 
 ### Removed (2)
@@ -411,7 +414,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 67 unmodified, 48 modified, 8 added, 62 removed
+- Files: 67 unmodified, 48 modified, 10 added, 62 removed
 
 #### Modified (48)
 
@@ -464,7 +467,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (8)
+#### Added (10)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
@@ -472,8 +475,10 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/modal.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/provider-stream.integration.ts`
+- `test/turn-progress.test.ts`
 - `web/Modal.tsx`
 - `web/ToolOutputDisclosure.tsx`
+- `web/turn-progress.ts`
 
 #### Removed (62)
 
@@ -544,7 +549,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 65 unmodified, 10 modified, 1 added, 3 removed
+- Files: 65 unmodified, 10 modified, 2 added, 3 removed
 
 #### Modified (10)
 
@@ -559,9 +564,10 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/helpers/fakes.ts`
 - `test/unit/launch-config.test.ts`
 
-#### Added (1)
+#### Added (2)
 
 - `src/acp/sdk-compat.ts`
+- `test/component/session-watchdog.test.ts`
 
 #### Removed (3)
 

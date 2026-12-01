@@ -271,7 +271,9 @@ session with the same launch options on the next prompt. It reports explicit
 stopping/idle activity, exposes retry and compaction as control-plane status
 rather than assistant prose, and includes Pi extension commands in the command
 catalog. The UI shows activity plus elapsed time, the estimated output received and
-the time since the last update (shown after 10 s), not an invented completion
+the time since the last update (shown after 10 s), a context-full notice from
+80% (from the `usage_update` Pi's stats feed) and a slow-turn hint after 120 s,
+not an invented completion
 percentage, and can create or resume Pi sessions through the ACP session APIs.
 Inactive Pi sessions can also be removed through standard ACP `session/delete`.
 The fork resolves the ID inside Pi's configured session directory and refuses

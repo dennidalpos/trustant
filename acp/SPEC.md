@@ -519,7 +519,11 @@ The chat UI connects to a default agent and lets the user switch:
   time, an estimate of the output received so far (about 4 characters per
   token, from the streamed message and thought chunks) and, after 10 s without
   any update, how long the turn has been quiet, so a slow turn can be told
-  from a stuck one. This is activity, not a fabricated percentage: Pi does not expose a
+  from a stuck one. After each turn the adapter publishes the standard ACP
+  `usage_update` (context tokens and window from Pi's session stats); from 80%
+  full the UI shows a notice naming `/compact` or a new session, and a turn
+  running longer than 120 s adds a hint to lower the reasoning level or pick a
+  faster model. This is activity, not a fabricated percentage: Pi does not expose a
   reliable total-work denominator.
 - The header row **never wraps** (#211). As the panel narrows, the agent,
   model and thinking/reasoning dropdowns shrink (with ellipsis) down to

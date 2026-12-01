@@ -51,3 +51,26 @@ function formatQuiet(seconds: number): string {
 	const remainder = seconds % 60;
 	return `${minutes}m ${String(remainder).padStart(2, "0")}s`;
 }
+
+/** Context fill from which every turn is slow and a full window starts failing turns. */
+export const CONTEXT_WARN_PERCENT = 80;
+
+/**
+ * WHY: each turn rereads the whole context, so a nearly full window is the
+ * usual reason an assistant gets slow. The notice names the way out.
+ */
+export function contextNotice(used: number, size: number): string {
+	if (!(size > 0) || !(used >= 0)) return "";
+	const percent = Math.round((used / size) * 100);
+	if (percent < CONTEXT_WARN_PERCENT) return "";
+	return `Context ${Math.min(percent, 100)}% full. Every turn rereads it, so replies get slower: run /compact or start a new session.`;
+}
+
+/** Elapsed time after which a running turn is called slow. */
+export const SLOW_TURN_HINT_SECONDS = 120;
+
+export function slowTurnHint(elapsedSeconds: number): string {
+	return elapsedSeconds >= SLOW_TURN_HINT_SECONDS
+		? "Slow turn: lowering the reasoning level or choosing a faster model in the header can shorten routine requests."
+		: "";
+}

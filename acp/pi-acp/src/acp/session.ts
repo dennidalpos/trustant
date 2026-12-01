@@ -932,6 +932,7 @@ export class PiAcpSession {
           this.pendingTurn = null
           this.stopWatchdog()
           this.inAgentLoop = false
+          void this.emitContextUsage()
 
           // Start next queued prompt, if any.
           const next = this.turnQueue.shift()
@@ -953,6 +954,28 @@ export class PiAcpSession {
 
       default:
         break
+    }
+  }
+
+  /**
+   * WHY: every turn re-reads the whole context, so a nearly full window makes turns slow and
+   * eventually fails them. Pi reports usage and window in its session stats; publish them as the
+   * standard ACP usage_update so clients can warn before that point. Best effort: a pi without
+   * the field, or a stats call that hangs, only means no update.
+   */
+  private async emitContextUsage(): Promise<void> {
+    try {
+      const stats = (await Promise.race([
+        this.proc.getSessionStats?.(),
+        new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), 5_000).unref?.())
+      ])) as { contextUsage?: { tokens?: number | null; contextWindow?: number } } | undefined
+      const usage = stats?.contextUsage
+      if (typeof usage?.tokens !== 'number' || typeof usage.contextWindow !== 'number' || usage.contextWindow <= 0) {
+        return
+      }
+      this.emit({ sessionUpdate: 'usage_update', used: usage.tokens, size: usage.contextWindow })
+    } catch {
+      // stats are optional
     }
   }
 

@@ -23,7 +23,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 125; every other file is identical to the baseline.
+- Files changed since the baseline: 127; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -40,17 +40,17 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +89/-109 | Documents the shared favicon in the embedded browser bundle. |
+| `SPEC.md` | modified | +93/-110 | Documents the shared favicon in the embedded browser bundle. |
 | `UPSTREAM.md` | added | +68/-0 | (auto) a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `extensions/requirements.txt` | modified | +7/-7 | (auto) 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
-| `extensions/trustant-runtime.ts` | modified | +70/-2 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0 |
+| `extensions/trustant-runtime.ts` | modified | +115/-5 | (auto) c54cc948 2026-12-01 Give the managed redeploy a 10 minute limit and name the step at a timeout; 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; ... and 1 more |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +17/-33 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 9 more |
-| `pi-acp` | removed | +0/-1 | (auto) 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README; 3bcb5f66 2026-11-26 pi-acp: metadati del repository su trustant/pi-acp; 63a1c0bd 2026-11-23 Aggiornamento dipendenze: typescript-eslint 8.74.0 in pi-acp; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); ... and 7 more |
+| `pi-acp` | removed | +0/-1 | (auto) 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn; 6b416cfd 2026-11-29 Fix the Zed documentation link in the vendored pi-acp README; 3bcb5f66 2026-11-26 pi-acp: metadati del repository su trustant/pi-acp; 63a1c0bd 2026-11-23 Aggiornamento dipendenze: typescript-eslint 8.74.0 in pi-acp; ... and 8 more |
 | `pi.integrity` | modified | +7/-6 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `pi.version` | modified | +11/-12 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `run.sh` | modified | +1/-1 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -138,20 +138,22 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 | `test/shell-executor.test.ts` | modified | +17/-8 | Exercises command execution and environment filtering with native commands for Windows and POSIX shells. |
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
 | `test/stubs/obsidian.ts` | removed | +0/-31 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `test/trustant-runtime-extension.test.ts` | modified | +102/-2 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. |
+| `test/trustant-runtime-extension.test.ts` | modified | +160/-2 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. |
+| `test/turn-progress.test.ts` | added | +53/-0 | (auto) 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 | `tsconfig.eslint.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `tsconfig.json` | modified | +3/-3 | (auto) 19ef5423 2026-11-23 Major fase 2: TypeScript 7.0.2 in acp, pi-acp e react-mcp restano su 5.9 (#92); da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `versions.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `vitest.config.mts` | modified | +9/-12 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `web/ChatApp.tsx` | modified | +493/-367 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html; b59b684f 2026-11-21 Show live ACP tool output and align Node types; da45f098 2026-11-21 Remove the legacy Obsidian plugin; ... and 1 more |
+| `web/ChatApp.tsx` | modified | +522/-368 | (auto) 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html; b59b684f 2026-11-21 Show live ACP tool output and align Node types; ... and 2 more |
 | `web/Modal.tsx` | added | +112/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/index.html` | modified | +1/-0 | Declares the embedded Trustant favicon for direct browser access. |
 | `web/min-width-bridge.ts` | modified | +3/-3 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02) |
 | `web/prompt-history.ts` | modified | +3/-5 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
-| `web/styles.css` | modified | +59/-8 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); b59b684f 2026-11-21 Show live ACP tool output and align Node types |
+| `web/styles.css` | modified | +64/-8 | (auto) 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/transport.ts` | modified | +32/-2 | (auto) changed by the vendoring commit itself (vendored 2026-11-19 (b06dc8d)): standalone-repository file dropped or replaced by the root equivalent |
+| `web/turn-progress.ts` | added | +53/-0 | (auto) 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 
 The `acp/` delta is too large to reproduce line by line. Per-file diff: `git diff 9786f796380aa9b2000d8cebd913fa41150c89ed^{tree} HEAD:acp -- <file>`.
 
@@ -160,7 +162,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustant/pi-acp
 - Baseline vendored by the fork: `4e526e5f64eaec647d78c919ba9dc071197c2517` (nested in acp, vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: none (nested inside the `acp` gitlink)
-- Files changed since the baseline: 13; every other file is identical to the baseline.
+- Files changed since the baseline: 15; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -170,11 +172,13 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `README.md` | modified | +1/-1 | Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged. |
 | `package-lock.json` | modified | +753/-749 | Lockfile regenerated for the same upgrade. |
 | `package.json` | modified | +11/-11 | Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin. |
-| `src/acp/agent.ts` | modified | +4/-6 | Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited. |
+| `src/acp/agent.ts` | modified | +13/-7 | Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited. |
 | `src/acp/sdk-compat.ts` | added | +108/-0 | New file: compatibility layer for the ACP SDK 2.x API used by the fork. |
-| `src/acp/session.ts` | modified | +2/-3 | Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi. |
+| `src/acp/session.ts` | modified | +103/-7 | Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi; publishes ACP usage_update (context tokens and window from pi session stats) after each turn. |
 | `src/index.ts` | modified | +4/-3 | Entry point adapted to the SDK compatibility layer. |
 | `src/pi-rpc/launch-config.ts` | modified | +9/-0 | Change to the `_meta.trustant.piLaunch` launch contract (see acp/pi-acp/TRUSTANT_FORK.md). |
+| `src/pi-rpc/process.ts` | modified | +16/-4 | (auto) 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn |
+| `test/component/session-watchdog.test.ts` | added | +102/-0 | (auto) 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn |
 | `test/helpers/fakes.ts` | modified | +1/-1 | Test fake updated for the SDK change. |
 | `test/unit/launch-config.test.ts` | modified | +9/-0 | Test for the launch-config change. |
 
@@ -361,21 +365,34 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
  } from '@agentclientprotocol/sdk'
 +import type { Agent as ACPAgent, AgentSideConnection } from './sdk-compat.js'
  import { getAuthMethods } from './auth.js'
-@@ -717,3 +716,3 @@ export class PiAcpAgent implements ACPAgent {
+@@ -449,3 +448,11 @@ export class PiAcpAgent implements ACPAgent {
+   async prompt(params: PromptRequest): Promise<PromptResponse> {
+-    const session = await this.restoreSession(params.sessionId)
++    let session = await this.restoreSession(params.sessionId)
++
++    // pi was killed (stall watchdog, Stop on a wedged turn) or crashed: respawn it from the
++    // persisted session file with the same launch options.
++    if (session.proc.isAlive?.() === false) {
++      const { cwd, mcpServers, launchConfig } = session
++      this.sessions.close(params.sessionId)
++      session = await this.restoreSession(params.sessionId, { cwd, mcpServers, launchConfig })
++    }
+
+@@ -717,3 +724,3 @@ export class PiAcpAgent implements ACPAgent {
 
 -        let text = ''
 +        let text: string
          try {
-@@ -801,3 +800,3 @@ export class PiAcpAgent implements ACPAgent {
+@@ -801,3 +808,3 @@ export class PiAcpAgent implements ACPAgent {
 
 -        let resultPath = ''
 +        let resultPath: string
          try {
-@@ -1398,3 +1397,2 @@ async function getModelState(
+@@ -1398,3 +1405,2 @@ async function getModelState(
    // Ask pi for available models.
 -  let availableModels: AdvertisedModel[] = []
 
-@@ -1411,3 +1409,3 @@ async function getModelState(
+@@ -1411,3 +1417,3 @@ async function getModelState(
    const models: any[] = Array.isArray(data?.models) ? data.models : []
 -  availableModels = models
 +  const availableModels: AdvertisedModel[] = models
@@ -497,27 +514,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +}
 ```
 
-#### `src/acp/session.ts`
-
-```diff
-@@ -1,3 +1,2 @@
- import type {
--  AgentSideConnection,
-   ContentBlock,
-@@ -11,2 +10,3 @@ import type {
- import { RequestError } from '@agentclientprotocol/sdk'
-+import type { AgentSideConnection } from './sdk-compat.js'
- import { readFileSync } from 'node:fs'
-@@ -205,3 +205,3 @@ export class SessionManager {
-
--    let state: any = null
-+    let state: any
-     try {
-@@ -662,3 +662,2 @@ export class PiAcpSession {
-             } catch {
--              snapshotOldText = null
-               this.fileSnapshots.set(toolCallId, { path: p, oldText: null })
-```
+`src/acp/session.ts`: 153 diff lines, not reproduced (`git diff 4e526e5f64eaec647d78c919ba9dc071197c2517^{tree} HEAD:acp/pi-acp -- src/acp/session.ts`).
 
 #### `src/index.ts`
 
@@ -562,6 +559,156 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +  // managed workbench declares its host-owned servers in the project .mcp.json.
 +  if (config.mcpProjectServers === 'allow') args.push('--mcp-project-servers', 'allow')
    return args
+```
+
+#### `src/pi-rpc/process.ts`
+
+```diff
+@@ -66,5 +66,3 @@ type PiRpcResponse = {
+ type PiExtensionUiResponse =
+-  | { id: string; value: string }
+-  | { id: string; confirmed: boolean }
+-  | { id: string; cancelled: true }
++  { id: string; value: string } | { id: string; confirmed: boolean } | { id: string; cancelled: true }
+
+@@ -87,2 +85,4 @@ export class PiRpcProcess {
+   private readonly preludeLines: string[] = []
++  private exitHandlers: Array<() => void> = []
++  private exited = false
+
+@@ -121,2 +121,3 @@ export class PiRpcProcess {
+     child.on('exit', (code, signal) => {
++      this.exited = true
+       const err = new Error(`pi process exited (code=${code}, signal=${signal})`)
+@@ -124,2 +125,3 @@ export class PiRpcProcess {
+       this.pending.clear()
++      for (const h of this.exitHandlers) h()
+     })
+@@ -221,4 +223,14 @@ export class PiRpcProcess {
+
++  /** False once the pi process has exited (crash, kill or watchdog); the session needs a fresh process. */
++  isAlive(): boolean {
++    return !this.exited
++  }
++
++  onExit(handler: () => void): void {
++    this.exitHandlers.push(handler)
++  }
++
+   dispose(signal: NodeJS.Signals | number = 'SIGTERM'): void {
+-    if (this.child.killed) return
++    // A SIGTERM already sent to a wedged pi must not block the forced kill that follows.
++    if (this.child.killed && signal !== 'SIGKILL') return
+     try {
+```
+
+#### `test/component/session-watchdog.test.ts`
+
+```diff
++++ b/test/component/session-watchdog.test.ts
+@@ -0,0 +1,102 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { PiAcpSession } from '../../src/acp/session.js'
++import { FakeAgentSideConnection, FakePiRpcProcess, asAgentConn } from '../helpers/fakes.js'
++
++class KillableFakeProc extends FakePiRpcProcess {
++  killSignals: Array<string | number | undefined> = []
++  private exitHandlers: Array<() => void> = []
++  rejectAbort = false
++
++  dispose(signal?: string | number) {
++    this.killSignals.push(signal)
++  }
++
++  onExit(handler: () => void) {
++    this.exitHandlers.push(handler)
++  }
++
++  exit() {
++    for (const h of this.exitHandlers) h()
++  }
++
++  override async abort(): Promise<void> {
++    if (this.rejectAbort) throw new Error('pi abort timed out after 5000ms')
++    await super.abort()
++  }
++}
++
++function makeSession(proc: KillableFakeProc, idleTimeoutMs: number) {
++  return new PiAcpSession({
++    sessionId: 's1',
++    cwd: process.cwd(),
++    mcpServers: [],
++    proc: proc as any,
++    conn: asAgentConn(new FakeAgentSideConnection()),
++    fileCommands: [],
++    idleTimeoutMs
++  })
++}
++
++test('PiAcpSession: silent turn is abandoned, pi killed and queue dropped', async () => {
++  const proc = new KillableFakeProc()
++  const session = makeSession(proc, 60)
++
++  const first = session.prompt('one')
++  const second = session.prompt('two')
++
++  assert.equal(await first, 'error')
++  assert.equal(await second, 'error')
++  assert.deepEqual(proc.killSignals, ['SIGKILL'])
++})
++
++test('PiAcpSession: events keep the turn alive', async () => {
++  const proc = new KillableFakeProc()
++  const session = makeSession(proc, 120)
++
++  const turn = session.prompt('one')
++  for (let i = 0; i < 4; i++) {
++    await new Promise(r => setTimeout(r, 50))
++    proc.emit({ type: 'agent_start' })
++  }
++  proc.emit({ type: 'agent_end' })
++
++  assert.equal(await turn, 'end_turn')
++  assert.deepEqual(proc.killSignals, [])
++})
++
++test('PiAcpSession: a running tool is not treated as a stall', async () => {
++  const proc = new KillableFakeProc()
++  const session = makeSession(proc, 60)
++
++  const turn = session.prompt('one')
++  proc.emit({ type: 'agent_start' })
++  proc.emit({ type: 'tool_execution_start', toolCallId: 't1', toolName: 'bash', args: { command: 'sleep 1' } })
++  await new Promise(r => setTimeout(r, 200))
++  assert.deepEqual(proc.killSignals, [])
++
++  proc.emit({ type: 'agent_end' })
++  assert.equal(await turn, 'end_turn')
++})
++
++test('PiAcpSession: Stop on an unresponsive pi kills it and ends the turn as cancelled', async () => {
++  const proc = new KillableFakeProc()
++  proc.rejectAbort = true
++  const session = makeSession(proc, 0)
++
++  const turn = session.prompt('one')
++  await session.cancel()
++
++  assert.equal(await turn, 'cancelled')
++  assert.deepEqual(proc.killSignals, ['SIGKILL'])
++})
++
++test('PiAcpSession: pi exiting mid-turn ends the turn', async () => {
++  const proc = new KillableFakeProc()
++  const session = makeSession(proc, 0)
++
++  const turn = session.prompt('one')
++  proc.exit()
++
++  assert.equal(await turn, 'error')
++})
 ```
 
 #### `test/helpers/fakes.ts`
@@ -1042,7 +1189,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 426 commits upstream lacks, upstream has 22 the fork lacks.
+- Merge base `b901510`; the fork has 431 commits upstream lacks, upstream has 22 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1101,8 +1248,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `biome.jsonc` | A | +55/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
+| `check_openserverless_actions.sh` | M | +20/-0 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action |
 | `configure.go` | M | +401/-229 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 10 more |
-| `configure_test.go` | M | +253/-10 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 6 more |
+| `configure_test.go` | M | +303/-10 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 7 more |
 | `credits.go` | M | +1/-1 |  | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `demo/centralino/PROMPTS.md` | A | +512/-0 |  | e4573f2f 2026-12-01 Rewrite the switchboard demo prompts and guide for provider-agnostic adapters<br>0d56cb2f 2026-12-01 Rewrite prompts B4 and B6 with the verified provider voice protocol and per-model voice catalogs<br>... and 9 more |
 | `demo/centralino/README.md` | A | +411/-0 |  | e4573f2f 2026-12-01 Rewrite the switchboard demo prompts and guide for provider-agnostic adapters<br>5e5654af 2026-11-30 Record the Italian TTS to ASR round trip on the Token Plan key<br>... and 11 more |
@@ -1150,11 +1298,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 8 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +569/-0 |  | 88e6d1be 2026-11-29 Fix remaining ACP tests on Windows<br>c38095c1 2026-11-29 Fix ACP runtime test fixtures on Windows<br>... and 27 more |
+| `legal/VENDORED.md` | A | +570/-0 |  | 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn<br>88e6d1be 2026-11-29 Fix remaining ACP tests on Windows<br>... and 28 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +311/-0 |  | 88e6d1be 2026-11-29 Fix remaining ACP tests on Windows<br>c38095c1 2026-11-29 Fix ACP runtime test fixtures on Windows<br>... and 6 more |
+| `legal/upstream_compare.py` | A | +311/-0 |  | 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn<br>88e6d1be 2026-11-29 Fix remaining ACP tests on Windows<br>... and 7 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1213,13 +1361,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/2-repo.md` | M | +18/-10 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119)<br>... and 1 more |
 | `spec/20-legal.md` | M | +64/-4 |  | d8f11bf9 2026-11-26 Legal: registri top-level, pi-acp su trustant/pi-acp, esiti immagine v1.0.3<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 2 more |
 | `spec/2a-config.md` | M | +141/-29 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 9 more |
-| `spec/3-app.md` | M | +15/-6 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
+| `spec/3-app.md` | M | +24/-7 | **yes** | 16a78e9f 2026-12-01 Let Edit commit the workbench when going back<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 3 more |
 | `spec/4-launch.md` | M | +63/-46 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 9 more |
 | `spec/6-publish.md` | M | +9/-2 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 3 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/application-test-completion-gate.md` | M | +55/-154 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 2 more |
+| `spec/application-test-completion-gate.md` | M | +55/-154 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 3 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/authentication.md` | M | +170/-6 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>... and 6 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -1234,7 +1382,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/notebook.md` | M | +2/-0 | **yes** | db6c9983 2026-11-20 Improve inventory and template settings accessibility |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/openserverless-instructions.md` | M | +83/-235 |  | dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>cd545d1b 2026-11-26 Direttive app: sezione 'How the System Works' per orientare l'agente<br>... and 3 more |
-| `spec/pi.md` | M | +26/-26 | **yes** | b8910a38 2026-11-21 Update Trustant tooling and inventory actions<br>3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5)<br>... and 1 more |
+| `spec/pi.md` | M | +36/-30 | **yes** | c54cc948 2026-12-01 Give the managed redeploy a 10 minute limit and name the step at a timeout<br>9af89a39 2026-12-01 Show received output and quiet time on the assistant status line<br>... and 4 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +9/-2 | **yes** | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `spec/setup.md` | M | +48/-25 | **yes** | 2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 7 more |
@@ -1249,6 +1397,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `terminal.go` | M | +7/-7 |  | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `test-prompt.md` | D | +0/-26 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `tests/applist-labels.test.mjs` | A | +35/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49) |
+| `tests/auto-commit-back.spec.mjs` | A | +109/-0 |  | 16a78e9f 2026-12-01 Let Edit commit the workbench when going back |
 | `tests/e2e_action_workflow.sh` | D | +0/-37 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_auth.sh` | D | +0/-39 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_compaction.sh` | D | +0/-30 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -1275,7 +1424,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tools/lint.mjs` | A | +104/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `truacp_runtime_test.go` | M | +2/-1 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
-| `web/app.html` | M | +277/-174 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 9 more |
+| `web/app.html` | M | +350/-176 | **yes** | 16a78e9f 2026-12-01 Let Edit commit the workbench when going back<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 10 more |
 | `web/applist.html` | M | +311/-134 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 13 more |
 | `web/configure.html` | M | +330/-123 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>... and 13 more |
 | `web/index.html` | M | +121/-88 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI<br>... and 6 more |

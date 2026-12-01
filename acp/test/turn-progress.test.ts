@@ -16,7 +16,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { formatTurnProgress } from "../web/turn-progress";
+import {
+	contextNotice,
+	formatTurnProgress,
+	slowTurnHint,
+} from "../web/turn-progress";
 
 describe("turn progress", () => {
 	it("shows nothing before any output and while updates are fresh", () => {
@@ -49,5 +53,25 @@ describe("turn progress", () => {
 		expect(formatTurnProgress({ receivedChars: 800, idleSeconds: 120 })).toBe(
 			"~200 tokens received · no update for 2m 00s",
 		);
+	});
+});
+
+describe("context and slow turn notices", () => {
+	it("warns from 80% of the window and caps at 100%", () => {
+		expect(contextNotice(79_000, 100_000)).toBe("");
+		expect(contextNotice(80_000, 100_000)).toContain("Context 80% full");
+		expect(contextNotice(150_000, 100_000)).toContain("Context 100% full");
+		expect(contextNotice(80_000, 100_000)).toContain("/compact");
+	});
+
+	it("ignores unknown or invalid usage", () => {
+		expect(contextNotice(10, 0)).toBe("");
+		expect(contextNotice(-1, 100)).toBe("");
+		expect(contextNotice(Number.NaN, 100)).toBe("");
+	});
+
+	it("hints at reasoning or model only for slow turns", () => {
+		expect(slowTurnHint(119)).toBe("");
+		expect(slowTurnHint(120)).toContain("reasoning level");
 	});
 });

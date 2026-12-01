@@ -96,7 +96,7 @@ REASONS = {
     "acp/pi-acp/src/acp/sdk-compat.ts": "New file: compatibility layer for the ACP SDK 2.x API used by the fork.",
     "acp/pi-acp/README.md": "Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged.",
     "acp/pi-acp/src/acp/agent.ts": "Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited.",
-    "acp/pi-acp/src/acp/session.ts": "Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi.",
+    "acp/pi-acp/src/acp/session.ts": "Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi; publishes ACP usage_update (context tokens and window from pi session stats) after each turn.",
     "acp/pi-acp/src/index.ts": "Entry point adapted to the SDK compatibility layer.",
     "acp/pi-acp/src/pi-rpc/launch-config.ts": "Change to the `_meta.trustant.piLaunch` launch contract (see acp/pi-acp/TRUSTANT_FORK.md).",
     "acp/pi-acp/test/helpers/fakes.ts": "Test fake updated for the SDK change.",

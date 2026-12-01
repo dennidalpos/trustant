@@ -98,7 +98,11 @@ import { isChatNearBottom } from "./chat-scroll";
 import { HeaderActionButton } from "./HeaderActionButton";
 import { Modal } from "./Modal";
 import { toolStatusPresentation } from "./tool-status";
-import { formatTurnProgress } from "./turn-progress";
+import {
+	contextNotice,
+	formatTurnProgress,
+	slowTurnHint,
+} from "./turn-progress";
 
 // ---- view model -----------------------------------------------------------
 
@@ -244,6 +248,11 @@ export function ChatApp(): React.ReactElement {
 		useState<SessionStreamStatus>("live");
 	const [elapsedSeconds, setElapsedSeconds] = useState(0);
 	const [turnProgress, setTurnProgress] = useState("");
+	const [contextUsage, setContextUsage] = useState<{
+		sessionId: string;
+		used: number;
+		size: number;
+	} | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [turns, setTurns] = useState<Turn[]>([]);
 	// Keep ACP text out of notebook state, which is saved to disk.
@@ -668,6 +677,13 @@ export function ChatApp(): React.ReactElement {
 				break;
 			case "config_option_update":
 				setConfigOptions(u.configOptions);
+				break;
+			case "usage_update":
+				setContextUsage({
+					sessionId: u.sessionId,
+					used: u.used,
+					size: u.size,
+				});
 				break;
 			case "session_info_update":
 				if (u.activity) {
@@ -2845,6 +2861,22 @@ export function ChatApp(): React.ReactElement {
 					</>
 				)}
 			</div>
+
+			{(() => {
+				const notices = [
+					contextUsage && contextUsage.sessionId === sessionRef.current
+						? contextNotice(contextUsage.used, contextUsage.size)
+						: "",
+					running && !permission ? slowTurnHint(elapsedSeconds) : "",
+				].filter(Boolean);
+				return notices.length > 0 ? (
+					<div className="activity-notices" role="status">
+						{notices.map((text) => (
+							<div key={text}>{text}</div>
+						))}
+					</div>
+				) : null;
+			})()}
 
 			<footer className="composer">
 				<textarea
