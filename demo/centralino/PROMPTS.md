@@ -289,6 +289,8 @@ that support generateContent. Return sorted unique ids plus the limits the API g
 Redis (bind Redis to this action), an empty list with a short reason on failure or in MOCK mode. The page
 fills the model fields as selects as soon as it loads, with a "Refresh models" button and the count read; ASR
 and TTS fields show only ids that look like audio models. Changing the provider type reloads everything.
+The text left by the last Refresh models (count or "provider error: ...") is state of that one call: clear it as
+soon as the key is cleared or edited, or the base URL or provider type changes, so a stale error never stays beside the button.
 test_model makes one short call through the adapter and reports outcome and latency.
 Voices: no provider has a voices endpoint, so list_voices returns a built-in catalog (a small data module, no
 network, with the documentation it comes from) per audio provider and model, each voice with name, gender,

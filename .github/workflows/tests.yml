@@ -116,3 +116,38 @@ jobs:
           git ls-files -z '*.py' image/mcp-s3 image/redis-mcp | xargs -0 pipx run --spec ruff==0.14.14 ruff check --no-cache
       - name: Legal tooling tests
         run: python3 -m unittest tests/test_legal_deps.py
+      - name: Hadolint
+        run: |
+          # Pinned release, verified against its published SHA-256.
+          version=v2.14.0
+          sha256=6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47
+          curl -fsSL -o hadolint "https://github.com/hadolint/hadolint/releases/download/${version}/hadolint-linux-x86_64"
+          echo "${sha256}  hadolint" | sha256sum -c -
+          chmod +x hadolint
+          git ls-files -z '*Dockerfile' '*Dockerfile.*' | xargs -0 ./hadolint --failure-threshold error
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+          $findings = foreach ($path in (git ls-files '*.ps1' '*.psm1' '*.psd1')) {
+            Invoke-ScriptAnalyzer -Path $path -Severity Error,ParseError
+          }
+          if ($findings) {
+            $findings | Format-Table RuleName,ScriptName,Line,Message -Wrap | Out-Host
+            exit 1
+          }
+
+  upstream-report:
+    name: Upstream comparison report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check UPSTREAM-COMPARISON.md is current
+        run: |
+          git remote add upstream https://github.com/trustant/trustant.git
+          python3 legal/upstream_compare.py --check

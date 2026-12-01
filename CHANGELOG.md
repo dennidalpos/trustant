@@ -16,6 +16,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 - `OLLAMA_EXTERNAL=1` makes `start.sh` skip installing and enabling the local
   Ollama service, so an Ollama on another machine (for example the Windows
   app under WSL) keeps `localhost:11434`. The default is unchanged.
+- CI runs Hadolint (pinned release, checksum verified), PSScriptAnalyzer 1.25.0
+  and `legal/upstream_compare.py --check`; a new Playwright spec covers the
+  token flow of the gated assistant and preview frames.
 
 ### Changed
 

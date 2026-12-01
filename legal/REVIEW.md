@@ -153,5 +153,5 @@ Binary-review findings of the publication check were resolved as follows.
 
 | Asset | SHA-256 | Decision |
 |---|---|---|
-| `splash.png` | `a780538a8a9fa45b29dae0d0aa06763b41a8df75b23c8e6cfb823da819f0cd9b` | First-party artwork of the project (mascot and Trustant interface mock-up); provenance confirmed by the owner. It is not referenced by the README or the code. |
+| `splash.png` | `ff78f0950e3486108fd1324bb3c4846878750df88e6b4ec1ef7527e9a70e536c` | First-party artwork of the project (mascot and Trustant interface mock-up); provenance confirmed by the owner; losslessly recompressed with oxipng on 2026-12-02 (identical pixels, 2.1 MB to 1.7 MB). It is not referenced by the README or the code. |
 | `oplugins/setup/openserverless/web/os-logo-full-vertical-bg-white.png` | `2c59df59d2b700a5c7807a00832a48a2da0ad94dadc10ac0344716e08822cde0` | Logo of the Apache OpenServerless project, shipped with the vendored `oplugins` sources. It is a third-party mark: the Apache-2.0 license of those sources does not grant trademark rights (Apache-2.0 section 6), and Trustant does not use it as its own branding. |
