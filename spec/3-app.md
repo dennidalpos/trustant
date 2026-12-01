@@ -245,8 +245,14 @@ Clicking on the button back will:
   showing the warning; a failed commit shows the warning with the error.
 - If the user clicks "Cancel", do nothing (stay on page)
 - If the user clicks "Go back anyway" or the status was clean:
-  - invoke the DELETE /api/launch to stop running subprocess
+  - invoke `DELETE /api/launch?name=<app>` to stop that app's subprocesses.
+    A request from a stale Edit tab leaves the current app running.
   - navigate to applist.html
+
+When the last Git status check reports pending changes, closing, reloading,
+or navigating away from Edit can show the browser's native confirmation.
+The browser controls when it can show that confirmation. Edit's own Back
+button uses the flow above.
 
 # Env (Read-only)
 

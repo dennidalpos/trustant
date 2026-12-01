@@ -23,6 +23,16 @@ because every application uses the same truacp port 4096, opsdevel port 5173,
 `pgid`, and `current` files. A second browser tab or repeated Edit click must
 wait for the in-flight operation instead of racing its deploy and port checks.
 
+When Edit launches a different app, save the outgoing workbench before
+teardown while holding the lifecycle lock. The save requires the default
+branch, commits with the same generated-file exclusions as Commit, and
+verifies that HEAD reached the local bare app repository. An already committed
+but unpersisted HEAD is retried. The outgoing app is neither cleaned nor
+redeployed by this save. An active TruACP turn, shell command, open Trustant
+terminal, Git failure, or remaining changes after the save abort the switch
+before teardown. Other processes that write directly to the workbench should
+finish before switching.
+
 After acquiring the lock, a duplicate launch of the same application returns
 the existing 4096/5173 response without redeploying when all of the following
 are true:

@@ -19,6 +19,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- Switching directly to another app from Edit saves the outgoing app in its
+  local repository. A failed save keeps the outgoing app running. The browser
+  warns before leaving the editor when it has detected pending changes.
 - The OpenCode end-to-end scripts (`tests/e2e_*.sh`, `issue98.spec.mjs`,
   `issue98-session-tree.mjs`), the provider benchmarks built on them and their
   diagrams were removed with the OpenCode runtime; `npm run e2e:*` and

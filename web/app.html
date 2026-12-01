@@ -673,14 +673,24 @@
         // Git status tracking
         let gitStatusClean = true;
 
+        function warnBeforeLeavingEdit(event) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+
         async function refreshGitStatus() {
             if (!appName) return;
             try {
-                const resp = await fetch(`/api/git/status/${encodeURIComponent(appName)}`);
+                const resp = await fetch(`/api/git/status/${encodeURIComponent(appName)}`, { cache: 'no-store' });
                 const data = await resp.json();
-                if (data.error) return;
+                if (!resp.ok || typeof data.clean !== 'boolean') return;
 
                 gitStatusClean = data.clean;
+                if (gitStatusClean) {
+                    window.removeEventListener('beforeunload', warnBeforeLeavingEdit);
+                } else {
+                    window.addEventListener('beforeunload', warnBeforeLeavingEdit);
+                }
                 const dot = document.getElementById('gitDot');
                 const text = document.getElementById('gitText');
                 const saveBtn = document.getElementById('saveBtn');
@@ -709,6 +719,9 @@
         // Poll git status every 10 seconds
         refreshGitStatus();
         setInterval(refreshGitStatus, 10000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshGitStatus();
+        });
 
         // Save modal functions
         function showSaveModal() {
@@ -888,13 +901,14 @@
             hideUnsavedModal();
             stopCreditsInterval();
             try {
-                await fetch('/api/launch', {
+                await fetch(`/api/launch?name=${encodeURIComponent(appName)}`, {
                     method: 'DELETE',
                     headers: { 'Content-Type': 'application/json' }
                 });
             } catch (error) {
                 console.error('Failed to stop app:', error);
             }
+            window.removeEventListener('beforeunload', warnBeforeLeavingEdit);
             window.location.href = 'applist.html';
         }
 
@@ -1416,7 +1430,7 @@
             });
 
             // Closing the page should not leave a shell attached to a dead socket.
-            window.addEventListener('beforeunload', closeTerminal);
+            window.addEventListener('pagehide', closeTerminal);
         })();
 
         // Env functions
@@ -2091,7 +2105,6 @@
 
             refreshCredits();
             creditsInterval = setInterval(refreshCredits, 60000);
-            window.addEventListener('beforeunload', stopCreditsInterval);
         }
 
         function stopCreditsInterval() {

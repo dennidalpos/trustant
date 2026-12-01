@@ -52,6 +52,9 @@ Return:
 Change to the folder `<workbenchdir>/<name>`.
 If the folder does not exist, return `{"error": "workbench not found"}`.
 
+The lifecycle lock serializes Commit with app switches. If another app is
+active, return an error so a stale Edit tab cannot deploy to that session.
+
 Execute the following git commands in sequence:
 
 1. preflight the app-owned staging command with `git add --dry-run -A`, then

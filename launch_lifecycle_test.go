@@ -16,6 +16,7 @@
 package main
 
 import (
+	"context"
 	"io"
 	"net"
 	"net/http"
@@ -29,6 +30,49 @@ import (
 	"testing"
 	"time"
 )
+
+func TestAppSwitchGuardKeepsDisconnectedAssistantTurnReserved(t *testing.T) {
+	started := make(chan struct{})
+	finish := make(chan struct{})
+	completed := make(chan struct{})
+	handler := guardWorkbenchActivity(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-finish
+		if err := r.Context().Err(); err != nil {
+			t.Errorf("tab disconnect canceled the upstream turn: %v", err)
+		}
+	}))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	request := httptest.NewRequest(http.MethodPost, "/api/session/prompt", nil).WithContext(ctx)
+	go func() {
+		defer close(completed)
+		handler.ServeHTTP(httptest.NewRecorder(), request)
+	}()
+	defer func() {
+		close(finish)
+		<-completed
+	}()
+	<-started
+	cancel()
+	if workbenchActivityMu.TryLock() {
+		workbenchActivityMu.Unlock()
+		t.Fatal("switch could start while the assistant turn was still running")
+	}
+}
+
+func TestAppSwitchGuardRejectsNewShellDuringSwitch(t *testing.T) {
+	workbenchActivityMu.Lock()
+	defer workbenchActivityMu.Unlock()
+	handler := guardWorkbenchActivity(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("shell request reached TruACP during the switch")
+	}))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/session/shell", nil))
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("shell during switch: HTTP %d: %s", rec.Code, rec.Body.String())
+	}
+}
 
 func TestManagedRuntimeHealthyForAppRequiresOwnedProcessGroupAndBothPorts(t *testing.T) {
 	origWorkbench := WorkbenchDir

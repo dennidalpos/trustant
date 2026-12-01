@@ -260,6 +260,12 @@ func handleTerminal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !workbenchActivityMu.TryRLock() {
+		http.Error(w, "Trustant is switching apps. Try again when launch finishes.", http.StatusConflict)
+		return
+	}
+	defer workbenchActivityMu.RUnlock()
+
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
 		// The origin is verified above against the configured apihost domain,
 		// which is stricter than the library's host list.

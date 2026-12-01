@@ -50,6 +50,7 @@ const (
 )
 
 var runtimeLifecycleMu sync.Mutex
+var workbenchActivityMu sync.RWMutex
 
 // lockRuntimeLifecycle serializes launch, stop, and redeploy operations because
 // all applications share TruACP :4096, Vite :5173, and one process-group marker.
@@ -1258,6 +1259,12 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	}
 
 	// Terminate leftover processes
+	releaseActivity, err := saveBeforeAppSwitch(app)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	defer releaseActivity()
 	terminateLeftoverProcesses()
 
 	// Clone to workbench if not already present
@@ -1748,8 +1755,36 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	})
 }
 
+// saveBeforeAppSwitch runs under the lifecycle lock. Reserve an idle workbench
+// until launch finishes so a new assistant turn or shell cannot race teardown.
+func saveBeforeAppSwitch(next string) (func(), error) {
+	current, err := readCurrentApp()
+	switch {
+	case os.IsNotExist(err), err == nil && current == next:
+		return func() {}, nil
+	case err != nil:
+		return nil, fmt.Errorf("read the active app: %w", err)
+	case !namePattern.MatchString(current):
+		return nil, errors.New("invalid active app name")
+	case !workbenchActivityMu.TryLock():
+		return nil, fmt.Errorf("finish the assistant turn and close any open Trustant terminals before switching from %s", current)
+	}
+	if err := saveWorkbenchBeforeSwitch(current); err != nil {
+		workbenchActivityMu.Unlock()
+		return nil, fmt.Errorf("could not save %s before switching apps: %w", current, err)
+	}
+	return workbenchActivityMu.Unlock, nil
+}
+
 // handleLaunchDelete handles DELETE /api/launch
-func handleLaunchDelete(w http.ResponseWriter, _ *http.Request) {
+func handleLaunchDelete(w http.ResponseWriter, r *http.Request) {
+	// A tab left open after another tab switches apps may only stop its own app.
+	if name := r.URL.Query().Get("name"); name != "" {
+		if current, err := readCurrentApp(); err != nil || current != name {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+	}
 	pgid, err := readPgid()
 	if err != nil {
 		// No pgid file - nothing running

@@ -649,6 +649,116 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func commitWorkbench(workbenchPath string) (bool, error) {
+	// Preflight before touching the index. Git can otherwise stage valid paths
+	// before returning an ignored-file error for a later pathspec.
+	dryRunCmd := exec.Command("git", gitSaveDryRunAddArgs(workbenchPath)...)
+	dryRunCmd.Dir = workbenchPath
+	if output, err := dryRunCmd.CombinedOutput(); err != nil {
+		return false, errors.New("git add preflight failed: " + string(output))
+	}
+
+	// Stage app-owned files while keeping launch-generated configuration out of
+	// commits. In particular, .mcp.json can contain runtime service credentials.
+	addCmd := exec.Command("git", gitSaveAddArgs(workbenchPath)...)
+	addCmd.Dir = workbenchPath
+	if output, err := addCmd.CombinedOutput(); err != nil {
+		return false, errors.New("git add failed: " + string(output))
+	}
+
+	// Negative pathspecs do not unstage files left in the index by an earlier
+	// interrupted Commit. Restore every generated path to HEAD before checking
+	// what will be committed.
+	resetGeneratedCmd := exec.Command("git", gitSaveResetGeneratedArgs(workbenchPath)...)
+	resetGeneratedCmd.Dir = workbenchPath
+	if output, err := resetGeneratedCmd.CombinedOutput(); err != nil {
+		return false, errors.New("git index cleanup failed: " + string(output))
+	}
+
+	// Check the index rather than the complete worktree: excluded generated
+	// files remain available locally but are intentionally not commit inputs.
+	statusCmd := exec.Command("git", "diff", "--cached", "--name-only")
+	statusCmd.Dir = workbenchPath
+	statusOutput, err := statusCmd.Output()
+	if err != nil {
+		return false, errors.New("git staged status failed: " + err.Error())
+	}
+	if strings.TrimSpace(string(statusOutput)) == "" {
+		return false, nil
+	}
+
+	if err := ensureGitIdentity(workbenchPath); err != nil {
+		return false, err
+	}
+
+	// git commit
+	commitCmd := exec.Command("git", "commit", "-m", "save from trustant")
+	commitCmd.Dir = workbenchPath
+	if output, err := commitCmd.CombinedOutput(); err != nil {
+		return false, errors.New("git commit failed: " + string(output))
+	}
+
+	return true, nil
+}
+
+// saveWorkbenchBeforeSwitch persists the current branch in the app's local bare
+// repository, including commits left behind by a failed push on an earlier attempt.
+func saveWorkbenchBeforeSwitch(app string) error {
+	workbenchPath, err := canonicalWorkbenchPath(app)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(workbenchPath, ".git")); err != nil {
+		return fmt.Errorf("open workbench repository: %w", err)
+	}
+	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", app))
+	if err != nil {
+		return err
+	}
+	if bare, err := gitOutput(barePath, "rev-parse", "--is-bare-repository"); err != nil || bare != "true" {
+		return errors.New("the local app repository is unavailable")
+	}
+	bareRef, err := gitOutput(barePath, "symbolic-ref", "HEAD")
+	if err != nil {
+		return fmt.Errorf("read the local app branch: %w", err)
+	}
+	if workbenchRef, err := gitOutput(workbenchPath, "symbolic-ref", "HEAD"); err != nil || workbenchRef != bareRef {
+		return errors.New("check out the app's default branch before switching apps")
+	}
+	if _, err := commitWorkbench(workbenchPath); err != nil {
+		return err
+	}
+	head, err := gitOutput(workbenchPath, "rev-parse", "HEAD")
+	if err != nil {
+		return fmt.Errorf("read the workbench commit: %w", err)
+	}
+	if savedHead, _ := gitOutput(barePath, "rev-parse", bareRef); savedHead != head {
+		var output bytes.Buffer
+		if err := runGitCommand(workbenchPath, &output, "-c", "protocol.allow=never", "-c", "protocol.file.allow=always", "push", "--no-follow-tags", barePath, head+":"+bareRef); err != nil {
+			return fmt.Errorf("save to the local app repository: %w: %s", err, strings.TrimSpace(output.String()))
+		}
+		if savedHead, err := gitOutput(barePath, "rev-parse", bareRef); err != nil || savedHead != head {
+			return errors.New("could not verify the saved commit in the local app repository")
+		}
+	}
+
+	// Refuse to leave if a writer changed app files during the save.
+	args := []string{"status", "--porcelain", "--", ".", ":(exclude)*.tsbuildinfo"}
+	for _, path := range gitSaveExcludedFiles(workbenchPath) {
+		args = append(args, ":(exclude)"+path)
+	}
+	cmd := exec.Command("git", args...)
+	cmd.Dir = workbenchPath
+	status, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("verify workbench status: %w", err)
+	}
+	if len(status) != 0 || !gitRefEquals(workbenchPath, "HEAD", head) {
+		return errors.New("the workbench changed during the save. Finish editing, then try again")
+	}
+	return nil
+}
+
 // handleGitSave handles POST /api/git/save
 func handleGitSave(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -676,65 +786,24 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Preflight before touching the index. Git can otherwise stage valid paths
-	// before returning an ignored-file error for a later pathspec.
-	dryRunCmd := exec.Command("git", gitSaveDryRunAddArgs(workbenchPath)...)
-	dryRunCmd.Dir = workbenchPath
-	if output, err := dryRunCmd.CombinedOutput(); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git add preflight failed: " + string(output)})
+	unlock := lockRuntimeLifecycle("save " + req.Name)
+	defer unlock()
+
+	if current, err := readCurrentApp(); err == nil && current != req.Name {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "app is no longer active. Reopen it in Edit to commit and deploy"})
+		return
+	} else if err != nil && !os.IsNotExist(err) {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "could not verify the active app: " + err.Error()})
 		return
 	}
 
-	// Stage app-owned files while keeping launch-generated configuration out of
-	// commits. In particular, .mcp.json can contain runtime service credentials.
-	addCmd := exec.Command("git", gitSaveAddArgs(workbenchPath)...)
-	addCmd.Dir = workbenchPath
-	if output, err := addCmd.CombinedOutput(); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git add failed: " + string(output)})
-		return
-	}
-
-	// Negative pathspecs do not unstage files left in the index by an earlier
-	// interrupted Commit. Restore every generated path to HEAD before checking
-	// what will be committed.
-	resetGeneratedCmd := exec.Command("git", gitSaveResetGeneratedArgs(workbenchPath)...)
-	resetGeneratedCmd.Dir = workbenchPath
-	if output, err := resetGeneratedCmd.CombinedOutput(); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git index cleanup failed: " + string(output)})
-		return
-	}
-
-	// Check the index rather than the complete worktree: excluded generated
-	// files remain available locally but are intentionally not commit inputs.
-	statusCmd := exec.Command("git", "diff", "--cached", "--name-only")
-	statusCmd.Dir = workbenchPath
-	statusOutput, err := statusCmd.Output()
+	committed, err := commitWorkbench(workbenchPath)
 	if err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git staged status failed: " + err.Error()})
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
 		return
 	}
-	if strings.TrimSpace(string(statusOutput)) == "" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"message": "nothing to save"})
-		return
-	}
-
-	if err := ensureGitIdentity(workbenchPath); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
-		return
-	}
-
-	// git commit
-	commitCmd := exec.Command("git", "commit", "-m", "save from trustant")
-	commitCmd.Dir = workbenchPath
-	if output, err := commitCmd.CombinedOutput(); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git commit failed: " + string(output)})
+	if !committed {
+		writeGitJSON(w, http.StatusOK, map[string]string{"message": "nothing to save"})
 		return
 	}
 

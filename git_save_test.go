@@ -16,12 +16,123 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestAppSwitchSave(t *testing.T) {
+	isolateSharedWorkspace(t)
+	const current = "sourceapp"
+	const next = "targetapp"
+	bare := filepath.Join(WorkspaceDir, "workspace", current)
+	workbench := filepath.Join(WorkbenchDir, current)
+	git := func(dir string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, output)
+		}
+		return strings.TrimSpace(string(output))
+	}
+	write := func(path, contents string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(bare), 0755); err != nil {
+		t.Fatal(err)
+	}
+	git(WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
+	git(WorkbenchDir, "clone", bare, workbench)
+	git(workbench, "config", "user.name", "Trustant Test")
+	git(workbench, "config", "user.email", "trustant@example.test")
+	readme := filepath.Join(workbench, "README.md")
+	write(readme, "initial\n")
+	git(workbench, "add", "README.md")
+	git(workbench, "commit", "-m", "initial")
+	git(workbench, "push", "origin", "HEAD")
+	write(getCurrentFile(), current)
+	// A PID above Linux's pid_max keeps launch teardown away from real processes.
+	write(getPgidFile(), "2147483647")
+	if err := os.Mkdir(filepath.Join(filepath.Dir(bare), next), 0755); err != nil {
+		t.Fatal(err)
+	}
+	launch := func() string {
+		rec := httptest.NewRecorder()
+		handleLaunch(rec, httptest.NewRequest(http.MethodGet, "/api/launch/"+next, nil))
+		return rec.Body.String()
+	}
+	save := func() {
+		t.Helper()
+		unlock := lockRuntimeLifecycle("test switch")
+		defer unlock()
+		release, err := saveBeforeAppSwitch(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer release()
+	}
+
+	initial := git(bare, "rev-parse", "HEAD")
+	save()
+	if head := git(bare, "rev-parse", "HEAD"); head != initial {
+		t.Fatalf("clean switch changed bare HEAD: %s", head)
+	}
+	write(readme, "saved\n")
+	write(filepath.Join(workbench, ".mcp.json"), "{}")
+	workbenchActivityMu.RLock()
+	busy := launch()
+	workbenchActivityMu.RUnlock()
+	if !strings.Contains(busy, "finish the assistant turn") || git(bare, "rev-parse", "HEAD") != initial {
+		t.Fatalf("busy workbench should block launch before saving: %s", busy)
+	}
+	write(filepath.Join(bare, "refs", "heads", "main.lock"), "")
+	if response := launch(); !strings.Contains(response, "could not save sourceapp before switching apps") {
+		t.Fatalf("launch must fail when Git cannot persist the commit: %s", response)
+	}
+	if name, err := readCurrentApp(); err != nil || name != current {
+		t.Fatalf("failed save changed the active app: %q, %v", name, err)
+	}
+
+	// A tab left open for the target app cannot stop the currently active app.
+	rec := httptest.NewRecorder()
+	handleLaunch(rec, httptest.NewRequest(http.MethodDelete, "/api/launch?name="+next, nil))
+	if name, err := readCurrentApp(); rec.Code != http.StatusNoContent || err != nil || name != current {
+		t.Fatalf("stale tab stopped the current app: HTTP %d, current %q, %v", rec.Code, name, err)
+	}
+	stalePath := makeWorkbench(t, next)
+	req := httptest.NewRequest(http.MethodPost, "/api/git/save", strings.NewReader(`{"name":"targetapp"}`))
+	rec = httptest.NewRecorder()
+	handleGitSave(rec, req)
+	if !strings.Contains(rec.Body.String(), "app is no longer active") {
+		t.Fatalf("stale tab could commit and deploy: %s", rec.Body.String())
+	}
+	if err := os.Remove(stalePath); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Remove(filepath.Join(bare, "refs", "heads", "main.lock")); err != nil {
+		t.Fatal(err)
+	}
+	// The dummy target fails at clone, after the outgoing app has been saved.
+	if response := launch(); !strings.Contains(response, "Failed to clone") {
+		t.Fatalf("retry should save and proceed to the target launch: %s", response)
+	}
+	if got := git(bare, "show", "HEAD:README.md"); got != "saved" {
+		t.Fatalf("bare repo did not contain the saved changes: %q", got)
+	}
+	if got := git(bare, "ls-tree", "--name-only", "HEAD"); got != "README.md" {
+		t.Fatalf("unexpected files in bare repo: %q", got)
+	}
+}
 
 func TestGitSaveGeneratedPathspecsExcludeRuntimeConfig(t *testing.T) {
 	dir := t.TempDir()

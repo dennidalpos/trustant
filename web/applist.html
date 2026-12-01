@@ -2928,7 +2928,7 @@
         function showLaunchError(error) {
             document.getElementById('launchSpinner').classList.add('hidden');
             document.getElementById('launchMessage').classList.add('hidden');
-            document.getElementById('launchErrorText').innerHTML = error;
+            document.getElementById('launchErrorText').textContent = error;
             document.getElementById('launchError').classList.remove('hidden');
         }
 

@@ -31,7 +31,7 @@ const fileTypes = {
 };
 
 // Opens the workbench with uncommitted changes. `save` answers POST /api/git/save.
-async function openDirtyWorkbench(page, save) {
+async function openDirtyWorkbench(page, save, isClean = () => false) {
   const calls = [];
   await page.context().addCookies([{ name: "NAME", value: "demo", url: origin }]);
   await page.route("**/*", async (route) => {
@@ -43,13 +43,14 @@ async function openDirtyWorkbench(page, save) {
     }
     if (path === "/api/configuration") return route.fulfill({ json: { provider: "private" } });
     if (path.startsWith("/api/git/status/")) {
-      return route.fulfill({ json: { clean: false, changed: 2, added: 0, deleted: 0 } });
+      return route.fulfill({ json: { clean: isClean(), changed: 2, added: 0, deleted: 0 } });
     }
     if (path === "/api/git/save") {
       calls.push("save");
       return save(route);
     }
     if (path === "/api/launch" && route.request().method() === "DELETE") {
+      expect(url.searchParams.get("name")).toBe("demo");
       calls.push("launch-delete");
       return route.fulfill({ json: {} });
     }
@@ -106,4 +107,24 @@ test("a failed commit keeps the workbench open and shows the reason", async ({ p
   await expect(page.locator("#unsavedModal")).toBeVisible();
   expect(calls).toEqual(["save"]);
   expect(page.url()).toContain("/app.html");
+});
+
+test("the browser warns before leaving a dirty workbench and stops warning when clean", async ({ page }) => {
+  let clean = false;
+  const calls = await openDirtyWorkbench(page, saved, () => clean);
+  // User activation is required before Chromium will show beforeunload.
+  await page.locator("#appName").click();
+  const warning = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => { location.href = "/applist.html"; }, 0); });
+  const dialog = await warning;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(page).toHaveURL(`${origin}/app.html`);
+  expect(calls).toEqual([]);
+
+  clean = true;
+  await page.evaluate(() => refreshGitStatus());
+  await expect(page.locator("#gitText")).toHaveText("No changes");
+  await page.goto(`${origin}/applist.html`);
+  expect(calls).toEqual([]);
 });

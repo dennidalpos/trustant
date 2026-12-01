@@ -16,6 +16,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"log"
@@ -43,9 +44,27 @@ var routingLabels = map[string]bool{
 }
 
 // reverse proxy instances for the coding assistant (TruACP) and Vite.
-var truacpProxy = newSilentProxy("127.0.0.1:4096")
+var truacpProxy http.Handler = guardWorkbenchActivity(newSilentProxy("127.0.0.1:4096"))
 var viteProxy = newSilentProxy("127.0.0.1:5173")
 var developmentProxyTransport http.RoundTripper = http.DefaultTransport
+
+func guardWorkbenchActivity(next http.Handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && (r.URL.Path == "/api/session/prompt" || r.URL.Path == "/api/session/shell") {
+			if !workbenchActivityMu.TryRLock() {
+				writeGitJSON(w, http.StatusConflict, map[string]string{"error": "Trustant is switching apps. Try again when launch finishes."})
+				return
+			}
+			defer workbenchActivityMu.RUnlock()
+			// TruACP completes this request after the turn or shell command ends.
+			// It can keep working when the originating tab disconnects.
+			ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
+		next.ServeHTTP(w, r)
+	}
+}
 
 // newSilentProxy creates a reverse proxy that silently returns 502 when the backend is unavailable
 func newSilentProxy(host string) *httputil.ReverseProxy {
