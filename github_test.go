@@ -158,6 +158,19 @@ func TestGitHubStatusAndRepositoryListAreSanitized(t *testing.T) {
 	}
 }
 
+// waitForGitHubLoginIdle blocks until the login goroutine has finished, so no goroutine of
+// this test outlives it.
+func waitForGitHubLoginIdle(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for managedGitHubLogin.snapshot().State == "connecting" {
+		if time.Now().After(deadline) {
+			t.Fatal("GitHub login goroutine did not finish")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestGitHubLoginRejectsConcurrentProcessAndCanCancel(t *testing.T) {
 	setManagedGitHubTestWorkspace(t)
 	installFakeGitHubCLI(t)
@@ -168,6 +181,12 @@ func TestGitHubLoginRejectsConcurrentProcessAndCanCancel(t *testing.T) {
 	if err != nil || first.State != "connecting" {
 		t.Fatalf("first login = %#v, %v", first, err)
 	}
+	// The login goroutine reads WorkspaceDir (through getManagedGitHubStatus) until it
+	// finishes. Leaving it running let the next test rewrite that global under it.
+	t.Cleanup(func() {
+		managedGitHubLogin.cancelLogin()
+		waitForGitHubLoginIdle(t)
+	})
 	if _, err := managedGitHubLogin.start(); !errors.Is(err, errGitHubLoginInProgress) {
 		t.Fatalf("second login error = %v, want in-progress", err)
 	}
