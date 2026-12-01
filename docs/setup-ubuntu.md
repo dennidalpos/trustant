@@ -20,7 +20,7 @@ flowchart LR
 
 ## Requirements
 
-- Ubuntu 24.04 on amd64 or arm64, with systemd running.
+- Ubuntu 24.04+ or Debian 12+ on amd64 or arm64, with systemd running. Older releases are refused; derivatives (for example Linux Mint) only get a warning. On Debian 12, setup adds the PostgreSQL apt repository because the distribution has no `postgresql-client-16`.
 - A user with passwordless `sudo` (`sudo -n true` must succeed). Provisioning installs packages and runs `kubefwd` as root.
 - At least 8 GB of memory, 4 CPUs and 50 GB of free disk.
 - **Ports 80 and 443 free.** k3s listens on them; stop other web servers first (for example `sudo systemctl stop nginx`). The check is skipped when Trustant's own k3s is already running.

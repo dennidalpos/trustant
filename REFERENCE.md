@@ -65,7 +65,7 @@ The script provisions the `trudev` Ubuntu VM, mounts the checkout, runs setup, a
 
 ### Native Ubuntu
 
-Use Ubuntu 24.04 on amd64 or arm64 with systemd and a user with passwordless sudo. Provisioning installs the local serverless cluster on this host.
+Use Ubuntu 24.04+ or Debian 12+ on amd64 or arm64 with systemd (on Debian 12 `setup.sh` adds the PostgreSQL apt repository for `postgresql-client-16`) and a user with passwordless sudo. Provisioning installs the local serverless cluster on this host.
 
 ```bash
 git clone https://github.com/trustant/trustant.git
