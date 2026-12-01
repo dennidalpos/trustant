@@ -24,7 +24,9 @@ Writes UPSTREAM-COMPARISON.md in the repository root:
   2. for each former gitlink, every file changed since the vendored baseline,
      with the reason (hand-written in REASONS below, otherwise the commit
      subjects that touched the file) and the full line diff when it is short;
-  3. a per-file summary of the root repository against `upstream/main`.
+  3. the original repository's commits that the fork lacks, with a triage
+     status hand-written in UPSTREAM_COMMITS below;
+  4. a per-file summary of the root repository against `upstream/main`.
 
   python legal/upstream_compare.py             # fetch upstream, rewrite the report
   python legal/upstream_compare.py --offline   # no network: skip fetch and gitlink distance
@@ -104,6 +106,39 @@ REASONS = {
     "acp/pi-acp/.github/workflows/ci.yml": "Removed: workflow of the standalone repository; the root repository's CI covers it.",
     "acp/pi-acp/.github/workflows/github-release.yml": "Removed: release workflow of the standalone repository (unused inside this repository).",
     "acp/pi-acp/.github/workflows/npm-publish.yml": "Removed: npm publishing is not used; Trustant packages the source directly.",
+}
+
+# Triage of the original repository's commits that this fork does not contain
+# (non-merge commits after the merge base). Status is one of:
+#   equivalent      the fork has the same behaviour, implemented on its own
+#   not ported      a change the fork does not have (yet); porting is a decision
+#   not applicable  does not apply to this fork's layout or release process
+# A commit missing here is listed as "untriaged": add an entry when it appears.
+# The fork does not track or merge upstream (AGENTS.md); this is a record only.
+UPSTREAM_COMMITS = {
+    "c68b23e5": ("not ported", "run.sh accepts Debian 12+ as well as Ubuntu; the fork's run.sh still requires Ubuntu."),
+    "05a80e30": ("not ported", "setup.sh version check and pgdg repository for Debian 12+/Ubuntu 24.04+; not in the fork's setup.sh."),
+    "ca7950ed": ("not ported", "Removes the Ollama parameter-size gate; the fork keeps modelParamSizePattern in configure.go."),
+    "c6ac8b14": ("not ported", "UI messages say TruServerless instead of OpenServerless; the fork's UI keeps OpenServerless."),
+    "ff17c4a3": ("not ported", "User-written commit comment on Commit; the fork still commits \"save from trustant\"."),
+    "9d0c225d": ("equivalent", "The fork distinguishes the Ollama session usage limit from transient 429s on its own (3133d65b, #5)."),
+    "388b60c6": ("not applicable", "Upstream version bump; the fork versions itself (version.txt)."),
+    "2ac74daf": ("not ported", "Splash launch heading reads \"Trustant Desktop\"; the fork's web/index.html keeps its heading."),
+    "ba710513": ("not ported", "\"Lovable project repo\" app source (lovable.go, lovable-conversion.md); the fork has no Lovable conversion."),
+    "61d2e52c": ("not applicable", "Release bump of the oplugins-truinst gitlink; the fork vendors oplugins-truinst as a directory (see the gitlink table)."),
+    "3b4cd694": ("not applicable", "Removes aaa.code-workspace and .claude/settings.json; the fork keeps both on purpose (machine data stays in aaa.local.code-workspace)."),
+    "28aef1e2": ("not applicable", "acp gitlink bump; the fork vendors acp/ (see the acp section)."),
+    "8f9b9874": ("not applicable", "Moves the Go server, web/ and submodules into main/ and renames the module; the fork keeps the flat layout and the module path github.com/trustant/trustant (AGENTS.md)."),
+    "c150d1e3": ("not applicable", "Moves helper scripts to util/ (#250 restructure); the fork keeps them at the root."),
+    "e4945937": ("not applicable", "Moves proxy.sh and switch.sh to util/ (#250 restructure)."),
+    "5139dd9b": ("not applicable", "Moves hotfix.sh, publish.sh and prep.sh to util/ (#250 restructure); the fixes are tied to the new paths."),
+    "ee37e83e": ("equivalent", "AGENTS.md as the single agent instruction file; the fork's CLAUDE.md only imports AGENTS.md."),
+    "f4d89861": ("not applicable", "Moves build.sh to util/ (#250 restructure)."),
+    "f8bd72bb": ("not applicable", "Moves truserverless.txt to main/ (#250 restructure); the fork keeps it at the root, read by install and start.sh."),
+    "d7159075": ("equivalent", "Removes scratch files; the fork moved playground.txt and tweaks.txt to docs/notes/ and does not track envcrypt.env. The splash image update is not ported."),
+    "2786836e": ("not applicable", "setup.sh reads the Go version from main/go.mod (#250 restructure)."),
+    "d69711d3": ("not applicable", "Review fixes for the main/ move (#250 restructure)."),
+    "ebfce114": ("not applicable", "Moves the e2e package.json to tests/ (#250 restructure); the fork keeps it at the root."),
 }
 
 
@@ -315,10 +350,36 @@ def build(offline):
              "`acp/` and the root repository are summarised per file; the reason comes from commit subjects "
              "(an `(auto)` prefix means no hand-written reason exists yet).\n" % MAX_DIFF_LINES,
              gitlink_table(links, offline)]
+    parts.append(upstream_commits_section())
     for c in COMPONENTS:
         parts.append(component_section(c, links, offline))
     parts.append(root_section())
     return "\n".join(parts)
+
+
+def upstream_commits_section():
+    base = git("merge-base", "HEAD", UPSTREAM).strip()
+    rows = git("log", "--no-merges", "--reverse", "--date=short", "--format=%h%x09%ad%x09%s",
+               base + ".." + UPSTREAM).splitlines()
+    merges = git("rev-list", "--merges", "--count", base + ".." + UPSTREAM).strip()
+    counts = {}
+    out = ["## Original repository commits not in this fork\n",
+           "Non-merge commits of `%s` after the merge base `%s` (%s merge commits omitted), with their status in this "
+           "fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit "
+           "that still needs an entry. The fork does not merge upstream: this is a record, not a plan.\n" % (
+               UPSTREAM, short(base), merges),
+           "| Commit | Date | Subject | Status | Note |", "|---|---|---|---|---|"]
+    for row in rows:
+        sha, date, subject = row.split("\t", 2)
+        status, note = next((v for k, v in UPSTREAM_COMMITS.items() if sha.startswith(k) or k.startswith(sha)),
+                            ("untriaged", ""))
+        counts[status] = counts.get(status, 0) + 1
+        out.append("| `%s` | %s | %s | %s | %s |" % (sha[:8], date, subject.replace("|", "/"), status,
+                                                     note.replace("|", "/")))
+    summary = ", ".join("%s %d" % (k, counts[k]) for k in sorted(counts))
+    out.insert(2, "Summary: %s.\n" % (summary or "none"))
+    out.append("")
+    return "\n".join(out)
 
 
 def main():
