@@ -649,7 +649,31 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func commitWorkbench(workbenchPath string) (bool, error) {
+const (
+	gitSaveDefaultMessage = "save from trustant"
+	gitSaveMaxMessage     = 2000 // runes
+)
+
+// gitSaveCommitMessage turns the user's Commit comment (upstream issue #231)
+// into the git commit message: CRLF normalised, trimmed, capped; empty falls
+// back to the historical default. It is passed as an exec argument, never via
+// a shell.
+func gitSaveCommitMessage(msg string) string {
+	msg = strings.ReplaceAll(msg, "\r\n", "\n")
+	msg = strings.ReplaceAll(msg, "\r", "\n")
+	msg = strings.TrimSpace(msg)
+	if msg == "" {
+		return gitSaveDefaultMessage
+	}
+	if runes := []rune(msg); len(runes) > gitSaveMaxMessage {
+		msg = strings.TrimSpace(string(runes[:gitSaveMaxMessage]))
+	}
+	return msg
+}
+
+// commitWorkbench commits the app-owned changes of a workbench with message
+// (see gitSaveCommitMessage; empty means the default).
+func commitWorkbench(workbenchPath, message string) (bool, error) {
 	// Preflight before touching the index. Git can otherwise stage valid paths
 	// before returning an ignored-file error for a later pathspec.
 	dryRunCmd := exec.Command("git", gitSaveDryRunAddArgs(workbenchPath)...)
@@ -692,7 +716,7 @@ func commitWorkbench(workbenchPath string) (bool, error) {
 	}
 
 	// git commit
-	commitCmd := exec.Command("git", "commit", "-m", "save from trustant")
+	commitCmd := exec.Command("git", "commit", "-m", gitSaveCommitMessage(message))
 	commitCmd.Dir = workbenchPath
 	if output, err := commitCmd.CombinedOutput(); err != nil {
 		return false, errors.New("git commit failed: " + string(output))
@@ -725,7 +749,7 @@ func saveWorkbenchBeforeSwitch(app string) error {
 	if workbenchRef, err := gitOutput(workbenchPath, "symbolic-ref", "HEAD"); err != nil || workbenchRef != bareRef {
 		return errors.New("check out the app's default branch before switching apps")
 	}
-	if _, err := commitWorkbench(workbenchPath); err != nil {
+	if _, err := commitWorkbench(workbenchPath, ""); err != nil {
 		return err
 	}
 	head, err := gitOutput(workbenchPath, "rev-parse", "HEAD")
@@ -767,7 +791,8 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Name string `json:"name"`
+		Name    string `json:"name"`
+		Message string `json:"message"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
@@ -797,7 +822,7 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	committed, err := commitWorkbench(workbenchPath)
+	committed, err := commitWorkbench(workbenchPath, req.Message)
 	if err != nil {
 		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
 		return
