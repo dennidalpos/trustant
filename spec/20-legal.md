@@ -125,7 +125,7 @@ survive generation. These checks use fixtures and do not fetch dependencies.
 `python legal/upstream_compare.py` writes [UPSTREAM-COMPARISON.md](../UPSTREAM-COMPARISON.md): the gitlinks of
 `trustant/trustant` against this fork, every file changed since each vendored baseline with the reason, and the
 root diff against `upstream/main`, plus the list of upstream commits the fork does not contain, each with a
-hand-written status (`equivalent`, `not ported`, `not applicable`; `untriaged` until an entry is added to
+hand-written status (`ported`, `equivalent`, `not ported`, `not applicable`; `untriaged` until an entry is added to
 `UPSTREAM_COMMITS`). The original moved its tree to `main/` and renamed its module on 2026-11-27; the script
 finds the directory holding its `go.mod` and compares paths relative to it. Unknown arguments exit with the
 usage instead of rewriting the report. Run it with `legal/vendored_changes.py` whenever `acp/`, `oplugins/`, `skills/` or

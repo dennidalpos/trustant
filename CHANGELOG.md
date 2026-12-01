@@ -19,6 +19,20 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- Ported from the original repository: Debian 12+ joins Ubuntu 24.04+ as a
+  native host (`start.sh`, `setup.sh` and `run.sh` share one check, so `run.sh`
+  no longer refuses a Debian host that `start.sh` provisioned; older releases
+  are refused, derivatives warn), and `setup.sh` adds the PostgreSQL apt
+  repository when the distribution has no `postgresql-client-16` (upstream
+  #234, #235).
+- Ported from the original repository: the Commit dialog has a
+  **Comment (shown on GitHub)** field that becomes the commit message; empty
+  keeps `save from trustant` (upstream #231).
+- `prep.sh` rewrites the copied kubeconfig to the VM IP, so host-side
+  `kubectl` and `ops` on macOS reach the VM's cluster, and fails clearly when
+  the key or the server URL is missing (ported from the original repository).
+- Removed `setup-trustant-code.sh`, an unused leftover of the OpenCode runtime.
+
 - Switching directly to another app from Edit saves the outgoing app in its
   local repository. A failed save keeps the outgoing app running. The browser
   warns before leaving the editor when it has detected pending changes.

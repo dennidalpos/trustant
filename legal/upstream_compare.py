@@ -110,17 +110,18 @@ REASONS = {
 
 # Triage of the original repository's commits that this fork does not contain
 # (non-merge commits after the merge base). Status is one of:
+#   ported          the change was brought into the fork (adapted where needed)
 #   equivalent      the fork has the same behaviour, implemented on its own
 #   not ported      a change the fork does not have (yet); porting is a decision
 #   not applicable  does not apply to this fork's layout or release process
 # A commit missing here is listed as "untriaged": add an entry when it appears.
 # The fork does not track or merge upstream (AGENTS.md); this is a record only.
 UPSTREAM_COMMITS = {
-    "c68b23e5": ("not ported", "run.sh accepts Debian 12+ as well as Ubuntu; the fork's run.sh still requires Ubuntu."),
-    "05a80e30": ("not ported", "setup.sh version check and pgdg repository for Debian 12+/Ubuntu 24.04+; not in the fork's setup.sh."),
+    "c68b23e5": ("ported", "run.sh accepts Debian 12+ as well as Ubuntu, with the same check as start.sh and setup.sh (ported 2026-12-02)."),
+    "05a80e30": ("ported", "Debian 12+/Ubuntu 24.04+ check in start.sh and setup.sh, pgdg repository for postgresql-client-16 (ported 2026-12-02; the splash.png recompression is not)."),
     "ca7950ed": ("not ported", "Removes the Ollama parameter-size gate; the fork keeps modelParamSizePattern in configure.go."),
     "c6ac8b14": ("not ported", "UI messages say TruServerless instead of OpenServerless; the fork's UI keeps OpenServerless."),
-    "ff17c4a3": ("not ported", "User-written commit comment on Commit; the fork still commits \"save from trustant\"."),
+    "ff17c4a3": ("ported", "Commit comment field and gitSaveCommitMessage, adapted to the fork's commitWorkbench (the save before switching apps keeps the default message; ported 2026-12-02)."),
     "9d0c225d": ("equivalent", "The fork distinguishes the Ollama session usage limit from transient 429s on its own (3133d65b, #5)."),
     "388b60c6": ("not applicable", "Upstream version bump; the fork versions itself (version.txt)."),
     "2ac74daf": ("not ported", "Splash launch heading reads \"Trustant Desktop\"; the fork's web/index.html keeps its heading."),
@@ -129,15 +130,15 @@ UPSTREAM_COMMITS = {
     "3b4cd694": ("not applicable", "Removes aaa.code-workspace and .claude/settings.json; the fork keeps both on purpose (machine data stays in aaa.local.code-workspace)."),
     "28aef1e2": ("not applicable", "acp gitlink bump; the fork vendors acp/ (see the acp section)."),
     "8f9b9874": ("not applicable", "Moves the Go server, web/ and submodules into main/ and renames the module; the fork keeps the flat layout and the module path github.com/trustant/trustant (AGENTS.md)."),
-    "c150d1e3": ("not applicable", "Moves helper scripts to util/ (#250 restructure); the fork keeps them at the root."),
+    "c150d1e3": ("ported", "Only the removal of the unused OpenCode leftover setup-trustant-code.sh (2026-12-02); the move to util/ is not applicable."),
     "e4945937": ("not applicable", "Moves proxy.sh and switch.sh to util/ (#250 restructure)."),
-    "5139dd9b": ("not applicable", "Moves hotfix.sh, publish.sh and prep.sh to util/ (#250 restructure); the fixes are tied to the new paths."),
+    "5139dd9b": ("ported", "Only the prep.sh fix: kubeconfig server rewritten to the VM IP, mode 600, clear errors (2026-12-02). The move and the publish.sh plugin push do not apply: oplugins-truinst is part of the fork."),
     "ee37e83e": ("equivalent", "AGENTS.md as the single agent instruction file; the fork's CLAUDE.md only imports AGENTS.md."),
     "f4d89861": ("not applicable", "Moves build.sh to util/ (#250 restructure)."),
     "f8bd72bb": ("not applicable", "Moves truserverless.txt to main/ (#250 restructure); the fork keeps it at the root, read by install and start.sh."),
     "d7159075": ("equivalent", "Removes scratch files; the fork moved playground.txt and tweaks.txt to docs/notes/ and does not track envcrypt.env. The splash image update is not ported."),
     "2786836e": ("not applicable", "setup.sh reads the Go version from main/go.mod (#250 restructure)."),
-    "d69711d3": ("not applicable", "Review fixes for the main/ move (#250 restructure)."),
+    "d69711d3": ("ported", "Only the prep.sh temp-file cleanup (trap; 2026-12-02); the other review fixes belong to the main/ move."),
     "ebfce114": ("not applicable", "Moves the e2e package.json to tests/ (#250 restructure); the fork keeps it at the root."),
 }
 
