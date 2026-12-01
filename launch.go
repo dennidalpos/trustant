@@ -1879,6 +1879,54 @@ func handleRedeploy(w http.ResponseWriter, r *http.Request) {
 	serveRedeploy(w, r, opsdevelPort)
 }
 
+// redeployKeepaliveInterval is how often an idle redeploy stream sends a comment.
+var redeployKeepaliveInterval = 15 * time.Second
+
+// sseWriter serializes event and keepalive writes, which come from different goroutines.
+type sseWriter struct {
+	mu      sync.Mutex
+	w       io.Writer
+	flusher http.Flusher
+}
+
+func (s *sseWriter) send(event, data string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	fmt.Fprintf(s.w, "event: %s\n", event)
+	for _, line := range strings.Split(data, "\n") {
+		fmt.Fprintf(s.w, "data: %s\n", line)
+	}
+	fmt.Fprintf(s.w, "\n")
+	s.flusher.Flush()
+}
+
+// keepalive writes an SSE comment every interval until the returned stop function is called.
+// Comments carry no event, so the UI and the redeploy tool parsers ignore them.
+func (s *sseWriter) keepalive(interval time.Duration) (stop func()) {
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				s.mu.Lock()
+				fmt.Fprint(s.w, ": keepalive\n\n")
+				s.flusher.Flush()
+				s.mu.Unlock()
+			}
+		}
+	}()
+	return func() {
+		close(done)
+		<-finished
+	}
+}
+
 func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -1923,14 +1971,11 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 
-	send := func(event, data string) {
-		fmt.Fprintf(w, "event: %s\n", event)
-		for _, line := range strings.Split(data, "\n") {
-			fmt.Fprintf(w, "data: %s\n", line)
-		}
-		fmt.Fprintf(w, "\n")
-		flusher.Flush()
-	}
+	stream := &sseWriter{w: w, flusher: flusher}
+	send := stream.send
+	// The deploy step runs for minutes without output; a periodic comment keeps the
+	// stream and any proxy in front of it from timing out an idle connection.
+	defer stream.keepalive(redeployKeepaliveInterval)()
 
 	if !managedRuntimeOwnsGroup(name, workbenchPath, pgid) {
 		send("error", "This application does not own the running session. Launch it before redeploying.")

@@ -487,6 +487,7 @@ When triggered:
 
 - Replace the right iframe content with a spinner and status message "Redeploying..."
 - Call `GET /api/redeploy?name=<NAME>` with `fetch` (not `EventSource`, which cannot send the `X-Trustant-CSRF` header the route requires when local authentication is on) and read the Server-Sent Events from the response body
+- While a step is silent (`ops ide deploy` can take minutes) the stream also sends an SSE comment (`: keepalive`) every 15 s so the connection and any proxy do not time out; clients ignore comments.
 - The API streams SSE events (`event: status`) updating the iframe status text as each step progresses:
   - Terminating ops ide devel
   - Waiting for port 5173 to be free

@@ -787,6 +787,19 @@ describe("Trustant Pi runtime extension", () => {
 		// The status split across two chunks is reported once, whole.
 		expect(statuses).toEqual(["Deploying actions"]);
 		expect(streamed).toEqual({ app: "example", actionList: "/guest/v1/users" });
+
+		// Keepalive comments between events are ignored by the parser.
+		const withKeepalive = await requestTrustantRedeploy(
+			"example",
+			async () =>
+				new Response(
+					": keepalive\n\nevent: status\ndata: Deploying\n\n: keepalive\n\nevent: done\ndata: ok\n\n",
+					{ status: 200 },
+				),
+			5_000,
+			"",
+		);
+		expect(withKeepalive).toEqual({ app: "example", actionList: "ok" });
 	});
 
 	it("does not hold file edits, shell, or discovery behind MCP discovery", () => {
