@@ -84,9 +84,9 @@ REASONS = {
     "oplugins/prereq.yml": "Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header.",
     "oplugins/setup/kubernetes/DEBUG.txt": "Only the Apache 4(b) modification notice in the first line; the whole file shows as changed because its line endings differ from the baseline (CRLF/LF).",
     "oplugins/util/upload/.env.test": "Removed: a test environment file that should not be vendored (not needed by the Trustant build).",
-    "oplugins-truinst/trustant/ingress.md": "Security: the instruction that generates the ingresses sends truacp.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and checks the host session when local authentication is on) instead of exposing TruACP on 4096 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself.",
-    "oplugins-truinst/trustant/nginx.yaml": "Security: the truacp-ing ingress backend port is 8910 instead of 4096, so truacp.$DOMAIN goes through the Trustant host session gate (middleware.go, hostGate \"truacp\"). Matches ingress.md.",
-    "oplugins-truinst/trustant/traefik.yaml": "Security: same change as nginx.yaml for the Traefik ingress: truacp-ing backend port 8910 instead of 4096.",
+    "oplugins-truinst/trustant/ingress.md": "Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself.",
+    "oplugins-truinst/trustant/nginx.yaml": "Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md.",
+    "oplugins-truinst/trustant/traefik.yaml": "Security: same change as nginx.yaml for the Traefik ingress: truacp-ing and vite-ing backend port 8910 instead of 4096 and 5173.",
     "mcp/package.json": "Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts).",
     "mcp/package-lock.json": "Lockfile regenerated for the zod 4.6.7 update (commit d254cb9).",
     "mcp/requirements.txt": "Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9).",
@@ -118,13 +118,40 @@ def short(sha):
     return sha[:7]
 
 
+_PREFIX = None
+
+
+def upstream_prefix():
+    """Directory that holds the original repository's tree: "" or, since the
+    original moved its sources into a subdirectory, e.g. "main/" (and renamed
+    its module), so the first directory holding a go.mod wins, the root first."""
+    global _PREFIX
+    if _PREFIX is None:
+        _PREFIX = ""
+        candidates = [""] + [line.split("\t", 1)[1] + "/" for line in git("ls-tree", UPSTREAM).splitlines()
+                             if line.split()[1] == "tree"]
+        for prefix in candidates:
+            r = subprocess.run(["git", "show", UPSTREAM + ":" + prefix + "go.mod"], cwd=ROOT, capture_output=True)
+            if r.returncode == 0 and (r.stdout.startswith(b"module ") or b"\nmodule " in r.stdout):
+                _PREFIX = prefix
+                break
+    return _PREFIX
+
+
+def strip_prefix(paths):
+    """Upstream paths relative to the original repository's tree root."""
+    prefix = upstream_prefix()
+    return {p[len(prefix):] for p in paths if p.startswith(prefix)}
+
+
 def upstream_gitlinks():
     links = {}
+    prefix = upstream_prefix()
     for line in git("ls-tree", "-r", UPSTREAM).splitlines():
         meta, path = line.split("\t", 1)
         mode, _kind, sha = meta.split()
-        if mode == "160000":
-            links[path] = sha
+        if mode == "160000" and path.startswith(prefix):
+            links[path[len(prefix):]] = sha
     return links
 
 
@@ -238,7 +265,7 @@ def root_section():
     for line in git("diff", "--name-status", base, revision, "--", ".", *excl).splitlines():
         st, f = line.split("\t", 1)
         status[f] = st[0]
-    up = set(git("diff", "--name-only", base, UPSTREAM).splitlines())
+    up = strip_prefix(git("diff", "--name-only", base, UPSTREAM).splitlines())
     out = ["## Root repository against `%s`\n" % UPSTREAM,
            "- Merge base `%s`; the fork has %s commits upstream lacks, upstream has %s the fork lacks." % (short(base), ahead, behind),
            "- Files also changed upstream since the merge base are marked **conflict risk**.\n",
@@ -295,9 +322,17 @@ def build(offline):
 
 
 def main():
-    offline = "--offline" in sys.argv
+    args = sys.argv[1:]
+    if any(a in ("-h", "--help") for a in args):
+        print(__doc__)
+        return
+    unknown = [a for a in args if a not in ("--offline", "--check")]
+    if unknown:
+        # An unknown flag must never fall through to rewriting the report.
+        sys.exit("unknown argument(s): %s\nusage: python legal/upstream_compare.py [--offline] [--check]" % " ".join(unknown))
+    offline = "--offline" in args
     text = build(offline)
-    if "--check" in sys.argv:
+    if "--check" in args:
         cur = open(OUTPUT, encoding="utf-8").read() if os.path.exists(OUTPUT) else ""
         if cur != text:
             sys.exit("UPSTREAM-COMPARISON.md is out of date: run python legal/upstream_compare.py")
