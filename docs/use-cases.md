@@ -78,7 +78,7 @@ flowchart LR
     subgraph Workbench
         CH[Assistant chat]
         PV[Live preview]
-        TB[Toolbar: Config, Utils, Terminal, Save]
+        TB["Toolbar: Config, Utils, Terminal, Commit"]
     end
     CH -->|edits the checkout| FS[(Active checkout)]
     FS --> PV
@@ -88,9 +88,15 @@ flowchart LR
 - Describe what you want in the chat; the assistant edits the files and the preview refreshes.
 - **Terminal** opens a shell in the checkout; **Config** edits environment variables, skills and `AGENTS.md`; **Utils** has Revert, Reload, Redeploy, Clean, Debug, Files and Upload.
 - **Tutorial** in the top bar starts guided walkthroughs of the templates, menus and toolbar.
-- Use **Save** to commit your changes; **Revert** drops uncommitted ones.
+- Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes.
 
-See [application page](../spec/3-app.md) and [Pi runtime](../spec/trustant-pi-runtime.md).
+### Leave the workbench or switch apps
+
+- **Back** checks Git status. With uncommitted changes, choose **Commit and go back**, **Go back anyway**, or **Cancel**. **Commit automatically when going back** applies to this browser and is off by default. A failed commit keeps you in the workbench.
+- When you use **Edit** to open a different app directly, Trustant saves the current workbench to the local app repository before stopping its runtime. Finish any assistant turn or shell command and close open Trustant terminals first. A failed save keeps the current app running.
+- When you close, reload, or navigate away from Edit, the browser can show its native confirmation if the last Git check found pending changes. Uncommitted changes can be lost when the Trustant environment restarts.
+
+See [application page](../spec/3-app.md), [launch lifecycle](../spec/4-launch.md#serialize-the-shared-runtime-lifecycle) and [Pi runtime](../spec/trustant-pi-runtime.md).
 
 ### Test an app on the local cluster
 
@@ -140,17 +146,17 @@ See [shared secrets](../spec/18-shared.md) and [importing variables](../spec/19-
 
 ```mermaid
 flowchart LR
-    E[Edit with the assistant] --> S[Save: commit]
-    S --> P[Git push to the remote]
-    S --> D[Deploy to the local development cluster]
-    P --> R[Remote production deploy]
-    D --> R
-    R -->|needs| L[License and licensed host]
+    E["Edit with the assistant"] -->|Commit| S["Save to the local app repository"]
+    S --> D["Redeploy to the development cluster"]
+    S --> P["Git push to the configured remote"]
+    S --> R{"Valid license and allowed production host?"}
+    R -->|yes| T["Publish to production"]
+    R -->|no| L["Show the license dialog"]
 ```
 
 | Action | License |
 |---|---|
-| Save, Git push, force-push | not required |
+| Commit, Git push, force-push | not required |
 | Development deploy | not required |
 | Publish to production | valid license and a covered destination host |
 | Provisioning an app on a host | valid license and a covered license host |
@@ -164,7 +170,7 @@ A fresh install has no login and serves plain HTTP on port `8910`, which exposes
 - Keep the host on a trusted network or behind a firewall, and
 - Enable local administrator authentication with your own credentials by setting `TRUSTANT_AUTH_MODE=local` together with the username, password hash and session key variables described in [spec/authentication.md](../spec/authentication.md).
 
-Credentials belong in an operator-managed secret or process environment, never in the repository or an application's `.env`. The assistant, preview and application hostnames are outside this login.
+Credentials belong in an operator-managed secret or process environment. With local authentication enabled, the assistant uses a separate session on the TruACP hostname. The preview and registered application hosts bypass the Trustant session check.
 
 ## 9. Update, restart and reset
 

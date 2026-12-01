@@ -139,7 +139,7 @@ git pull --ff-only
 
 ### Save and publish an application
 
-Use the app's Git controls to save source changes and push to its configured Git remote. Configure production environment values before deploying to an OpenServerless destination.
+Use **Commit** in Edit to save source changes to the local app repository and redeploy the development app. Use Git push to send the saved commits to the configured remote. When you open another app directly, Trustant saves the current app to its local repository before stopping its runtime. An active assistant turn, an open Trustant terminal, or a failed save blocks the switch. Configure production environment values before deploying to an OpenServerless destination. See [launch lifecycle](spec/4-launch.md#serialize-the-shared-runtime-lifecycle).
 
 ```mermaid
 flowchart TD
@@ -211,13 +211,15 @@ The Go listener on `:8910` dispatches by the first hostname label, as implemente
 
 ```mermaid
 flowchart LR
-    R[Request on :8910] --> M{First host label}
+    R["Request on :8910"] --> F{"Host is localhost, an IPv4 address or dotless?"}
+    F -->|yes| RD["HTTP 307 to Trustant FQDN"]
+    F -->|no| M{"First host label"}
     M -->|trustant| U[UI and Go API]
-    M -->|truacp| T[127.0.0.1:4096]
+    M -->|truacp| A["Assistant host session check in local auth mode"]
+    A -->|allowed| T["127.0.0.1:4096"]
     M -->|vite| V[127.0.0.1:5173]
     M -->|registered app name| AP[App dev service]
     M -->|other| X[HTTP 400 + suggested URL]
-    R -.->|localhost, IP, no dot| RD[HTTP 307 to Trustant FQDN]
 ```
 
 Requests using `localhost`, an IPv4 address, or a hostname without a dot receive an HTTP 307 redirect to the Trustant FQDN. Use the printed FQDN for browser access and hostname-routing checks. These surfaces use separate hostnames.

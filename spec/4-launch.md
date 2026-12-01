@@ -76,11 +76,11 @@ volume (`/home/trustant/workspace/workbench`), and the container entrypoint
 guarantees an empty real directory on every start (see
 [0-preflight.md](0-preflight.md)).
 
-Uncommitted workbench changes are therefore **lost on restart**. Committing is
-the user's responsibility; the Back button warns about this when the tree is
-dirty (see [3-app.md](3-app.md)). The durable state is the bare repos under
-`<workspacedir>/workspace/<name>`, which live on the persistent volume and are
-unaffected.
+Uncommitted workbench changes are therefore **lost on restart**. Use **Commit**
+or **Commit and go back** to save from Edit. A direct switch to a different
+app saves the outgoing workbench before teardown. For Back and browser
+navigation, see [3-app.md](3-app.md#back). The bare repositories under
+`<workspacedir>/workspace/<name>` live on the persistent volume.
 
 `node_modules/` does not survive either, so the first launch of an app after a
 restart re-runs `npm install` and is correspondingly slower. `.agents/skills/`

@@ -164,7 +164,7 @@ sequenceDiagram
   P-->>U: menu popolati (Refresh per rileggere)
   P->>ST: list_voices
   ST-->>P: catalogo voci del modello (nome, genere, Italiano)
-  P-->>U: voci elencate; modalita browser: voci del browser o Nessuna
+  P-->>U: voci elencate. In modalità browser, voci del browser o Nessuna
 ```
 
 The voice is a chain of calls, not a live audio stream. When `v1/turn` needs the `erpdemo` it

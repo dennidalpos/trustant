@@ -1,6 +1,6 @@
 # How Trustant works
 
-Trustant is a development environment for creating, running and publishing web applications backed by OpenServerless. You use it from a browser; an AI assistant edits the application source, a live preview shows the result, and Git keeps every change.
+Trustant is a development environment for creating, running and publishing web applications backed by OpenServerless. You use it from a browser while an AI assistant edits the application source and a live preview shows the result. Git preserves committed work.
 
 This guide explains the moving parts. For installation on your system see the [setup guides](README.md#choose-your-system); for what to do with it see [use cases](use-cases.md).
 
@@ -37,11 +37,12 @@ One listener, `:8910`, serves several hostnames and dispatches on the first labe
 
 ```mermaid
 flowchart TD
-    R[Request on :8910] --> L{Host is localhost,<br/>an IP or has no dot?}
+    R["Request on :8910"] --> L{"Host is localhost,<br/>an IPv4 address or has no dot?"}
     L -->|yes| RD[HTTP 307 to trustant.IP.nip.io]
     L -->|no| M{First label}
     M -->|trustant| U[UI and Go API]
-    M -->|truacp| T[TruACP 127.0.0.1:4096]
+    M -->|truacp| A["Assistant host session check in local auth mode"]
+    A -->|allowed| T["TruACP 127.0.0.1:4096"]
     M -->|vite| V[Vite 127.0.0.1:5173]
     M -->|registered app name| AP[That app's dev service]
     M -->|other| X[HTTP 400 and a suggested URL]
@@ -56,23 +57,24 @@ Each application has two directories:
 - `WORKSPACE_DIR/workspace/<name>/` is the durable **bare Git repository**.
 - `WORKBENCH_DIR/<name>/` is the **active checkout** that the assistant edits and the preview serves.
 
-Launch restores a missing checkout and regenerates managed configuration, such as environment files. Save your work with the Git controls of the application page, so it reaches the repository and, if configured, its remote. Keep credentials out of source repositories.
+Launch restores a missing checkout and regenerates managed configuration, such as environment files. **Commit** saves app changes to the local bare repository and redeploys the development app. Git push sends saved commits to the configured remote. Keep credentials out of source repositories.
 
 ## Life of an application
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Created: new from a starter or template, or import a repository
-    Created --> Launched: Edit (launch)
-    Launched --> Editing: chat with the assistant
-    Editing --> Launched: preview refreshes
-    Launched --> Saved: Save (commit)
-    Saved --> Pushed: push to the Git remote
-    Pushed --> Deployed: deploy to production
-    Deployed --> [*]
+flowchart TD
+    A["Create or import an app"] --> B["Open with Edit"]
+    B --> C["Edit in the workbench"]
+    C -->|Commit| D["Save to the local app repository<br/>and redeploy the development app"]
+    D --> C
+    C -->|"Open a different app directly"| E{"Current workbench idle?"}
+    E -->|yes| F{"Save verified in the local app repository?"}
+    F -->|yes| G["Stop the current runtime<br/>and launch the selected app"]
+    E -->|no| H["Keep the current app running<br/>and report the error"]
+    F -->|no| H
 ```
 
-Launching an application restores the checkout, resolves its environment variables, starts the preview and opens the workbench with the assistant, preview, file viewer and terminal. See [launch lifecycle](../spec/4-launch.md).
+Launching an application restores the checkout, resolves its environment variables, starts the preview and opens the workbench with the assistant, preview, file viewer and terminal. A direct switch requires the outgoing workbench to be on the app's default branch and saves only to its local app repository. See [Back and browser navigation](use-cases.md#leave-the-workbench-or-switch-apps) and the [launch specification](../spec/4-launch.md).
 
 ## How a chat turn works
 
@@ -133,4 +135,4 @@ With license enforcement on (the default), pushing to Git and deploying to the l
 
 ## Authentication
 
-Local administrator authentication is optional and off by default, so a fresh checkout opens without a login. While it is off, port `8910` is served over plain HTTP to every host that can reach it, including the terminal, file and deploy APIs; keep it on a trusted network. To require a login, set `TRUSTANT_AUTH_MODE=local` with your own credentials as described in [spec/authentication.md](../spec/authentication.md). The preview and assistant hostnames are not covered by that login.
+Local administrator authentication is optional and off by default. Port `8910` serves plain HTTP, so keep it on a trusted network. With `TRUSTANT_AUTH_MODE=local`, the Trustant UI and APIs require a session on protected routes, and TruACP uses a separate session on its own hostname. Vite and registered application hosts bypass the Trustant session check. See [authentication](../spec/authentication.md).

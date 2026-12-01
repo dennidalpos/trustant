@@ -89,7 +89,7 @@ Execute the following git commands in sequence:
 6. `ops ide deploy` to deploy updated code
 
 If any step fails, return `{"error": <error message>}`.
-If successful, return `{"message": "saved successfully"}`.
+If successful, return `{"message": "committed and deployed successfully"}`.
 
 # POST /api/git/pull
 

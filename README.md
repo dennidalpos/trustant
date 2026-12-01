@@ -4,7 +4,7 @@ Development environment for creating, editing, running and publishing web applic
 
 ## What it is
 
-Trustant runs as a server that you open in a web browser. You describe an application in a chat; the TruACP/Pi coding assistant edits its source, a live preview shows the result, and Git records every change. Applications are a React frontend plus Python actions on a local OpenServerless cluster, and can be published to a production cluster. The repository has no desktop application.
+Trustant runs as a server that you open in a web browser. You describe an application in a chat, the TruACP/Pi coding assistant edits its source, and a live preview shows the result. Git preserves committed work. Applications are a React frontend plus Python actions on a local OpenServerless cluster, and can be published to a production cluster. The repository has no desktop application.
 
 | Piece | What it does |
 |---|---|
@@ -67,7 +67,7 @@ flowchart TD
 2. **Choose a provider.** On first run pick Cloud AI, Trustant Cloud or Private AI, and let Trustant test the model. See [configure AI and publish](docs/publish-with-ai.md).
 3. **Create an application** from the app list: from a starter, from a template, or by importing a repository.
 4. **Build it.** Press **Edit**, describe the change to the assistant and check the preview. Use **Open Dev** to test on the local development cluster. Add backend services and share secrets between applications as needed ([use cases](docs/use-cases.md)).
-5. **Save.** **Commit** records the change; push it to your Git remote if one is configured. Keep credentials out of source repositories.
+5. **Save.** **Commit** saves your changes to the local app repository and redeploys to the development cluster. Git push sends the saved changes to your configured remote. See [saving and switching apps](docs/use-cases.md#leave-the-workbench-or-switch-apps).
 6. **Publish.** Have the production OpenServerless API host, user and password ready, install a valid license under **Configuration** that covers the destination host, then use **Publish** from the app list and wait for **Published successfully**.
 7. **Verify.** Open the production URL and test the app's main flow, including services and model calls.
 
