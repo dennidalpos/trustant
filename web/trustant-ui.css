@@ -30,6 +30,8 @@
     --nu-control-hover: oklch(94.5% .028 225);
     --nu-control-text: color-mix(in oklab, var(--nu-brand) 34%, var(--nu-ink));
     --nu-signal: oklch(70% .18 47);
+    /* Signal colour for TEXT: --nu-signal is only 2.7:1 on paper; this one passes 4.5:1. */
+    --nu-signal-text: oklch(47% .13 47);
     --nu-danger: oklch(50% .22 27);
     --nu-success: oklch(52% .13 150);
     --nu-label-size: .75rem;
@@ -240,6 +242,11 @@ textarea {
 .nu-close {
     color: var(--nu-muted);
     line-height: 1;
+    min-width: 2rem;
+    min-height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .nu-close:hover {

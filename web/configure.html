@@ -128,10 +128,10 @@
             <div id="ollamaOwnHostBody" class="hidden">
                 <div class="flex flex-wrap items-center gap-2 nu-code text-sm">
                     <span class="text-[color:var(--nu-muted)]">http://</span>
-                    <input type="text" id="ollamaHost" placeholder="hostname"
+                    <input type="text" id="ollamaHost" aria-label="Ollama host name" placeholder="hostname"
                         class="nu-input flex-1 min-w-[12rem] px-2 py-1">
                     <span class="text-[color:var(--nu-muted)]">:</span>
-                    <input type="text" id="ollamaPort" placeholder="port" inputmode="numeric"
+                    <input type="text" id="ollamaPort" aria-label="Ollama port" placeholder="port" inputmode="numeric"
                         class="nu-input w-24 px-2 py-1">
                     <span class="text-[color:var(--nu-muted)]">/v1</span>
                     <button id="ollamaTestBtn" onclick="testOllamaHost()"
@@ -152,7 +152,7 @@
         <div id="privateHostSection" class="nu-card p-5 mb-4 hidden">
             <h2 class="text-lg font-medium mb-4">Private AI Endpoint</h2>
             <p class="text-sm text-[color:var(--nu-muted)]">
-                Using your own endpoint at <span id="privateHostValue" class="nu-code"></span>
+                Using your own endpoint at <span id="privateHostValue" class="nu-code [overflow-wrap:anywhere]"></span>
             </p>
             <p class="text-sm text-[color:var(--nu-muted)] mt-2">
                 To point Trustant at a different endpoint, use Change Provider and pick Private AI again.
@@ -360,12 +360,12 @@
             <h2 class="text-lg font-medium mb-4">Git User</h2>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">User Name</label>
+                    <label for="gitUser" class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">User Name</label>
                     <input type="text" id="gitUser"
                         class="nu-input w-full px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Email</label>
+                    <label for="gitEmail" class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Email</label>
                     <input type="text" id="gitEmail"
                         class="nu-input w-full px-3 py-2 text-sm">
                 </div>
@@ -420,18 +420,18 @@
             <h3 class="text-lg font-medium mb-4">Add Model</h3>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Model Name</label>
+                    <label for="newModelName" class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Model Name</label>
                     <input type="text" id="newModelName" placeholder="e.g. qwen3-coder:480b-cloud"
                         class="nu-input w-full px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Context Size</label>
+                    <label for="newModelContext" class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Context Size</label>
                     <input type="text" id="newModelContext" placeholder="e.g. 256K"
                         class="nu-input w-full px-3 py-2 text-sm">
                     <p class="mt-1 text-xs text-[color:var(--nu-muted)]">Leave empty to use the default.</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Max Output</label>
+                    <label for="newModelMaxOutput" class="block text-sm font-medium text-[color:var(--nu-ink)] mb-1">Max Output</label>
                     <input type="text" id="newModelMaxOutput" placeholder="e.g. 8192"
                         class="nu-input w-full px-3 py-2 text-sm">
                     <p class="mt-1 text-xs text-[color:var(--nu-muted)]">Leave empty to use the default.</p>
@@ -869,9 +869,9 @@
         function setTestStatus(msg, kind) {
             const el = document.getElementById('ollamaTestStatus');
             el.textContent = msg;
-            el.classList.remove('hidden', 'text-[color:var(--nu-danger)]', 'text-[color:var(--nu-signal)]', 'text-[color:var(--nu-muted)]');
+            el.classList.remove('hidden', 'text-[color:var(--nu-danger)]', 'text-[color:var(--nu-signal-text)]', 'text-[color:var(--nu-muted)]');
             if (kind === 'error') el.classList.add('text-[color:var(--nu-danger)]');
-            else if (kind === 'ok') el.classList.add('text-[color:var(--nu-signal)]');
+            else if (kind === 'ok') el.classList.add('text-[color:var(--nu-signal-text)]');
             else el.classList.add('text-[color:var(--nu-muted)]');
         }
 

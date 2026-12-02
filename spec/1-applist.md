@@ -116,7 +116,9 @@ Shared primitives:
   code, logs, paths, keys, and command output.
 - Keep the current Nuvolaris palette tokens: `--nu-ink`, `--nu-paper`,
   `--nu-muted`, `--nu-rule`, `--nu-brand`, `--nu-brand-soft`, `--nu-accent`,
-  `--nu-signal`, and `--nu-danger`.
+  `--nu-signal`, and `--nu-danger`. `--nu-signal` is 2.7:1 on paper, so it is
+  for fills, borders and icons only; orange TEXT uses `--nu-signal-text`
+  (4.5:1 or better).
 - Reuse compact shells, top bars, panels/cards, modal surfaces, tables, form
   controls, segmented controls/chips, status pills, dropdowns, and primary /
   secondary / danger buttons from the applist visual language.

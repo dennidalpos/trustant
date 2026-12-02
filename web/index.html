@@ -695,7 +695,7 @@
                         configError = true;
                     } else {
                         div.className = line.startsWith('OK:')
-                            ? 'text-[color:var(--nu-signal)]' : 'text-[color:var(--nu-muted)]';
+                            ? 'text-[color:var(--nu-signal-text)]' : 'text-[color:var(--nu-muted)]';
                     }
                 }
                 msgEl.appendChild(div);
@@ -748,7 +748,7 @@
                     testStatus.className = 'text-[color:var(--nu-danger)]';
                     testStatus.textContent = 'ERROR: AI model test failed: ' + (testResult.warning || testResult.error);
                 } else {
-                    testStatus.className = 'text-[color:var(--nu-signal)]';
+                    testStatus.className = 'text-[color:var(--nu-signal-text)]';
                     testStatus.textContent = 'OK: AI model connection successful';
                 }
                 msgEl.appendChild(testStatus);

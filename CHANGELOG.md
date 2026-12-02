@@ -40,6 +40,13 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- UI/UX audit of every page and dialog (desktop and 390 px): orange status text
+  now uses a darker `--nu-signal-text` that meets 4.5:1 contrast (setup log,
+  Uncommitted Changes and Update Skills dialogs, notices); the Configure form
+  fields (Ollama host and port, Git user, Add Model) have labels; the Top up
+  dialog has a name; close buttons have a 32 px target; long Private AI
+  endpoint URLs wrap in the card; the Grid/List toggle no longer stretches on
+  narrow screens.
 - The `trustant-svc` Service exposes only port 8910; TruACP (4096) and Vite
   (5173) are no longer reachable from other pods without the host session gate.
   Takes effect when the manifests are redeployed.

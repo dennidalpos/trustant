@@ -287,7 +287,7 @@
     <!-- Unsaved Changes Warning Modal -->
     <div id="unsavedModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
-            <h3 class="text-lg font-medium mb-2 text-[color:var(--nu-signal)]">Uncommitted Changes</h3>
+            <h3 class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Uncommitted Changes</h3>
             <p class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
             <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-red-700 nu-code nu-output p-3 whitespace-pre-wrap"></p>
             <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
@@ -440,7 +440,7 @@
                 </svg>
                 <p class="mt-2 text-[color:var(--nu-muted)]">Updating skills...</p>
             </div>
-            <h3 id="skillsUpdateTitle" class="text-lg font-medium mb-2 text-[color:var(--nu-signal)]">Update Skills</h3>
+            <h3 id="skillsUpdateTitle" class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Update Skills</h3>
             <p id="skillsUpdateMessage" class="text-[color:var(--nu-muted)] mb-4">Warning: I will remove current skills and replace with the latest.</p>
             <div id="skillsUpdateConfirmButtons" class="flex gap-3">
                 <button onclick="hideSkillsUpdateModal()"
@@ -526,7 +526,7 @@
             <div id="filesLoading" class="p-8 text-center text-[color:var(--nu-muted)]">Loading...</div>
             <div id="filesBody" class="hidden flex-1 flex min-h-0">
                 <div class="w-1/3 min-w-[200px] border-r border-[color:var(--nu-rule)] overflow-auto p-2">
-                    <div id="filesTruncated" class="hidden text-xs text-[color:var(--nu-signal)] px-2 py-1">
+                    <div id="filesTruncated" class="hidden text-xs text-[color:var(--nu-signal-text)] px-2 py-1">
                         Listing truncated at 5000 entries.
                     </div>
                     <div id="filesTree" class="text-sm"></div>
@@ -548,7 +548,7 @@
     </div>
 
     <!-- Top-up Iframe Overlay (same pattern as the registration overlay) -->
-    <div id="topupOverlay" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
+    <div id="topupOverlay" aria-label="Top up credits" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal flex flex-col" style="width:80%;height:80%;">
             <div class="flex items-center justify-between px-4 py-2 border-b border-[color:var(--nu-rule)]">
                 <span class="text-sm font-medium">Top up credits</span>
