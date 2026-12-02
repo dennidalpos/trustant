@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (11 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 8.
+Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `9d0c225d` | 2026-11-20 | Don't retry Ollama "session usage limit" 429 (#206) | equivalent | The fork distinguishes the Ollama session usage limit from transient 429s on its own (3133d65b, #5). |
 | `388b60c6` | 2026-11-20 | bump version | not applicable | Upstream version bump; the fork versions itself (version.txt). |
 | `2ac74daf` | 2026-11-20 | Splash: launch heading reads "Trustant Desktop" | ported | Splash launch heading reads "Trustant Desktop" in web/index.html and spec/1-index.md (ported 2026-12-02). |
-| `ba710513` | 2026-11-23 | Add App: "Lovable project repo" source that converts Lovable apps (#246) | not ported | "Lovable project repo" app source (lovable.go, lovable-conversion.md); the fork has no Lovable conversion. |
+| `ba710513` | 2026-11-23 | Add App: "Lovable project repo" source that converts Lovable apps (#246) | ported | "Lovable project repo" app source: lovable.go, lovable-conversion.md, source lovable in POST /api/repo, one-shot bootstrap at launch, Add App row and spec/21-lovable.md (ported 2026-12-02). The notebook auto-run is rewritten in the vendored acp (POST /api/notebooks/bootstrap) because the original lives in the upstream acp submodule; the Add App list never preselects Lovable. |
 | `61d2e52c` | 2026-11-25 | v1.0.3 | not applicable | Release bump of the oplugins-truinst gitlink; the fork vendors oplugins-truinst as a directory (see the gitlink table). |
 | `3b4cd694` | 2026-11-27 | cleanup | not applicable | Removes aaa.code-workspace and .claude/settings.json; the fork keeps both on purpose (machine data stays in aaa.local.code-workspace). |
 | `28aef1e2` | 2026-11-27 | cleanup | not applicable | acp gitlink bump; the fork vendors acp/ (see the acp section). |
@@ -1357,7 +1357,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 464 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 465 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1549,7 +1549,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/5-git.md` | M | +15/-3 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
 | `spec/6-publish.md` | M | +10/-3 |  | 0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
-| `spec/8-e2e.md` | M | +8/-445 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
+| `spec/8-e2e.md` | M | +8/-445 |  | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 5 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +55/-154 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 3 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -1602,6 +1602,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/issue98-session-tree.mjs` | D | +0/-51 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/issue98-session-tree.test.mjs` | D | +0/-46 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/issue98.spec.mjs` | D | +0/-1051 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
+| `tests/lovable-source.spec.mjs` | A | +128/-0 |  | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App |
 | `tests/ollama-instances.test.mjs` | A | +238/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `tests/private-default-model.spec.mjs` | A | +93/-0 |  | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
@@ -1615,7 +1616,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tweaks.txt => docs/notes/tweaks.txt` | ? | +0/-0 |  |  |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
 | `web/app.html` | M | +387/-183 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 13 more |
-| `web/applist.html` | M | +314/-137 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 15 more |
+| `web/applist.html` | M | +394/-145 | **yes** | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 16 more |
 | `web/configure.html` | M | +332/-125 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 14 more |
 | `web/index.html` | M | +122/-89 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 7 more |
 | `web/js/bind.js` | M | +185/-7 | **yes** | 066da171 2026-11-25 UI: menu accessibili, etichette dei campi e modelli di chat filtrati<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>... and 1 more |

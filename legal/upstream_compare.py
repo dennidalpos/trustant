@@ -129,7 +129,7 @@ UPSTREAM_COMMITS = {
     "9d0c225d": ("equivalent", "The fork distinguishes the Ollama session usage limit from transient 429s on its own (3133d65b, #5)."),
     "388b60c6": ("not applicable", "Upstream version bump; the fork versions itself (version.txt)."),
     "2ac74daf": ("ported", "Splash launch heading reads \"Trustant Desktop\" in web/index.html and spec/1-index.md (ported 2026-12-02)."),
-    "ba710513": ("not ported", "\"Lovable project repo\" app source (lovable.go, lovable-conversion.md); the fork has no Lovable conversion."),
+    "ba710513": ("ported", "\"Lovable project repo\" app source: lovable.go, lovable-conversion.md, source lovable in POST /api/repo, one-shot bootstrap at launch, Add App row and spec/21-lovable.md (ported 2026-12-02). The notebook auto-run is rewritten in the vendored acp (POST /api/notebooks/bootstrap) because the original lives in the upstream acp submodule; the Add App list never preselects Lovable."),
     "61d2e52c": ("not applicable", "Release bump of the oplugins-truinst gitlink; the fork vendors oplugins-truinst as a directory (see the gitlink table)."),
     "3b4cd694": ("not applicable", "Removes aaa.code-workspace and .claude/settings.json; the fork keeps both on purpose (machine data stays in aaa.local.code-workspace)."),
     "28aef1e2": ("not applicable", "acp gitlink bump; the fork vendors acp/ (see the acp section)."),
