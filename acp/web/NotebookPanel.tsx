@@ -173,7 +173,7 @@ export function NotebookPanel({
 								</button>
 							) : (
 								<div className="notebook-hint">
-									add in configuration your github token to edit templates
+									Add your GitHub token in Configuration to edit templates
 								</div>
 							)}
 						</div>
@@ -230,7 +230,7 @@ export function NotebookPanel({
 
 			{index && !hasToken && !changed && (
 				<div className="notebook-hint">
-					add in configuration your github token to edit templates
+					Add your GitHub token in Configuration to edit templates
 				</div>
 			)}
 		</aside>

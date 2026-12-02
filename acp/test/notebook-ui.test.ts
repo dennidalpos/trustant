@@ -153,7 +153,7 @@ describe("template UI", () => {
 		expect(html).toContain('aria-label="Template name"');
 		expect(html).not.toContain("Save to GitHub");
 		expect(html).toContain(
-			"add in configuration your github token to edit templates",
+			"Add your GitHub token in Configuration to edit templates",
 		);
 	});
 

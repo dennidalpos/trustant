@@ -47,6 +47,11 @@ All notable changes to Trustant are listed here. The latest release tag is
   dialog has a name; close buttons have a 32 px target; long Private AI
   endpoint URLs wrap in the card; the Grid/List toggle no longer stretches on
   narrow screens.
+- Assistant chat: the session history list showed only dates because the rows
+  shrank and clipped the titles once there were many sessions; rows now keep
+  their height. The Copy and panel close buttons reach the 24 px minimum target
+  and the templates hint reads "Add your GitHub token in Configuration to edit
+  templates".
 - The `trustant-svc` Service exposes only port 8910; TruACP (4096) and Vite
   (5173) are no longer reachable from other pods without the host session gate.
   Takes effect when the manifests are redeployed.

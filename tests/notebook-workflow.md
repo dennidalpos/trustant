@@ -30,7 +30,7 @@
     and that selection clears at the end.
 12. Without `NOTEBOOK_GITHUB_TOKEN`, confirm the panel shows no read-only
     warning, no add-template section, and no **Save to GitHub** button — only
-    the unhighlighted note *"add in configuration your github token to edit
+    the unhighlighted note *"Add your GitHub token in Configuration to edit
     templates"*, and no token field. Confirm the Changed badge and the name and
     file fields are still shown.
 13. Try to select a different template. Confirm it asks before replacing the

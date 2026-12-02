@@ -420,9 +420,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 65 unmodified, 50 modified, 13 added, 62 removed
+- Files: 64 unmodified, 51 modified, 13 added, 62 removed
 
-#### Modified (50)
+#### Modified (51)
 
 - `.gitignore`
 - `.vscode/extensions.json`
@@ -469,6 +469,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `vitest.config.mts`
 - `web/ChatApp.tsx`
 - `web/NotebookNodeView.tsx`
+- `web/NotebookPanel.tsx`
 - `web/index.html`
 - `web/min-width-bridge.ts`
 - `web/prompt-history.ts`

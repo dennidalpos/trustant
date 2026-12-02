@@ -113,7 +113,7 @@ disables, only what cannot work:
 - no per-entry remove control;
 - no Save to GitHub button.
 
-A single unhighlighted note reads *"add in configuration your github token to
+A single unhighlighted note reads *"Add your GitHub token in Configuration to
 edit templates"*. It carries no border, background, or alert color — nothing is
 wrong, the upstream controls are simply absent. The Changed badge and the
 editable fields still appear, because that is how the user learns their edits

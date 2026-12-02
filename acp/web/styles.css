@@ -227,6 +227,8 @@ body {
 	border: 1px solid transparent;
 	border-radius: 5px;
 	padding: 0.12rem 0.4rem;
+	min-height: 1.5rem;
+	min-width: 1.5rem;
 	background: transparent;
 	color: var(--muted);
 	font: inherit;
@@ -489,6 +491,8 @@ body {
 }
 .session-row {
 	display: flex;
+	/* The list scrolls: a shrinking row would clip the session title. */
+	flex: 0 0 auto;
 	align-items: stretch;
 	width: 100%;
 	border: 1px solid var(--border);
@@ -749,6 +753,8 @@ body {
 	font-size: 0.78rem;
 }
 .icon-button {
+	min-width: 1.75rem;
+	min-height: 1.75rem;
 	border: 1px solid var(--border);
 	border-radius: 6px;
 	background: var(--bg-alt);
