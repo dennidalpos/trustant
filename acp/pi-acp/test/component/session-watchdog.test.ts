@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { PiAcpSession } from '../../src/acp/session.js'
 import { FakeAgentSideConnection, FakePiRpcProcess, asAgentConn } from '../helpers/fakes.js'
@@ -51,18 +51,44 @@ test('PiAcpSession: silent turn is abandoned, pi killed and queue dropped', asyn
 })
 
 test('PiAcpSession: events keep the turn alive', async () => {
-  const proc = new KillableFakeProc()
-  const session = makeSession(proc, 120)
+  // WHY: the watchdog compares Date.now() with the last event. Real timers made this test depend on
+  // the speed of the CI runner (a late 50 ms timer exceeded the 120 ms limit), so the clock is mocked.
+  mock.timers.enable({ apis: ['setInterval', 'Date'] })
+  try {
+    const proc = new KillableFakeProc()
+    const session = makeSession(proc, 120)
 
-  const turn = session.prompt('one')
-  for (let i = 0; i < 4; i++) {
-    await new Promise(r => setTimeout(r, 50))
-    proc.emit({ type: 'agent_start' })
+    const turn = session.prompt('one')
+    await new Promise(resolve => setImmediate(resolve))
+    // 200 ms in total: more than the 120 ms limit, but never 120 ms without an event.
+    for (let i = 0; i < 4; i++) {
+      mock.timers.tick(50)
+      proc.emit({ type: 'agent_start' })
+    }
+    proc.emit({ type: 'agent_end' })
+
+    assert.equal(await turn, 'end_turn')
+    assert.deepEqual(proc.killSignals, [])
+  } finally {
+    mock.timers.reset()
   }
-  proc.emit({ type: 'agent_end' })
+})
 
-  assert.equal(await turn, 'end_turn')
-  assert.deepEqual(proc.killSignals, [])
+test('PiAcpSession: the same silence without events is abandoned (mocked clock)', async () => {
+  mock.timers.enable({ apis: ['setInterval', 'Date'] })
+  try {
+    const proc = new KillableFakeProc()
+    const session = makeSession(proc, 120)
+
+    const turn = session.prompt('one')
+    await new Promise(resolve => setImmediate(resolve))
+    for (let i = 0; i < 4; i++) mock.timers.tick(50)
+
+    assert.equal(await turn, 'error')
+    assert.deepEqual(proc.killSignals, ['SIGKILL'])
+  } finally {
+    mock.timers.reset()
+  }
 })
 
 test('PiAcpSession: a running tool is not treated as a stall', async () => {
