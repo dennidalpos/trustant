@@ -93,6 +93,60 @@ describe("live ACP tool output", () => {
 	});
 });
 
+describe("AcpHandler bash output", () => {
+	it("accumulates terminal_output deltas into liveText until the call ends", async () => {
+		const subject = handler();
+		const updates: unknown[] = [];
+		subject.onSessionUpdate((update) => updates.push(update));
+		const send = (status: string, data?: string) =>
+			subject.sessionUpdate({
+				sessionId: "session-1",
+				update: {
+					sessionUpdate: "tool_call_update",
+					toolCallId: "bash-1",
+					status,
+					_meta: data ? { terminal_output: { terminal_id: "bash-1", data } } : {},
+				} as acp.SessionNotification["update"],
+			});
+		await send("in_progress", "cat: ");
+		await send("failed", "missing: No such file");
+		await send("failed");
+		expect(updates).toEqual([
+			expect.objectContaining({ liveText: "cat: " }),
+			expect.objectContaining({ liveText: "cat: missing: No such file" }),
+			expect.objectContaining({ liveText: undefined }),
+		]);
+	});
+
+	it("prefers text content and ignores output while replaying history", async () => {
+		let replaying = false;
+		const subject = handler(() => replaying);
+		const updates: unknown[] = [];
+		subject.onSessionUpdate((update) => updates.push(update));
+		const base = {
+			sessionUpdate: "tool_call_update",
+			toolCallId: "bash-2",
+			_meta: { terminal_output: { terminal_id: "bash-2", data: "stream" } },
+		};
+		await subject.sessionUpdate({
+			sessionId: "session-1",
+			update: {
+				...base,
+				content: [{ type: "content", content: { type: "text", text: "text" } }],
+			} as acp.SessionNotification["update"],
+		});
+		replaying = true;
+		await subject.sessionUpdate({
+			sessionId: "session-1",
+			update: base as acp.SessionNotification["update"],
+		});
+		expect(updates).toEqual([
+			expect.objectContaining({ liveText: "text" }),
+			expect.objectContaining({ liveText: undefined }),
+		]);
+	});
+});
+
 describe("AcpHandler Pi activity metadata", () => {
 	it("forwards validated versioned activity without adding chat text", async () => {
 		const subject = handler();

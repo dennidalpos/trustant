@@ -55,7 +55,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 130; every other file is identical to the baseline.
+- Files changed since the baseline: 132; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -72,7 +72,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +98/-111 | Documents the shared favicon in the embedded browser bundle. |
+| `SPEC.md` | modified | +108/-111 | Documents the shared favicon in the embedded browser bundle. |
 | `UPSTREAM.md` | added | +68/-0 | (auto) a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
@@ -174,13 +174,14 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
 | `test/stubs/obsidian.ts` | removed | +0/-31 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `test/trustant-runtime-extension.test.ts` | modified | +177/-2 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. |
+| `test/turn-diagnostics.test.ts` | added | +93/-0 | (auto) b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply |
 | `test/turn-progress.test.ts` | added | +77/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 | `tsconfig.eslint.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `tsconfig.json` | modified | +3/-3 | (auto) 19ef5423 2026-11-23 Major fase 2: TypeScript 7.0.2 in acp, pi-acp e react-mcp restano su 5.9 (#92); da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `versions.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `vitest.config.mts` | modified | +9/-12 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `web/ChatApp.tsx` | modified | +600/-368 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. |
+| `web/ChatApp.tsx` | modified | +616/-368 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. |
 | `web/Modal.tsx` | added | +112/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/index.html` | modified | +1/-0 | Declares the embedded Trustant favicon for direct browser access. |
@@ -188,6 +189,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `web/prompt-history.ts` | modified | +3/-5 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `web/styles.css` | modified | +70/-8 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/transport.ts` | modified | +37/-2 | Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes. |
+| `web/turn-diagnostics.ts` | added | +119/-0 | (auto) b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply |
 | `web/turn-progress.ts` | added | +76/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 
 The `acp/` delta is too large to reproduce line by line. Per-file diff: `git diff 9786f796380aa9b2000d8cebd913fa41150c89ed^{tree} HEAD:acp -- <file>`.
@@ -1268,7 +1270,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 468 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 471 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1305,7 +1307,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +184/-0 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 26 more |
+| `CHANGELOG.md` | A | +198/-0 |  | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories<br>... and 29 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1317,7 +1319,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +69/-0 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119) |
-| `app-agents.md` | M | +24/-0 | **yes** | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits |
+| `app-agents.md` | M | +24/-0 | **yes** | b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply<br>064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits |
 | `auth.go` | M | +102/-12 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 4 more |
 | `auth_host.go` | A | +387/-0 |  | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 2 more |
 | `auth_host_test.go` | A | +345/-0 |  | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>... and 1 more |
@@ -1329,7 +1331,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 | **yes** | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
 | `check_openserverless_actions.sh` | M | +20/-0 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action |
-| `configure.go` | M | +450/-231 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 13 more |
+| `configure.go` | M | +467/-232 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>... and 14 more |
 | `configure_test.go` | M | +350/-10 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 8 more |
 | `credits.go` | M | +1/-1 | **yes** | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +105/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
@@ -1357,7 +1359,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `files.go` | M | +4/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `files_test.go` | M | +56/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `git.go` | M | +156/-48 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 2 more |
-| `git_save_test.go` | M | +131/-0 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching |
+| `git_save_test.go` | M | +135/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 1 more |
 | `github.go` | M | +12/-10 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `github_test.go` | M | +19/-0 | **yes** | 95ad8b8f 2026-12-01 Make the GitHub login test wait for its goroutine |
 | `gitignore.go` | M | +2/-2 | **yes** | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1375,9 +1377,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +302/-98 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 13 more |
+| `launch.go` | M | +344/-98 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>... and 14 more |
 | `launch_bootstrap_test.go` | A | +78/-0 |  | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
-| `launch_lifecycle_test.go` | M | +198/-0 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 2 more |
+| `launch_lifecycle_test.go` | M | +244/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 3 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `legal/COMPONENTS.json` | A | +7868/-0 |  | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 24 more |
@@ -1396,8 +1398,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `lovable-conversion.md` | A | +107/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `lovable.go` | A | +988/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `lovable_test.go` | A | +355/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
-| `main.go` | M | +79/-3 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 6 more |
+| `main.go` | M | +80/-3 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 7 more |
 | `main_test.go` | M | +16/-4 | **yes** | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>fedf1ee9 2026-11-25 Isola la home e la config Pi durante go test<br>... and 1 more |
+| `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
 | `memory.go` | M | +6/-1 | **yes** | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
 | `middleware.go` | M | +99/-16 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 4 more |
@@ -1458,7 +1461,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record |
 | `spec/2a-config.md` | M | +154/-31 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 10 more |
 | `spec/3-app.md` | M | +33/-9 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 6 more |
-| `spec/4-launch.md` | M | +87/-51 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 12 more |
+| `spec/4-launch.md` | M | +100/-52 |  | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories<br>... and 14 more |
 | `spec/5-git.md` | M | +15/-3 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
 | `spec/6-publish.md` | M | +10/-3 |  | 0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
@@ -1528,7 +1531,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `truacp_runtime_test.go` | M | +2/-1 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `tweaks.txt => docs/notes/tweaks.txt` | ? | +0/-0 |  |  |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
-| `web/app.html` | M | +387/-183 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 13 more |
+| `web/app.html` | M | +426/-183 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 14 more |
 | `web/applist.html` | M | +394/-145 | **yes** | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 16 more |
 | `web/configure.html` | M | +332/-125 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 14 more |
 | `web/index.html` | M | +122/-89 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 7 more |

@@ -37,6 +37,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }
 
+/**
+ * WHY: Pi streams bash output as `_meta.terminal_output` deltas, never as text
+ * content, so a failed shell step reached the UI with no output and the
+ * "turn ended without a reply" notice could not quote it. Read the delta here
+ * and let the handler accumulate it per tool call.
+ */
+function readTerminalOutputDelta(value: unknown): string {
+	if (!isRecord(value)) return "";
+	const meta = value["_meta"];
+	if (!isRecord(meta)) return "";
+	const terminal = meta["terminal_output"];
+	if (!isRecord(terminal)) return "";
+	return typeof terminal["data"] === "string" ? terminal["data"] : "";
+}
+
+/** Bounds the per-call accumulation; the host truncates what it forwards anyway. */
+const TERMINAL_TEXT_MAX_CHARS = 16 * 1024;
+
 function readPiActivity(value: unknown): PiActivityMetadata | undefined {
 	if (!isRecord(value)) return undefined;
 	const meta = value["_meta"];
@@ -78,6 +96,8 @@ export class AcpHandler {
 
 	/** Tracks session updates during a prompt. */
 	private promptSessionUpdateCount = 0;
+	/** Bash output received so far per tool call, for the live tool text. */
+	private readonly terminalTextByToolCall = new Map<string, string>();
 
 	constructor(
 		private permissionManager: PermissionManager,
@@ -145,7 +165,29 @@ export class AcpHandler {
 				break;
 
 			case "tool_call":
-			case "tool_call_update":
+			case "tool_call_update": {
+				const replaying = this.isReplayingHistory();
+				const contentText = replaying
+					? undefined
+					: AcpTypeConverter.toLiveToolText(update.content);
+				let liveText = contentText;
+				if (!replaying) {
+					const delta = readTerminalOutputDelta(update);
+					if (delta) {
+						const accumulated = (
+							(this.terminalTextByToolCall.get(update.toolCallId) ?? "") + delta
+						).slice(0, TERMINAL_TEXT_MAX_CHARS);
+						this.terminalTextByToolCall.set(update.toolCallId, accumulated);
+					}
+					// Text content wins when present; bash output fills the gap.
+					if (!contentText) {
+						liveText =
+							this.terminalTextByToolCall.get(update.toolCallId) ?? contentText;
+					}
+					if (update.status === "completed" || update.status === "failed") {
+						this.terminalTextByToolCall.delete(update.toolCallId);
+					}
+				}
 				this.emitSessionUpdate({
 					type: update.sessionUpdate,
 					sessionId,
@@ -154,15 +196,14 @@ export class AcpHandler {
 					status: update.status || "pending",
 					kind: update.kind ?? undefined,
 					content: AcpTypeConverter.toToolCallContent(update.content),
-					liveText: this.isReplayingHistory()
-						? undefined
-						: AcpTypeConverter.toLiveToolText(update.content),
+					liveText,
 					locations: update.locations ?? undefined,
 					rawInput: update.rawInput as
 						| { [k: string]: unknown }
 						| undefined,
 				});
 				break;
+			}
 
 			case "plan":
 				this.emitSessionUpdate({

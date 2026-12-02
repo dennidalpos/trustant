@@ -94,6 +94,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The "turn ended without a reply" notice now quotes the output of the last
+  failed shell step. Pi sends bash output only as terminal metadata, which the
+  chat ignored, so the excerpt was always empty.
 - The assistant's database tools (PostgreSQL, Redis, S3, Milvus, MongoDB) start
   again when a `package.json` with `"type": "module"` sits in the home directory
   or any parent of `~/.local/bin`: `trustant-mcp-launch` is now a `sh` shim that

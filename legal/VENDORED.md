@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 94 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 96 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (94)
+### Added (96)
 
 - `.env.example`
 - `.gitattributes`
@@ -116,6 +116,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/tool-status.test.ts`
 - `test/tour-bridge.test.ts`
 - `test/trustant-runtime-extension.test.ts`
+- `test/turn-diagnostics.test.ts`
 - `test/turn-progress.test.ts`
 - `web/ChatApp.tsx`
 - `web/HeaderActionButton.tsx`
@@ -137,6 +138,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `web/tool-status.ts`
 - `web/tour-bridge.ts`
 - `web/transport.ts`
+- `web/turn-diagnostics.ts`
 - `web/turn-progress.ts`
 
 ### Removed (134)
@@ -418,7 +420,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 65 unmodified, 50 modified, 11 added, 62 removed
+- Files: 65 unmodified, 50 modified, 13 added, 62 removed
 
 #### Modified (50)
 
@@ -473,7 +475,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (11)
+#### Added (13)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
@@ -482,9 +484,11 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/notebook-bootstrap.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/provider-stream.integration.ts`
+- `test/turn-diagnostics.test.ts`
 - `test/turn-progress.test.ts`
 - `web/Modal.tsx`
 - `web/ToolOutputDisclosure.tsx`
+- `web/turn-diagnostics.ts`
 - `web/turn-progress.ts`
 
 #### Removed (62)

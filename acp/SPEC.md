@@ -534,7 +534,10 @@ The chat UI connects to a default agent and lets the user switch:
   turn ends with no assistant text, the strip says so and names the last failed
   tool with a 200-character excerpt of its output; slash commands such as
   `/compact` and shell turns are exempt, and the notice clears when the next
-  prompt starts.
+  prompt starts. Pi streams bash output only as `_meta.terminal_output` deltas,
+  so `AcpHandler` accumulates them per tool call (16 KB cap, dropped when the
+  call completes or fails) and reports them as the live tool text whenever the
+  update carries no text content; that is what the excerpt quotes.
 - The header row **never wraps** (#211). As the panel narrows, the agent,
   model and thinking/reasoning dropdowns shrink (with ellipsis) down to
   `--topbar-select-min`; status and icon buttons keep their size. When framed,
