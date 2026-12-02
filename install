@@ -238,13 +238,28 @@ then
    echo "ERROR: Trustant Serverless $TRUSERVERLESS_VERSION ($ARCH) could not be downloaded"
    exit 1
 fi
-if [ -z "$OLLAMA_VERSION" ]
+SHA_ARG="OLLAMA_SHA_$(echo "$ARCH" | tr '[:lower:]' '[:upper:]')"
+OLLAMA_SHA="$(grep -m1 "^ARG ${SHA_ARG}=" image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')"
+OLLAMA_FILE="dist/ollama-${OLLAMA_VERSION}-linux-${ARCH}.tar.zst"
+if [ -z "$OLLAMA_VERSION" ] || [ -z "$OLLAMA_SHA" ]
 then
-   echo "WARNING: no OLLAMA_VERSION in image/Dockerfile - start.sh will use the ollama installer"
-elif ! download "dist/ollama-${OLLAMA_VERSION}-linux-${ARCH}.tar.zst" \
+   echo "ERROR: ollama version or SHA-256 not found in image/Dockerfile"
+   exit 1
+elif ! download "$OLLAMA_FILE" \
    "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-${ARCH}.tar.zst"
 then
-   echo "WARNING: ollama $OLLAMA_VERSION could not be downloaded - start.sh will use the ollama installer"
+   echo "WARNING: ollama $OLLAMA_VERSION could not be downloaded - start.sh will try again"
+else
+   if command -v sha256sum >/dev/null 2>&1
+   then ACTUAL="$(sha256sum "$OLLAMA_FILE" | cut -d' ' -f1)"
+   else ACTUAL="$(shasum -a 256 "$OLLAMA_FILE" | cut -d' ' -f1)"
+   fi
+   if [ "$ACTUAL" != "$OLLAMA_SHA" ]
+   then
+      rm -f "$OLLAMA_FILE"
+      echo "ERROR: ollama checksum mismatch (expected $OLLAMA_SHA, got $ACTUAL); $OLLAMA_FILE was deleted"
+      exit 1
+   fi
 fi
 
 echo "Trustant download is ready, please cd $DEST and type ./start.sh"
@@ -449,10 +464,23 @@ echo > /dev/null <<"out-null" ###
         Write-Host "ERROR: Trustant Serverless $TsVersion ($Arch) could not be downloaded"
         return
     }
-    if (-not $OllamaVersion) {
-        Write-Host "WARNING: no OLLAMA_VERSION in image\Dockerfile - start.sh will use the ollama installer"
-    } elseif (-not (& $Download (Join-Path $Dest "dist\ollama-${OllamaVersion}-linux-${Arch}.tar.zst") "https://github.com/ollama/ollama/releases/download/v${OllamaVersion}/ollama-linux-${Arch}.tar.zst")) {
-        Write-Host "WARNING: ollama $OllamaVersion could not be downloaded - start.sh will use the ollama installer"
+    $ShaPattern = "^ARG OLLAMA_SHA_$($Arch.ToUpper())="
+    $ShaLine = Select-String -Path (Join-Path $Dest 'image\Dockerfile') -Pattern $ShaPattern -ErrorAction SilentlyContinue | Select-Object -First 1
+    $OllamaSha = if ($ShaLine) { ($ShaLine.Line -split '=', 2)[1].Trim() } else { '' }
+    if (-not $OllamaVersion -or -not $OllamaSha) {
+        Write-Host "ERROR: ollama version or SHA-256 not found in image\Dockerfile"
+        return
+    }
+    $OllamaFile = Join-Path $Dest "dist\ollama-${OllamaVersion}-linux-${Arch}.tar.zst"
+    if (-not (& $Download $OllamaFile "https://github.com/ollama/ollama/releases/download/v${OllamaVersion}/ollama-linux-${Arch}.tar.zst")) {
+        Write-Host "WARNING: ollama $OllamaVersion could not be downloaded - start.sh will try again"
+    } else {
+        $Actual = (Get-FileHash -Algorithm SHA256 -Path $OllamaFile).Hash.ToLower()
+        if ($Actual -ne $OllamaSha) {
+            Remove-Item -Force $OllamaFile
+            Write-Host "ERROR: ollama checksum mismatch (expected $OllamaSha, got $Actual); $OllamaFile was deleted"
+            return
+        }
     }
 
     Write-Host "Trustant download is ready, please cd $Dest and type .\start.ps1"

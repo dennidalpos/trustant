@@ -132,6 +132,12 @@ DIST_DIR="dist"                              # host-side cache (.deb + ollama ta
 # from disk instead of downloading again; changing the version below just names a
 # different cache entry and downloads that one once.
 OLLAMA_VERSION="${OLLAMA_VERSION:-$(grep -m1 '^ARG OLLAMA_VERSION=' image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')}"
+# The tarball is verified against the SHA-256 pinned next to that ARG line;
+# overriding the version also requires OLLAMA_SHA256 with the digest of the
+# tarball for this architecture.
+OLLAMA_IMAGE_VERSION="$(grep -m1 '^ARG OLLAMA_VERSION=' image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')"
+OLLAMA_SHA_AMD64="$(grep -m1 '^ARG OLLAMA_SHA_AMD64=' image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')"
+OLLAMA_SHA_ARM64="$(grep -m1 '^ARG OLLAMA_SHA_ARM64=' image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')"
 GH_VERSION="$(grep -m1 '^ARG GH_VERSION=' image/Dockerfile 2>/dev/null | cut -d= -f2 | tr -d ' ')"
 
 # Keep the release identity and both supported archive digests in source so a
@@ -390,10 +396,30 @@ GUEST
   ok "reverse proxy listening on :8080"
 }
 
+# SHA-256 of a file; macOS has shasum, Linux sha256sum.
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+# verify_ollama_file <file> <expected>: a mismatch deletes the file and stops.
+verify_ollama_file() {
+  local actual
+  actual="$(sha256_of "$1")"
+  [[ "$actual" == "$2" ]] && return 0
+  rm -f "$1"
+  fail "ollama tarball checksum mismatch for $1 (expected $2, got ${actual:-nothing}); the file was deleted"
+}
+
 # Resolve + cache the ollama release tarball for the guest arch into dist/,
-# downloading it only when the cache entry is absent. Sets the global
-# OLLAMA_TARBALL (empty when there is nothing usable, which leaves ensure_ollama
-# on its upstream-installer path).
+# downloading it only when the cache entry is absent. Cached and downloaded
+# files are both verified against the pinned SHA-256. Sets the global
+# OLLAMA_TARBALL, left empty when no tarball could be obtained: ensure_ollama
+# then succeeds only if the pinned version is already installed. There is no
+# fallback to the upstream install script, which cannot be verified.
 #
 # WHY this is cached at all: upstream's install.sh always re-downloads ~1.5GB and
 # offers no local-artifact option, so `./start.sh -k && ./start.sh` used to pay
@@ -401,40 +427,45 @@ GUEST
 # — so a recreated VM reuses it, exactly as it does for the ~4GB .deb.
 ensure_ollama_tarball() {
   OLLAMA_TARBALL=""
-  [[ -n "${OLLAMA_VERSION:-}" ]] || {
-    warn "OLLAMA_VERSION is empty — not caching the ollama tarball"
-    return 0
-  }
+  [[ -n "${OLLAMA_VERSION:-}" ]] ||
+    fail "OLLAMA_VERSION is empty — check the ARG line in image/Dockerfile"
 
-  local ARCH URL TMP
+  local ARCH SHA URL FILE TMP
   # The guest runs the host arch (vz on macOS, this machine on Linux/WSL).
   case "$(uname -m)" in
-    arm64|aarch64) ARCH=arm64 ;;
-    x86_64|amd64)  ARCH=amd64 ;;
-    *) warn "unsupported ollama architecture: $(uname -m) — falling back to the upstream installer"; return 0 ;;
+    arm64|aarch64) ARCH=arm64; SHA="${OLLAMA_SHA_ARM64:-}" ;;
+    x86_64|amd64)  ARCH=amd64; SHA="${OLLAMA_SHA_AMD64:-}" ;;
+    *) fail "unsupported ollama architecture: $(uname -m)" ;;
   esac
+  [[ "$OLLAMA_VERSION" == "${OLLAMA_IMAGE_VERSION:-}" ]] || SHA=""
+  SHA="${OLLAMA_SHA256:-$SHA}"
+  [[ -n "$SHA" ]] ||
+    fail "no pinned SHA-256 for ollama ${OLLAMA_VERSION} (${ARCH}) — set OLLAMA_SHA256"
 
-  OLLAMA_TARBALL="${DIST_DIR}/ollama-${OLLAMA_VERSION}-linux-${ARCH}.tar.zst"
+  FILE="${DIST_DIR}/ollama-${OLLAMA_VERSION}-linux-${ARCH}.tar.zst"
   mkdir -p "$DIST_DIR"
 
-  if [[ -s "$OLLAMA_TARBALL" ]]; then
-    ok "Using cached ollama tarball: $OLLAMA_TARBALL"
+  if [[ -s "$FILE" ]]; then
+    verify_ollama_file "$FILE" "$SHA"
+    OLLAMA_TARBALL="$FILE"
+    ok "Using cached ollama tarball: $FILE"
     return 0
   fi
 
   URL="https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-${ARCH}.tar.zst"
-  echo "--- Downloading ollama ${OLLAMA_VERSION} (~1.5GB) -> $OLLAMA_TARBALL ---"
+  echo "--- Downloading ollama ${OLLAMA_VERSION} (~1.5GB) -> $FILE ---"
   # Download to a temp file then move into place, so an interrupted download
   # never leaves a truncated cache entry that later runs would trust.
-  TMP="${OLLAMA_TARBALL}.part"
+  TMP="${FILE}.part"
   if ! curl -fL --retry 3 -o "$TMP" "$URL"; then
     rm -f "$TMP"
-    warn "ollama download failed — falling back to the upstream installer"
-    OLLAMA_TARBALL=""
+    warn "ollama download failed — continuing only if ${OLLAMA_VERSION} is already installed"
     return 0
   fi
-  mv "$TMP" "$OLLAMA_TARBALL"
-  ok "Downloaded $OLLAMA_TARBALL"
+  verify_ollama_file "$TMP" "$SHA"
+  mv "$TMP" "$FILE"
+  OLLAMA_TARBALL="$FILE"
+  ok "Downloaded $FILE"
 }
 
 # Install ollama as a host process, pinned to OLLAMA_VERSION, and enable its
@@ -445,8 +476,8 @@ ensure_ollama_tarball() {
 #
 # Installs from the host-cached tarball (ensure_ollama_tarball) when there is
 # one, so a rebuilt VM never re-downloads. The extraction and the systemd unit
-# below reproduce what upstream's install.sh does for this case; when no cache
-# entry is available it falls back to that installer unchanged.
+# below reproduce what upstream's install.sh does for this case. Without a
+# verified tarball it only accepts an already installed pinned version.
 ensure_ollama() {
   # OLLAMA_EXTERNAL=1: Ollama runs elsewhere (e.g. the Windows app) and owns
   # localhost:11434. Do not install or enable the local service — on WSL the
@@ -505,12 +536,11 @@ WantedBy=default.target
 UNIT
   systemctl daemon-reload
 else
-  echo "no cached ollama tarball — using the upstream installer"
-  curl -fsSL https://ollama.com/install.sh >/tmp/ollama-install.sh
-  env OLLAMA_VERSION="$OLLAMA_VERSION" bash /tmp/ollama-install.sh
-  rm -f /tmp/ollama-install.sh
+  echo "no verified ollama ${OLLAMA_VERSION} tarball and that version is not installed." >&2
+  echo "Re-run with network access, or put the tarball in dist/, or set OLLAMA_EXTERNAL=1." >&2
+  exit 1
 fi
-# Make sure the service is up on 127.0.0.1:11434, however it was installed.
+# Make sure the service is up on 127.0.0.1:11434.
 systemctl enable --now ollama 2>/dev/null || true
 GUEST
   if $NATIVE_LINUX; then

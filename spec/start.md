@@ -351,12 +351,18 @@ reused as-is; the download runs only when the file is absent.
 `OLLAMA_VERSION` is a plain variable near the top of `start.sh`, defaulting to
 the image's `ARG OLLAMA_VERSION=` and overridable from the environment. It names
 the cache entry, so changing it downloads that version once and leaves the
-previous file in `dist/`. Anything that goes wrong with the cache — empty
-version, unsupported arch, failed download — falls back to the upstream
-installer, so the install never depends on the cache working. One consequence of
-installing from the tarball: the upstream installer's GPU handling is skipped,
-so on a native Linux host with a GPU the fallback path is what would set up
-CUDA/ROCm drivers. In the VM this changes nothing — it is CPU-only either way.
+previous file in `dist/`.
+
+The tarball is always verified against a pinned SHA-256, cached or just
+downloaded: `ARG OLLAMA_SHA_AMD64=` / `ARG OLLAMA_SHA_ARM64=` in
+image/Dockerfile, or `OLLAMA_SHA256` from the environment (required when
+`OLLAMA_VERSION` is overridden). A mismatch deletes the file and stops with the
+expected and actual digests. There is no fallback to the upstream
+`install.sh`, which cannot be verified: an empty version, an unsupported
+architecture or a missing digest stop the start; a failed download is accepted
+only when the pinned version is already installed. The tarball path installs no
+GPU drivers; on a native Linux host with a GPU install CUDA/ROCm yourself, or
+manage Ollama yourself and set `OLLAMA_EXTERNAL=1`.
 
 ## Pinned kubefwd in the VM
 
@@ -645,8 +651,7 @@ Run the same helpers the macOS finish path runs, against this host:
   makes the app reachable from another machine on the network;
 - ollama on `localhost:11434`, pinned to the image's `OLLAMA_VERSION`, from the
   same `dist/` cache (see above). Unlike the VM, a native host is not restricted
-  to CPU, but the cached tarball path installs no GPU drivers — only the
-  upstream-installer fallback detects CUDA/ROCm;
+  to CPU, but the tarball path installs no GPU drivers;
 - the pinned `kubefwd` 1.25.18 with its SHA-256 verification;
 - the `gh` and `jq` apt packages.
 

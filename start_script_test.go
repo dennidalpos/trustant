@@ -17,6 +17,8 @@ package main
 
 import (
 	"os"
+	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -306,3 +308,57 @@ func TestStartScriptsKeepVMInDataAndSeedDist(t *testing.T) {
 		}
 	}
 }
+
+// The ollama tarball is only ever installed after its pinned SHA-256 matched,
+// and nothing falls back to the unverifiable upstream install script.
+func TestOllamaTarballIsVerified(t *testing.T) {
+	content, err := os.ReadFile("start.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(content)
+	if strings.Contains(script, "ollama.com/install.sh") {
+		t.Fatal("start.sh must not run the upstream ollama installer")
+	}
+	begin := strings.Index(script, "# SHA-256 of a file;")
+	end := strings.Index(script, "# Install ollama as a host process, pinned")
+	if begin < 0 || end <= begin {
+		t.Fatal("start.sh ollama download block not found")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
+	}
+	// curl is faked: it writes "payload" to the -o target.
+	const payloadSHA = "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+	run := func(sha string, cached bool) (string, bool, error) {
+		dist := t.TempDir()
+		fixture := "ok() { echo \"$1\"; }\nwarn() { echo \"$1\"; }\nfail() { echo \"$1\"; exit 1; }\n" +
+			"curl() { while [ \"$1\" != -o ]; do shift; done; printf payload > \"$2\"; }\n" +
+			"uname() { echo x86_64; }\n" + script[begin:end] +
+			"DIST_DIR='" + dist + "'; OLLAMA_VERSION=1.0.0; OLLAMA_IMAGE_VERSION=1.0.0; OLLAMA_SHA_AMD64='" + sha + "'\n"
+		if cached {
+			fixture += "printf payload > \"$DIST_DIR/ollama-1.0.0-linux-amd64.tar.zst\"\n"
+		}
+		fixture += "ensure_ollama_tarball\necho \"tarball=$OLLAMA_TARBALL\"\n"
+		out, err := exec.Command("bash", "-euo", "pipefail", "-c", fixture).CombinedOutput()
+		entries, readErr := os.ReadDir(dist)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		return string(out), len(entries) > 0, err
+	}
+	for _, cached := range []bool{false, true} {
+		out, kept, err := run(payloadSHA, cached)
+		if err != nil || !kept || !strings.Contains(out, "tarball=/") {
+			t.Fatalf("matching checksum (cached=%v) rejected: %v\n%s", cached, err, out)
+		}
+		out, kept, err = run(strings.Repeat("0", 64), cached)
+		if err == nil || kept || !strings.Contains(out, "checksum mismatch") {
+			t.Fatalf("wrong checksum (cached=%v) accepted: %v kept=%v\n%s", cached, err, kept, out)
+		}
+	}
+	if out, _, err := run("", false); err == nil || !strings.Contains(out, "OLLAMA_SHA256") {
+		t.Fatalf("missing checksum accepted: %v\n%s", err, out)
+	}
+}
+

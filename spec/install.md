@@ -77,8 +77,10 @@ scripts as ANSI.
     the checkout's `truserverless.txt`. Missing pin or failed download: error,
     stop.
   - `ollama-<ver>-linux-<arch>.tar.zst` from the ollama GitHub release,
-    `<ver>` from `ARG OLLAMA_VERSION=` in `image/Dockerfile`. A missing version
-    or failed download only warns: `start.sh` then uses the ollama installer.
+    `<ver>` from `ARG OLLAMA_VERSION=` in `image/Dockerfile`, verified (cached
+    or downloaded) against `ARG OLLAMA_SHA_<ARCH>=`. A missing version or
+    digest, or a mismatch (the file is deleted), is an error. A failed download
+    only warns: `start.sh` tries again.
   - `<arch>` is `arm64` or `amd64`: `dpkg --print-architecture` on Linux,
     `uname -m` on macOS, `RuntimeInformation.OSArchitecture` (falling back to
     `PROCESSOR_ARCHITEW6432`/`PROCESSOR_ARCHITECTURE`) on Windows, since the
