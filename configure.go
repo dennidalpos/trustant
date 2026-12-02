@@ -693,7 +693,44 @@ func configurationPayload(cfg *trustantConfig) (map[string]interface{}, error) {
 	}
 	notebook["has_token"] = token != ""
 	payload["notebook"] = notebook
+	// The browser never needs these: other endpoints own them and a POST
+	// keeps the stored values.
+	for _, key := range browserHiddenConfigKeys {
+		delete(payload, key)
+	}
+	if isSecretAPIKey(cfg.APIKey) {
+		payload["api_key"] = maskedAPIKey
+	}
 	return payload, nil
+}
+
+// maskedAPIKey stands for the stored api_key in browser traffic. Posted back
+// unchanged, it means "keep the stored key".
+const maskedAPIKey = "********"
+
+// browserHiddenConfigKeys are the trustant.json keys carrying secrets that
+// GET /api/configuration leaves out.
+var browserHiddenConfigKeys = []string{"apps", "predefined_env", "shared_production", "license", "provisioning_token"}
+
+// isSecretAPIKey excludes the empty key and the "dummy" placeholder of Ollama
+// and of keyless endpoints, which the UI shows and compares.
+func isSecretAPIKey(key string) bool {
+	return key != "" && key != "dummy"
+}
+
+// storedAPIKey resolves a masked key sent back by the browser. It is only
+// released for the endpoint it was saved with: otherwise anyone reaching the
+// API could have it sent to a URL of their choice.
+func storedAPIKey(baseURL string) (string, error) {
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return "", err
+	}
+	trim := func(value string) string { return strings.TrimRight(strings.TrimSpace(value), "/") }
+	if trim(baseURL) != trim(cfg.BaseURL) {
+		return "", errors.New("enter the API key again: the stored one belongs to another base_url")
+	}
+	return cfg.APIKey, nil
 }
 
 // modelLimitsEqual reports whether two map[string]*ModelLimits values have
@@ -2607,6 +2644,15 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		req.BaseURL = inst.URL + "/v1"
 		req.APIKey = readOllamaInstanceKey(inst.ID)
 	}
+	if req.APIKey == maskedAPIKey {
+		key, err := storedAPIKey(req.BaseURL)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		req.APIKey = key
+	}
 	baseURL := strings.TrimRight(strings.TrimSpace(req.BaseURL), "/")
 	if baseURL == "" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -2765,6 +2811,15 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 	if _, err := validateNotebookGitHubTokenUpdate(notebookInput.Notebook.GitHubToken); err != nil {
 		http.Error(w, "Invalid notebook configuration: "+err.Error(), http.StatusBadRequest)
 		return
+	}
+
+	if cfg.APIKey == maskedAPIKey {
+		key, err := storedAPIKey(cfg.BaseURL)
+		if err != nil {
+			http.Error(w, "Invalid configuration: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		cfg.APIKey = key
 	}
 
 	var validationError string

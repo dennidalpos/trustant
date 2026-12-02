@@ -1002,6 +1002,14 @@ Returns the merged configuration (base + workspace overrides) as JSON. The
 notebook block includes `repository`, `ref`, and `has_token`; it never contains
 the GitHub token value.
 
+The response never carries secrets: `apps`, `predefined_env`,
+`shared_production`, `license` and `provisioning_token` are left out (their own
+endpoints serve what the UI needs, and a POST keeps the stored values), and a
+real `api_key` is replaced by `********` (an empty key or `dummy` is returned as
+is). `POST /api/configuration` and `POST /api/discover-models` accept that
+placeholder as "use the stored key" only when `base_url` is the stored one;
+otherwise they answer 400. Local authentication stays disabled by default.
+
 # POST /api/configuration
 
 The unified save endpoint used by `configure.html` and by the splash provider-choice handlers. Performs two steps in order and returns a single JSON result:
