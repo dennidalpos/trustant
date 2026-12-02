@@ -39,7 +39,7 @@ func TestNoStoreHTMLPreventsStaleConfigurationFlow(t *testing.T) {
 	// configuration pages, so they are never stored. Stylesheets and scripts may
 	// be cached but must be revalidated, otherwise a stale CSS or JS file is
 	// paired with an upgraded page.
-	for _, path := range []string{"/trustant-ui.css", "/tailwind.js", "/js/shared.js"} {
+	for _, path := range []string{"/trustant-ui.css", "/tailwind.css", "/js/shared.js"} {
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)

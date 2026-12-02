@@ -362,3 +362,18 @@ func TestHostCookieIsPartitionedWhereEmbeddingNeedsIt(t *testing.T) {
 		}
 	}
 }
+
+// The session cookie is Strict, so a link straight to an application host, or a
+// cross-site one back to the trustant host, arrives anonymous: the app list must
+// open applications through the same-site host-open page.
+func TestAppListOpensApplicationsThroughHostOpen(t *testing.T) {
+	data, err := os.ReadFile("web/applist.html")
+	if err != nil {
+		t.Fatalf("read web/applist.html: %s", err)
+	}
+	for _, required := range []string{"local: developmentLink(app.name)", "'" + hostOpenPath + "?host='"} {
+		if !strings.Contains(string(data), required) {
+			t.Fatalf("app list is missing %q", required)
+		}
+	}
+}

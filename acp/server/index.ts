@@ -46,6 +46,8 @@ import { SessionHost } from "./session-host";
 import { routes, type RouteContext, type RouteKey } from "./routes";
 import { WS_PATH, type WsEvent } from "./protocol";
 import { WEB_BUNDLE } from "./web-bundle.generated";
+import { isTrustedRequest } from "./request-guard";
+import { buildAsset, sendAsset, type StaticAsset } from "./static-asset";
 
 const CLIENT_VERSION = "0.11.0-standalone";
 
@@ -109,10 +111,24 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 	res.end(json);
 }
 
+// Prompts and notebooks may carry images, so the cap is generous but finite.
+const MAX_BODY_BYTES = 32 * 1024 * 1024;
+
+/** The managed runtime is reached only through the Trustant proxy. */
+const MANAGED = process.env.TRUSTANT_MANAGED_RUNTIME === "1";
+
 function readBody(req: IncomingMessage): Promise<unknown> {
 	return new Promise((resolve, reject) => {
 		const chunks: Buffer[] = [];
-		req.on("data", (c: Buffer) => chunks.push(c));
+		let size = 0;
+		req.on("data", (c: Buffer) => {
+			size += c.byteLength;
+			if (size <= MAX_BODY_BYTES) chunks.push(c);
+			else {
+				chunks.length = 0;
+				reject(new Error("Bad request: body too large"));
+			}
+		});
 		req.on("end", () => {
 			const raw = Buffer.concat(chunks).toString("utf8");
 			if (!raw) return resolve({});
@@ -167,8 +183,11 @@ const HAS_EMBEDDED_WEB = Object.keys(WEB_BUNDLE).length > 0;
  * Returns false when the file is absent in both, so the caller can fall back to
  * the status page.
  */
+const embeddedAssets = new Map<string, StaticAsset>();
+
 async function serveStatic(
 	pathname: string,
+	req: IncomingMessage,
 	res: ServerResponse,
 ): Promise<boolean> {
 	const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
@@ -179,12 +198,17 @@ async function serveStatic(
 	// 1) Embedded bundle (base64), independent of the filesystem.
 	const embedded = WEB_BUNDLE[safe];
 	if (embedded !== undefined) {
-		const data = Buffer.from(embedded, "base64");
-		res.writeHead(200, {
-			"content-type": MIME[extname(safe)] ?? "application/octet-stream",
-			"content-length": data.byteLength,
-		});
-		res.end(data);
+		let asset = embeddedAssets.get(safe);
+		if (!asset) {
+			asset = buildAsset(Buffer.from(embedded, "base64"));
+			embeddedAssets.set(safe, asset);
+		}
+		sendAsset(
+			req.headers,
+			res,
+			asset,
+			MIME[extname(safe)] ?? "application/octet-stream",
+		);
 		return true;
 	}
 
@@ -331,7 +355,12 @@ async function runServer(
 		void handleRequest(req, res, ctx);
 	});
 
-	const wss = new WebSocketServer({ server: httpServer, path: WS_PATH });
+	const wss = new WebSocketServer({
+		server: httpServer,
+		path: WS_PATH,
+		verifyClient: ({ req }: { req: IncomingMessage }) =>
+			isTrustedRequest(req.headers, MANAGED),
+	});
 	wss.on("connection", (ws) => {
 		sockets.add(ws);
 		ws.send(JSON.stringify({ type: "connected" } satisfies WsEvent));
@@ -340,9 +369,10 @@ async function runServer(
 	});
 
 	const port = config.server.port;
-	// Bind to 0.0.0.0 so the server is reachable from other machines on the
-	// network (e.g. http://<host-ip>:<port>/), not just localhost.
-	const host_addr = config.server.host ?? "0.0.0.0";
+	// Managed by Trustant the only client is its proxy on this machine, which
+	// applies the login. Standalone, bind 0.0.0.0 so the server is reachable
+	// from other machines on the network, unless config.server.host says else.
+	const host_addr = MANAGED ? "127.0.0.1" : (config.server.host ?? "0.0.0.0");
 	await new Promise<void>((resolve) =>
 		httpServer.listen(port, host_addr, resolve),
 	);
@@ -380,16 +410,8 @@ async function handleRequest(
 	res: ServerResponse,
 	ctx: RouteContext,
 ): Promise<void> {
-	// Permissive CORS for the local browser bundle.
-	res.setHeader("access-control-allow-origin", "*");
-	res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
-	res.setHeader("access-control-allow-headers", "content-type");
-	if (req.method === "OPTIONS") {
-		res.writeHead(204);
-		res.end();
-		return;
-	}
-
+	// No CORS headers: the web bundle is same-origin, and the API runs shell
+	// commands for whoever reaches it.
 	const url = new URL(req.url ?? "/", "http://localhost");
 
 	// Liveness probe.
@@ -405,7 +427,7 @@ async function handleRequest(
 		!url.pathname.startsWith("/api/") &&
 		url.pathname !== WS_PATH
 	) {
-		if (await serveStatic(url.pathname, res)) return;
+		if (await serveStatic(url.pathname, req, res)) return;
 
 		// No bundle: root falls back to the human-readable status page so the
 		// server is still discoverable in a browser before `npm run build:web`.
@@ -418,6 +440,11 @@ async function handleRequest(
 			res.end(html);
 			return;
 		}
+	}
+
+	if (!isTrustedRequest(req.headers, MANAGED)) {
+		send(res, 403, { error: "Forbidden: cross-origin request" });
+		return;
 	}
 
 	const key = `${req.method} ${url.pathname}` as RouteKey;

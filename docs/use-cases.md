@@ -176,9 +176,9 @@ Credentials belong in an operator-managed secret or process environment. With lo
 
 | Goal | Do this |
 |---|---|
-| Restart the dev loop | `./run.sh` inside Ubuntu (macOS: `./ssh.sh ./run.sh`), Ctrl+C to stop |
+| Restart the dev loop | `./run.sh` inside Ubuntu (macOS: `./scripts/ssh.sh ./run.sh`), Ctrl+C to stop |
 | Update after a `git pull` | `git pull --ff-only`, `./setup.sh`, `./run.sh` |
 | Stop the environment | `./start.sh -s` (macOS) or `.\start.ps1 -s` (Windows) |
 | Discard the environment | `./start.sh -k` or `.\start.ps1 -k`: removes the VM or distribution, not your checkout |
 
-Review local changes with `git status --short` before updating. On Windows and macOS, run `setup.sh` and `run.sh` inside the environment (the shell commands are printed by `start.ps1`, or use `./ssh.sh -d` on macOS).
+Review local changes with `git status --short` before updating. On Windows and macOS, run `setup.sh` and `run.sh` inside the environment (the shell commands are printed by `start.ps1`, or use `./scripts/ssh.sh -d` on macOS).

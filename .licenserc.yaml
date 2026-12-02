@@ -105,7 +105,7 @@ header:
     - '**/package-lock.json'
     - '**/*.min.js'
     - '**/*.min.css'
-    - 'web/tailwind.js'
+    - 'web/tailwind.css'
 
     # Generated / data files with no comment syntax
     - '_build.txt'

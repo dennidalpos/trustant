@@ -17,7 +17,7 @@
 
 usage() {
   cat <<'USAGE'
-Usage: ./ssh.sh [-p|-d|-i] [command...]
+Usage: ./scripts/ssh.sh [-p|-d|-i] [command...]
 
   -d   development access — log in as your own user ($USER) into your
        development files, starting in the current directory

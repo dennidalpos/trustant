@@ -62,7 +62,22 @@ func gatedHost(label string) bool {
 const applicationActionPrefix = "/api/my/"
 
 func openApplicationAction(label, path string) bool {
-	return !gatedHostLabels[label] && strings.HasPrefix(path, applicationActionPrefix)
+	return !gatedHostLabels[label] && strings.HasPrefix(path, applicationActionPrefix) && !hasDotSegment(path)
+}
+
+// hasDotSegment reports a "." or ".." segment (or a backslash, which some
+// servers read as a separator) in a decoded path. The proxy forwards the path as
+// received, so a server behind it could normalize /api/my/../ into a gated page.
+func hasDotSegment(path string) bool {
+	if strings.Contains(path, "\\") {
+		return true
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "." || segment == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 // hostAuth is the manager that gates the proxied hosts. main sets it; it stays
@@ -159,10 +174,20 @@ const hostOpenPath = "/auth/host-open"
 
 // safeHostNext keeps a post-login path on the same host.
 func safeHostNext(next string) string {
-	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") || next == hostAuthPath {
+	if !isLocalPath(next) || next == hostAuthPath {
 		return "/"
 	}
 	return next
+}
+
+// isLocalPath reports whether value is a path on the current host. Browsers drop
+// tabs and newlines from URLs and read a backslash as a slash, so any of those
+// can turn "/<tab>/evil" into a protocol-relative address.
+func isLocalPath(value string) bool {
+	if !strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") {
+		return false
+	}
+	return strings.IndexFunc(value, func(r rune) bool { return r < 0x20 || r == 0x7f || r == '\\' }) < 0
 }
 
 // handleHostOpen (GET /auth/host-open?host=<label>&next=<path>) mints a token

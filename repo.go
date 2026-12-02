@@ -275,6 +275,7 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
+	cfg, cfgErr := loadTrustantConfig()
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
@@ -284,13 +285,9 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		// Bare repos have config directly in the repo dir
 		gitConfigPath := filepath.Join(WorkspaceDir, "workspace", name, "config")
 
-		// Check if this is a bare git repo
+		// Skip anything that is not a bare git repo
 		if _, err := os.Stat(gitConfigPath); os.IsNotExist(err) {
-			// Also check for non-bare repos (.git/config) for backward compatibility
-			gitConfigPath = filepath.Join(WorkspaceDir, "workspace", name, ".git", "config")
-			if _, err := os.Stat(gitConfigPath); os.IsNotExist(err) {
-				continue
-			}
+			continue
 		}
 
 		// Read git config to get remote origin
@@ -307,7 +304,6 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 
 		// Read production config from workspace config
 		var apihost, opsuser, opsrepo string
-		cfg, cfgErr := loadTrustantConfig()
 		if cfgErr == nil && cfg.Apps != nil && cfg.Apps[name] != nil {
 			apihost = cfg.Apps[name].Production["OPS_APIHOST"]
 			opsuser = cfg.Apps[name].Production["OPS_USER"]
@@ -878,6 +874,9 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to parse multipart form", http.StatusInternalServerError)
 		return
 	}
+	// net/http removes the temporary files only from its own *Request; the auth
+	// middleware passes a copy, so they must be removed here.
+	defer r.MultipartForm.RemoveAll()
 
 	// Get the name field
 	name := r.FormValue("name")

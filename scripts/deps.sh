@@ -25,7 +25,7 @@ set -euo pipefail
 # node_modules / the Go module cache, or are downloaded once into the
 # gitignored legal/.cache (npm, uv and network access needed). `--clean`
 # drops that cache first.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ "${1:-}" = "--clean" ]; then
     rm -rf legal/.cache

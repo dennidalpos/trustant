@@ -177,6 +177,9 @@ and branch. Its task definitions
 verify the Linux downloads of kubectl, kind, yq and Helm with architecture-specific
 SHA-256 checksums before installing them.
 
+The Ollama and mcp-s3 release archives are verified against the SHA-256 values
+declared as `ARG`s in `image/Dockerfile`; update them together with the version.
+
 The Ollama loader supplies the `ollama` binary, its CPU libraries, and the
 `llama-server` executable to the runtime stage. Ollama starts that executable
 when it loads a model.

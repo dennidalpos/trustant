@@ -99,6 +99,6 @@ The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) also assume POSIX pat
 
 ## Documentation and security
 
-[Docs index](docs/README.md) · [Specifications](spec/) · [Full reference](REFERENCE.md) (configuration, hostnames, publishing, troubleshooting) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Security policy](SECURITY.md) · [License](LICENSE), [NOTICE](NOTICE), [DEPS](DEPS) and [CREDITS.md](CREDITS.md).
+[Docs index](docs/README.md) · [Specifications](spec/) · [Full reference](docs/reference.md) (configuration, hostnames, publishing, troubleshooting) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Security policy](SECURITY.md) · [License](LICENSE), [NOTICE](NOTICE), [DEPS](DEPS) and [CREDITS.md](CREDITS.md).
 
 Local authentication is off by default: port `8910` is served over plain HTTP to every host that can reach it, so run Trustant on a trusted network or enable it as described in [spec/authentication.md](spec/authentication.md). Even with it off, state-changing API calls from pages of other sites are refused.

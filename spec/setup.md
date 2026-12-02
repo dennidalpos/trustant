@@ -14,7 +14,7 @@ setup.sh runs INSIDE the VM, as the mirrored guest user (the macOS user that
 `start.sh` recreated in the VM with the same UID + passwordless sudo). `start.sh`
 invokes it automatically after provisioning (`limactl shell --workdir "$PWD"
 trudev ./setup.sh`), so the normal flow is just `./run.sh` on the host; you can
-also run it manually via `./ssh.sh ./setup.sh` or from a login shell in the VM
+also run it manually via `./scripts/ssh.sh ./setup.sh` or from a login shell in the VM
 (`limactl shell trudev`). It is idempotent — re-runs just verify. The repo is
 virtiofs-mounted at its host path and is writable by this user.
 
@@ -384,8 +384,10 @@ mcp-s3-real in the local bin directory):
 
 ```
 export VER=1.3.0 ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)" OS="$(uname -s | tr A-Z a-z)"
-curl -sL https://github.com/txn2/mcp-s3/releases/download/v${VER}/mcp-s3_${VER}_${OS}_${ARCH}.tar.gz |\
-    tar -C "$HOME/.local/bin" -xzvf - mcp-s3
+# version and checksum: the MCP_S3_* ARGs of image/Dockerfile
+curl -fsSL -o "$ARCHIVE" https://github.com/txn2/mcp-s3/releases/download/v${MCP_S3_VERSION}/mcp-s3_${MCP_S3_VERSION}_${OS}_${ARCH}.tar.gz
+echo "${MCP_S3_SHA}  ${ARCHIVE}" | sha256sum -c -
+tar -C "$HOME/.local/bin" -xzf "$ARCHIVE" mcp-s3
 mv "$HOME/.local/bin/mcp-s3" "$HOME/.local/bin/mcp-s3-real"
 install -m 0755 image/mcp-s3 "$HOME/.local/bin/mcp-s3"
 ```

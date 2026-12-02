@@ -56,7 +56,7 @@ if ! ip -o link show lima0 >/dev/null 2>&1; then
 
 		  From the trustable-app repo on the macOS host:
 		    ./start.sh          # provision/boot the Lima VM (trudev)
-		    ./ssh.sh            # shell into it
+		    ./scripts/ssh.sh            # shell into it
 		  then, inside the VM:
 		    ./setup.sh          # one-time: ops/go/node/pi-acp + MCP servers, .env
 		    cd trustant-acp && ./run.sh

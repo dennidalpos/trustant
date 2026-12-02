@@ -80,7 +80,6 @@ Loading merges both layers: workspace fields override base fields. Maps (models,
 
   Both are written to Pi's `models.json` as `contextWindow` / `maxTokens` (see [pi.md](pi.md)). An absent key means "use the default"; clearing a field in the UI deletes the key rather than storing `0`, since the Go side treats absent and zero identically and a stored `0` would only mislead whoever reads this file.
 
-  A legacy form exists where the whole entry is a string context size — `"<model-name>": "256K"` — which is still parsed into `maxToken` on read. It is never written.
 - `pi.default` — must be a name that exists as a key in `models`. The
   configurator UI presents it as a single dropdown populated from `models`.
   Legacy `opencode.default` and `opencode.small` are ignored rather than
@@ -660,8 +659,7 @@ credentials on `api.nuvolaris.io` have nothing to do with those on
 flat map would hand an app the wrong cluster's credentials. Host keys are
 normalized by `sharedHostKey`. It is written only by a publish, which replaces
 the publishing app's map for that host; see [6-publish.md](6-publish.md) and
-[18-shared.md](18-shared.md). The legacy flat `predefined_env_production` is
-migrated into it on load and dropped on the next save.
+[18-shared.md](18-shared.md).
 
 Layering follows `models` / `model_versions` rather than the whole-map
 replacement used for `apps`: host by host, then app by app; within one app the

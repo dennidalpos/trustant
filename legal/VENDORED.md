@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 96 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 99 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (96)
+### Added (99)
 
 - `.env.example`
 - `.gitattributes`
@@ -70,11 +70,13 @@ exist upstream; **removed** upstream files that are no longer present.
 - `server/pi-config.ts`
 - `server/protocol.ts`
 - `server/redaction.ts`
+- `server/request-guard.ts`
 - `server/routes.ts`
 - `server/secrets.ts`
 - `server/session-host.ts`
 - `server/session-store.ts`
 - `server/shell-executor.ts`
+- `server/static-asset.ts`
 - `setup.md`
 - `setup.sh`
 - `src/acp/acp-runtime.ts`
@@ -107,6 +109,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/prompt-history.test.ts`
 - `test/provider-stream.integration.ts`
 - `test/redaction.test.ts`
+- `test/request-guard.test.ts`
 - `test/session-config.test.ts`
 - `test/session-delete-route.test.ts`
 - `test/setup-script.test.ts`
@@ -420,7 +423,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 64 unmodified, 51 modified, 13 added, 62 removed
+- Files: 64 unmodified, 51 modified, 16 added, 62 removed
 
 #### Modified (51)
 
@@ -476,15 +479,18 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (13)
+#### Added (16)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
+- `server/request-guard.ts`
+- `server/static-asset.ts`
 - `test/helpers/private-runtime-files.ts`
 - `test/modal.test.ts`
 - `test/notebook-bootstrap.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/provider-stream.integration.ts`
+- `test/request-guard.test.ts`
 - `test/turn-diagnostics.test.ts`
 - `test/turn-progress.test.ts`
 - `web/Modal.tsx`

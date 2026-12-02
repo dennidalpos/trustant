@@ -208,7 +208,12 @@ beyond the transport contract:
   serve:trureact` passes `--port 4097` so it can run alongside a default instance
   without a port clash.
 - **`--cli [...]`** — one-shot harness (`--agent`, `--cwd`) instead of the server.
-- **Network binding** — the HTTP+WS server binds `0.0.0.0` by default so it is
+- **Request guard** — `/api/*` and the WebSocket refuse requests of another
+  origin (`server/request-guard.ts`), no CORS headers are sent and a request
+  body is capped at 32 MiB. With `TRUSTANT_MANAGED_RUNTIME=1` the server binds
+  `127.0.0.1` regardless of `server.host` and requires a loopback `Host`. The web
+  bundle is served with an ETag and gzip.
+- **Network binding** — standalone, the HTTP+WS server binds `0.0.0.0` by default so it is
   reachable from other machines (`http://<host-ip>:<port>/`), not just loopback.
   Overridable via `config.server.host`. Startup logs the bind address, every machine
   IP (`hostname -I`, falling back to `localhost` where unsupported, e.g. macOS), the
@@ -252,7 +257,7 @@ sides against a target app checkout:
   1. **No `lima0` interface** — `run.sh` is the *in-VM* entry point, and the URL it
      advertises is the `lima0` host↔VM address, which exists only in the guest.
      Running it on the macOS host would serve an unreachable URL. The message points
-     at `./start.sh` → `./ssh.sh` → `./setup.sh`, and notes that `npm run serve` is
+     at `./start.sh` → `./scripts/ssh.sh` → `./setup.sh`, and notes that `npm run serve` is
      the VM-agnostic alternative. Note this is stricter than the server binary
      itself: `advertisedIp()` (§10a) *falls back* when `lima0` is absent, so bare
      Linux server builds keep working — only the dev script hard-fails.

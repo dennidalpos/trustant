@@ -125,6 +125,23 @@ browser request:
 With local authentication on, the guard is not installed: the CSRF token and
 `sameRequestOrigin` already reject these requests.
 
+## Allowed domains without authentication
+
+With authentication disabled the cross-site guard cannot stop DNS rebinding: a
+page on `trustant.<its own domain>` that repoints the name at this machine is
+same-origin with the terminal API. So every routed hostname must then end in a
+domain an outsider cannot repoint: `localhost`, `nip.io`, `sslip.io`,
+`miniops.me`, the API host's domain, or an entry of `TRUSTANT_ALLOWED_DOMAINS`
+(comma separated). Anything else answers 421 and logs the refused name. With
+authentication enabled any domain is served: a rebound name carries no cookie.
+
+## TruACP exposure
+
+TruACP runs shell commands and has no login of its own. Managed by Trustant it
+listens on 127.0.0.1 only and accepts only a loopback `Host`; the Trustant proxy
+sends that and passes the browser's hostname in `X-Forwarded-Host`. Its API and
+WebSocket refuse requests of another origin, and no CORS headers are sent.
+
 ## Assistant host session
 
 Decision (owner, task #4, 2026-11-26): with `TRUSTANT_AUTH_MODE=local`, the
@@ -152,6 +169,11 @@ the token for the signed-in session and sends the browser to the redemption
 path. The target is built in the browser from `location`, replacing only the
 first label, so the name and port the user typed survive the host-rewriting
 proxy and the redirect cannot leave the user's domain.
+With a login required, "Open dev" in the application list links to
+`/auth/host-open` directly. The trustant session cookie is `Strict`, so a link
+that starts on another site (the 401 page of an application host on
+`*.localhost`) arrives without it and asks for the password again.
+
 3. `hostGate` redeems the token on the proxied host, sets the cookie
    `trustant_host_session` (`__Host-trustant_host_session` over HTTPS) and
    redirects to `next`, which is kept to a local path (anything else becomes `/`).
@@ -263,6 +285,17 @@ Browser code must reach an effectful route with `fetch`, never `EventSource`:
 request before the handler runs and the page would wait for events that never
 come. Streaming responses (Server-Sent Events) are read from the `fetch` body
 instead, and a non-success status is shown to the user.
+
+## Hardening notes
+
+- An application host serves `/api/my/` without a host session only for paths
+  with no `.` or `..` segment and no backslash.
+- A login attempt is counted before the password is checked, so parallel
+  requests cannot exceed the limit.
+- A post-login path with control characters or a backslash is replaced by `/`.
+- `GET /api/activations/poll` has side effects and is refused cross-origin.
+- `TRUSTANT_AUTH_*` variables are removed from the environment of TruACP, the
+  watcher, deploys and the terminal.
 
 ## Internal redeploy credential
 

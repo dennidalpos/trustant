@@ -128,7 +128,11 @@ Shared primitives:
 - Preserve every existing DOM id, API call, cookie, URL, form field, button
   handler, provider choice path, model selection flow, launch link, git action,
   and app environment editing behavior while restyling.
-- Keep the frontend plain HTML plus Tailwind loaded from `web/tailwind.js`.
+- Keep the frontend plain HTML plus Tailwind, loaded from the precompiled
+  `web/tailwind.css`. It is generated from `assets/styles/tailwind.input.css` and
+  committed: after adding or removing a class in `web/`, run `npm run build:css`
+  (`tests/tailwind-css.test.mjs` fails when it is stale). Class names must appear
+  whole in the source; a name assembled at runtime is not generated.
   Shared visual primitives live in `web/trustant-ui.css`; pages should link
   that stylesheet rather than reintroducing page-local copies of the same
   palette, typography, button, panel, table, and input rules.

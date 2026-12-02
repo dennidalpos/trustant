@@ -136,4 +136,4 @@ Do not use `localhost:11434` for this: inside the distribution it is the distrib
 | Chat never answers | Provider endpoint unreachable or context too small (see the Ollama section) |
 | Everything is slow | Raise memory and CPUs in `%USERPROFILE%\.wslconfig`, then `wsl --shutdown` |
 
-Full details: [spec/start.md](../spec/start.md#windows-wsl2--startps1), [development loop](../spec/run.md) and the [README](../README.md#limits-and-troubleshooting).
+Full details: [spec/start.md](../spec/start.md#windows-wsl2--startps1), [development loop](../spec/run.md) and the [full reference](reference.md#limits-and-troubleshooting).

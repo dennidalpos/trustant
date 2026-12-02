@@ -149,49 +149,14 @@ MOUNT_DIR="$(pwd)"
 ENV_FILE="$MOUNT_DIR/.env"
 ENV_DIST_FILE="$MOUNT_DIR/.env.dist"
 
-# setup.sh runs inside a VM that only mounts this worktree. A worktree's .git
-# file may point outside that mount, so source submodules must be initialized on
-# the macOS host before the guest starts; setup.sh then consumes plain files and
-# never follows host-only Git metadata.
-ensure_source_submodules() {
-  # WHY: mcp, acp and its pi-acp are vendored in this repository, so no runtime
-  # source needs a submodule. Test the leaves explicitly so an incomplete
-  # checkout cannot reach the VM setup with a partial runtime source tree.
+# mcp, acp and its pi-acp are vendored in this repository. Test the leaves
+# explicitly so an incomplete checkout cannot reach the VM setup with a partial
+# runtime source tree.
+check_runtime_sources() {
   [[ -f "$MOUNT_DIR/mcp/package.json" ]] || fail "mcp source is unavailable (vendored in this repository)"
   [[ -f "$MOUNT_DIR/acp/package.json" ]] || fail "acp source is unavailable (vendored in this repository)"
   [[ -f "$MOUNT_DIR/acp/pi-acp/package.json" ]] || fail "vendored pi-acp source is unavailable"
   ok "runtime sources are available"
-  normalize_submodule_eol
-}
-
-# Git for Windows ships core.autocrlf=true in its SYSTEM config, and .gitattributes
-# does not cross a submodule boundary — each submodule is its own repository with
-# its own working tree and its own attributes. So the repo-root `* text=auto
-# eol=lf` protects this repo only, and every submodule still checks out CRLF.
-# bash then reads `#!/bin/sh\r` and reports the shebang interpreter as missing:
-#   ./setup.sh: line NNN: ./setup.sh: cannot execute: required file not found
-# Pin LF per submodule and repair any working tree that is still CRLF. A no-op on
-# macOS and Linux, where autocrlf is off to begin with.
-normalize_submodule_eol() {
-  # A tree downloaded by ./install as tarballs is not a git checkout: nothing to fix.
-  git -C "$MOUNT_DIR" rev-parse --is-inside-work-tree &>/dev/null || return 0
-  git -C "$MOUNT_DIR" submodule foreach --quiet --recursive '
-    git config core.autocrlf false
-    git config core.eol lf
-    # Only files stored as LF but checked out as CRLF are damaged; a submodule
-    # that genuinely commits CRLF must be left exactly as it is.
-    if git ls-files --eol | grep -q "^i/lf[[:space:]]\{1,\}w/crlf"; then
-      if [ -n "$(git status --porcelain)" ]; then
-        echo "WARNING: $displaypath has CRLF line endings but uncommitted changes." >&2
-        echo "         Commit or stash them, then: git -C $displaypath checkout --force -- ." >&2
-      else
-        git rm --cached -rq .
-        git reset --hard -q
-        echo "repaired CRLF line endings in $displaypath"
-      fi
-    fi
-  ' || fail "could not normalize submodule line endings"
-  ok "submodules are checked out with LF line endings"
 }
 
 # The provisioning payloads below are plain Ubuntu bash and identical on both
@@ -682,69 +647,7 @@ GUEST
   fi
 }
 
-# Strip the obsolete OPS_BRANCH/OPS_REPO managed block from the shell rc files of
-# both accounts that get a shell here: the mirrored dev user and the package's
-# 'trustant' user.
-#
-# WHY this exists at all rather than just deleting the writer: `ops` resolves its
-# task source from the binary itself now (installed via n7s.co/get-ops-tru, which
-# pins trustable-ai/openserverless-task), but the binary still lets both
-# variables OVERRIDE that default. An earlier start.sh wrote this block on every
-# run pinning nuvolaris/bestia, so every existing machine carries it and dropping
-# the writer alone would leave them all silently on the wrong fork forever.
-#
-# Removal only — no replacement block is ever written. Idempotent and silent when
-# there is nothing to remove. See spec/start.md.
-remove_ops_env() {
-  local where=" in the VM"
-  if $NATIVE_LINUX; then where=""; fi
-  echo "--- Removing obsolete OPS_BRANCH/OPS_REPO exports from .profile/.bashrc${where} ---"
-
-  run_privileged HOST_USER="$HOST_USER" <<'GUEST'
-BEGIN="# >>> trustant ops env >>>"
-END="# <<< trustant ops env <<<"
-seen=""
-removed=0
-
-for u in "$HOST_USER" trustant; do
-  # Skip an account that does not exist: 'trustant' is created by the package,
-  # and on a native host HOST_USER may already BE trustant.
-  id "$u" >/dev/null 2>&1 || continue
-  case " $seen " in *" $u "*) continue ;; esac
-  seen="$seen $u"
-
-  # Resolve the real home from passwd — never assume /home/$u. Lima hands the
-  # mirrored user a suffixed home (e.g. /home/<user>.guest) to avoid colliding
-  # with the virtiofs mount, so the assumed path would miss the real rc files.
-  home="$(getent passwd "$u" | cut -d: -f6)"
-  [ -n "$home" ] && [ -d "$home" ] || continue
-
-  for rc in "$home/.profile" "$home/.bashrc"; do
-    # Unlike the writer this replaced, do NOT create a missing rc file: there is
-    # nothing to remove from one, and creating it would leave a stray root-owned
-    # file behind.
-    [ -f "$rc" ] || continue
-    grep -qF "$BEGIN" "$rc" 2>/dev/null || continue
-
-    awk -v b="$BEGIN" -v e="$END" '
-      $0==b {skip=1; next} $0==e {skip=0; next} !skip {print}' "$rc" > "$rc.tmp"
-
-    # Preserve the file's existing owner and mode rather than assuming them: this
-    # runs privileged, so a plain mv would hand the user's rc file to root.
-    cat "$rc.tmp" > "$rc"
-    rm -f "$rc.tmp"
-    echo "$rc: removed OPS_BRANCH/OPS_REPO block"
-    removed=$((removed+1))
-  done
-done
-
-[ "$removed" -eq 0 ] && echo "no OPS_BRANCH/OPS_REPO block present"
-exit 0
-GUEST
-  ok "obsolete OPS_BRANCH/OPS_REPO exports removed from .profile/.bashrc"
-}
-
-# Install the host-rewrite proxy catch-all with ./proxy.sh (see
+# Install the host-rewrite proxy catch-all with ./scripts/proxy.sh (see
 # spec/17-proxy.md) rather than `ops truinst proxy install`, so the configuration
 # lives in this repo and is reviewable here. It installs nginx with apt-get and
 # serves :8911, rewriting Host to <label>.miniops.me for the upstream.
@@ -759,15 +662,15 @@ ensure_openserverless_proxy() {
   local where=" in the VM"
   if $NATIVE_LINUX; then where=""; fi
   echo "--- Installing the host-rewrite proxy catch-all${where} ---"
-  # `bash ./proxy.sh` rather than `./proxy.sh`: on WSL the exec bit of a
+  # `bash ./scripts/proxy.sh` rather than `./scripts/proxy.sh`: on WSL the exec bit of a
   # Windows-hosted file depends on the automount options, so a checkout can
   # present the script as non-executable however git records its mode.
   if $NATIVE_LINUX; then
-    bash ./proxy.sh || fail "proxy.sh failed"
+    bash ./scripts/proxy.sh || fail "proxy.sh failed"
   else
     # Same invocation style as the setup.sh call: as the mirrored user, in the
     # mounted repo dir, so the script is the worktree's own copy.
-    limactl shell --workdir "$MOUNT_DIR" "$VM_NAME" bash ./proxy.sh </dev/null \
+    limactl shell --workdir "$MOUNT_DIR" "$VM_NAME" bash ./scripts/proxy.sh </dev/null \
       || fail "proxy.sh failed in the VM"
   fi
   ok "host-rewrite proxy catch-all installed"
@@ -941,7 +844,7 @@ refresh_support_files() {
 # Can we run a command in the VM over plain ssh, with the identity that was just
 # copied into the support dir?
 #
-# This deliberately does NOT go through ./ssh.sh. That script is the user-facing
+# This deliberately does NOT go through ./scripts/ssh.sh. That script is the user-facing
 # wrapper: it takes no command and always `exec bash`, so calling it here opened
 # an interactive shell and blocked the rest of the start — `./start.sh -v` never
 # reached the step that opens VS Code, and the user was left in a VM shell.
@@ -1079,9 +982,6 @@ finish() {
   ensure_kubefwd
   ensure_gh_apt
   ensure_jq
-  # After refresh_support_files (which runs ensure_guest_user) and the package
-  # install, so both accounts this cleans up exist.
-  remove_ops_env
   ensure_tls_san "$IP"
   apply_reverse_proxy "$IP"
 
@@ -1105,7 +1005,7 @@ finish() {
   echo -e "${GREEN}=== Trustant VM ready ===${NC}"
   echo "  apihost:      $APIHOST"
   echo "  host-rewrite: http://<label>.$IP.nip.io:8080  ->  <label>.miniops.me"
-  echo "  ssh:          ./ssh.sh   |   ssh $HOST_USER@$IP   |   ssh trudev"
+  echo "  ssh:          ./scripts/ssh.sh   |   ssh $HOST_USER@$IP   |   ssh trudev"
   echo "  next:         ./run.sh in the VM, started below (./start.sh -n to skip)"
   echo "  vscode:       ./start.sh -v (opens this folder over Remote-SSH instead)"
   echo "  ollama:       http://localhost:11434  (CPU, in-VM)"
@@ -1125,7 +1025,7 @@ finish_native() {
   # preflight_native and ensure_gh_apt already ran at the top level — see the
   # block near the end of this file. They are idempotent, but a linear
   # provisioning script should call them once, where the ordering is visible.
-  ensure_source_submodules
+  check_runtime_sources
 
   # Install the cluster only when it is absent; otherwise just confirm it runs.
   # A mismatched version was already purged by check_truserverless_version.
@@ -1147,8 +1047,6 @@ finish_native() {
   ensure_ollama
   ensure_kubefwd
   ensure_jq
-  # After the package install above, so the 'trustant' account exists.
-  remove_ops_env
   ensure_tls_san "$IP"
   apply_reverse_proxy "$IP"
 
@@ -1762,7 +1660,7 @@ if $NATIVE_LINUX; then
   exit 0
 fi
 
-ensure_source_submodules
+check_runtime_sources
 
 # If the VM already exists, don't re-provision. Start it when needed, refresh
 # support files, wait for SSH readiness, then open VS Code. Use ./start.sh -k

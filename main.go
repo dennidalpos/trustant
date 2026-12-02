@@ -32,29 +32,29 @@ var embeddedWeb embed.FS
 //go:embed _build.txt
 var buildTxt string
 
-//go:embed openserverless-instructions.md
+//go:embed assets/prompts/openserverless-instructions.md
 var openserverlessInstructionsMd string
 
-//go:embed openserverless-contract.md
+//go:embed assets/prompts/openserverless-contract.md
 var openserverlessContractMd string
 
-//go:embed app-agents.md
+//go:embed assets/prompts/app-agents.md
 var appAgentsMd string
 
 // The checker is embedded rather than copied from the host. WHY: every app
 // must receive the exact source-contract checker matching this Trustant
 // binary, including its managed-live behavior that does not poll deploy ZIPs.
 //
-//go:embed check_openserverless_actions.sh
+//go:embed assets/checkers/check_openserverless_actions.sh
 var openserverlessCheckerSh string
 
-//go:embed check_trustant_frontend.sh
+//go:embed assets/checkers/check_trustant_frontend.sh
 var trustantFrontendCheckerSh string
 
-//go:embed check_trustant_app.sh
+//go:embed assets/checkers/check_trustant_app.sh
 var trustantAppCheckerSh string
 
-//go:embed milvus_cli.tmpl
+//go:embed assets/templates/milvus_cli.tmpl
 var milvusCliTemplate string
 
 // noStoreHTML prevents an upgraded Trustant UI from restoring stale inline
@@ -230,7 +230,7 @@ func main() {
 	if _, err := os.Stat("web"); err == nil {
 		// Serve from disk (development mode)
 		log.Println("Serving from disk: ./web")
-		http.Handle("/", noStoreHTML(http.FileServer(http.Dir("web"))))
+		http.Handle("/", noStoreHTML(staticFiles(os.DirFS("web"))))
 	} else {
 		// Serve from embedded filesystem
 		log.Println("Serving from embedded filesystem")
@@ -238,7 +238,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		http.Handle("/", noStoreHTML(http.FileServer(http.FS(webFS))))
+		http.Handle("/", noStoreHTML(staticFiles(webFS)))
 	}
 
 	if warning := authWarning(auth); warning != "" {

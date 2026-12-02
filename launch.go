@@ -353,6 +353,9 @@ func logOpsServiceBlocks(app string) {
 }
 
 func appServiceRuntimeEnv(base []string) []string {
+	// The assistant and the watcher run model-driven code: the login secrets of
+	// this server must not be in their environment.
+	base = withoutAuthEnvironment(base)
 	cfg, err := loadOpsConfig()
 	if err != nil {
 		log.Printf("Warning: failed to load ~/.ops/config.json for service runtime env: %s", err)

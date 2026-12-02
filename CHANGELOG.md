@@ -5,6 +5,57 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Security
+
+- The assistant (TruACP) managed by Trustant listens on 127.0.0.1 only; it no
+  longer sends permissive CORS headers and refuses requests and WebSockets of
+  another origin. Before, anyone reaching port 4096, or a web page open on the
+  same machine, could run shell commands without logging in.
+- Application hosts no longer skip the login for `/api/my/` paths containing
+  `..` segments.
+- **With authentication disabled**, only `localhost`, `nip.io`, `sslip.io`,
+  `miniops.me` and the API host domain are served (DNS rebinding). Add other
+  domains to `TRUSTANT_ALLOWED_DOMAINS`.
+- The login limit holds against parallel requests; the post-login redirect can
+  no longer leave the host; `TRUSTANT_AUTH_*` secrets are not passed to the
+  assistant, watcher or terminal; the activation poll is refused cross-origin.
+- Upload temporary files are removed with authentication on; request and
+  upstream response bodies are bounded.
+- The image and VM setup verify checksums of the Ollama and mcp-s3 downloads.
+
+### Performance
+
+- Web pages and the assistant bundle are served with an ETag and gzip, so a
+  reload no longer downloads every script and stylesheet again.
+- Tailwind is precompiled (`npm run build:css`) instead of being compiled in the
+  browser on every page.
+- `/api/status` is cached for one minute; the application list reads the
+  configuration once.
+
+### Fixed
+
+- With local authentication on, **Open dev** in the application list opens the
+  application already signed in instead of showing "Authentication required"
+  and asking for the password again.
+
+### Removed
+
+- Submodule-era tooling (`switch.sh`, `sync-branch.sh`, `update-tree.sh`, the
+  submodule line-ending repair in `start.sh`), `vscode.sh`, the unused
+  `splash.png` and the cleanup of old `OPS_BRANCH`/`OPS_REPO` shell blocks.
+- **Compatibility with old workspace data:** the `"256K"` string form of a
+  model entry (a configuration still using it no longer loads), the singular
+  `model_version`, the flat `predefined_env_production` pool (its values are
+  dropped on the next save) and non-bare repositories in the app list.
+
+### Changed
+
+- Repository layout: auxiliary scripts moved to `scripts/` (for example
+  `./scripts/ssh.sh`, `./scripts/screenshot.sh`, `./scripts/deps.sh`), embedded
+  prompts, checkers and templates to `assets/`, the full reference to
+  `docs/reference.md` and the upstream comparison to
+  `legal/UPSTREAM-COMPARISON.md`. The main entry points stay in the root.
+
 ### Added
 
 - An Edit tab left open on app A is blocked with a notice once another tab
@@ -95,7 +146,7 @@ All notable changes to Trustant are listed here. The latest release tag is
   `publish.sh` no longer pushes a second repository and `images.yml` fetches no
   submodules. The external trustant/oplugins-truinst repository is no longer
   updated from here. Changes are listed line by line in
-  [UPSTREAM-COMPARISON.md](UPSTREAM-COMPARISON.md).
+  [legal/UPSTREAM-COMPARISON.md](legal/UPSTREAM-COMPARISON.md).
 - `oplugins/prereq.yml` carries the pinned and verified Linux provisioning tool
   downloads (helm 3.22.1, kubectl 1.33.13, kind 0.33.0, yq 4.54.3).
 - `start.sh` and `setup.sh` no longer initialise `mcp` as a submodule and only

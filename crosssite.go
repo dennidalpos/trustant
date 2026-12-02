@@ -91,12 +91,19 @@ func crossSiteBrowserRequest(r *http.Request) bool {
 	return originHost != hostnameOnly(r.Host)
 }
 
+// sameOriginOnlyRequest names GET endpoints with side effects that are opened
+// with EventSource, which cannot send the CSRF header: another origin is refused
+// instead. The activation poll writes the app env files and starts a process.
+func sameOriginOnlyRequest(r *http.Request) bool {
+	return r.URL.Path == "/api/activations/poll"
+}
+
 // crossSiteGuard rejects effectful cross-site browser requests. It runs when
 // local authentication is disabled; with it enabled the CSRF token and origin
 // check of authManager.middleware do the same job.
 func crossSiteGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if effectfulAuthRequest(r) && crossSiteBrowserRequest(r) {
+		if (effectfulAuthRequest(r) || sameOriginOnlyRequest(r)) && crossSiteBrowserRequest(r) {
 			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
 			return
 		}

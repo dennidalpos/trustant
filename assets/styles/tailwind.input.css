@@ -1,0 +1,9 @@
+/*
+ * Source of web/tailwind.css. Regenerate after adding or removing classes:
+ *   npm run build:css
+ */
+@import "tailwindcss" source(none);
+@source "../../web/*.html";
+@source "../../web/*.js";
+@source "../../web/js/*.js";
+@source not "../../web/js/*.min.js";

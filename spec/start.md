@@ -45,7 +45,7 @@ unpinned package. If the pinned version is not published, the download fails
 arch and the URL. It must never fall back to another version.
 
 On native Linux the pin is also enforced on an **existing** install. Right after
-`preflight_native`, before anything is installed (`gh`, submodules, the package),
+`preflight_native`, before anything is installed (`gh`, the package),
 `start.sh` compares the installed `truserverless` version with the pin. On a
 mismatch it warns that all data will be removed and asks `Continue? [y/N]`:
 anything but `y` aborts and leaves the package alone; without a terminal it fails
@@ -187,18 +187,18 @@ files, the `trustant` user's installation, and the container running inside it.
 
 **Called with no arguments at all, `ssh.sh` prints the help and exits** rather
 than opening a shell — the modes are not interchangeable, so which one you want
-is always stated. `./ssh.sh -d` is the interactive development shell.
+is always stated. `./scripts/ssh.sh -d` is the interactive development shell.
 
 Extra arguments after the flag are run as a command instead of opening an
 interactive shell — under `-i` they run inside the container. The flag is
 optional and dev is the fallback mode, so the existing flagless command
-invocations (`./ssh.sh ./setup.sh`, `./ssh.sh ./run.sh`, `./ssh.sh
-./screenshot.sh`) keep their previous meaning.
+invocations (`./scripts/ssh.sh ./setup.sh`, `./scripts/ssh.sh ./run.sh`, `./scripts/ssh.sh
+./scripts/screenshot.sh`) keep their previous meaning.
 
-### start.sh must never call ./ssh.sh
+### start.sh must never call ./scripts/ssh.sh
 
 `ssh.sh` is the **user-facing** wrapper: with no command it always ends in an
-interactive shell. `start.sh` once probed reachability with `./ssh.sh true` — the
+interactive shell. `start.sh` once probed reachability with `./scripts/ssh.sh true` — the
 argument was ignored, so the probe opened a shell and blocked the rest of the
 run. `./start.sh -v` therefore never reached the step that opens VS Code, and the
 user was dropped into a VM shell instead, with no error to explain it.
@@ -377,44 +377,18 @@ OpenWhisk wait below, which parses `/api/info`, so it must be in place before
 that check runs rather than being discovered missing by it. Idempotent: skip when
 `jq` already resolves.
 
-## Removing the obsolete OPS_BRANCH / OPS_REPO exports
+## OPS_BRANCH / OPS_REPO
 
 `ops` resolves its task source from the binary itself. Host setup uses the
 `n7s.co/get-ops-tru` installer. The image builds from the Trustant CLI fork.
-A clean `ops -info` reports `trustable-ai/openserverless-task` and branch
-`0.9.0` without environment overrides.
-
-`OPS_BRANCH` and `OPS_REPO` are therefore **obsolete, and actively harmful**:
-the binary still lets both variables override its wired-in default, so any
-leftover export silently points `ops` at the wrong fork. They must not be set —
-not in `image/Dockerfile`, not in `/etc/environment`, not in a user shell.
-
-Earlier versions of `start.sh` wrote a delimited managed block
-(`# >>> trustant ops env >>>` … `# <<< trustant ops env <<<`) into
-`~/.profile` and `~/.bashrc` of both the mirrored dev user and the `trustant`
-account. That block is what pinned machines to the old `nuvolaris/bestia` fork.
-
-`start.sh` therefore **strips that block** from both rc files of both accounts,
-on every finish path, and never writes a replacement. Stripping is required
-rather than merely dropping the writer: the block was rewritten whole on every
-run, so existing machines carry it and nothing else would ever remove it.
-
-Reuse the same account and file discovery the block itself used — resolve each
-home from `getent passwd` rather than assuming `/home/<user>` (Lima gives the
-mirrored user a suffixed home such as `/home/<user>.guest`), skip an account
-that does not exist, skip an rc file that does not exist, and leave ownership
-unchanged. Removal is idempotent and silent when there is no block to remove.
-
-`image/env` must not carry them either: it is COPYed in as the container's own
-`.env`, so a value left there reaches every deployed pod.
-
-A pre-existing `/etc/environment` inside an already-built image is **not**
-reachable from here; it clears on the next image build.
+`OPS_BRANCH` and `OPS_REPO` override that default, so they must not be set: not
+in `image/Dockerfile`, `image/env`, `/etc/environment` or a user shell.
+`setup.sh` fails when either is exported.
 
 ## Host-rewrite proxy catch-all
 
 After `setup.sh` completes, on every finish path, `start.sh` runs the repository's
-own [`./proxy.sh`](17-proxy.md) -- **not** `ops truinst proxy install`. The
+own [`./scripts/proxy.sh`](17-proxy.md) -- **not** `ops truinst proxy install`. The
 configuration then lives in this repo, where it is reviewable and versioned with
 the code it fronts, instead of inside the plugin.
 
@@ -799,33 +773,8 @@ ships a `.gitattributes` with `* text=auto eol=lf` (plus explicit `binary` for
 image types). `start.ps1` re-checks `start.sh` for CR bytes before provisioning
 anything and aborts with the renormalization commands if any are found.
 
-That covers this repository and nothing else: **`.gitattributes` does not cross a
-submodule boundary.** `oplugins-truinst` used to be the last submodule (its own
-repository, working tree and attributes), so Git for Windows' system-config
-`core.autocrlf=true` checked it out as CRLF. It is now a directory of this
-repository and follows the root `.gitattributes`; the step below stays as a
-guard and is a no-op while no submodule is initialized. The symptom is not the usual
-`syntax error near unexpected token` — a CRLF *shebang* makes bash report the
-interpreter as missing:
-
-    ./setup.sh: line 686: ./setup.sh: cannot execute: required file not found
-
-`ensure_source_submodules` first verifies that the vendored runtime sources
-exist (it no longer initializes any submodule), then calls
-`normalize_submodule_eol` to close the gap:
-
-- `normalize_submodule_eol` walks every initialized submodule
-  recursively, persists `core.autocrlf=false` / `core.eol=lf` in that
-  submodule's own config, and repairs a working tree that is still CRLF
-  (`git rm --cached -r .` + `git reset --hard`).
-
-Only files stored as LF but checked out as CRLF count as damage — a submodule
-that genuinely commits CRLF is left alone. Repair is skipped, with an actionable
-warning rather than a hard failure, when the submodule has uncommitted changes:
-the fix must never discard the user's work. The whole step is a no-op on macOS
-and Linux, where `autocrlf` is off to begin with. It is also skipped when the
-tree is not a git checkout (a tree unpacked from GitHub tarballs by `./install`,
-which fetches `mcp`, `acp` and `acp/pi-acp` at their pinned commits itself).
+`check_runtime_sources` then verifies that the vendored runtime sources (`mcp`,
+`acp`, `acp/pi-acp`) exist.
 
 ## The final step
 

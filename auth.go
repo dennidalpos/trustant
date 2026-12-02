@@ -259,6 +259,10 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "invalid CSRF token or request origin"})
 			return
 		}
+		if sameOriginOnlyRequest(r) && crossSiteBrowserRequest(r) {
+			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
+			return
+		}
 
 		w.Header().Set("Cache-Control", "no-store")
 		ctx := context.WithValue(r.Context(), authContextKey{}, session)
@@ -268,7 +272,7 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 
 func publicAuthPath(path string) bool {
 	switch path {
-	case "/login.html", "/trustant-ui.css", "/tailwind.js", "/trustant-logo.svg", "/favicon.ico",
+	case "/login.html", "/trustant-ui.css", "/tailwind.css", "/trustant-logo.svg", "/favicon.ico",
 		"/api/auth/login", "/api/version", "/api/status":
 		return true
 	default:
@@ -345,12 +349,6 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client := a.clientKey(r)
-	if retryAfter, limited := a.loginLimited(client); limited {
-		w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
-		writeAuthJSON(w, http.StatusTooManyRequests, map[string]any{"error": "too many login attempts"})
-		return
-	}
-
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	var req struct {
 		Username string `json:"username"`
@@ -360,11 +358,17 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON"})
 		return
 	}
+	// The attempt is counted before the slow password check, so parallel
+	// requests cannot all pass the limit while none has failed yet.
+	if retryAfter, limited := a.reserveLoginAttempt(client); limited {
+		w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
+		writeAuthJSON(w, http.StatusTooManyRequests, map[string]any{"error": "too many login attempts"})
+		return
+	}
 	usernameOK := subtle.ConstantTimeCompare([]byte(req.Username), []byte(a.username)) == 1
 	passwordOK := a.passwordHash.matches(req.Password)
 	req.Password = ""
 	if !usernameOK || !passwordOK {
-		a.recordLoginFailure(client)
 		writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "invalid username or password"})
 		return
 	}
@@ -634,29 +638,17 @@ func (a *authManager) clientKey(r *http.Request) string {
 	return peer
 }
 
-func (a *authManager) loginLimited(client string) (time.Duration, bool) {
+// reserveLoginAttempt counts one attempt for client, or reports how long the
+// client stays locked out. A successful login clears the count.
+func (a *authManager) reserveLoginAttempt(client string) (time.Duration, bool) {
 	now := a.now()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.cleanupAttemptsLocked(now)
-	attempt := a.attempts[client]
-	if attempt == nil || attempt.Failures < defaultLoginMaxFails {
-		return 0, false
+	if attempt := a.attempts[client]; attempt != nil && attempt.Failures >= defaultLoginMaxFails {
+		return defaultLoginWindow - now.Sub(attempt.First), true
 	}
-	remaining := defaultLoginWindow - now.Sub(attempt.First)
-	if remaining <= 0 {
-		delete(a.attempts, client)
-		return 0, false
-	}
-	return remaining, true
-}
-
-func (a *authManager) recordLoginFailure(client string) {
-	now := a.now()
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.cleanupAttemptsLocked(now)
-	if len(a.attempts) >= defaultLoginMaxEntries {
+	if a.attempts[client] == nil && len(a.attempts) >= defaultLoginMaxEntries {
 		var oldestClient string
 		var oldest time.Time
 		for candidate, attempt := range a.attempts {
@@ -673,6 +665,7 @@ func (a *authManager) recordLoginFailure(client string) {
 	}
 	attempt.Failures++
 	attempt.Last = now
+	return 0, false
 }
 
 func (a *authManager) clearLoginFailures(client string) {

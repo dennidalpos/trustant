@@ -46,7 +46,7 @@ import (
 	"time"
 )
 
-//go:embed lovable-conversion.md
+//go:embed assets/prompts/lovable-conversion.md
 var lovableConversionNotebook string
 
 // lovableBootstrapNotebook is the apps.<name>.bootstrap value that asks the

@@ -1,4 +1,9 @@
 ARG OLLAMA_VERSION=0.40.18
+ARG OLLAMA_SHA_AMD64=b82649006cb5b54ed1237fa2d1a26a7f939a4fd03150033759acbff7ff315adf
+ARG OLLAMA_SHA_ARM64=63f01dae3b65641866991e75e2aecb7aed8a4041f4c2c3c7d92862c5a47ebed6
+ARG MCP_S3_VERSION=1.3.0
+ARG MCP_S3_SHA_AMD64=3e23549332ae1a8d0637836c673cd6bbeac5796822b9b961bc5c7dc01e1b3ab8
+ARG MCP_S3_SHA_ARM64=ac16bfa878998dcf24079aabe801e6c4f1299abc3a4ddcbed1da98010ea87683
 # NOTE: there is deliberately no OPS_REPO/OPS_BRANCH here. `ops` resolves its
 # task source from the binary (the Trustant fork embeds
 # trustable-ai/openserverless-task). Both variables still override that default,
@@ -38,6 +43,8 @@ RUN set -eu ;\
 FROM ubuntu:24.04 AS loader
 ARG TARGETARCH
 ARG OLLAMA_VERSION
+ARG OLLAMA_SHA_AMD64
+ARG OLLAMA_SHA_ARM64
 
 # install ollama
 # The base image already runs as root; this intermediate stage never ships.
@@ -46,8 +53,20 @@ ARG OLLAMA_VERSION
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl zstd
 
-RUN curl -fsSL https://ollama.com/install.sh >ollama.sh && \
-    env OLLAMA_VERSION=${OLLAMA_VERSION} bash ollama.sh && \
+# WHY not ollama.com/install.sh: it is an unversioned script piped into a root
+# shell. The release archive of the pinned version is verified instead; update
+# both checksums (sha256sum.txt of the release) together with OLLAMA_VERSION.
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN set -eu ;\
+    case "${TARGETARCH}" in \
+        amd64) sha="${OLLAMA_SHA_AMD64}" ;; \
+        arm64) sha="${OLLAMA_SHA_ARM64}" ;; \
+        *) echo "unsupported architecture ${TARGETARCH}" >&2 ; exit 1 ;; \
+    esac ;\
+    curl -fsSL -o /tmp/ollama.tar.zst \
+        "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-${TARGETARCH}.tar.zst" ;\
+    echo "${sha}  /tmp/ollama.tar.zst" | sha256sum -c - ;\
+    tar --zstd -xf /tmp/ollama.tar.zst -C /usr/local ;\
     echo "OLLAMA_VERSION=${OLLAMA_VERSION}" >>/etc/environment
 
 ########################################################## stage1-root
@@ -58,6 +77,9 @@ ARG MILVUS_MCP_REF
 ARG GH_VERSION
 ARG GH_SHA_AMD64
 ARG GH_SHA_ARM64
+ARG MCP_S3_VERSION
+ARG MCP_S3_SHA_AMD64
+ARG MCP_S3_SHA_ARM64
 # pipefail: a failing download feeding a pipe must fail the build. The stages
 # below inherit this shell.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -176,10 +198,17 @@ RUN set -eu ;\
     rm -rf /tmp/openserverless-mcp /tmp/openserverless-mcp-*.tgz /tmp/trustant-react-mcp /tmp/trustant-react-mcp-*.tgz ;\
     rm -rf /var/lib/apt/lists/* ;\
     npm cache clean --force ;\
-    VER=1.3.0 ;\
     ARCH="$(dpkg --print-architecture)" ;\
-    curl -sL "https://github.com/txn2/mcp-s3/releases/download/v${VER}/mcp-s3_${VER}_linux_${ARCH}.tar.gz" |\
-    tar -C /usr/local/bin -xzvf -  mcp-s3
+    case "$ARCH" in \
+        amd64) sha="${MCP_S3_SHA_AMD64}" ;; \
+        arm64) sha="${MCP_S3_SHA_ARM64}" ;; \
+        *) echo "unsupported architecture $ARCH" >&2 ; exit 1 ;; \
+    esac ;\
+    curl -fsSL -o /tmp/mcp-s3.tar.gz \
+        "https://github.com/txn2/mcp-s3/releases/download/v${MCP_S3_VERSION}/mcp-s3_${MCP_S3_VERSION}_linux_${ARCH}.tar.gz" ;\
+    echo "${sha}  /tmp/mcp-s3.tar.gz" | sha256sum -c - ;\
+    tar -C /usr/local/bin -xzf /tmp/mcp-s3.tar.gz mcp-s3 ;\
+    unlink /tmp/mcp-s3.tar.gz
 
 ENTRYPOINT ["tini", "--"]
 

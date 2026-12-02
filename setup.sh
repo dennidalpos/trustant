@@ -18,7 +18,7 @@
 # setup.sh — recreate the image/Dockerfile environment INSIDE the trudev VM.
 #
 # Runs as the mirrored guest user inside the Ubuntu VM created by ./start.sh
-# (invoke via `./ssh.sh ./setup.sh` or from a login shell: `limactl shell trudev`).
+# (invoke via `./scripts/ssh.sh ./setup.sh` or from a login shell: `limactl shell trudev`).
 # Everything is installed for the local user (~/.local/bin, ~/.local/lib),
 # no /opt/uv/*, no sudo except for system packages (the guest has passwordless
 # sudo). See spec/setup.md — that is the source of truth for these steps.
@@ -93,7 +93,8 @@ read_arg() {
 
 # WHY: source identity is owned by the image contract even in development.
 # Reading the same pinned fork here keeps clean VM and pod installations equal.
-for v in OLLAMA_VERSION MILVUS_MCP_REPO MILVUS_MCP_REF GH_VERSION GH_SHA_AMD64 GH_SHA_ARM64; do
+for v in OLLAMA_VERSION MILVUS_MCP_REPO MILVUS_MCP_REF GH_VERSION GH_SHA_AMD64 GH_SHA_ARM64 \
+    MCP_S3_VERSION MCP_S3_SHA_AMD64 MCP_S3_SHA_ARM64; do
   val=$(read_arg "$v")
   [[ -n "$val" ]] || fail "ARG $v not found in image/Dockerfile"
   export "$v=$val"
@@ -165,9 +166,8 @@ OPS_INSTALL_URL="https://n7s.co/get-ops-tru"
 # misconfiguration this step exists to catch.
 for v in OPS_REPO OPS_BRANCH; do
   if [[ -n "${!v:-}" ]]; then
-    warn "$v is set to '${!v}' — it is obsolete and overrides the source wired into ops"
+    warn "$v is set to '${!v}' — it overrides the source wired into ops"
     warn "Remove it from your shell and rc files (~/.profile, ~/.bashrc), then re-run"
-    warn "start.sh strips the managed block it used to write there"
     fail "$v must not be set"
   fi
 done
@@ -734,10 +734,17 @@ command -v trustant-react-mcp &>/dev/null || fail "trustant-react-mcp is not in 
 # Dockerfile does): release -> mcp-s3-real, wrapper (image/mcp-s3) -> mcp-s3. The
 # wrapper blocks list_buckets tools and normalizes empty bucket lists.
 if [[ ! -x "$MCP_BIN/mcp-s3-real" ]]; then
-  MCP_S3_VER=1.3.0
-  curl -sL "https://github.com/txn2/mcp-s3/releases/download/v${MCP_S3_VER}/mcp-s3_${MCP_S3_VER}_${OS}_${ARCH}.tar.gz" \
-    | tar -C "$MCP_BIN" -xzf - mcp-s3 \
+  case "$ARCH" in
+    amd64) MCP_S3_SHA="$MCP_S3_SHA_AMD64" ;;
+    arm64) MCP_S3_SHA="$MCP_S3_SHA_ARM64" ;;
+    *) fail "unsupported mcp-s3 architecture: $ARCH" ;;
+  esac
+  MCP_S3_ARCHIVE=$(mktemp)
+  curl -fsSL -o "$MCP_S3_ARCHIVE" "https://github.com/txn2/mcp-s3/releases/download/v${MCP_S3_VERSION}/mcp-s3_${MCP_S3_VERSION}_${OS}_${ARCH}.tar.gz" \
     || fail "mcp-s3 download failed"
+  echo "${MCP_S3_SHA}  ${MCP_S3_ARCHIVE}" | sha256sum -c - >/dev/null \
+    || fail "mcp-s3 checksum mismatch"
+  tar -C "$MCP_BIN" -xzf "$MCP_S3_ARCHIVE" mcp-s3 || fail "mcp-s3 extraction failed"
   mv "$MCP_BIN/mcp-s3" "$MCP_BIN/mcp-s3-real" || fail "renaming mcp-s3 -> mcp-s3-real failed"
 fi
 install -m 0755 image/mcp-s3 "$MCP_BIN/mcp-s3" || fail "installing mcp-s3 wrapper failed"

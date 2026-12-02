@@ -31,43 +31,6 @@ import (
 
 // --- the store ------------------------------------------------------------
 
-func TestLegacyProductionPoolIsMigratedAndDropped(t *testing.T) {
-	isolateSharedWorkspace(t)
-	legacy := `{
-  "apps": {"appsuite": {"password": "p"}, "billing": {"password": "p"}},
-  "predefined_env_production": {
-    "https://api.nuvolaris.io/": {"APPSUITE__DB": "a", "BILLING__DB": "b", "GONE__DB": "orphan", "TYPED": "hand"}
-  }
-}`
-	if err := os.WriteFile(filepath.Join(WorkspaceDir, "trustant.json"), []byte(legacy), 0644); err != nil {
-		t.Fatalf("write legacy config: %s", err)
-	}
-
-	cfg, err := loadWorkspaceConfig()
-	if err != nil {
-		t.Fatalf("load: %s", err)
-	}
-	host := cfg.SharedProduction["api.nuvolaris.io"]
-	if host["appsuite"]["APPSUITE__DB"] != "a" || host["billing"]["BILLING__DB"] != "b" {
-		t.Fatalf("not split by producer: %#v", cfg.SharedProduction)
-	}
-	// Orphans (no such app) and hand-typed names have no owner: dropped.
-	if len(host) != 2 {
-		t.Fatalf("orphans survived the migration: %#v", host)
-	}
-
-	if err := saveWorkspaceConfig(cfg); err != nil {
-		t.Fatalf("save: %s", err)
-	}
-	data, _ := os.ReadFile(filepath.Join(WorkspaceDir, "trustant.json"))
-	if strings.Contains(string(data), "predefined_env_production") {
-		t.Fatalf("the legacy key survived a save:\n%s", data)
-	}
-	if !strings.Contains(string(data), "shared_production") {
-		t.Fatalf("the new key was not written:\n%s", data)
-	}
-}
-
 func TestResolveProductionSharedReplacesTheAppsSecrets(t *testing.T) {
 	isolateSharedWorkspace(t)
 	makeWorkbench(t, "appsuite")

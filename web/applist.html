@@ -21,7 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trustant</title>
-    <script src="tailwind.js"></script>
+    <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/envtable.js"></script>
@@ -2331,6 +2331,17 @@
             void loadApps();
         }
 
+        // With local authentication on, an application host needs its own session.
+        let hostLoginRequired = false;
+
+        async function localAuthEnabled() {
+            try {
+                return Boolean((await window.TrustantAuth.loadSession(false)).enabled);
+            } catch (e) {
+                return false;
+            }
+        }
+
         async function loadApps() {
             appLoadState = 'loading';
             renderApps();
@@ -2339,6 +2350,7 @@
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const apps = await response.json();
                 if (!Array.isArray(apps)) throw new Error('Invalid application list');
+                hostLoginRequired = await localAuthEnabled();
                 allApps = apps;
                 appLoadState = 'loaded';
                 renderApps();
@@ -2601,7 +2613,7 @@
         function appLinks(app) {
             const repoLabel = app.opsrepo || app.repo || '';
             return {
-                local: developmentUrl(app.name),
+                local: developmentLink(app.name),
                 repoLabel,
                 repo: repoLabel ? `https://github.com/${escapeAttr(repoLabel)}` : '',
                 production: productionUrl(app)
@@ -2712,6 +2724,15 @@
 
         function downloadIcon() {
             return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>';
+        }
+
+        // "Open dev" goes through the trustant host when a login is required: the
+        // session cookie is Strict, so only a same-site navigation carries it, and
+        // that page hands the application host a one-time token
+        // (spec/authentication.md).
+        function developmentLink(appName) {
+            if (!hostLoginRequired) return developmentUrl(appName);
+            return '/auth/host-open?host=' + encodeURIComponent(appName) + '&next=%2F';
         }
 
         function developmentUrl(appName) {

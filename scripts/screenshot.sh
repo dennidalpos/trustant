@@ -21,7 +21,7 @@
 # the frame, and this loop collects it. ENTER collects, SPACE refreshes the
 # preview, DEL/BACKSPACE drops the last frame, q quits. Every change rebuilds the
 # app's screenshot.png (an animated PNG, one second per frame) from the frames on
-# disk and copies it next to this script so it can be previewed in the editor.
+# disk and copies it to the repository root so it can be previewed in the editor.
 #
 # Frames live in $WORKBENCH_DIR/<current>/screenshot/<timestamp>.png. The current
 # app is re-read every iteration, so launching a different app mid-session moves
@@ -38,7 +38,7 @@ ok()   { echo -e "${GREEN}✓ $1${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
 # --- 1. Run inside the VM only ---
@@ -48,7 +48,7 @@ ROOT="$PWD"
 # start.sh supports, and a hostname or /mnt/lima-* check would break them.
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 [[ "$OS" == "linux" ]] \
-  || fail "screenshot.sh runs inside the VM (Ubuntu natively, in Lima, or in WSL), not ${OS} — try ./ssh.sh ./screenshot.sh"
+  || fail "screenshot.sh runs inside the VM (Ubuntu natively, in Lima, or in WSL), not ${OS} — try ./scripts/ssh.sh ./scripts/screenshot.sh"
 [[ -r /etc/os-release ]] || fail "cannot identify the Linux distribution: /etc/os-release is missing"
 # shellcheck disable=SC1091
 source /etc/os-release
@@ -64,7 +64,7 @@ esac
 # once — which looks like a crash, and is the confusing half of running this
 # through a pipe or a non-interactive ssh. Refuse up front, before anything is
 # injected into the user's config, and name the fix.
-[[ -t 0 ]] || fail "screenshot.sh needs an interactive terminal — run it in a shell (./ssh.sh, then ./screenshot.sh), not piped or through 'ssh <host> ./screenshot.sh'"
+[[ -t 0 ]] || fail "screenshot.sh needs an interactive terminal — run it in a shell (./scripts/ssh.sh, then ./scripts/screenshot.sh), not piped or through 'ssh <host> ./scripts/screenshot.sh'"
 
 [[ -f .env ]] || fail ".env not found — run ./setup.sh first"
 # shellcheck disable=SC1091
@@ -894,7 +894,7 @@ regenerate() {
 #
 # Nothing is drawn in the terminal. Inline-image protocols only work in some
 # terminals, and everything else either sees a base64 dump or an approximation
-# in coloured blocks. Copying the animated PNG next to this script instead gives
+# in coloured blocks. Copying the animated PNG to the repository root instead gives
 # a real preview in the editor: open ./screenshot.png in VS Code and it
 # refreshes as the file is rewritten, at full fidelity, in any terminal.
 #
@@ -912,7 +912,7 @@ blank_preview() {
     || : > "$ROOT/screenshot.png"
 }
 
-# Symlinks next to this script that follow whichever app is current:
+# Symlinks in the repository root that follow whichever app is current:
 #
 #   aaa-screenshot.png -> $WORKBENCH_DIR/<current>/screenshot.png
 #   aaa-screenshot     -> $WORKBENCH_DIR/<current>/screenshot/

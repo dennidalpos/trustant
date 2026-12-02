@@ -21,7 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trustant - Configuration</title>
-    <script src="tailwind.js"></script>
+    <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/ollama-local.js"></script>
@@ -1073,15 +1073,11 @@
          */
         function effectiveContext(entry) {
             if (entry == null) return DEFAULT_CONTEXT;
-            if (typeof entry === 'string') {           // legacy "256K" form
-                const n = parseSizeInput(entry);
-                return Number.isFinite(n) && n > 0 ? n : DEFAULT_CONTEXT;
-            }
             return entry.maxToken || entry.maxInput || DEFAULT_CONTEXT;
         }
 
         function effectiveMaxOutput(entry) {
-            if (entry == null || typeof entry === 'string') return DEFAULT_MAX_OUTPUT;
+            if (entry == null) return DEFAULT_MAX_OUTPUT;
             return entry.maxOutput || DEFAULT_MAX_OUTPUT;
         }
 
@@ -1095,9 +1091,7 @@
             if (!config.models) config.models = {};
             let entry = config.models[name];
             if (entry == null || typeof entry !== 'object') {
-                // Legacy string entries carry a context size and nothing else.
-                const legacy = typeof entry === 'string' ? parseSizeInput(entry) : null;
-                entry = Number.isFinite(legacy) && legacy > 0 ? { maxToken: legacy } : {};
+                entry = {};
                 config.models[name] = entry;
             }
             const n = parseSizeInput(value);
@@ -1195,8 +1189,7 @@
             if (!config.models) config.models = {};
             let entry = config.models[name];
             if (entry == null || typeof entry !== 'object') {
-                const legacy = typeof entry === 'string' ? parseSizeInput(entry) : null;
-                entry = Number.isFinite(legacy) && legacy > 0 ? { maxToken: legacy } : {};
+                entry = {};
                 config.models[name] = entry;
             }
             if (on) entry.allowSmall = true;

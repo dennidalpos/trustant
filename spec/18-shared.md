@@ -240,13 +240,6 @@ user never asked to touch. A value typed by hand for production lives in the
 consumer's own `apps.<name>.production`, never in this store; a global
 variable reaches production through `productionPool` instead.
 
-**Migration.** The pre-#9 flat `predefined_env_production: {host: {APP__NAME: v}}`
-is folded into `shared_production` when the config is loaded
-(`migrateSharedProduction`), owner taken from the name prefix one last time.
-Entries whose prefix matches no app — orphans of deleted apps, or hand-typed
-values — are dropped. The legacy key is never written again, so it disappears
-on the next save.
-
 The development pool (`predefined_env`) keeps its flat shape.
 
 ### The publish gate

@@ -64,5 +64,5 @@ belongs to the upstream project, not only to this repository.
 rewrites `legal/VENDORED.md`. Run it whenever files in this directory change.
 
 The comparison with the original `trustant/trustant` repository and its gitlinks is
-[../UPSTREAM-COMPARISON.md](../UPSTREAM-COMPARISON.md); regenerate it with
+[../legal/UPSTREAM-COMPARISON.md](../legal/UPSTREAM-COMPARISON.md); regenerate it with
 `python legal/upstream_compare.py` whenever this directory changes.

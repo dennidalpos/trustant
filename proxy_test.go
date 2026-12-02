@@ -25,7 +25,7 @@ import (
 // The public proxy keeps one-hour idle limits for slow AI responses; changing
 // them silently would shorten streams without any other test noticing.
 func TestProxyScriptKeepsOneHourStreamTimeouts(t *testing.T) {
-	content, err := os.ReadFile("proxy.sh")
+	content, err := os.ReadFile("scripts/proxy.sh")
 	if err != nil {
 		t.Fatalf("read proxy.sh: %s", err)
 	}

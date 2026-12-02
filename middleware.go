@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -46,7 +47,7 @@ var routingLabels = map[string]bool{
 }
 
 // reverse proxy instances for the coding assistant (TruACP) and Vite.
-var truacpProxy http.Handler = guardWorkbenchActivity(newSilentProxy("127.0.0.1:4096"))
+var truacpProxy http.Handler = guardWorkbenchActivity(newAssistantProxy("127.0.0.1:4096"))
 var viteProxy = newSilentProxy("127.0.0.1:5173")
 var developmentProxyTransport http.RoundTripper = http.DefaultTransport
 
@@ -73,6 +74,23 @@ func newSilentProxy(host string) *httputil.ReverseProxy {
 	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: host})
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		w.WriteHeader(http.StatusBadGateway)
+	}
+	return proxy
+}
+
+// newAssistantProxy is newSilentProxy for TruACP, which listens on loopback and
+// accepts only a loopback Host, so that a page rebinding its own name to this
+// machine is refused. The name the browser used travels in X-Forwarded-Host,
+// which TruACP compares with the Origin (acp/server/request-guard.ts).
+func newAssistantProxy(host string) *httputil.ReverseProxy {
+	proxy := newSilentProxy(host)
+	director := proxy.Director
+	proxy.Director = func(r *http.Request) {
+		if forwardedClientHost(r) == "" {
+			r.Header.Set("X-Forwarded-Host", r.Host)
+		}
+		director(r)
+		r.Host = host
 	}
 	return proxy
 }
@@ -194,6 +212,15 @@ func hostnameMiddleware(next http.Handler) http.Handler {
 
 		hostPart := hostname[:dotIdx]
 
+		// Without a login, only names this installation can legitimately have are
+		// served: otherwise a page on trustant.<its own domain> could point that
+		// name at this machine and be same-origin with the terminal API.
+		if hostAuth != nil && !hostAuth.enabled && !allowedHostDomain(hostname[dotIdx+1:]) {
+			log.Printf("Hostname verification failed: %q is not an allowed domain; add it to %s", hostname, allowedDomainsEnv)
+			http.Error(w, "Unknown domain. With authentication disabled, list it in "+allowedDomainsEnv+" or set TRUSTANT_AUTH_MODE=local.", http.StatusMisdirectedRequest)
+			return
+		}
+
 		switch hostPart {
 		case "trustant":
 			// Serve the web folder (static files + API)
@@ -257,6 +284,35 @@ func hostnameMiddleware(next http.Handler) http.Handler {
 			return
 		}
 	})
+}
+
+// allowedDomainsEnv lists extra domains served while authentication is off.
+const allowedDomainsEnv = "TRUSTANT_ALLOWED_DOMAINS"
+
+// builtinDomains are names an outsider cannot point at an address of their
+// choice: loopback names, the IP-embedding wildcard DNS services, and the proxy
+// domain Trustant owns.
+var builtinDomains = []string{"localhost", "nip.io", "sslip.io", proxyCanonicalDomain}
+
+// allowedHostDomain reports whether domain (a request hostname without its first
+// label) may be served without authentication.
+func allowedHostDomain(domain string) bool {
+	domain = strings.TrimSuffix(strings.ToLower(domain), ".")
+	allowed := append([]string{}, builtinDomains...)
+	if base, err := url.Parse(developmentAPIHost()); err == nil && base.Hostname() != "" {
+		allowed = append(allowed, strings.ToLower(base.Hostname()))
+	}
+	for _, entry := range strings.Split(os.Getenv(allowedDomainsEnv), ",") {
+		if entry = strings.Trim(strings.ToLower(strings.TrimSpace(entry)), "."); entry != "" {
+			allowed = append(allowed, entry)
+		}
+	}
+	for _, candidate := range allowed {
+		if domain == candidate || strings.HasSuffix(domain, "."+candidate) {
+			return true
+		}
+	}
+	return false
 }
 
 // localHostnameTTL bounds how long the redirect target for dotless hosts is

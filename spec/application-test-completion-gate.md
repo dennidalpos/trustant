@@ -14,7 +14,7 @@ compliance failure, not a runtime error.
 
 ## Checker scripts
 
-The scripts live in the repository root and are installed once in the user
+The scripts live in `assets/checkers/` and are installed once in the user
 `PATH`:
 
 | Script | Checks |

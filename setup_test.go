@@ -279,7 +279,7 @@ func TestSetupInstallsCheckedOutOpenServerlessMCP(t *testing.T) {
 		t.Fatal("setup.sh must consume mounted source without following host-only Git metadata")
 	}
 	if !strings.Contains(setup, `(cd acp && ./setup.sh)`) {
-		t.Fatal("setup.sh must build TruACP from the checked-out submodule")
+		t.Fatal("setup.sh must build TruACP from the vendored sources")
 	}
 }
 
@@ -611,7 +611,7 @@ func TestStartInitializesRuntimeSourcesOnHost(t *testing.T) {
 		// mcp and acp are vendored; both leaves must be verified.
 		`[[ -f "$MOUNT_DIR/mcp/package.json" ]]`,
 		`[[ -f "$MOUNT_DIR/acp/package.json" ]]`,
-		`ensure_source_submodules`,
+		`check_runtime_sources`,
 	} {
 		if !strings.Contains(start, required) {
 			t.Fatalf("start.sh is missing portable TruACP source setup fragment %q", required)
@@ -624,7 +624,7 @@ func TestStartInitializesRuntimeSourcesOnHost(t *testing.T) {
 }
 
 // WHY: ssh.sh is the user-facing wrapper — it takes no command and always ends
-// in `exec bash`. start.sh once probed reachability with `./ssh.sh true`, whose
+// in `exec bash`. start.sh once probed reachability with `./ssh.sh true` (now scripts/ssh.sh), whose
 // argument was ignored, so the probe opened an interactive shell and blocked the
 // rest of the run: `./start.sh -v` never reached the step that opens VS Code and
 // the user was dropped into a VM shell with no error explaining it.
@@ -642,9 +642,9 @@ func TestStartDoesNotShellOutToSSHScript(t *testing.T) {
 	}
 	start := strings.Join(code, "\n")
 
-	// The echoed help line naming ./ssh.sh for the user is fine; invoking it is
+	// The echoed help line naming ./scripts/ssh.sh for the user is fine; invoking it is
 	// not. Only the call forms are rejected.
-	for _, forbidden := range []string{`./ssh.sh true`, `if ./ssh.sh`, `./ssh.sh >`} {
+	for _, forbidden := range []string{`./scripts/ssh.sh true`, `if ./scripts/ssh.sh`, `./scripts/ssh.sh >`} {
 		if strings.Contains(start, forbidden) {
 			t.Fatalf("start.sh must not invoke ssh.sh (%q): it always execs an interactive shell and would block the start", forbidden)
 		}
@@ -849,8 +849,8 @@ func TestRunOwnsOneNamespaceWideKubefwd(t *testing.T) {
 // sourced or never invoked directly, and those must stay non-executable.
 func TestDocumentedEntrypointsAreExecutableInGit(t *testing.T) {
 	for _, name := range []string{
-		"run.sh", "screenshot.sh", "start.sh", "setup.sh",
-		"build.sh", "hotfix.sh", "publish.sh", "ssh.sh",
+		"run.sh", "scripts/screenshot.sh", "start.sh", "setup.sh",
+		"build.sh", "hotfix.sh", "publish.sh", "scripts/ssh.sh",
 	} {
 		out, err := exec.Command("git", "ls-files", "-s", "--", name).Output()
 		if err != nil {
@@ -990,17 +990,11 @@ func TestOpsInstallsFromTrustantSourceWithoutObsoleteEnvVars(t *testing.T) {
 				t.Fatalf("%s sets the obsolete ops env var (%q); it overrides the source wired into the binary", name, bad)
 			}
 		}
-		if strings.Contains(content, "nuvolaris/bestia") && !strings.Contains(name, "start.sh") {
+		if strings.Contains(content, "nuvolaris/bestia") {
 			t.Fatalf("%s still references the retired nuvolaris/bestia fork", name)
 		}
 	}
 
-	// start.sh must strip the block it used to write: it was rewritten on every
-	// run, so existing machines carry it and dropping the writer alone would
-	// leave them pinned to the old fork forever.
-	if !strings.Contains(files["start.sh"], "remove_ops_env") {
-		t.Fatal("start.sh must strip the obsolete OPS_BRANCH/OPS_REPO managed block")
-	}
 	if strings.Contains(files["start.sh"], "ensure_ops_env") {
 		t.Fatal("start.sh must not re-export OPS_BRANCH/OPS_REPO")
 	}

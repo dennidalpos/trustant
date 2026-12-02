@@ -7,10 +7,13 @@
     "lint:web": "biome lint",
     "test:tutorial": "node --test tests/tutorial-spotlight.test.mjs",
     "test:ollama-local": "node --test tests/ollama-local.test.mjs",
-    "test:ollama-instances": "node --test tests/ollama-instances.test.mjs"
+    "test:ollama-instances": "node --test tests/ollama-instances.test.mjs",
+    "build:css": "tailwindcss -i assets/styles/tailwind.input.css -o web/tailwind.css --minify"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/cli": "4.1.18",
+    "tailwindcss": "4.1.18"
   }
 }

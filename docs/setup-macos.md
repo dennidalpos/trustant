@@ -67,8 +67,8 @@ When the loop is ready it prints a URL like `http://trustant.<ip>.nip.io:8910/`.
 | Start the VM and the dev loop | `./start.sh` |
 | Provision only, do not start the loop | `./start.sh -n` |
 | Open VS Code attached to the VM | `./start.sh -v` |
-| Restart only the dev loop | `./ssh.sh ./run.sh` |
-| Open a development shell in the VM | `./ssh.sh -d` |
+| Restart only the dev loop | `./scripts/ssh.sh ./run.sh` |
+| Open a development shell in the VM | `./scripts/ssh.sh -d` |
 | Stop the VM (keeps everything) | `./start.sh -s` |
 | Destroy the VM and its disk | `./start.sh -k` |
 
@@ -89,7 +89,7 @@ The start script installs a CPU-only Ollama **inside the VM** at `localhost:1143
 
 > These Ollama steps (`launchctl setenv`, `host.lima.internal`) have not been verified on a Mac yet.
 
-2. Lima exposes the Mac to the VM as `host.lima.internal`. Check from the VM (`./ssh.sh -d`):
+2. Lima exposes the Mac to the VM as `host.lima.internal`. Check from the VM (`./scripts/ssh.sh -d`):
 
    ```bash
    curl http://host.lima.internal:11434/api/tags
@@ -112,4 +112,4 @@ Do not use `localhost:11434` for this: inside the VM it is the VM's own Ollama.
 | Chat never answers | Provider endpoint unreachable or context too small (see the Ollama section) |
 | The package download fails | The version is hard-pinned in `truserverless.txt`; check network access |
 
-Full details: [spec/start.md](../spec/start.md#macos-lima-vm), [development loop](../spec/run.md) and the [README](../README.md#limits-and-troubleshooting).
+Full details: [spec/start.md](../spec/start.md#macos-lima-vm), [development loop](../spec/run.md) and the [full reference](reference.md#limits-and-troubleshooting).

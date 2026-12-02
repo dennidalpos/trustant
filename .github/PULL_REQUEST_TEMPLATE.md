@@ -6,7 +6,7 @@
 
 - [ ] `go test ./...` passes (run in the Ubuntu environment; see README, "Local checks")
 - [ ] Specs under `spec/` updated when behavior changed
-- [ ] `./deps.sh` rerun if dependencies changed
+- [ ] `./scripts/deps.sh` rerun if dependencies changed
 - [ ] License headers checked (`license-eye header check`)
 - [ ] No secrets or private data in the diff
 - [ ] A Contributor License Agreement is on file (see CONTRIBUTING.md)

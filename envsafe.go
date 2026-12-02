@@ -30,6 +30,17 @@ func checkEnvField(kind, value string) error {
 	return nil
 }
 
+// withoutAuthEnvironment drops every TRUSTANT_AUTH_* entry.
+func withoutAuthEnvironment(environment []string) []string {
+	filtered := make([]string, 0, len(environment))
+	for _, entry := range environment {
+		if !strings.HasPrefix(entry, "TRUSTANT_AUTH_") {
+			filtered = append(filtered, entry)
+		}
+	}
+	return filtered
+}
+
 // checkEnvName also requires a name a shell and a .env file will accept.
 func checkEnvName(name string) error {
 	if !predefinedEnvNamePattern.MatchString(name) {

@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -38,6 +39,14 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The endpoint is public and every page asks for it, so a good answer is
+	// reused briefly instead of fetching the website per request.
+	key := StatusURL + "\n" + appVersion
+	if cached := cachedStatus(key); cached != nil {
+		writeStatus(w, cached)
+		return
+	}
+
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Get(StatusURL)
 	if err != nil {
@@ -45,7 +54,7 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readUpstreamBody(resp.Body)
 	if err != nil {
 		writeStatusError(w, fmt.Sprintf("status read failed: %s", err))
 		return
@@ -60,9 +69,34 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	statusCache.Lock()
+	statusCache.key, statusCache.body, statusCache.expires = key, out, time.Now().Add(statusCacheTTL)
+	statusCache.Unlock()
+	writeStatus(w, out)
+}
+
+const statusCacheTTL = time.Minute
+
+var statusCache struct {
+	sync.Mutex
+	key     string
+	body    []byte
+	expires time.Time
+}
+
+func cachedStatus(key string) []byte {
+	statusCache.Lock()
+	defer statusCache.Unlock()
+	if statusCache.key != key || !time.Now().Before(statusCache.expires) {
+		return nil
+	}
+	return statusCache.body
+}
+
+func writeStatus(w http.ResponseWriter, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(out)
+	_, _ = w.Write(body)
 }
 
 // resolveStatus drops the `messages` map and sets `message` to
@@ -89,6 +123,17 @@ func resolveStatus(body []byte, version string) ([]byte, error) {
 	}
 	status["message"] = encoded
 	return json.Marshal(status)
+}
+
+// maxUpstreamBody bounds a response read from an external service into memory.
+const maxUpstreamBody = 4 << 20
+
+func readUpstreamBody(body io.Reader) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(body, maxUpstreamBody+1))
+	if err == nil && len(data) > maxUpstreamBody {
+		return nil, fmt.Errorf("response larger than %d bytes", maxUpstreamBody)
+	}
+	return data, err
 }
 
 func writeStatusError(w http.ResponseWriter, msg string) {

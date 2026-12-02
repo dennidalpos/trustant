@@ -57,7 +57,7 @@ wiring, `auth_setup`, redeploy), so it cannot be done in Go.
    `.ops/`) and `.prettierignore` (`web/`), and strips `LOVABLE:BEGIN…END`
    blocks from `AGENTS.md`/`CLAUDE.md`/`README.md`.
 9. Writes `template.md` (front matter `name: lovable-conversion` + the embedded
-   [lovable-conversion.md](../lovable-conversion.md)) and `LOVABLE_CONVERSION.md`
+   [lovable-conversion.md](../assets/prompts/lovable-conversion.md)) and `LOVABLE_CONVERSION.md`
    (the inventory, what was applied, what was flagged, and a placeholder for the
    agent's phases).
 

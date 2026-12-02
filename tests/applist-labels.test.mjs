@@ -33,3 +33,13 @@ test('inventory dialog fields have explicit accessible names', () => {
         assert.match(html, new RegExp('<textarea\\b[^>]*\\bid="' + id + '"[^>]*\\baria-label="[^"]+"'), id);
     }
 });
+
+test('Open dev goes through the signed-in trustant host when a login is required', () => {
+    const body = html.match(/function developmentLink\(appName\) \{[\s\S]*?\n {8}\}/)[0];
+    const build = new Function('hostLoginRequired', 'developmentUrl', body + '; return developmentLink;');
+    const direct = (name) => 'http://' + name + '.localhost:8910/';
+
+    assert.equal(build(false, direct)('shop'), 'http://shop.localhost:8910/');
+    assert.equal(build(true, direct)('shop'), '/auth/host-open?host=shop&next=%2F');
+    assert.match(html, /local: developmentLink\(app\.name\)/);
+});

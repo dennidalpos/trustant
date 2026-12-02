@@ -64,32 +64,6 @@ type ModelLimits struct {
 	AllowSmall bool `json:"allowSmall,omitempty"`
 }
 
-// UnmarshalJSON accepts the new object form AND the legacy "256K" string form
-// so workspace trustant.json files written by older builds keep loading.
-func (m *ModelLimits) UnmarshalJSON(data []byte) error {
-	trimmed := bytes.TrimSpace(data)
-	if len(trimmed) > 0 && trimmed[0] == '"' {
-		var s string
-		if err := json.Unmarshal(data, &s); err != nil {
-			return err
-		}
-		n, err := parseContextSize(s)
-		if err != nil || n == 0 {
-			*m = ModelLimits{}
-			return nil
-		}
-		*m = ModelLimits{MaxToken: n}
-		return nil
-	}
-	type raw ModelLimits
-	var r raw
-	if err := json.Unmarshal(data, &r); err != nil {
-		return err
-	}
-	*m = ModelLimits(r)
-	return nil
-}
-
 // AppConfig holds per-app configuration within trustant.json
 type AppConfig struct {
 	Password string `json:"password"`
@@ -185,42 +159,10 @@ type trustantConfig struct {
 	// (resolveProductionShared). See spec/18-shared.md.
 	SharedProduction map[string]map[string]map[string]string `json:"shared_production,omitempty"`
 
-	// LegacyPredefinedEnvProduction is the pre-#9 flat per-host pool. It is
-	// only ever read: migrateSharedProduction folds it into SharedProduction on
-	// load and clears it, so the next save drops the key.
-	LegacyPredefinedEnvProduction map[string]map[string]string `json:"predefined_env_production,omitempty"`
-
 	// RegisterURL is populated at GET-time from the AIP_REGISTER_URL env var
 	// (mandatory at startup). It points at the proxy's registration UI; the
 	// top-up form lives at <register_url>/top-up. Not persisted.
 	RegisterURL string `json:"register_url,omitempty"`
-}
-
-// UnmarshalJSON tolerates the legacy singular `model_version` field by
-// folding it into ModelVersions under the active provider key. Lets existing
-// workspace trustant.json files written by older builds load cleanly.
-func (c *trustantConfig) UnmarshalJSON(data []byte) error {
-	type alias trustantConfig
-	aux := &struct {
-		LegacyModelVersion *int `json:"model_version,omitempty"`
-		*alias
-	}{alias: (*alias)(c)}
-	if err := json.Unmarshal(data, aux); err != nil {
-		return err
-	}
-	if aux.LegacyModelVersion != nil && *aux.LegacyModelVersion != 0 {
-		if c.ModelVersions == nil {
-			c.ModelVersions = map[string]int{}
-		}
-		key := c.Provider
-		if key == "" {
-			key = "_legacy"
-		}
-		if _, ok := c.ModelVersions[key]; !ok {
-			c.ModelVersions[key] = *aux.LegacyModelVersion
-		}
-	}
-	return nil
 }
 
 func developmentAPIHost() string {
@@ -300,7 +242,6 @@ func loadBaseConfig() (*trustantConfig, error) {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse base trustant.json: %w", err)
 	}
-	migrateSharedProduction(&cfg)
 	return &cfg, nil
 }
 
@@ -379,7 +320,6 @@ func loadWorkspaceConfig() (*trustantConfig, error) {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse workspace trustant.json: %w", err)
 	}
-	migrateSharedProduction(&cfg)
 	return &cfg, nil
 }
 
@@ -829,20 +769,6 @@ func stringSlicesEqual(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-// parseContextSize parses a context size string like "256K" or "512"
-func parseContextSize(s string) (int, error) {
-	s = strings.TrimSpace(s)
-	upper := strings.ToUpper(s)
-	if strings.HasSuffix(upper, "K") {
-		val, err := strconv.Atoi(upper[:len(upper)-1])
-		if err != nil {
-			return 0, err
-		}
-		return val * 1024, nil
-	}
-	return strconv.Atoi(s)
 }
 
 var modelParamSizePattern = regexp.MustCompile(`(?i)(^|[/:_-])([0-9]+(?:\.[0-9]+)?)b($|[/:_-])`)
@@ -1698,15 +1624,6 @@ func configurePiTestFailureLine(test testModelResult) string {
 	return "ERROR: Pi model test failed: " + msg
 }
 
-// generateProjectAssetsForApp writes the runtime assets consumed by Pi and
-// other ACP agents without generating an OpenCode configuration. Provider and
-// model configuration is global under ~/.pi/agent; project-local state is the
-// standard .mcp.json plus managed instructions, contract, and checkers.
-func generateProjectAssetsForApp(appName string) error {
-	projectDir := filepath.Join(WorkbenchDir, appName)
-	return generateProjectAssetsInDir(projectDir, buildLaunchMCPConfig())
-}
-
 const (
 	trustantAgentsBegin = "<!-- TRUSTANT-MANAGED-AGENTS-BEGIN -->"
 	trustantAgentsEnd   = "<!-- TRUSTANT-MANAGED-AGENTS-END -->"
@@ -2456,7 +2373,7 @@ func runTestModel(cfg *trustantConfig) testModelResult {
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := readUpstreamBody(resp.Body)
 	if err != nil && cfg.Provider == "private" {
 		log.Printf("Test model %s response read error: %s", model, err)
 		return testModelResult{Error: privateModelProbeError(err, timeout, "Could not read the Private AI response")}
@@ -2756,7 +2673,7 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, _ := readUpstreamBody(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		log.Printf("discover-models: %s returned %d: %s", target, resp.StatusCode, strings.TrimSpace(string(body)))
 		w.WriteHeader(http.StatusBadGateway)
@@ -2860,7 +2777,6 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 		cfg.SharedProduction = wsCfg.SharedProduction
 		cfg.OllamaInstances = wsCfg.OllamaInstances
 		cfg.OllamaActive = wsCfg.OllamaActive
-		cfg.LegacyPredefinedEnvProduction = nil
 		cfg.License = wsCfg.License
 		cfg.LicenseHost = wsCfg.LicenseHost
 		cfg.LicenseEmail = wsCfg.LicenseEmail

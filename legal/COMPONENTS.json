@@ -7738,22 +7738,6 @@
     },
     {
       "section": "web",
-      "name": "@tailwindcss/browser (web/tailwind.js)",
-      "version": "4.1.18",
-      "license": "MIT",
-      "homepage": "https://github.com/tailwindlabs/tailwindcss",
-      "source": "npm:@tailwindcss/browser@4.1.18",
-      "status": "license-files-collected",
-      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
-      "evidence": [
-        {
-          "file": "LICENSE",
-          "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
-        }
-      ]
-    },
-    {
-      "section": "web",
       "name": "@xterm/addon-fit (web/js/xterm-addon-fit.min.js)",
       "version": "0.11.0",
       "license": "MIT",
@@ -7829,6 +7813,22 @@
         {
           "file": "LICENSE.md",
           "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c"
+        }
+      ]
+    },
+    {
+      "section": "web",
+      "name": "tailwindcss (generated stylesheet web/tailwind.css)",
+      "version": "4.1.18",
+      "license": "MIT",
+      "homepage": "https://github.com/tailwindlabs/tailwindcss",
+      "source": "npm:tailwindcss@4.1.18",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "LICENSE",
+          "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
         }
       ]
     },

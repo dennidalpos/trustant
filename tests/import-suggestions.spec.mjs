@@ -36,7 +36,7 @@ test("development variables support suggested, shared, and manual values", async
     }
   });
   await page.goto("http://trustant.example.test/");
-  await page.addScriptTag({ path: fileURLToPath(new URL("../web/tailwind.js", import.meta.url)) });
+  await page.addStyleTag({ path: fileURLToPath(new URL("../web/tailwind.css", import.meta.url)) });
   await page.addStyleTag({ path: fileURLToPath(new URL("../web/trustant-ui.css", import.meta.url)) });
   await page.addScriptTag({ path: fileURLToPath(new URL("../web/js/bind.js", import.meta.url)) });
   await page.evaluate(() => {

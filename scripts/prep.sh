@@ -23,7 +23,7 @@
 set -euo pipefail
 
 # Always run from the repo root, wherever this is invoked from.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 DIR=~/Library/Application\ Support/Trustant
 ID="$DIR/id_ed25519"

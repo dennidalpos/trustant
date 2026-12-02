@@ -1134,7 +1134,7 @@ func TestOpenServerlessCheckerPassesValidActionShape(t *testing.T) {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should pass, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1166,7 +1166,7 @@ import stack_status
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject Trustant-managed action parameters, output=%s", strings.TrimSpace(string(out)))
@@ -1197,7 +1197,7 @@ func runCheckerWithEnv(t *testing.T, envFile, wrapper string) string {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	out, err := exec.Command("bash", "check_openserverless_actions.sh", dir).CombinedOutput()
+	out, err := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir).CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should pass with warnings only, err=%s output=%s", err, strings.TrimSpace(string(out)))
 	}
@@ -1248,7 +1248,7 @@ func TestOpenServerlessCheckerIgnoresVendoredPythonDependencies(t *testing.T) {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should ignore vendored dependencies, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1279,7 +1279,7 @@ def main(args, ctx=None):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject MongoDB implemented with Milvus, output=%s", strings.TrimSpace(string(out)))
@@ -1323,7 +1323,7 @@ def main(args, ctx=None):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should allow independent MongoDB and Milvus checks, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1355,7 +1355,7 @@ def main(args, ctx=None):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject MongoDB MCP runtime env usage, output=%s", strings.TrimSpace(string(out)))
@@ -1387,7 +1387,7 @@ def main(args, ctx=None):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject guessed MongoDB runtime env usage, output=%s", strings.TrimSpace(string(out)))
@@ -1424,7 +1424,7 @@ def init_redis(args, ctx):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject Redis keys without prefix, output=%s", strings.TrimSpace(string(out)))
@@ -1460,7 +1460,7 @@ def main(args, ctx=None):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject missing Redis wrapper connector, output=%s", strings.TrimSpace(string(out)))
@@ -1502,7 +1502,7 @@ def main(args, ctx=None):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should allow prefixed Redis keys, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1535,7 +1535,7 @@ def init_s3(args, ctx):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject S3 list_buckets, output=%s", strings.TrimSpace(string(out)))
@@ -1572,7 +1572,7 @@ def init_s3(args, ctx):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject an unproved S3 read/write claim, output=%s", strings.TrimSpace(string(out)))
@@ -1617,7 +1617,7 @@ def init_s3(args, ctx):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should allow a real S3 read/write check, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1665,7 +1665,7 @@ def main(args, ctx=None):
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should allow generated postgres wrappers, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1697,7 +1697,7 @@ def main(args, ctx=None):
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should fail manual wrapper drift, output=%s", strings.TrimSpace(string(out)))
@@ -1720,7 +1720,7 @@ func TestOpenServerlessCheckerFailsActionModuleWithoutWrapper(t *testing.T) {
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should fail module without wrapper, output=%s", strings.TrimSpace(string(out)))
@@ -1743,7 +1743,7 @@ func TestOpenServerlessCheckerFailsNestedActionShape(t *testing.T) {
 		t.Fatalf("write wrapper: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should fail for nested action, output=%s", strings.TrimSpace(string(out)))
@@ -1771,7 +1771,7 @@ func TestOpenServerlessCheckerIgnoresOpsIdeDeployZips(t *testing.T) {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("checker should ignore deploy zips, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1801,7 +1801,7 @@ func TestOpenServerlessCheckerRejectsManualNestedActionZip(t *testing.T) {
 		t.Fatalf("write manual zip: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should reject a nested action zip, output=%s", strings.TrimSpace(string(out)))
@@ -1827,7 +1827,7 @@ func TestOpenServerlessCheckerRequiresMissingDeployArchive(t *testing.T) {
 		t.Fatalf("write module: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should require a missing deploy archive, output=%s", strings.TrimSpace(string(out)))
@@ -1863,7 +1863,7 @@ func TestOpenServerlessCheckerRequiresDeployAfterActionChange(t *testing.T) {
 		t.Fatalf("reset deploy artifact time: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("checker should require deploy after an action change, output=%s", strings.TrimSpace(string(out)))
@@ -1903,7 +1903,7 @@ func TestOpenServerlessCheckerManagedLiveModeIgnoresDeployArchiveState(t *testin
 		}
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	cmd.Env = append(os.Environ(), "TRUSTANT_MANAGED_RUNTIME=1")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -1939,7 +1939,7 @@ func TestOpenServerlessCheckerWarnsOnFragileRouteIDParsing(t *testing.T) {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("fragile route-id parsing should warn, not fail, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1970,7 +1970,7 @@ func TestOpenServerlessCheckerWarnsOnHTMLReturnedAsJSON(t *testing.T) {
 	}
 	writeActionDeployArtifact(t, actionDir)
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("HTML-as-JSON should warn, not fail, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -1996,7 +1996,7 @@ func TestOpenServerlessCheckerWarnsOnDirectWindowOpenAPI(t *testing.T) {
 		t.Fatalf("write ui: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_openserverless_actions.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("window.open /api/my should warn, not fail, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -2017,7 +2017,7 @@ func TestFrontendCheckerRejectsRootAnchorsWithHashRouter(t *testing.T) {
 		t.Fatalf("write app: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("HashRouter root anchor should fail, output=%s", strings.TrimSpace(string(out)))
@@ -2038,7 +2038,7 @@ func TestFrontendCheckerAcceptsRouterLinks(t *testing.T) {
 		t.Fatalf("write app: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("router Link should pass, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -2058,7 +2058,7 @@ func TestFrontendCheckerRejectsHashPrefixedRouterLinks(t *testing.T) {
 		t.Fatalf("write app: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("hash-prefixed router targets should fail, output=%s", strings.TrimSpace(string(out)))
@@ -2079,7 +2079,7 @@ func TestFrontendCheckerRejectsPasswordInQueryString(t *testing.T) {
 		t.Fatalf("write api: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("password query should fail, output=%s", strings.TrimSpace(string(out)))
@@ -2101,7 +2101,7 @@ func TestFrontendCheckerRejectsBrowserControlledIdentity(t *testing.T) {
 		t.Fatalf("write api: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("browser-controlled identity should fail, output=%s", strings.TrimSpace(string(out)))
@@ -2131,7 +2131,7 @@ func TestFrontendCheckerRejectsAsyncIdentityRedirectBeforeLoad(t *testing.T) {
 		t.Fatalf("write dashboard: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("premature async identity redirect should fail, output=%s", strings.TrimSpace(string(out)))
@@ -2160,7 +2160,7 @@ func TestFrontendCheckerAcceptsAsyncIdentityWithLoadingGate(t *testing.T) {
 		t.Fatalf("write dashboard: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("loading-gated async identity should pass, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -2182,7 +2182,7 @@ func TestFrontendCheckerRejectsCachedUserAsAuthoritativeSession(t *testing.T) {
 		t.Fatalf("write auth provider: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("cached browser identity should not establish a session, output=%s", strings.TrimSpace(string(out)))
@@ -2209,7 +2209,7 @@ func TestFrontendCheckerAcceptsCachedProfileAfterBackendSessionValidation(t *tes
 		t.Fatalf("write auth provider: %s", err)
 	}
 
-	cmd := exec.Command("bash", "check_trustant_frontend.sh", dir)
+	cmd := exec.Command("bash", "assets/checkers/check_trustant_frontend.sh", dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("backend-validated cached profile should pass, err=%s output=%s", err, strings.TrimSpace(string(out)))
@@ -2835,40 +2835,6 @@ func TestBuildPiModelsResolvesLimitsInPrecedenceOrder(t *testing.T) {
 	}
 }
 
-// The "256K" string form predates the object shape and still appears in older
-// workspace files, so it must keep reaching buildPiModels as a real number.
-func TestModelLimitsUnmarshalsLegacyStringContextSize(t *testing.T) {
-	// The legacy shape is the whole entry as a string — `"model": "256K"` —
-	// which UnmarshalJSON turns into MaxToken. The object form never carried a
-	// string maxToken.
-	var limits ModelLimits
-	if err := json.Unmarshal([]byte(`"256K"`), &limits); err != nil {
-		t.Fatalf("unmarshal legacy entry: %s", err)
-	}
-	if limits.MaxToken != 262144 {
-		t.Fatalf("MaxToken = %d, want 262144", limits.MaxToken)
-	}
-
-	// And it round-trips through a real models map, which is how it arrives.
-	var parsed map[string]*ModelLimits
-	if err := json.Unmarshal([]byte(`{"legacy-model":"256K"}`), &parsed); err != nil {
-		t.Fatalf("unmarshal legacy models map: %s", err)
-	}
-	if parsed["legacy-model"].MaxToken != 262144 {
-		t.Fatalf("MaxToken via map = %d, want 262144", parsed["legacy-model"].MaxToken)
-	}
-
-	cfg := &trustantConfig{
-		Provider: "private",
-		Models:   map[string]*ModelLimits{"legacy": {MaxToken: limits.MaxToken, Roles: []string{"coding"}}},
-		Pi:       &piConfig{Default: "legacy"},
-	}
-	models := buildPiModels(cfg)
-	if len(models) != 1 || models[0]["contextWindow"] != 262144 {
-		t.Fatalf("legacy context size did not reach Pi: %#v", models)
-	}
-}
-
 // An active saved Ollama instance owns the endpoint and hides the hand-typed
 // host card, so Save & Configure must not demand a hostname from it.
 func TestConfigurePageSkipsHostCheckForActiveOllamaInstance(t *testing.T) {
@@ -2937,4 +2903,9 @@ func TestMergeLocalOllamaModels(t *testing.T) {
 	if len(other.Models) != 0 {
 		t.Fatalf("a non-Ollama provider must not be touched: %v", other.Models)
 	}
+}
+
+// generateProjectAssetsForApp writes the project assets of one workbench app.
+func generateProjectAssetsForApp(appName string) error {
+	return generateProjectAssetsInDir(filepath.Join(WorkbenchDir, appName), buildLaunchMCPConfig())
 }

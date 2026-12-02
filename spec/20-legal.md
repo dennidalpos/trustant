@@ -11,7 +11,7 @@ files at the repo root:
 
 ```mermaid
 flowchart LR
-    M[legal/deps.manual.txt] --> G[legal/deps.py<br/>run by ./deps.sh]
+    M[legal/deps.manual.txt] --> G[legal/deps.py<br/>run by ./scripts/deps.sh]
     GM[go.mod] --> G
     NL[npm lockfiles<br/>acp, pi-acp, mcp, react-mcp] --> G
     PV[acp/pi.version and requirements.txt] --> G
@@ -30,7 +30,7 @@ source selector, evidence status, legal-file text hashes and obligations to
 review. Its statuses distinguish collected files from declared-only metadata;
 they are not legal clearance. Submodule entries include the checkout commit.
 
-## Generation: `./deps.sh`
+## Generation: `./scripts/deps.sh`
 
 The three files are **generated, never edited by hand**. `deps.sh` runs
 `legal/deps.py`, which reads:
@@ -49,7 +49,7 @@ The three files are **generated, never edited by hand**. `deps.sh` runs
 - `oplugins/prereq.yml` — versions of the binaries `ops` downloads.
 
 Components' own LICENSE/NOTICE files are downloaded once into `legal/.cache`
-(gitignored; `./deps.sh --clean` empties it). License texts live in
+(gitignored; `./scripts/deps.sh --clean` empties it). License texts live in
 `legal/licenses/<id>.txt` and are committed: a missing SPDX text is fetched from
 `spdx/license-list-data`; `LicenseRef-*` texts are written by hand.
 
@@ -122,7 +122,7 @@ survive generation. These checks use fixtures and do not fetch dependencies.
 
 ## Comparison with the original repository
 
-`python legal/upstream_compare.py` writes [UPSTREAM-COMPARISON.md](../UPSTREAM-COMPARISON.md): the gitlinks of
+`python legal/upstream_compare.py` writes [legal/UPSTREAM-COMPARISON.md](../legal/UPSTREAM-COMPARISON.md): the gitlinks of
 `trustant/trustant` against this fork, every file changed since each vendored baseline with the reason, and the
 root diff against `upstream/main`, plus the list of upstream commits the fork does not contain, each with a
 hand-written status (`ported`, `equivalent`, `not ported`, `not applicable`; `untriaged` until an entry is added to

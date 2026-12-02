@@ -99,7 +99,7 @@ if ! os_check_msg="$(os_release_check)"; then
         Darwin)
             echo "run.sh runs on Ubuntu or Debian 12+ only — this is macOS." >&2
             echo "Use ./start.sh: it boots the trudev VM, runs setup.sh and starts the dev loop inside it." >&2
-            echo "To restart only the dev loop in a running VM: ./ssh.sh ./run.sh" >&2
+            echo "To restart only the dev loop in a running VM: ./scripts/ssh.sh ./run.sh" >&2
             ;;
         CYGWIN*|MINGW*|MSYS*|Windows_NT)
             echo "run.sh runs on Ubuntu or Debian 12+ only — this is Windows." >&2
@@ -134,6 +134,7 @@ source ./.env
 # shellcheck disable=SC2163  # exporting each variable by name is intended
 for _auth_var in $(compgen -v TRUSTANT_AUTH_); do export "$_auth_var"; done
 unset _auth_var
+export TRUSTANT_ALLOWED_DOMAINS="${TRUSTANT_ALLOWED_DOMAINS:-}"
 
 # setup.sh persists the selected user-owned npm prefix, but running this script
 # from the same non-interactive shell does not reload ~/.bashrc. Reconstruct the

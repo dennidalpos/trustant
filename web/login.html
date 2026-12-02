@@ -21,7 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign in - Trustant</title>
-    <script src="tailwind.js"></script>
+    <link rel="stylesheet" href="tailwind.css">
     <link rel="stylesheet" href="trustant-ui.css">
 </head>
 <body class="min-h-screen">
@@ -60,7 +60,8 @@
     <script>
         function safeNext() {
             const value = new URLSearchParams(window.location.search).get('next') || '/';
-            if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/';
+            // Browsers drop tabs and newlines from URLs and read "\" as "/".
+            if (!value.startsWith('/') || value.startsWith('//') || /[\u0000-\u001f\u007f\\]/.test(value)) return '/';
             return value;
         }
 

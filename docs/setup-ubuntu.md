@@ -98,4 +98,4 @@ To use a different Ollama, for example one with a GPU on another machine:
 | Browser shows HTTP 400 or redirects | Use the printed `trustant.<ip>.nip.io` URL |
 | Chat never answers | Provider endpoint unreachable or context too small (see the Ollama section) |
 
-Full details: [spec/start.md](../spec/start.md#native-ubuntu-linux), [development loop](../spec/run.md) and the [README](../README.md#limits-and-troubleshooting).
+Full details: [spec/start.md](../spec/start.md#native-ubuntu-linux), [development loop](../spec/run.md) and the [full reference](reference.md#limits-and-troubleshooting).

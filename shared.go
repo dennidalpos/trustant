@@ -469,44 +469,6 @@ func productionPool(cfg *trustantConfig, host string) map[string]string {
 	return pool
 }
 
-// migrateSharedProduction folds the pre-#9 flat per-host pool
-// (predefined_env_production: {host: {APP__NAME: value}}) into SharedProduction,
-// deriving the owner from the name prefix one last time. An entry whose prefix
-// matches no app is dropped: it is either an orphan of a deleted app or a
-// hand-typed value, and a hand-typed value now reaches production from the
-// global pool (productionPool) or the consumer's own production config. The
-// legacy field is cleared so the next
-// save drops the key.
-func migrateSharedProduction(cfg *trustantConfig) {
-	if cfg == nil || len(cfg.LegacyPredefinedEnvProduction) == 0 {
-		cfg.LegacyPredefinedEnvProduction = nil
-		return
-	}
-	for host, pool := range cfg.LegacyPredefinedEnvProduction {
-		host = sharedHostKey(host)
-		for name, value := range pool {
-			app, ok := sharedProducerOf(name, cfg.Apps)
-			if !ok || host == "" {
-				continue
-			}
-			if cfg.SharedProduction == nil {
-				cfg.SharedProduction = make(map[string]map[string]map[string]string)
-			}
-			if cfg.SharedProduction[host] == nil {
-				cfg.SharedProduction[host] = make(map[string]map[string]string)
-			}
-			if cfg.SharedProduction[host][app] == nil {
-				cfg.SharedProduction[host][app] = make(map[string]string)
-			}
-			// An entry already in the new shape is newer than the legacy one.
-			if _, exists := cfg.SharedProduction[host][app][name]; !exists {
-				cfg.SharedProduction[host][app][name] = value
-			}
-		}
-	}
-	cfg.LegacyPredefinedEnvProduction = nil
-}
-
 // pruneSharedPool removes every pool entry produced by one app, from the
 // development pool and from every per-host production pool. It returns how many
 // entries it removed and does NOT save: the caller writes, so that the prune and

@@ -7,7 +7,7 @@ echo @'
 #   curl -fsSL get.trustant.ai | bash      (macOS, Linux)
 #   irm get.trustant.ai | iex              (Windows)
 # Asks for a target folder (default: the current directory), creates it if
-# needed, clones https://github.com/trustant/trustant with its submodules into
+# needed, clones https://github.com/trustant/trustant into
 # <target>/trustant, downloads the Trustant Serverless .deb (version in
 # truserverless.txt) and the ollama tarball (version in image/Dockerfile) into
 # trustant/dist, then stops: the user runs start.sh / start.ps1 there. A
@@ -163,7 +163,7 @@ then
 fi
 
 echo "Cloning Trustant into $DEST"
-if ! git clone --recurse-submodules ${TRUSTANT_REF:+--branch "$TRUSTANT_REF"} "$URL" "$DEST"
+if ! git clone ${TRUSTANT_REF:+--branch "$TRUSTANT_REF"} "$URL" "$DEST"
 then
    echo "git clone failed - exiting"
    rm -rf "$DEST"
@@ -372,7 +372,7 @@ echo > /dev/null <<"out-null" ###
 
     Write-Host "Cloning Trustant into $Dest"
     $Branch = if ($env:TRUSTANT_REF) { @('--branch', $env:TRUSTANT_REF) } else { @() }
-    git clone --recurse-submodules @Branch $Url $Dest
+    git clone @Branch $Url $Dest
     if ($LASTEXITCODE -ne 0) {
         Write-Host "git clone failed"
         Remove-Item -Recurse -Force $Dest -ErrorAction SilentlyContinue
