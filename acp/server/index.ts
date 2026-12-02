@@ -464,7 +464,9 @@ async function handleRequest(
 		)(ctx, body);
 		send(res, 200, result);
 	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
+		// Only an Error's own message can reach the client: stringifying any
+		// other thrown value could carry a stack trace.
+		const message = err instanceof Error ? err.message : "";
 		// Client errors: 400 for bad input, 409 for wrong lifecycle state.
 		let status = 500;
 		if (/^Bad request:/.test(message)) status = 400;

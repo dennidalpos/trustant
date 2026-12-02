@@ -43,7 +43,7 @@ func TestApplicationActionRejectsDotSegments(t *testing.T) {
 }
 
 func TestSafeHostNextRejectsBrowserNormalizedPaths(t *testing.T) {
-	for _, next := range []string{"/\t/evil.example", "/\n/evil.example", "//evil.example", "/\\evil.example"} {
+	for _, next := range []string{"", "evil.example", "/\t/evil.example", "/\n/evil.example", "//evil.example", "/\\evil.example", "/page\\x"} {
 		if got := safeHostNext(next); got != "/" {
 			t.Errorf("safeHostNext(%q) = %q", next, got)
 		}

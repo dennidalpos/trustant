@@ -184,7 +184,10 @@ func safeHostNext(next string) string {
 // tabs and newlines from URLs and read a backslash as a slash, so any of those
 // can turn "/<tab>/evil" into a protocol-relative address.
 func isLocalPath(value string) bool {
-	if !strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") {
+	if value == "" || value[0] != '/' {
+		return false
+	}
+	if len(value) > 1 && (value[1] == '/' || value[1] == '\\') {
 		return false
 	}
 	return strings.IndexFunc(value, func(r rune) bool { return r < 0x20 || r == 0x7f || r == '\\' }) < 0
