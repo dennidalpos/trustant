@@ -1357,7 +1357,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 463 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 464 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1417,7 +1417,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 | **yes** | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
 | `check_openserverless_actions.sh` | M | +20/-0 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action |
-| `configure.go` | M | +443/-230 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 12 more |
+| `configure.go` | M | +450/-231 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 13 more |
 | `configure_test.go` | M | +350/-10 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 8 more |
 | `credits.go` | M | +1/-1 | **yes** | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +105/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
@@ -1463,7 +1463,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +269/-98 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 12 more |
+| `launch.go` | M | +302/-98 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 13 more |
+| `launch_bootstrap_test.go` | A | +78/-0 |  | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `launch_lifecycle_test.go` | M | +198/-0 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 2 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
@@ -1480,6 +1481,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
+| `lovable-conversion.md` | A | +107/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
+| `lovable.go` | A | +988/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
+| `lovable_test.go` | A | +355/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `main.go` | M | +79/-3 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp<br>... and 6 more |
 | `main_test.go` | M | +16/-4 | **yes** | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>fedf1ee9 2026-11-25 Isola la home e la config Pi durante go test<br>... and 1 more |
 | `memory.go` | M | +6/-1 | **yes** | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1509,7 +1513,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `publish_imports_test.go` | M | +135/-0 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +171/-76 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 5 more |
+| `repo.go` | M | +241/-76 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 6 more |
 | `run.sh` | M | +133/-32 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 6 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +0/-0 |  |  |
