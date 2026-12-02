@@ -55,7 +55,7 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 127; every other file is identical to the baseline.
+- Files changed since the baseline: 130; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -72,7 +72,7 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +97/-110 | Documents the shared favicon in the embedded browser bundle. |
+| `SPEC.md` | modified | +98/-111 | Documents the shared favicon in the embedded browser bundle. |
 | `UPSTREAM.md` | added | +68/-0 | (auto) a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
@@ -91,6 +91,8 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `server/config-store.ts` | modified | +2/-2 | (auto) 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `server/index.ts` | modified | +18/-5 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `server/managed-runtime.ts` | modified | +1/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp |
+| `server/notebook-local.ts` | modified | +26/-0 | Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1). |
+| `server/routes.ts` | modified | +9/-0 | Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run. |
 | `server/session-host.ts` | modified | +25/-3 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `setup.md` | modified | +45/-24 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 3 more |
 | `setup.sh` | modified | +102/-165 | (auto) 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
@@ -161,6 +163,7 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `test/helpers/private-runtime-files.ts` | added | +47/-0 | Supplies POSIX permission metadata for registered runtime fixtures on Windows. |
 | `test/managed-runtime.test.ts` | modified | +17/-6 | Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks. |
 | `test/modal.test.ts` | added | +58/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
+| `test/notebook-bootstrap.test.ts` | added | +95/-0 | (auto) 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK) |
 | `test/notebook-ui.test.ts` | modified | +3/-2 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `test/pi-ai-retry-patch.test.ts` | added | +177/-0 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/pi-config.test.ts` | modified | +8/-5 | Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform. |
@@ -177,14 +180,14 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `versions.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `vitest.config.mts` | modified | +9/-12 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `web/ChatApp.tsx` | modified | +554/-368 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. |
+| `web/ChatApp.tsx` | modified | +600/-368 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. |
 | `web/Modal.tsx` | added | +112/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/index.html` | modified | +1/-0 | Declares the embedded Trustant favicon for direct browser access. |
 | `web/min-width-bridge.ts` | modified | +3/-3 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02) |
 | `web/prompt-history.ts` | modified | +3/-5 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `web/styles.css` | modified | +70/-8 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); b59b684f 2026-11-21 Show live ACP tool output and align Node types |
-| `web/transport.ts` | modified | +32/-2 | Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes. |
+| `web/transport.ts` | modified | +37/-2 | Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes. |
 | `web/turn-progress.ts` | added | +76/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 
 The `acp/` delta is too large to reproduce line by line. Per-file diff: `git diff 9786f796380aa9b2000d8cebd913fa41150c89ed^{tree} HEAD:acp -- <file>`.
@@ -1354,7 +1357,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 462 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 463 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1391,7 +1394,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +169/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 23 more |
+| `CHANGELOG.md` | A | +173/-0 |  | 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 24 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1469,11 +1472,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 9 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +581/-0 |  | c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator<br>11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings<br>... and 30 more |
+| `legal/VENDORED.md` | A | +583/-0 |  | 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator<br>... and 31 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +408/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>... and 13 more |
+| `legal/upstream_compare.py` | A | +412/-0 |  | 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 14 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1556,7 +1559,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/issue98-compaction-e2e.svg` | D | +0/-49 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/issue98-e2e-flow.svg` | D | +0/-68 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/issue98-session-enforcement-flow.svg` | D | +0/-58 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/notebook.md` | M | +2/-0 |  | db6c9983 2026-11-20 Improve inventory and template settings accessibility |
+| `spec/notebook.md` | M | +16/-0 |  | 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>db6c9983 2026-11-20 Improve inventory and template settings accessibility |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/openserverless-instructions.md` | M | +83/-235 |  | dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>cd545d1b 2026-11-26 Direttive app: sezione 'How the System Works' per orientare l'agente<br>... and 3 more |
 | `spec/pi.md` | M | +41/-30 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>858a08c4 2026-12-01 Show the redeploy step while the Pi redeploy tool runs<br>... and 7 more |

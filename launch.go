@@ -1613,6 +1613,13 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"TRUACP_CLAUDE_PREFIX=" + stateDir("agents", "claude"),
 	}
 	managedEnv = append(managedEnv, notebookEnv...)
+	// One-shot bootstrap (spec/4-launch.md): an app created with a notebook to
+	// run on first launch (the Lovable conversion) asks TruACP to auto-run
+	// template.md. Cleared below once TruACP has started.
+	bootstrap := appBootstrapNotebook(app)
+	if bootstrap != "" {
+		managedEnv = append(managedEnv, "TRUSTANT_BOOTSTRAP_NOTEBOOK=1")
+	}
 	truacpCmd.Env = appendEnvironmentOverrides(truacpCmd.Env, managedEnv...)
 	// Keep truacp, pi-acp, Pi and ops ide devel in one process group.
 	truacpCmd.SysProcAttr = procGroupAttr()
@@ -1640,6 +1647,9 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	}
 
 	log.Printf("truacp: started pid=%d in directory: %s", truacpCmd.Process.Pid, workbenchPath)
+	if bootstrap != "" {
+		clearAppBootstrapNotebook(app)
+	}
 
 	// Get the process group ID
 	pgid, err := getpgid(truacpCmd.Process.Pid)
@@ -2235,5 +2245,28 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 		handleLaunchDelete(w, r)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+// appBootstrapNotebook returns apps.<app>.bootstrap from the workspace config.
+func appBootstrapNotebook(app string) string {
+	cfg, err := loadWorkspaceConfig()
+	if err != nil || cfg.Apps == nil || cfg.Apps[app] == nil {
+		return ""
+	}
+	return cfg.Apps[app].Bootstrap
+}
+
+// clearAppBootstrapNotebook makes the bootstrap one-shot: a relaunch must not
+// re-run the conversion notebook.
+func clearAppBootstrapNotebook(app string) {
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		if cfg.Apps == nil || cfg.Apps[app] == nil {
+			return nil
+		}
+		cfg.Apps[app].Bootstrap = ""
+		return nil
+	}); err != nil {
+		log.Printf("Warning: failed to clear bootstrap for %s: %s", app, err)
 	}
 }
