@@ -98,7 +98,7 @@ The Trustant watcher is the sole owner of packaging, deployment and the dev serv
 
 1. Frontend gates: `npm run typecheck`, `npm run build` (output in `web/`), `npm run lint`, and the React MCP validator (`react_validate`) — zero findings before touching the runtime.
 2. Redeploy exactly once with the platform redeploy tool if steps 3–4 created actions or wiring (new action files are `add` events the watcher ignores). Until it succeeds, everything below stays blocked.
-3. Watcher evidence: confirm a fresh watcher and Vite bound to `0.0.0.0:5173`.
+3. Watcher evidence: confirm a fresh watcher and Vite bound to `127.0.0.1:5173`.
 4. Action checker, once, unmasked: `timeout 60 check_openserverless_actions.sh .` — no `|| true`, no `head`/`tail`.
 5. If any `setup/*` action exists: `timeout 120 ops ide setup` must succeed.
 6. HTTP smoke matrix on `http://localhost:5173`: `/` returns 200 with the shell markers (title, root div, entry script) and an asset returns 200; for each resource: GET list → POST create → read back → `PUT /api/my/v1/<resource>/<id>` (id in the URL) → read back → `DELETE /api/my/v1/<resource>/<id>` → confirm absence. `relation "…" does not exist` means setup has not run: go back to 5.

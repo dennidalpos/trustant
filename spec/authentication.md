@@ -202,7 +202,10 @@ allowed once it has the cookie.
 Limits: the `trustant-svc` Service exposes only `8910`; `4096` and `5173` are
 container ports of the pod, so nothing else in the cluster reaches TruACP or Vite
 without passing the gate (the pod's own processes and `kubectl port-forward`
-still reach them); an application host on the same domain can
+still reach them); outside the pod standalone TruACP binds loopback unless
+`config.server.host` says otherwise, and a Vite preview exposed by an
+application's own configuration is reported at launch
+([4-launch.md](4-launch.md)); an application host on the same domain can
 set cookies for the parent domain (cookie tossing), which the host-prefixed
 cookie name only resists over HTTPS.
 

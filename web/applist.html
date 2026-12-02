@@ -3232,6 +3232,8 @@
                     return;
                 }
 
+                if (data.warning) alert(data.warning);
+
                 document.cookie = `LEFT=${encodeURIComponent(leftURL)};path=/`;
                 document.cookie = `RIGHT=${encodeURIComponent(rightURL)};path=/`;
                 document.cookie = `NAME=${encodeURIComponent(name)};path=/`;

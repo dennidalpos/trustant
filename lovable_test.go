@@ -227,7 +227,7 @@ func TestConvertLovableProject(t *testing.T) {
 	}
 
 	vite, _ := os.ReadFile(filepath.Join(dir, "vite.config.ts"))
-	for _, want := range []string{`host: "0.0.0.0"`, "strictPort: true", `outDir: "web"`, "allowedHosts: true"} {
+	for _, want := range []string{`host: env["TRUSTANT_VITE_HOST"] || "127.0.0.1"`, "strictPort: true", `outDir: "web"`, "allowedHosts: true"} {
 		if !strings.Contains(string(vite), want) {
 			t.Errorf("vite.config.ts lacks %s", want)
 		}

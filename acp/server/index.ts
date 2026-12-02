@@ -369,10 +369,10 @@ async function runServer(
 	});
 
 	const port = config.server.port;
-	// Managed by Trustant the only client is its proxy on this machine, which
-	// applies the login. Standalone, bind 0.0.0.0 so the server is reachable
-	// from other machines on the network, unless config.server.host says else.
-	const host_addr = MANAGED ? "127.0.0.1" : (config.server.host ?? "0.0.0.0");
+	// The server runs shell commands and has no login of its own: it binds
+	// loopback. Standalone, config.server.host opts into network exposure;
+	// managed by Trustant the only client is its proxy, which applies the login.
+	const host_addr = MANAGED ? "127.0.0.1" : (config.server.host ?? "127.0.0.1");
 	await new Promise<void>((resolve) =>
 		httpServer.listen(port, host_addr, resolve),
 	);

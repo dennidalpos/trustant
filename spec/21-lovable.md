@@ -39,7 +39,7 @@ wiring, `auth_setup`, redeploy), so it cannot be done in Go.
 4. **Registry pass**: `npm view <pkg>@<range>` checks every range. A range
    that does not resolve, or a `latest` placeholder, is pinned to `^<latest>`.
    If npm is missing the pass is skipped, and that is flagged.
-5. Writes `vite.config.ts` (plain Vite, `outDir: web`, `0.0.0.0:5173`,
+5. Writes `vite.config.ts` (plain Vite, `outDir: web`, `127.0.0.1:5173` unless `TRUSTANT_VITE_HOST` is set,
    `strictPort`, `allowedHosts: true`, an `/api/my` proxy to `OPS_HOST`/`OPSDEV_HOST`).
    Sets `tsconfig.json` types to `vite/client` + `node` and removes the vitest
    entries (JSONC is accepted). Adds `web` to the eslint ignores.

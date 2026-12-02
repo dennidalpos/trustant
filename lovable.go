@@ -452,7 +452,9 @@ export default defineConfig({
   build: { outDir: "web" },
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: {
-    host: "0.0.0.0",
+    // Loopback by default: Trustant proxies the preview. Exposing it on the
+    // network is an explicit choice.
+    host: env["TRUSTANT_VITE_HOST"] || "127.0.0.1",
     port: 5173,
     strictPort: true, // never silently drift to 5174 behind the ingress
     allowedHosts: true,
@@ -855,7 +857,7 @@ func convertLovableProject(dir, appName string) (lovableInventory, *lovableRepor
 	if err := os.WriteFile(filepath.Join(dir, "vite.config.ts"), []byte(lovableViteConfig), 0644); err != nil {
 		return inv, report, err
 	}
-	report.apply("vite.config.ts: plain Vite, outDir web/, 0.0.0.0:5173 strictPort, /api/my proxy to OPS_HOST")
+	report.apply("vite.config.ts: plain Vite, outDir web/, 127.0.0.1:5173 strictPort, /api/my proxy to OPS_HOST")
 	convertTsconfig(dir, report)
 	convertEslint(dir, report)
 	if err := writeIndexHTML(dir, inv, report); err != nil {

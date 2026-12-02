@@ -55,7 +55,7 @@ Two processes, one repo (monorepo or two build targets):
 
 ```
 server/                  # Node
-  index.ts               # http + ws server, --dir/--config/--cli, 0.0.0.0 bind, embedded web (§10a)
+  index.ts               # http + ws server, --dir/--config/--cli, loopback bind, embedded web (§10a)
   acp-host.ts            # buildRuntime/buildAgentConfig → AcpClient inputs
   session-host.ts        # owns an AcpClient per agent, wires onSessionUpdate → ws
   session-store.ts       # saved-session metadata + message files (.acp-data)
@@ -177,7 +177,7 @@ Live ACP tool calls in chat and notebook activity can show plain text in a colla
   (see §10a "Single-bundle build").
 - The development launcher reports when TruACP starts. Once the HTTP listener
   is bound, the server prints the browser URL using the listening port and a
-  reachable address, preferring the Lima interface for wildcard binds.
+  reachable address, preferring the Lima interface for an opted-in wildcard bind.
 - Markdown uses `react-markdown` and `remark-gfm`. The server uses Node HTTP and `ws`.
 - Core deps: `@agentclientprotocol/sdk`, `react`/`react-dom`, `diff`, `zod`, `semver`.
 - `npm run serve` runs the server directly via `tsx`; the installed `truacp` binary
@@ -213,9 +213,9 @@ beyond the transport contract:
   body is capped at 32 MiB. With `TRUSTANT_MANAGED_RUNTIME=1` the server binds
   `127.0.0.1` regardless of `server.host` and requires a loopback `Host`. The web
   bundle is served with an ETag and gzip.
-- **Network binding** — standalone, the HTTP+WS server binds `0.0.0.0` by default so it is
-  reachable from other machines (`http://<host-ip>:<port>/`), not just loopback.
-  Overridable via `config.server.host`. Startup logs the bind address, every machine
+- **Network binding** — the HTTP+WS server binds `127.0.0.1` by default: it runs
+  shell commands and has no login. Standalone, setting `config.server.host`
+  (for example `0.0.0.0`) explicitly exposes it on the network. Startup logs the bind address, every machine
   IP (`hostname -I`, falling back to `localhost` where unsupported, e.g. macOS), the
   port, and the current dir.
 - **Advertised URL** — the `URL:`/`WebSocket:` lines use `advertisedIp()`, which

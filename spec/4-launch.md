@@ -1102,6 +1102,14 @@ Send repeated HTTP HEAD requests to `http://127.0.0.1:5173/` every 500ms until t
 
 Stream: `event: status` / `data: Waiting for dev server to be ready...`
 
+## Preview exposure warning
+
+The preview's bind address comes from the application's own Vite configuration.
+After the dev server listens (and when a healthy runtime is reused), launch asks
+`lsof` for the listeners of 5173 (`vite_exposure.go`); when one is not bound to
+loopback the launch response carries `warning`, which the application list shows
+before opening the app. Best effort: without `lsof` nothing is reported.
+
 ## Done
 
 Send the action list captured in step 4 as the data of the `done` event.

@@ -1257,6 +1257,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 			"left":         truacpPort,
 			"right":        opsdevelPort,
 			"skills_added": false,
+			"warning":      viteExposure(opsdevelPort),
 		})
 		return
 	}
@@ -1765,6 +1766,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"left":         leftPort,
 		"right":        rightPort,
 		"skills_added": skillsAdded,
+		"warning":      viteExposure(rightPort),
 	})
 }
 
