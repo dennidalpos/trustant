@@ -10,11 +10,11 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `e7d98ed` | directory | `9786f79` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
-| `mcp` | `baf1400` | directory | `baf1400` | same commit |
-| `oplugins` | `455258e` | directory | `27b281e` | baseline is 0 commit(s) behind and 47 commit(s) ahead of it |
-| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
-| `skills` | `56d349b` | directory | `56d349b` | same commit |
+| `acp` | `e7d98ed` | directory | `9786f79` | n/a (offline) |
+| `mcp` | `baf1400` | directory | `baf1400` | n/a (offline) |
+| `oplugins` | `455258e` | directory | `27b281e` | n/a (offline) |
+| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | n/a (offline) |
+| `skills` | `56d349b` | directory | `56d349b` | n/a (offline) |
 
 `acp/pi-acp` has no gitlink of its own in the original repository: it is nested inside `acp`.
 
@@ -54,8 +54,8 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 133; every other file is identical to the baseline.
+- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; n/a (offline)
+- Files changed since the baseline: 136; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -72,8 +72,8 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +111/-111 | Documents the shared favicon in the embedded browser bundle. |
-| `UPSTREAM.md` | added | +68/-0 | (auto) a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
+| `SPEC.md` | modified | +118/-113 | Documents the shared favicon in the embedded browser bundle. |
+| `UPSTREAM.md` | added | +68/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
@@ -85,15 +85,17 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `pi-acp` | removed | +0/-1 | (auto) a22cac6f 2026-12-02 pi-acp: make the watchdog keep-alive test independent of runner speed; 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6; c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator; 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; ... and 12 more |
 | `pi.integrity` | modified | +7/-6 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `pi.version` | modified | +11/-12 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
-| `run.sh` | modified | +1/-1 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
+| `run.sh` | modified | +2/-2 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `server/acp-host.ts` | modified | +19/-0 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `server/claude-version.ts` | modified | +2/-1 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `server/config-store.ts` | modified | +2/-2 | (auto) 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
-| `server/index.ts` | modified | +18/-5 | Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip. |
+| `server/index.ts` | modified | +67/-27 | Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip. |
 | `server/managed-runtime.ts` | modified | +1/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp |
 | `server/notebook-local.ts` | modified | +26/-0 | Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1). |
+| `server/request-guard.ts` | added | +70/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `server/routes.ts` | modified | +9/-0 | Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run. |
 | `server/session-host.ts` | modified | +25/-3 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
+| `server/static-asset.ts` | added | +72/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `setup.md` | modified | +45/-24 | (auto) b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 3 more |
 | `setup.sh` | modified | +102/-165 | (auto) 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `src/acp/acp-client.ts` | modified | +15/-1 | (auto) 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); b59b684f 2026-11-21 Show live ACP tool output and align Node types; ... and 1 more |
@@ -169,6 +171,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `test/pi-config.test.ts` | modified | +8/-5 | Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform. |
 | `test/platform.test.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `test/provider-stream.integration.ts` | added | +178/-0 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
+| `test/request-guard.test.ts` | added | +51/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `test/setup-script.test.ts` | modified | +7/-18 | (auto) 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/shell-executor.test.ts` | modified | +17/-8 | Exercises command execution and environment filtering with native commands for Windows and POSIX shells. |
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
@@ -793,7 +796,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; baseline is 0 commit(s) behind and 47 commit(s) ahead of it
+- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
 - Files changed since the baseline: 10; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1084,7 +1087,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/skills
 - Baseline vendored by the fork: `56d349b6174e53707723ed839c252995122dc46d` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; same commit
+- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; n/a (offline)
 - Files changed since the baseline: 0; every other file is identical to the baseline.
 
 No file differs from the baseline: the directory is identical to the original gitlink commit.
@@ -1093,7 +1096,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/openserverless-mcp
 - Baseline vendored by the fork: `baf14007f9106cfd63b1396fd5d374f7dd9b7537` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; same commit
+- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; n/a (offline)
 - Files changed since the baseline: 5; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1198,7 +1201,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/oplugins-truinst
 - Baseline vendored by the fork: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e` (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository)
-- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
+- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; n/a (offline)
 - Files changed since the baseline: 4; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1271,7 +1274,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 476 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 478 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1291,13 +1294,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.claude/skills/repo-map/SKILL.md` | A | +32/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.claude/skills/review-checklist/SKILL.md` | A | +12/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.claude/skills/secondbrain-context/SKILL.md` | A | +10/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
-| `.env.dist` | M | +3/-0 | **yes** | 7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
+| `.env.dist` | M | +6/-0 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `.gitattributes` | M | +2/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `.github/CODEOWNERS` | A | +2/-0 |  | 2e5d430f 2026-11-17 chore: security baseline (CODEOWNERS, Dependabot) (#1) |
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | A | +39/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/ISSUE_TEMPLATE/config.yml` | A | +5/-0 |  | f1c3d85e 2026-11-19 docs: add CREDITS.md and align directives and issue template link<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
-| `.github/PULL_REQUEST_TEMPLATE.md` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
+| `.github/PULL_REQUEST_TEMPLATE.md` | A | +16/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/dependabot.yml` | A | +26/-0 |  | 9f6723d5 2026-11-30 Dependabot: cover pip and docker manifests<br>2e5d430f 2026-11-17 chore: security baseline (CODEOWNERS, Dependabot) (#1) |
 | `.github/workflows/environments.yml` | A | +217/-0 |  | 035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
@@ -1305,38 +1308,42 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/workflows/tests.yml` | A | +139/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 6 more |
 | `.gitignore` | M | +24/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2a461870 2026-11-28 Ignore local agent files in .gitignore<br>... and 4 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
-| `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
+| `.licenserc.yaml` | M | +8/-7 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 3 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
-| `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +217/-0 |  | 3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>... and 33 more |
+| `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
+| `CHANGELOG.md` | A | +268/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>... and 34 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
-| `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
-| `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
-| `DEPS` | M | +202/-152 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 24 more |
-| `LICENSE` | M | +76/-17 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 14 more |
-| `NOTICE` | M | +22587/-1503 |  | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
-| `README.md` | M | +81/-301 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 47 more |
-| `REFERENCE.md` | A | +296/-0 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 3 more |
+| `CONTRIBUTING.md` | M | +68/-9 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 11 more |
+| `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
+| `DEPS` | M | +210/-160 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 25 more |
+| `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
+| `LICENSE` | M | +75/-17 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 15 more |
+| `NOTICE` | M | +22588/-1504 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 21 more |
+| `README.md` | M | +81/-301 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 48 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +69/-0 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119) |
-| `app-agents.md` | M | +24/-0 | **yes** | b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply<br>064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits |
-| `auth.go` | M | +102/-12 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 4 more |
-| `auth_host.go` | A | +403/-0 |  | 3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 3 more |
-| `auth_host_test.go` | A | +364/-0 |  | 3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 2 more |
+| `app-agents.md => assets/prompts/app-agents.md` | ? | +24/-0 |  |  |
+| `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `assets/styles/tailwind.input.css` | A | +9/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `auth.go` | M | +118/-35 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 5 more |
+| `auth_host.go` | A | +428/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>... and 4 more |
+| `auth_host_test.go` | A | +379/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>... and 3 more |
 | `auth_proxy_test.go` | A | +89/-0 |  | ceda923a 2026-11-24 Chiave del limite di login affidabile dietro un proxy (#120) |
 | `auth_warning_test.go` | A | +20/-0 |  | 2daaf7e2 2026-11-24 Avvisa all'avvio quando l'autenticazione e disattivata (#121) |
 | `bind.go` | M | +203/-70 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama<br>... and 5 more |
 | `bind_test.go` | M | +114/-0 | **yes** | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
-| `biome.jsonc` | A | +55/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
+| `biome.jsonc` | A | +56/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 | **yes** | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
-| `check_openserverless_actions.sh` | M | +20/-0 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action |
+| `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +20/-0 |  |  |
+| `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
+| `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
-| `configure.go` | M | +490/-233 | **yes** | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories<br>... and 15 more |
-| `configure_test.go` | M | +350/-10 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 8 more |
-| `credits.go` | M | +1/-1 | **yes** | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
-| `crosssite.go` | A | +105/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
+| `configure.go` | M | +491/-318 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>... and 16 more |
+| `configure_test.go` | M | +379/-68 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 9 more |
+| `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
+| `crosssite.go` | A | +112/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +4/-4 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `demo/centralino/PROMPTS.md` | A | +544/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>a60d3a7f 2026-12-01 Document the provider key field and the CL-1001 spoken code in the Centralino demo<br>... and 12 more |
@@ -1345,19 +1352,21 @@ No file differs from the baseline: the directory is identical to the original gi
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |
 | `demo/shop/README.md` | A | +50/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
+| `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
 | `docs/README.md` | A | +38/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>2a863657 2026-11-27 Document AI provider setup and production publishing<br>... and 3 more |
 | `docs/ci-environments.md` | A | +39/-0 |  | 389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 3 more |
 | `docs/how-it-works.md` | A | +140/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
 | `docs/ollama.md` | A | +74/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 2 more |
 | `docs/publish-with-ai.md` | A | +77/-0 |  | 2a863657 2026-11-27 Document AI provider setup and production publishing |
-| `docs/setup-macos.md` | A | +115/-0 |  | 87a8f0ce 2026-11-26 Docs: OLLAMA_EXTERNAL, rilevamento host Ollama e rimozione degli e2e OpenCode<br>99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup<br>... and 1 more |
-| `docs/setup-ubuntu.md` | A | +101/-0 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>87a8f0ce 2026-11-26 Docs: OLLAMA_EXTERNAL, rilevamento host Ollama e rimozione degli e2e OpenCode<br>... and 2 more |
-| `docs/setup-windows.md` | A | +139/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>5ead7f64 2026-11-26 Rimuove i riferimenti all'ambiente di test privato dal repository<br>... and 3 more |
-| `docs/use-cases.md` | A | +184/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 3 more |
+| `docs/reference.md` | A | +296/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `docs/setup-macos.md` | A | +115/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>87a8f0ce 2026-11-26 Docs: OLLAMA_EXTERNAL, rilevamento host Ollama e rimozione degli e2e OpenCode<br>... and 2 more |
+| `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
+| `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
+| `docs/use-cases.md` | A | +184/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 4 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +0/-28 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
-| `envsafe.go` | A | +39/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
+| `envsafe.go` | A | +50/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
 | `files.go` | M | +4/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `files_test.go` | M | +56/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `git.go` | M | +156/-48 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 2 more |
@@ -1367,71 +1376,75 @@ No file differs from the baseline: the directory is identical to the original gi
 | `gitignore.go` | M | +2/-2 | **yes** | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `gitssh_test.go` | A | +41/-0 |  | cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
 | `go.mod` | M | +4/-2 | **yes** | 2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
+| `hardening_exposure_test.go` | A | +161/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `hardening_test.go` | A | +122/-0 |  | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server |
 | `headroom_experiment_plan.md` | D | +0/-30 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
 | `hotfix.sh` | M | +2/-2 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
-| `image/Dockerfile` | M | +81/-39 |  | 056900c8 2026-11-27 Dockerfile: Hadolint pulito (pipefail, no-install-recommends, WORKDIR, USER numerici)<br>5bda673a 2026-11-27 Dockerfile: apt-get e cd con uscita su errore (Hadolint)<br>... and 6 more |
+| `image/Dockerfile` | M | +111/-40 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>056900c8 2026-11-27 Dockerfile: Hadolint pulito (pipefail, no-install-recommends, WORKDIR, USER numerici)<br>... and 7 more |
 | `image/image.md` | M | +6/-6 |  | c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
 | `image/image.sh` | M | +9/-11 |  | f4eef0c4 2026-11-27 image.sh: repository dell'immagine da TRUSTANT_IMAGE come build.sh<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink |
 | `image/ops-prereq-error.patch` | A | +84/-0 |  | bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3 |
 | `improvement_plan_issue98.md` | D | +0/-817 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
+| `install` | M | +3/-3 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +344/-98 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>... and 14 more |
+| `launch.go` | M | +347/-98 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 15 more |
 | `launch_bootstrap_test.go` | A | +78/-0 |  | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `launch_lifecycle_test.go` | M | +244/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 3 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
-| `legal/COMPONENTS.json` | A | +7868/-0 |  | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 24 more |
+| `legal/COMPONENTS.json` | A | +7868/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 25 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
-| `legal/REVIEW.md` | A | +157/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 9 more |
+| `legal/REVIEW.md` | A | +157/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 10 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +591/-0 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>8ca4015c 2026-12-02 Show bash output in the silent-turn notice<br>... and 35 more |
-| `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
-| `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
+| `legal/VENDORED.md` | A | +597/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>... and 36 more |
+| `legal/deps.manual.txt` | M | +55/-22 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
+| `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +413/-0 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 16 more |
+| `legal/upstream_compare.py` | A | +414/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>... and 17 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `lovable-conversion.md` | A | +107/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
-| `lovable.go` | A | +1006/-0 | **yes** | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
+| `lovable.go` | A | +1006/-0 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>... and 1 more |
 | `lovable_test.go` | A | +355/-0 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
-| `main.go` | M | +80/-3 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 7 more |
-| `main_test.go` | M | +16/-4 | **yes** | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>fedf1ee9 2026-11-25 Isola la home e la config Pi durante go test<br>... and 1 more |
+| `main.go` | M | +89/-12 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 8 more |
+| `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
 | `memory.go` | M | +6/-1 | **yes** | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
-| `middleware.go` | M | +99/-16 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 4 more |
+| `middleware.go` | M | +155/-16 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 5 more |
+| `milvus_cli.tmpl => assets/templates/milvus_cli.tmpl` | ? | +0/-0 |  |  |
 | `ollama_instances.go` | A | +467/-0 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 2 more |
 | `ollama_instances_test.go` | A | +315/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 1 more |
 | `ollama_local.go` | A | +187/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
-| `openserverless-instructions.md` | M | +31/-2 | **yes** | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>cd545d1b 2026-11-26 Direttive app: sezione 'How the System Works' per orientare l'agente |
+| `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +0/-0 |  |  |
+| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +31/-2 |  |  |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
-| `package-lock.json` | M | +224/-30 |  | 67db7e2f 2026-11-20 Refresh npm dependencies and fix WSL startup<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `package.json` | M | +7/-8 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>... and 4 more |
+| `package-lock.json` | M | +1280/-26 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>67db7e2f 2026-11-20 Refresh npm dependencies and fix WSL startup<br>... and 1 more |
+| `package.json` | M | +10/-8 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 5 more |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
 | `predefined_env_test.go` | M | +54/-41 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `preflight.go` | M | +19/-25 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
-| `prep.sh` | M | +26/-1 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
+| `prep.sh` | D | +0/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>... and 2 more |
 | `proc_unix.go` | A | +42/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `proc_windows.go` | A | +39/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `provision.go` | M | +25/-25 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `provision_test.go` | M | +5/-5 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
-| `proxy_test.go` | A | +41/-0 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
+| `proxy.sh => scripts/proxy.sh` | ? | +0/-0 |  |  |
+| `proxy_test.go` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `prune_test.go` | M | +280/-2 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 2 more |
 | `publish.go` | M | +45/-65 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `publish.sh` | M | +9/-16 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
-| `publish_imports_test.go` | M | +135/-0 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +245/-80 | **yes** | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>... and 7 more |
-| `run.sh` | M | +133/-32 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 6 more |
+| `repo.go` | M | +251/-87 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning<br>... and 8 more |
+| `run.sh` | M | +135/-33 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 7 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
 | `runtime_log.go` | M | +11/-0 | **yes** | 8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
@@ -1439,29 +1452,32 @@ No file differs from the baseline: the directory is identical to the original gi
 | `safefile_test.go` | A | +75/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_unix.go` | A | +21/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_windows.go` | A | +19/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `screenshot.sh` | M | +1/-2 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
+| `screenshot.sh => scripts/screenshot.sh` | ? | +7/-8 |  |  |
+| `screenshot_script_test.go` | M | +3/-3 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +134/-30 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 24 more |
-| `setup_test.go` | M | +320/-41 | **yes** | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>4a5f5afa 2026-11-28 Prune stale CNI hostPort chains in run.sh after the namespace check<br>... and 10 more |
-| `shared.go` | M | +43/-36 | **yes** | 3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124)<br>... and 2 more |
+| `setup.sh` | M | +148/-37 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 25 more |
+| `setup_test.go` | M | +328/-55 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 11 more |
+| `shared.go` | M | +43/-74 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 3 more |
 | `shared_test.go` | M | +2/-2 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `skills.go` | M | +78/-7 | **yes** | 11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 1 more |
 | `skills_test.go` | A | +147/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +16/-12 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>47353bbb 2026-11-21 Fix local links in Trustant specifications (#76)<br>... and 1 more |
-| `spec/1-applist.md` | M | +89/-26 |  | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 12 more |
+| `spec/1-applist.md` | M | +94/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 13 more |
 | `spec/1-index.md` | M | +28/-3 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>... and 4 more |
 | `spec/11-files.md` | M | +1/-1 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `spec/12-terminal.md` | M | +19/-22 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 1 more |
 | `spec/14-license.md` | M | +2/-2 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
+| `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/17-proxy.md` | M | +32/-3 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 2 more |
-| `spec/18-shared.md` | M | +3/-2 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `spec/17-proxy.md` | M | +34/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 3 more |
+| `spec/18-shared.md` | M | +3/-9 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `spec/2-repo.md` | M | +44/-12 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 2 more |
-| `spec/20-legal.md` | M | +68/-4 |  | 7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 4 more |
-| `spec/21-lovable.md` | A | +98/-0 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record |
-| `spec/2a-config.md` | M | +154/-31 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 10 more |
+| `spec/20-legal.md` | M | +71/-7 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>... and 5 more |
+| `spec/21-lovable.md` | A | +98/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record |
+| `spec/2a-config.md` | M | +155/-34 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 11 more |
 | `spec/3-app.md` | M | +33/-9 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 6 more |
 | `spec/4-launch.md` | M | +100/-52 |  | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories<br>... and 14 more |
 | `spec/5-git.md` | M | +15/-3 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
@@ -1469,11 +1485,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 5 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/application-test-completion-gate.md` | M | +55/-154 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 3 more |
+| `spec/application-test-completion-gate.md` | M | +55/-154 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 4 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +231/-6 |  | 3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>... and 11 more |
+| `spec/authentication.md` | M | +264/-6 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3122ff14 2026-12-02 Serve application web actions without a host session so apps can call each other<br>... and 12 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/build.md` | M | +69/-50 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 8 more |
+| `spec/build.md` | M | +72/-50 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 9 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/install.md` | M | +1/-1 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/issue98-action-workflow-e2e.svg` | D | +0/-50 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -1486,23 +1502,27 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/openserverless-instructions.md` | M | +83/-235 |  | dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>cd545d1b 2026-11-26 Direttive app: sezione 'How the System Works' per orientare l'agente<br>... and 3 more |
 | `spec/pi.md` | M | +41/-30 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>858a08c4 2026-12-01 Show the redeploy step while the Pi redeploy tool runs<br>... and 7 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/run.md` | M | +27/-15 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check<br>... and 1 more |
-| `spec/setup.md` | M | +60/-29 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>... and 8 more |
-| `spec/start.md` | M | +72/-35 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 12 more |
+| `spec/run.md` | M | +28/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 2 more |
+| `spec/setup.md` | M | +65/-32 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 9 more |
+| `spec/start.md` | M | +73/-87 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 13 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `spec/trustant-pi-runtime.md` | M | +5/-6 |  | b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
 | `spec/user_provisioning.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `splash.png` | M | +-/-- |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
+| `splash.png` | D | +-/-- |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
+| `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `start.sh` | M | +74/-31 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 8 more |
+| `start.sh` | M | +82/-141 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 9 more |
 | `start_script_test.go` | M | +21/-0 | **yes** | f5ef96bb 2026-11-25 start.sh: OLLAMA_EXTERNAL=1 salta l'installazione del servizio Ollama locale<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `sync-branch.sh` | M | +1/-1 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
-| `terminal.go` | M | +33/-15 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 2 more |
+| `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `status.go` | M | +47/-2 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `switch.sh` | D | +0/-23 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `sync-branch.sh` | D | +0/-41 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
+| `terminal.go` | M | +34/-17 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 3 more |
 | `terminal_test.go` | M | +4/-0 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `test-prompt.md` | D | +0/-26 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `tests/applist-labels.test.mjs` | A | +35/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49) |
+| `tests/applist-labels.test.mjs` | A | +45/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49) |
 | `tests/auto-commit-back.spec.mjs` | A | +130/-0 |  | d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>16a78e9f 2026-12-01 Let Edit commit the workbench when going back |
 | `tests/e2e_action_workflow.sh` | D | +0/-37 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_auth.sh` | D | +0/-39 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -1514,7 +1534,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/e2e_provider_common_test.sh` | D | +0/-202 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_regolo_app.sh` | D | +0/-23 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/gated-frames.spec.mjs` | A | +97/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
-| `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
+| `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `tests/issue98-e2e.md` | D | +0/-175 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/issue98-session-tree.mjs` | D | +0/-51 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -1526,6 +1546,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `tests/private-default-model.spec.mjs` | A | +93/-0 |  | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
 | `tests/redeploy.spec.mjs` | A | +125/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
+| `tests/tailwind-css.test.mjs` | A | +25/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +80/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
 | `timeouts.go` | A | +55/-0 |  | 7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
@@ -1533,17 +1554,23 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tools/lint.mjs` | A | +104/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `truacp_runtime_test.go` | M | +2/-1 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `tweaks.txt => docs/notes/tweaks.txt` | ? | +0/-0 |  |  |
+| `update-tree.sh` | D | +0/-19 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
-| `web/app.html` | M | +430/-187 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 15 more |
-| `web/applist.html` | M | +395/-146 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>... and 17 more |
-| `web/configure.html` | M | +342/-135 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 15 more |
-| `web/index.html` | M | +122/-89 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>... and 8 more |
+| `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `web/app.html` | M | +431/-188 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 16 more |
+| `web/appconfig.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `web/applist.html` | M | +418/-148 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 18 more |
+| `web/configure.html` | M | +344/-144 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 16 more |
+| `web/debug.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `web/index.html` | M | +123/-94 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 9 more |
 | `web/js/bind.js` | M | +185/-7 | **yes** | 066da171 2026-11-25 UI: menu accessibili, etichette dei campi e modelli di chat filtrati<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>... and 1 more |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/ollama-instances.js` | A | +351/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 2 more |
 | `web/js/ollama-local.js` | A | +131/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `web/js/toolbar-collapse.js` | M | +1/-1 | **yes** | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
-| `web/login.html` | M | +1/-1 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
+| `web/login.html` | M | +3/-2 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
+| `web/tailwind.css` | A | +2/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `web/tailwind.js` | D | +0/-8 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/trustant-ui.css` | M | +261/-14 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 10 more |
 | `web/wa-trustant.jpeg` | D | +-/-- | **yes** | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `workbench_symlink_test.go` | A | +70/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench |
