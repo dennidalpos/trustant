@@ -103,6 +103,7 @@ import {
 	formatTurnProgress,
 	slowTurnHint,
 } from "./turn-progress";
+import { mcpBlockNotice, silentTurnNotice } from "./turn-diagnostics";
 
 // ---- view model -----------------------------------------------------------
 
@@ -2914,6 +2915,21 @@ export function ChatApp(): React.ReactElement {
 						? contextNotice(contextUsage.used, contextUsage.size)
 						: "",
 					running && !permission ? slowTurnHint(elapsedSeconds) : "",
+					mcpBlockNotice([
+						...liveToolText.values(),
+						...turns.flatMap((t) => (t.kind === "tool" ? [t.title] : [])),
+					]),
+					silentTurnNotice(
+						turns.map((t) => ({
+							kind: t.kind,
+							id: t.id,
+							title: t.kind === "tool" ? t.title : undefined,
+							status: t.kind === "tool" ? t.status : undefined,
+							text: t.kind === "tool" ? undefined : t.text,
+						})),
+						liveToolText,
+						running || shellRunning,
+					),
 				].filter(Boolean);
 				return notices.length > 0 ? (
 					<div className="activity-notices" role="status">

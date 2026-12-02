@@ -1196,12 +1196,13 @@ No file differs from the baseline: the directory is identical to the original gi
 - Origin: https://github.com/trustant/oplugins-truinst
 - Baseline vendored by the fork: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e` (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository)
 - Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 3; every other file is identical to the baseline.
+- Files changed since the baseline: 4; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `trustant/ingress.md` | modified | +2/-2 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
+| `trustant/ingress.md` | modified | +3/-3 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
 | `trustant/nginx.yaml` | modified | +2/-2 | Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md. |
+| `trustant/sts.yaml` | modified | +0/-6 | Security: the trustant-svc Service exposes only 8910; ports 4096 (TruACP) and 5173 (Vite) are no longer reachable from other pods and are served through the Trustant server, which checks the host session. |
 | `trustant/traefik.yaml` | modified | +2/-2 | Security: same change as nginx.yaml for the Traefik ingress: truacp-ing and vite-ing backend port 8910 instead of 4096 and 5173. |
 
 ### Line diffs
@@ -1209,6 +1210,10 @@ No file differs from the baseline: the directory is identical to the original gi
 #### `trustant/ingress.md`
 
 ```diff
+@@ -1,2 +1,2 @@
+-create the an file nginx.yaml with a service trustant-svc exposing the ports 4096 5173 and 8910
++create the an file nginx.yaml with a service trustant-svc exposing only the port 8910 (4096 and 5173 stay container ports of the pod, reached through the Trustant server so the host session gate applies)
+
 @@ -4,4 +4,4 @@ and an ingress nginx forwarding http and https on the root path to:
  for the domains trustant.miniops.me on port 8910 trustant-ing
 -for the domain truacp.miniops.me on the port 4096 truacp-ing
@@ -1233,6 +1238,19 @@ No file differs from the baseline: the directory is identical to the original gi
    #tls:
 ```
 
+#### `trustant/sts.yaml`
+
+```diff
+@@ -116,7 +116 @@ spec:
+       targetPort: 8910
+-    - name: opencode
+-      port: 4096
+-      targetPort: 4096
+-    - name: vite
+-      port: 5173
+-      targetPort: 5173
+```
+
 #### `trustant/traefik.yaml`
 
 ```diff
@@ -1250,7 +1268,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 467 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 468 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1287,7 +1305,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +178/-0 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 25 more |
+| `CHANGELOG.md` | A | +184/-0 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 26 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1299,6 +1317,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +69/-0 |  | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119) |
+| `app-agents.md` | M | +24/-0 | **yes** | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits |
 | `auth.go` | M | +102/-12 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 4 more |
 | `auth_host.go` | A | +387/-0 |  | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 2 more |
 | `auth_host_test.go` | A | +345/-0 |  | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>1cf39dec 2026-11-26 Auth: cookie di sessione host utilizzabile nell'iframe dell'assistente<br>... and 1 more |
@@ -1366,11 +1385,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 9 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +585/-0 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 32 more |
+| `legal/VENDORED.md` | A | +586/-0 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 33 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +412/-0 |  | 57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 15 more |
+| `legal/upstream_compare.py` | A | +413/-0 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 16 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1409,7 +1428,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `repo.go` | M | +241/-76 | **yes** | 7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 6 more |
 | `run.sh` | M | +133/-32 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 6 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
-| `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +0/-0 |  |  |
+| `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
 | `runtime_log.go` | M | +11/-0 | **yes** | 8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
 | `safefile.go` | A | +79/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_test.go` | A | +75/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1447,7 +1466,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +55/-154 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 3 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +221/-6 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 9 more |
+| `spec/authentication.md` | M | +223/-6 |  | 064ce00b 2026-12-02 Close the trustant-svc 4096/5173 bypass and tell the assistant its limits<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 10 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +69/-50 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 8 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |

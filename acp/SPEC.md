@@ -525,6 +525,16 @@ The chat UI connects to a default agent and lets the user switch:
   running longer than 120 s adds a hint to lower the reasoning level or pick a
   faster model. This is activity, not a fabricated percentage: Pi does not expose a
   reliable total-work denominator.
+  Two more notices sit in the same strip above the composer
+  (`web/turn-diagnostics.ts`). **MCP blocked**: when any tool output or title of
+  the session contains the adapter's wording for a blocked or unapproved server
+  ("blocked by project trust", "project server approval required", a server that
+  did not connect), the strip says which tools are unavailable, why and who must
+  act, instead of leaving the user with a quiet turn. **Silent turn**: when a
+  turn ends with no assistant text, the strip says so and names the last failed
+  tool with a 200-character excerpt of its output; slash commands such as
+  `/compact` and shell turns are exempt, and the notice clears when the next
+  prompt starts.
 - The header row **never wraps** (#211). As the panel narrows, the agent,
   model and thinking/reasoning dropdowns shrink (with ellipsis) down to
   `--topbar-select-min`; status and icon buttons keep their size. When framed,

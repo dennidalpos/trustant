@@ -7,6 +7,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- The assistant chat warns when an MCP server is blocked or not connected (which
+  tools are missing, why and who must act) and when a turn ends with no reply,
+  naming the last failed tool and its output, so a silent turn no longer looks
+  like a lost message.
 - Ported from the original repository: Add App offers **Lovable project repo**.
   Trustant clones a Lovable (TanStack Start) project, converts the build to a
   plain Vite app in the bare workspace repository and commits a conversion

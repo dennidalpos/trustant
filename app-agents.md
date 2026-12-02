@@ -218,5 +218,5 @@ work.
   one and why (the exact error), what you already tried, and what the user must
   do. The same step that fails twice with the same error is a block: do not try
   a third variation, stop and report it.
-- A long session fills the context. When it passes about 70%, say so, finish the
+- A long session fills the context. When it passes about 80%, say so, finish the
   step in progress and suggest a new session (+) for the next prompt.
