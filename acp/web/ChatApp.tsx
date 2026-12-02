@@ -1530,6 +1530,45 @@ export function ChatApp(): React.ReactElement {
 		[],
 	);
 
+	/**
+	 * First-launch bootstrap (TRUSTANT_BOOTSTRAP_NOTEBOOK=1): once the chat is
+	 * ready, load the working copy into the notebook and run every step. The
+	 * server answers true a single time, so a reload never repeats the run.
+	 */
+	const bootstrapAskedRef = useRef(false);
+	const [bootstrapRunPending, setBootstrapRunPending] = useState(false);
+	useEffect(() => {
+		if (!ready || bootstrapAskedRef.current) return;
+		bootstrapAskedRef.current = true;
+		void (async () => {
+			try {
+				const { pending } = await transport.bootstrapNotebook();
+				if (!pending) return;
+				const local = await transport.loadLocalTemplate();
+				if (!local.exists) return;
+				const nodes = nodesFromPrompts(local.prompts);
+				setNotebook({
+					version: 1,
+					source: { repository: local.frontMatter.repo, ref: "" },
+					notebookName: local.frontMatter.name,
+					path: local.frontMatter.file,
+					fileSha: "",
+					readmeSha: "",
+					nodes,
+					selectedNodeId: nodes[0]?.id ?? null,
+					dirty: false,
+					template: local.frontMatter,
+				});
+				setLocalTemplate({
+					frontMatter: local.frontMatter,
+					prompts: local.prompts,
+				});
+				setBootstrapRunPending(true);
+			} catch (e) {
+				setError(String((e as Error).message ?? e));
+			}
+		})();
+	}, [ready]);
 	const openNotebookPanel = useCallback(() => {
 		setNotebookPanelOpen(true);
 		if (!notebookIndex) void refreshNotebookIndex();
@@ -1792,6 +1831,13 @@ export function ChatApp(): React.ReactElement {
 			setRunAllActive(false);
 		}
 	}, [executeNotebookNode]);
+
+	// Start the bootstrap run once the loaded working copy is in `notebook`.
+	useEffect(() => {
+		if (!bootstrapRunPending || !ready || !notebook) return;
+		setBootstrapRunPending(false);
+		void runAllNotebookNodes();
+	}, [bootstrapRunPending, ready, notebook, runAllNotebookNodes]);
 
 	// WHY: editing happens in the node itself rather than in the composer, so
 	// starting an edit no longer moves text into the shared input; the composer

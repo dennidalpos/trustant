@@ -177,14 +177,14 @@ Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `versions.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `vitest.config.mts` | modified | +9/-12 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `web/ChatApp.tsx` | modified | +554/-368 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html; ... and 3 more |
+| `web/ChatApp.tsx` | modified | +554/-368 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. |
 | `web/Modal.tsx` | added | +112/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/index.html` | modified | +1/-0 | Declares the embedded Trustant favicon for direct browser access. |
 | `web/min-width-bridge.ts` | modified | +3/-3 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02) |
 | `web/prompt-history.ts` | modified | +3/-5 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `web/styles.css` | modified | +70/-8 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02); b59b684f 2026-11-21 Show live ACP tool output and align Node types |
-| `web/transport.ts` | modified | +32/-2 | (auto) changed by the vendoring commit itself (vendored 2026-11-19 (b06dc8d)): standalone-repository file dropped or replaced by the root equivalent |
+| `web/transport.ts` | modified | +32/-2 | Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes. |
 | `web/turn-progress.ts` | added | +76/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 
 The `acp/` delta is too large to reproduce line by line. Per-file diff: `git diff 9786f796380aa9b2000d8cebd913fa41150c89ed^{tree} HEAD:acp -- <file>`.
@@ -1354,7 +1354,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 461 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 462 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1385,13 +1385,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/workflows/environments.yml` | A | +217/-0 |  | 035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +15/-13 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2691b0c1 2026-11-27 images.yml: repository per l'immagine configurabile con la variabile TRUSTANT_IMAGE<br>... and 2 more |
-| `.github/workflows/tests.yml` | A | +153/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>... and 5 more |
+| `.github/workflows/tests.yml` | A | +139/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 6 more |
 | `.gitignore` | M | +24/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2a461870 2026-11-28 Ignore local agent files in .gitignore<br>... and 4 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +165/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>... and 22 more |
+| `CHANGELOG.md` | A | +169/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 23 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1414,8 +1414,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `build.sh` | M | +2/-3 |  | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 1 more |
 | `build_script_test.go` | M | +15/-28 | **yes** | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
 | `check_openserverless_actions.sh` | M | +20/-0 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action |
-| `configure.go` | M | +403/-230 | **yes** | 6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 11 more |
-| `configure_test.go` | M | +303/-10 | **yes** | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 7 more |
+| `configure.go` | M | +443/-230 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 12 more |
+| `configure_test.go` | M | +350/-10 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 8 more |
 | `credits.go` | M | +1/-1 | **yes** | d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +105/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
@@ -1473,7 +1473,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
 | `legal/deps.py` | M | +125/-25 |  | 058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 4 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +408/-0 |  | 7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 12 more |
+| `legal/upstream_compare.py` | A | +408/-0 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>... and 13 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1525,18 +1525,18 @@ No file differs from the baseline: the directory is identical to the original gi
 | `skills.go` | M | +78/-7 | **yes** | 11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 1 more |
 | `skills_test.go` | A | +147/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +16/-12 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>47353bbb 2026-11-21 Fix local links in Trustant specifications (#76)<br>... and 1 more |
-| `spec/1-applist.md` | M | +61/-18 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 9 more |
-| `spec/1-index.md` | M | +27/-2 |  | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>2a863657 2026-11-27 Document AI provider setup and production publishing<br>... and 3 more |
+| `spec/1-applist.md` | M | +62/-19 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 10 more |
+| `spec/1-index.md` | M | +28/-3 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>... and 4 more |
 | `spec/11-files.md` | M | +1/-1 |  | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `spec/12-terminal.md` | M | +19/-22 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 1 more |
-| `spec/14-license.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
+| `spec/14-license.md` | M | +2/-2 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +32/-3 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 2 more |
 | `spec/18-shared.md` | M | +3/-2 |  | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `spec/2-repo.md` | M | +18/-10 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>a0bd2117 2026-11-24 Passa la password di ops admin adduser per ambiente invece che da argv (#119)<br>... and 1 more |
 | `spec/20-legal.md` | M | +68/-4 |  | 7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 4 more |
-| `spec/2a-config.md` | M | +141/-29 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 9 more |
+| `spec/2a-config.md` | M | +154/-31 |  | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 10 more |
 | `spec/3-app.md` | M | +33/-9 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 6 more |
 | `spec/4-launch.md` | M | +78/-51 |  | 0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 11 more |
 | `spec/5-git.md` | M | +15/-3 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
@@ -1608,9 +1608,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tweaks.txt => docs/notes/tweaks.txt` | ? | +0/-0 |  |  |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
 | `web/app.html` | M | +387/-183 | **yes** | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 13 more |
-| `web/applist.html` | M | +312/-135 | **yes** | d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 14 more |
-| `web/configure.html` | M | +330/-123 | **yes** | 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery<br>... and 13 more |
-| `web/index.html` | M | +121/-88 | **yes** | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI<br>... and 6 more |
+| `web/applist.html` | M | +314/-137 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>d4332a30 2026-12-01 Save the outgoing Trustant app before switching<br>... and 15 more |
+| `web/configure.html` | M | +332/-125 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 14 more |
+| `web/index.html` | M | +122/-89 | **yes** | f6de8f6c 2026-12-02 List hand-pulled Ollama models, rename OpenServerless to TruServerless in the UI, drop the upstream CI check<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 7 more |
 | `web/js/bind.js` | M | +185/-7 | **yes** | 066da171 2026-11-25 UI: menu accessibili, etichette dei campi e modelli di chat filtrati<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip<br>... and 1 more |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/ollama-instances.js` | A | +351/-0 |  | dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 2 more |

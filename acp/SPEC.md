@@ -1041,7 +1041,7 @@ configuration your github token to edit templates"*. The changed highlight
 appears regardless of the token, because that is how the user learns their edits
 are local-only.
 
-REST endpoints are `POST /api/notebooks/{index,load,select,remove,local}` and
+REST endpoints are `POST /api/notebooks/{index,load,select,remove,local,bootstrap}` and
 `PUT /api/notebooks/{save-local,save-template}`. `save-template` takes the name
 and file only — prompts are read from `template.md` server-side, so a stale
 client cannot publish content the workbench never held, and it updates the

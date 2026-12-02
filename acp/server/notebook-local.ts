@@ -170,3 +170,29 @@ export function sanitizeTemplateFrontMatter(
 	}
 	return { name, repo, file, edited: input.edited === true, extra };
 }
+
+let bootstrapConsumed = false;
+
+/**
+ * One-shot first-launch bootstrap. Trustant starts TruACP with
+ * TRUSTANT_BOOTSTRAP_NOTEBOOK=1 when the application was created with a
+ * conversion notebook (the working copy `template.md`) that must run once.
+ * Returns true the first time it is asked while the flag is set and the
+ * working copy exists; every later ask, and every ask without the flag,
+ * returns false, so a page reload never runs the notebook again.
+ */
+export async function consumeBootstrapNotebook(
+	projectDir: string,
+	env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+	if (env.TRUSTANT_BOOTSTRAP_NOTEBOOK !== "1" || bootstrapConsumed) return false;
+	const local = await readLocalTemplate(projectDir);
+	if (!local.exists || local.prompts.length === 0) return false;
+	bootstrapConsumed = true;
+	return true;
+}
+
+/** Test hook: forget that the bootstrap was consumed. */
+export function resetBootstrapNotebookForTests(): void {
+	bootstrapConsumed = false;
+}

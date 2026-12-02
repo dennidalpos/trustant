@@ -68,6 +68,10 @@ LOCAL_TAG = {"oplugins": "vendor/oplugins-baseline", "skills": "vendor/skills-ba
 
 # Why each modified file differs from the baseline. Key: "<component>/<file>".
 REASONS = {
+    "acp/server/notebook-local.ts": "Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1).",
+    "acp/server/routes.ts": "Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run.",
+    "acp/web/ChatApp.tsx": "Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes.",
+    "acp/web/transport.ts": "Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes.",
     "acp/esbuild.web.mjs": "Embeds the shared Trustant favicon in the standalone browser bundle.",
     "acp/web/index.html": "Declares the embedded Trustant favicon for direct browser access.",
     "acp/SPEC.md": "Documents the shared favicon in the embedded browser bundle.",

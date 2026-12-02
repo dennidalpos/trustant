@@ -355,6 +355,11 @@ export class AcpTransport {
 		return this.call("/api/notebooks/local", {});
 	}
 
+	/** True once when this launch must run the working copy automatically. */
+	async bootstrapNotebook(): Promise<{ pending: boolean }> {
+		return this.call("/api/notebooks/bootstrap", {});
+	}
+
 	async saveLocalTemplate(
 		frontMatter: TemplateFrontMatter,
 		prompts: string[],

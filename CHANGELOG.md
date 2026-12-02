@@ -7,6 +7,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- TruACP runs the working copy `template.md` by itself once when it is started
+  with `TRUSTANT_BOOTSTRAP_NOTEBOOK=1` (`POST /api/notebooks/bootstrap` answers
+  pending a single time per process). It is the base for the planned Lovable
+  import and changes nothing until Trustant sets the variable.
 - Added a [guide to configuring AI and publishing an application](docs/publish-with-ai.md)
   for Private AI, Cloud AI and Sovereign AI.
 - The Ollama Instance card detects an Ollama on the host of a WSL or Lima

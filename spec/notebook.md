@@ -302,6 +302,7 @@ TruACP exposes server-side routes:
 - `POST /api/notebooks/select`
 - `POST /api/notebooks/remove`
 - `POST /api/notebooks/local`
+- `POST /api/notebooks/bootstrap`
 - `PUT /api/notebooks/save-local`
 - `PUT /api/notebooks/save-template`
 - `POST /api/sessions/notebook/get`
@@ -312,6 +313,19 @@ local routes accept provenance and prompts only, and resolve the destination
 server-side from the active project directory; `save-template` accepts a name
 and file and reads the prompts from the working copy. The session routes persist
 a whitelisted notebook sidecar under `.acp-data`; unknown fields are discarded.
+
+### First-launch bootstrap
+
+When Trustant starts TruACP with `TRUSTANT_BOOTSTRAP_NOTEBOOK=1` (the launch of
+an application created with a conversion notebook, see
+[4-launch.md](4-launch.md)), the working copy `template.md` runs by itself
+once. When the chat is ready the browser calls `POST /api/notebooks/bootstrap`.
+The server answers `{"pending": true}` a single time per process, and only if
+the flag is set and the working copy has at least one prompt; every later call,
+and every call without the flag, answers `{"pending": false}`, so a reload or a
+second tab never repeats the run. On `true` the browser loads the working copy
+into the notebook and runs all its steps in order, exactly like **Run all**.
+Without a working copy the flag stays pending until one exists.
 
 ## Session behavior
 

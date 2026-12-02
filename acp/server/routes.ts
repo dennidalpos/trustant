@@ -55,6 +55,7 @@ import { statSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { NotebookGitHubService } from "./notebook-github";
 import {
+	consumeBootstrapNotebook,
 	readLocalTemplate,
 	sanitizeTemplateFrontMatter,
 	saveLocalTemplate,
@@ -366,6 +367,14 @@ export const routes = {
 	"POST /api/notebooks/local": async (
 		ctx: RouteContext,
 	): Promise<NotebookLocalResponse> => readLocalTemplate(ctx.host.projectDir()),
+
+	// First-launch bootstrap: true once when Trustant asked TruACP to run the
+	// working copy automatically (TRUSTANT_BOOTSTRAP_NOTEBOOK=1), false after.
+	"POST /api/notebooks/bootstrap": async (
+		ctx: RouteContext,
+	): Promise<{ pending: boolean }> => ({
+		pending: await consumeBootstrapNotebook(ctx.host.projectDir()),
+	}),
 
 	/**
 	 * Copy a catalog entry into the workbench in one hop.
