@@ -1041,8 +1041,30 @@ func installedOllamaModels(root string) (map[string]bool, error) {
 	return installed, nil
 }
 
+// ollamaTagsURL builds the /api/tags URL for an Ollama root. The root is the
+// endpoint an administrator configured (it may legitimately be another host on
+// the LAN), so only its shape is checked: a plain http(s) URL with a host, no
+// credentials, query or fragment that could redirect or smuggle the request.
+func ollamaTagsURL(root string) (string, error) {
+	parsed, err := url.Parse(strings.TrimRight(strings.TrimSpace(root), "/"))
+	if err != nil {
+		return "", fmt.Errorf("invalid Ollama endpoint: %w", err)
+	}
+	if (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		return "", errors.New("invalid Ollama endpoint: use an http or https URL with a host")
+	}
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", errors.New("invalid Ollama endpoint: credentials, query and fragment are not allowed")
+	}
+	return parsed.String() + "/api/tags", nil
+}
+
 func ollamaModelNames(root string, client *http.Client) ([]string, error) {
-	resp, err := client.Get(strings.TrimRight(root, "/") + "/api/tags")
+	tagsURL, err := ollamaTagsURL(root)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := client.Get(tagsURL)
 	if err != nil {
 		return nil, err
 	}

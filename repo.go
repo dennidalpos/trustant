@@ -257,7 +257,7 @@ func developmentApplicationURL(appName string) string {
 // Validation patterns
 var (
 	namePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9]{5,19}$`)
-	repoPattern = regexp.MustCompile(`^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$`)
+	repoPattern = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_.-]+$`)
 )
 
 func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
@@ -525,7 +525,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	cloneOutput := ""
 	defaultBranch := ""
 	if managedRepository != nil {
-		cloneCmd := gitCommand("", "clone", "--bare", managedRepository.CloneURL, workspacePath)
+		cloneCmd := gitCommand("", "clone", "--bare", "--", managedRepository.CloneURL, workspacePath)
 		output, err := cloneCmd.CombinedOutput()
 		cloneOutput = string(output)
 		if err == nil {
@@ -534,7 +534,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if _, err := os.Stat(sshKeyPath); err == nil {
 		repoURL := fmt.Sprintf("git@github.com:%s", req.Repo)
-		cloneCmd := gitCommand("", "clone", "--bare", repoURL, workspacePath)
+		cloneCmd := gitCommand("", "clone", "--bare", "--", repoURL, workspacePath)
 		if output, err := cloneCmd.CombinedOutput(); err != nil {
 			log.Printf("SSH clone failed, falling back to HTTPS: %s, output: %s", err, string(output))
 			cloneOutput = string(output)
@@ -545,7 +545,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	}
 	if !cloned && managedRepository == nil {
 		repoURL := fmt.Sprintf("https://github.com/%s", req.Repo)
-		cloneCmd := gitCommand("", "clone", "--bare", repoURL, workspacePath)
+		cloneCmd := gitCommand("", "clone", "--bare", "--", repoURL, workspacePath)
 		if output, err := cloneCmd.CombinedOutput(); err != nil {
 			cloneOutput = string(output)
 		} else {

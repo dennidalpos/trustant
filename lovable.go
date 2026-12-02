@@ -60,6 +60,16 @@ var errNotLovable = errors.New("Not a Lovable project: no Lovable/TanStack Start
 
 var lovableBranchPattern = regexp.MustCompile(`^[A-Za-z0-9._][A-Za-z0-9._/-]*$`)
 
+// validLovableBranch reports whether branch is a safe Git branch name: it
+// cannot start with "-" (so git never reads it as an option) and it avoids the
+// sequences git itself rejects.
+func validLovableBranch(branch string) bool {
+	return lovableBranchPattern.MatchString(branch) &&
+		!strings.Contains(branch, "..") &&
+		!strings.HasSuffix(branch, "/") &&
+		!strings.HasSuffix(branch, ".lock")
+}
+
 // parseLovableRepo accepts `owner/repo`, `https://github.com/owner/repo`
 // (optionally `.git`, a trailing slash or `/tree/<branch>`), `github.com/...`
 // and `git@github.com:owner/repo`, each with an optional `@branch` suffix.
@@ -87,7 +97,7 @@ func parseLovableRepo(input string) (repo, branch string, err error) {
 	if !repoPattern.MatchString(repo) {
 		return "", "", fmt.Errorf("Repository must be owner/repo or a GitHub URL, optionally with @branch")
 	}
-	if branch != "" && (!lovableBranchPattern.MatchString(branch) || strings.Contains(branch, "..") || strings.HasSuffix(branch, "/") || strings.HasSuffix(branch, ".lock")) {
+	if branch != "" && !validLovableBranch(branch) {
 		return "", "", fmt.Errorf("Invalid branch name %q", branch)
 	}
 	return repo, branch, nil
@@ -944,13 +954,21 @@ func renderLovableReport(appName string, inv lovableInventory, report *lovableRe
 // repository. GitHub is not touched: the user's next push publishes it as an
 // ordinary commit, never a force-push (Lovable syncs the branch).
 func importLovableIntoWorkspace(bareRepo, branch, appName string) (*lovableReport, error) {
+	// Both values reach git as arguments and a path: re-check them here so the
+	// guarantee does not depend on every caller having validated them.
+	if !validLovableBranch(branch) {
+		return nil, fmt.Errorf("Invalid branch name %q", branch)
+	}
+	if !namePattern.MatchString(appName) {
+		return nil, fmt.Errorf("Invalid app name %q", appName)
+	}
 	tmp, err := os.MkdirTemp("", "lovable-import-")
 	if err != nil {
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
 	work := filepath.Join(tmp, appName)
-	if out, err := exec.Command("git", "clone", "--branch", branch, bareRepo, work).CombinedOutput(); err != nil {
+	if out, err := exec.Command("git", "clone", "--branch", branch, "--", bareRepo, work).CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("checkout %s: %s", branch, strings.TrimSpace(string(out)))
 	}
 	_, report, err := convertLovableProject(work, appName)
