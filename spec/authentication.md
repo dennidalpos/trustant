@@ -22,6 +22,14 @@ same way (decision of the owner, 2026-12-01, superseding the exposure accepted
 in #115 for these hosts). The `vite-ing` ingress now also sends its host to
 port `8910` instead of `5173`.
 
+Exception (owner, 2026-12-02): on a registered application host the web
+actions under `/api/my/` are served without a host session. Apps call each
+other from the browser (centralino to erpdemo); that request is cross-origin,
+has no cookie and its CORS preflight never carries one, so a gate answered 401
+without CORS headers and the call failed. The app page, `vite` and `truacp`
+stay gated. Anyone who can reach port `8910` can therefore call a registered
+app's actions in development; production actions are public by design.
+
 See [trustant-auth-flow.svg](trustant-auth-flow.svg).
 
 ## Request routing

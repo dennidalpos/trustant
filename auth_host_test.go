@@ -303,6 +303,25 @@ func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 	if rec := serve("http://demoapp.example.test/x"); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("application host without a host session = %d, want 401", rec.Code)
 	}
+	// Its web actions stay open for the browser-to-browser calls between apps,
+	// preflight included; the fixed hosts and the app pages stay gated.
+	if rec := serve("http://demoapp.example.test/api/my/v1/tools"); rec.Code == http.StatusUnauthorized {
+		t.Fatalf("application action without a host session = %d, want it served", rec.Code)
+	}
+	preflight := httptest.NewRecorder()
+	handler.ServeHTTP(preflight, httptest.NewRequest(http.MethodOptions, "http://demoapp.example.test/api/my/v1/tools", nil))
+	if preflight.Code == http.StatusUnauthorized {
+		t.Fatalf("application preflight = %d, want it served", preflight.Code)
+	}
+	if rec := serve("http://demoapp.example.test/api/mymore"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("path outside /api/my/ = %d, want 401", rec.Code)
+	}
+	if rec := serve("http://truacp.example.test/api/my/v1/tools"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("truacp /api/my/ = %d, want 401", rec.Code)
+	}
+	if rec := serve("http://vite.example.test/api/my/v1/tools"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("vite /api/my/ = %d, want 401", rec.Code)
+	}
 	if rec := serve("http://otherapp.example.test/x"); rec.Code != http.StatusBadRequest {
 		t.Fatalf("unregistered host = %d, want the invalid-hostname page", rec.Code)
 	}

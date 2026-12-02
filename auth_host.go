@@ -53,6 +53,18 @@ func gatedHost(label string) bool {
 	return gatedHostLabels[label] || developmentApplicationHost(label)
 }
 
+// applicationActionPrefix is the path of an application's web actions. A
+// registered application host serves them without a host session, because the
+// apps call each other from the browser (centralino -> erpdemo): that request
+// is cross-origin and cookieless, and its CORS preflight never carries a
+// cookie, so a gate here would answer 401 without CORS headers and break it.
+// The page, the Vite preview and TruACP stay gated.
+const applicationActionPrefix = "/api/my/"
+
+func openApplicationAction(label, path string) bool {
+	return !gatedHostLabels[label] && strings.HasPrefix(path, applicationActionPrefix)
+}
+
 // hostAuth is the manager that gates the proxied hosts. main sets it; it stays
 // nil in tests that exercise routing alone, which leaves the hosts open.
 var hostAuth *authManager
@@ -299,6 +311,10 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == hostAuthPath {
 			a.serveHostAuth(w, r, label)
+			return
+		}
+		if openApplicationAction(label, r.URL.Path) {
+			next.ServeHTTP(w, r)
 			return
 		}
 		session := a.hostSession(r, label)

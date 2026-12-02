@@ -106,6 +106,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- With local authentication on, an app could no longer call another app from
+  the browser (centralino to erpdemo): the host gate answered 401 without CORS
+  headers. Web actions under `/api/my/` on registered application hosts are
+  served without a host session; pages, `vite` and `truacp` stay gated.
 - The "turn ended without a reply" notice now quotes the output of the last
   failed shell step. Pi sends bash output only as terminal metadata, which the
   chat ignored, so the excerpt was always empty.
