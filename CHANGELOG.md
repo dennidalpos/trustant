@@ -16,12 +16,16 @@ All notable changes to Trustant are listed here. The latest release tag is
 - `OLLAMA_EXTERNAL=1` makes `start.sh` skip installing and enabling the local
   Ollama service, so an Ollama on another machine (for example the Windows
   app under WSL) keeps `localhost:11434`. The default is unchanged.
-- CI runs Hadolint (pinned release, checksum verified), PSScriptAnalyzer 1.25.0
-  and `legal/upstream_compare.py --check`; a new Playwright spec covers the
+- CI runs Hadolint (pinned release, checksum verified) and PSScriptAnalyzer 1.25.0;
+  a new Playwright spec covers the
   token flow of the gated assistant and preview frames.
 
 ### Changed
 
+- Ported from the original repository: the Configure screen lists the models
+  pulled by hand on the built-in Ollama (`ollama pull`) next to the catalog, and
+  the publish and license messages and the CLI card say TruServerless, with the
+  splash heading reading "Trustant Desktop". The 20B size gate is kept.
 - Ported from the original repository: Debian 12+ joins Ubuntu 24.04+ as a
   native host (`start.sh`, `setup.sh` and `run.sh` share one check, so `run.sh`
   no longer refuses a Debian host that `start.sh` provisioned; older releases

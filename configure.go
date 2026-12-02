@@ -1063,6 +1063,42 @@ func ollamaModelNames(root string, client *http.Client) ([]string, error) {
 	return names, nil
 }
 
+// mergeLocalOllamaModels adds every model installed on the built-in Ollama
+// (GET <OLLAMA_ENDPOINT>/api/tags) to cfg.Models, so a model pulled by hand is
+// offered next to the status.ollama catalog. Catalog entries keep their limits;
+// new entries get the Pi defaults. A selected Ollama instance, an own-host
+// Ollama and the other providers are untouched (they list models through
+// /api/discover-models). A failure is logged and ignored. The Pi policy (the
+// "Use anyway" prompt for small models) is applied by the UI, not here.
+func mergeLocalOllamaModels(cfg *trustantConfig) {
+	if cfg == nil || cfg.Provider != "ollama" {
+		return
+	}
+	root, isOwnHost := resolveOllamaRoot(cfg)
+	if isOwnHost || strings.TrimSpace(root) == "" {
+		return
+	}
+	names, err := ollamaModelNames(root, &http.Client{Timeout: 3 * time.Second})
+	if err != nil {
+		log.Printf("local ollama models: %s/api/tags: %v", root, err)
+		return
+	}
+	have := make(map[string]bool, len(cfg.Models))
+	for name := range cfg.Models {
+		have[normalizeOllamaModelName(name)] = true
+	}
+	for _, name := range names {
+		if have[normalizeOllamaModelName(name)] {
+			continue
+		}
+		if cfg.Models == nil {
+			cfg.Models = map[string]*ModelLimits{}
+		}
+		cfg.Models[name] = &ModelLimits{MaxToken: piDefaultContextWindow, MaxOutput: piDefaultMaxOutput}
+		have[normalizeOllamaModelName(name)] = true
+	}
+}
+
 const (
 	piLocalProviderName    = "local"
 	piOllamaProviderName   = "ollama"
@@ -2732,6 +2768,7 @@ func handleGetConfiguration(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "Invalid notebook configuration: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
+	mergeLocalOllamaModels(cfg)
 	payload, err := configurationPayload(cfg)
 	if err != nil {
 		http.Error(w, "Failed to prepare configuration: "+err.Error(), http.StatusInternalServerError)
@@ -2795,6 +2832,9 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 			validationError = "Invalid notebook configuration: " + err.Error()
 			return err
 		}
+		// A catalog re-seed posts only status.ollama: keep the models installed
+		// on the built-in Ollama so they are not dropped.
+		mergeLocalOllamaModels(&cfg)
 		if err := validatePiModelSelection(&cfg); err != nil {
 			validationError = "Invalid model selection: " + err.Error()
 			return err

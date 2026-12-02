@@ -2891,3 +2891,50 @@ func TestConfigurePageSkipsHostCheckForActiveOllamaInstance(t *testing.T) {
 		t.Fatal("validateOllamaHost must return early for an active instance before reading the host field")
 	}
 }
+
+// The built-in Ollama lists every installed model next to the catalog, so a
+// model pulled by hand shows in Configure; a selected instance and an own-host
+// Ollama are left to /api/discover-models.
+func TestMergeLocalOllamaModels(t *testing.T) {
+	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/tags" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `{"models":[{"name":"glm-5.3:cloud"},{"name":"deepseek-r1:7b"},{"name":"qwen3:latest"}]}`)
+	}))
+	defer ollama.Close()
+	original := OllamaEndpoint
+	OllamaEndpoint = ollama.URL
+	t.Cleanup(func() { OllamaEndpoint = original })
+
+	cfg := &trustantConfig{
+		Provider: "ollama",
+		BaseURL:  "http://localhost:11434/v1",
+		Models: map[string]*ModelLimits{
+			"glm-5.3:cloud": {MaxInput: 200000},
+			"qwen3":         {MaxInput: 1},
+		},
+	}
+	mergeLocalOllamaModels(cfg)
+	if len(cfg.Models) != 3 {
+		t.Fatalf("want 3 models, got %v", cfg.Models)
+	}
+	if m := cfg.Models["deepseek-r1:7b"]; m == nil || m.MaxToken != piDefaultContextWindow || m.MaxOutput != piDefaultMaxOutput {
+		t.Fatalf("deepseek-r1:7b not merged with the Pi defaults: %+v", m)
+	}
+	if cfg.Models["glm-5.3:cloud"].MaxInput != 200000 {
+		t.Fatalf("catalog limits were overwritten")
+	}
+
+	own := &trustantConfig{Provider: "ollama", BaseURL: "http://192.168.1.232:11434/v1", Models: map[string]*ModelLimits{}}
+	mergeLocalOllamaModels(own)
+	if len(own.Models) != 0 {
+		t.Fatalf("own-host config must not be touched: %v", own.Models)
+	}
+	other := &trustantConfig{Provider: "private", BaseURL: "http://localhost:11434/v1"}
+	mergeLocalOllamaModels(other)
+	if len(other.Models) != 0 {
+		t.Fatalf("a non-Ollama provider must not be touched: %v", other.Models)
+	}
+}

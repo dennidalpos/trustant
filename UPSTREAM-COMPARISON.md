@@ -22,18 +22,18 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (11 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, not ported 4, ported 6.
+Summary: equivalent 3, not applicable 10, not ported 1, partly ported 1, ported 8.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
 | `c68b23e5` | 2026-11-16 | run.sh: accept Debian 12+ as well as Ubuntu (#235) | ported | run.sh accepts Debian 12+ as well as Ubuntu, with the same check as start.sh and setup.sh (ported 2026-12-02). |
 | `05a80e30` | 2026-11-16 | Support Debian 12+/Ubuntu 24.04+: version check and pgdg repo (#234) | ported | Debian 12+/Ubuntu 24.04+ check in start.sh and setup.sh, pgdg repository for postgresql-client-16 (ported 2026-12-02; the splash.png recompression is not). |
-| `ca7950ed` | 2026-11-18 | Show all Ollama models regardless of size (#233) | not ported | Removes the Ollama parameter-size gate; the fork keeps modelParamSizePattern in configure.go. |
-| `c6ac8b14` | 2026-11-18 | Rename OpenServerless to TruServerless in UI messages (#237) | not ported | UI messages say TruServerless instead of OpenServerless; the fork's UI keeps OpenServerless. |
+| `ca7950ed` | 2026-11-18 | Show all Ollama models regardless of size (#233) | partly ported | mergeLocalOllamaModels: models pulled by hand on the built-in Ollama join the catalog list (ported 2026-12-02, built on ollamaModelNames). The removal of the 20B parameter-size gate is not ported: the fork keeps modelParamSizePattern and the "Use anyway" prompt. |
+| `c6ac8b14` | 2026-11-18 | Rename OpenServerless to TruServerless in UI messages (#237) | ported | UI messages (publish dialog, license modal, Configure note, CLI card title) say TruServerless instead of OpenServerless; technical references to the OpenServerless project keep its name (ported 2026-12-02). |
 | `ff17c4a3` | 2026-11-18 | Let the user write the commit comment shown on GitHub (#231) | ported | Commit comment field and gitSaveCommitMessage, adapted to the fork's commitWorkbench (the save before switching apps keeps the default message; ported 2026-12-02). |
 | `9d0c225d` | 2026-11-20 | Don't retry Ollama "session usage limit" 429 (#206) | equivalent | The fork distinguishes the Ollama session usage limit from transient 429s on its own (3133d65b, #5). |
 | `388b60c6` | 2026-11-20 | bump version | not applicable | Upstream version bump; the fork versions itself (version.txt). |
-| `2ac74daf` | 2026-11-20 | Splash: launch heading reads "Trustant Desktop" | not ported | Splash launch heading reads "Trustant Desktop"; the fork's web/index.html keeps its heading. |
+| `2ac74daf` | 2026-11-20 | Splash: launch heading reads "Trustant Desktop" | ported | Splash launch heading reads "Trustant Desktop" in web/index.html and spec/1-index.md (ported 2026-12-02). |
 | `ba710513` | 2026-11-23 | Add App: "Lovable project repo" source that converts Lovable apps (#246) | not ported | "Lovable project repo" app source (lovable.go, lovable-conversion.md); the fork has no Lovable conversion. |
 | `61d2e52c` | 2026-11-25 | v1.0.3 | not applicable | Release bump of the oplugins-truinst gitlink; the fork vendors oplugins-truinst as a directory (see the gitlink table). |
 | `3b4cd694` | 2026-11-27 | cleanup | not applicable | Removes aaa.code-workspace and .claude/settings.json; the fork keeps both on purpose (machine data stays in aaa.local.code-workspace). |
@@ -1354,7 +1354,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 458 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 461 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1385,13 +1385,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/workflows/environments.yml` | A | +217/-0 |  | 035c701f 2026-11-25 CI: workflow manuale per testare Ubuntu, macOS e Windows |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +15/-13 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2691b0c1 2026-11-27 images.yml: repository per l'immagine configurabile con la variabile TRUSTANT_IMAGE<br>... and 2 more |
-| `.github/workflows/tests.yml` | A | +118/-0 |  | 389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>1f614636 2026-12-01 Run formatting, vet, race, lint and the remaining test suites in CI<br>... and 4 more |
+| `.github/workflows/tests.yml` | A | +153/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>... and 5 more |
 | `.gitignore` | M | +24/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>2a461870 2026-11-28 Ignore local agent files in .gitignore<br>... and 4 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +7/-6 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
-| `.sbcheck-ignore` | A | +109/-0 |  | 8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>01481528 2026-11-27 sb check: ignore di un messaggio di commit storico<br>... and 2 more |
+| `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +42/-145 |  | fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 35 more |
-| `CHANGELOG.md` | A | +162/-0 |  | 7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 21 more |
+| `CHANGELOG.md` | A | +165/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>7cfd5b13 2026-12-02 Record the ported upstream commits and the changelog entries<br>... and 22 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +66/-7 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 10 more |
 | `CREDITS.md` | A | +133/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR<br>... and 19 more |
@@ -1420,7 +1420,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `crosssite.go` | A | +105/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +4/-4 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows |
-| `demo/centralino/PROMPTS.md` | A | +542/-0 |  | a60d3a7f 2026-12-01 Document the provider key field and the CL-1001 spoken code in the Centralino demo<br>31c145f8 2026-12-01 Clarify ERP demo reset and Redis token expiry<br>... and 11 more |
+| `demo/centralino/PROMPTS.md` | A | +544/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>a60d3a7f 2026-12-01 Document the provider key field and the CL-1001 spoken code in the Centralino demo<br>... and 12 more |
 | `demo/centralino/README.md` | A | +416/-0 |  | a60d3a7f 2026-12-01 Document the provider key field and the CL-1001 spoken code in the Centralino demo<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 13 more |
 | `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
@@ -1467,7 +1467,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/COMPONENTS.json` | A | +7868/-0 |  | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 24 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
-| `legal/REVIEW.md` | A | +157/-0 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b)<br>... and 8 more |
+| `legal/REVIEW.md` | A | +157/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 9 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
 | `legal/VENDORED.md` | A | +581/-0 |  | c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator<br>11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings<br>... and 30 more |
 | `legal/deps.manual.txt` | M | +54/-21 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 19 more |
@@ -1542,7 +1542,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/5-git.md` | M | +15/-3 |  | f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 1 more |
 | `spec/6-publish.md` | M | +10/-3 |  | 0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 2 more |
 | `spec/7-skills.md` | M | +31/-5 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117)<br>... and 1 more |
-| `spec/8-e2e.md` | M | +8/-445 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai<br>... and 3 more |
+| `spec/8-e2e.md` | M | +8/-445 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +55/-154 |  | 2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 3 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -1568,6 +1568,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `spec/trustant-pi-runtime.md` | M | +5/-6 |  | b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
 | `spec/user_provisioning.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
+| `splash.png` | M | +-/-- |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `start.sh` | M | +74/-31 |  | 448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 8 more |
@@ -1587,6 +1588,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/e2e_provider_common.sh` | D | +0/-360 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_provider_common_test.sh` | D | +0/-202 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_regolo_app.sh` | D | +0/-23 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
+| `tests/gated-frames.spec.mjs` | A | +97/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `tests/issue98-e2e.md` | D | +0/-175 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |

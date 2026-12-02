@@ -249,6 +249,17 @@ status response cannot save a configuration that fails later in
 `configure.html?ollama=own`. `model_versions.ollama` is still seeded from the
 current `status.ollama.modelsVersion`.
 
+**Models pulled by hand.** For the internal Ollama (provider `ollama`, no
+selected instance, `base_url` on localhost), `GET` and `POST /api/configuration`
+add every model that `<OLLAMA_ENDPOINT>/api/tags` reports and the catalog lacks
+(names compared without `:latest`), with the Pi defaults
+`{maxToken: 128000, maxOutput: 32768}`. Catalog entries keep their limits. A
+catalog re-seed that posts only `status.ollama` therefore does not drop them. A
+selected Ollama instance, an own-host Ollama and the other providers are not
+touched, and an unreachable endpoint is logged and ignored (3 s timeout). The Pi
+policy still applies in the UI: a small model asks for "Use anyway" and
+non-chat models stay hidden.
+
 ## Ollama mode selection
 
 Picking **Cloud AI** on the splash provider-choice modal always selects the
@@ -882,9 +893,9 @@ break a consumer until the next refresh.
 
 The `current` field in the workspace `trustant.json` stores the name of the currently launched app. It is set when an app is launched (`writeCurrentApp`) and cleared when the launch is stopped (`removeCurrentFile`). The `workbench/current` file is also maintained for backward compatibility.
 
-## OpenServerless CLI card
+## TruServerless CLI card
 
-`configure.html` shows a read-only **OpenServerless CLI** card with the full
+`configure.html` shows a read-only **TruServerless CLI** card with the full
 `ops -info` output, probed once at startup and delivered as the `opsinfo` array
 on `/api/version` (see [0-preflight.md](0-preflight.md)). The page already
 fetches that endpoint for the `license` flag, so no extra request is made.
