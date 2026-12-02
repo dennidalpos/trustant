@@ -18,6 +18,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -97,5 +98,42 @@ func TestManagedMCPConfigsKeepCredentialsOutsideWorkbench(t *testing.T) {
 	}
 	if launcherInfo.Mode().Perm() != 0755 {
 		t.Fatalf("launcher mode = %o, want 755", launcherInfo.Mode().Perm())
+	}
+	if _, err := os.Stat(launcherPath + ".cjs"); err != nil {
+		t.Fatalf("launcher script missing: %v", err)
+	}
+}
+
+// A "type": "module" package.json in an ancestor of the install directory
+// (for example in HOME) must not turn the CommonJS launcher into an ES module.
+func TestManagedMCPLauncherIgnoresModulePackageJSON(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "package.json"), []byte(`{"type":"module"}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	projectDir := filepath.Join(root, "workbench", "example")
+	if err := os.MkdirAll(projectDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	launcherPath := filepath.Join(root, "bin", "trustant-mcp-launch")
+	managedMCPConfigPathOverride = filepath.Join(root, "runtime", "example", "mcp.json")
+	managedMCPLauncherInstallPathOverride = launcherPath
+	t.Cleanup(func() {
+		managedMCPConfigPathOverride = ""
+		managedMCPLauncherInstallPathOverride = ""
+	})
+	if _, err := writeManagedMCPConfigs(projectDir, map[string]interface{}{}); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command("sh", launcherPath, "invalid name")
+	cmd.Env = append(os.Environ(), "PATH="+filepath.Dir(node)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	out, _ := cmd.CombinedOutput()
+	if !strings.Contains(string(out), "invalid server name") {
+		t.Fatalf("launcher did not run as CommonJS: %s", out)
 	}
 }

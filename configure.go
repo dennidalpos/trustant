@@ -2155,6 +2155,15 @@ func managedMCPLauncherInstallPath() (string, error) {
 	)
 }
 
+// managedMCPLauncherShim is the file on PATH. Node picks CommonJS or ES module
+// from the nearest package.json to the script, so a "type": "module" file in
+// HOME or any ancestor would break a CommonJS script installed as
+// ~/.local/bin/trustant-mcp-launch. The shim hands off to a .cjs file, whose
+// extension fixes the module type regardless of the surrounding tree.
+const managedMCPLauncherShim = `#!/bin/sh
+exec node "$0.cjs" "$@"
+`
+
 const managedMCPLauncherJS = `#!/usr/bin/env node
 "use strict";
 const fs = require("node:fs");
@@ -2286,9 +2295,16 @@ func writeManagedMCPConfigs(projectDir string, mcp map[string]interface{}) (stri
 		return "", err
 	}
 	if _, err := ensureEmbeddedExecutable(
-		launcherPath,
+		launcherPath+".cjs",
 		"Trustant managed MCP launcher",
 		managedMCPLauncherJS,
+	); err != nil {
+		return "", err
+	}
+	if _, err := ensureEmbeddedExecutable(
+		launcherPath,
+		"Trustant managed MCP launcher shim",
+		managedMCPLauncherShim,
 	); err != nil {
 		return "", err
 	}

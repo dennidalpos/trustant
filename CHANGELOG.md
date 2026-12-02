@@ -89,6 +89,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The assistant's database tools (PostgreSQL, Redis, S3, Milvus, MongoDB) start
+  again when a `package.json` with `"type": "module"` sits in the home directory
+  or any parent of `~/.local/bin`: `trustant-mcp-launch` is now a `sh` shim that
+  runs `trustant-mcp-launch.cjs`, so Node no longer reads the launcher as an ES
+  module.
 - Utils > Redeploy no longer spins forever with local authentication on: it
   reads the stream with `fetch`, which sends the CSRF header, and shows a
   refusal or an unfinished stream as an error.

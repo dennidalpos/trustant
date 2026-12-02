@@ -359,7 +359,10 @@ process configuration and is never written in the checkout. Credential-bearing
 workbench entries use `trustant-mcp-launch <server>`; non-secret server names,
 commands, and runtime paths remain inspectable. The launcher selects only the
 manifest-matched workbench/server and injects private values directly into the
-child process.
+child process. `~/.local/bin/trustant-mcp-launch` is a `sh` shim that runs the
+CommonJS `trustant-mcp-launch.cjs` installed beside it; the `.cjs` extension keeps
+the launcher independent of any `"type": "module"` `package.json` in HOME or in
+an ancestor directory.
 
 Plus, once per Trustant user in `~/.local/bin`: `check_openserverless_actions.sh`,
 `check_trustant_frontend.sh`, and `check_trustant_app.sh`, all executable and
