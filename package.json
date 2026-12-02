@@ -8,6 +8,8 @@
     "test:tutorial": "node --test tests/tutorial-spotlight.test.mjs",
     "test:ollama-local": "node --test tests/ollama-local.test.mjs",
     "test:ollama-instances": "node --test tests/ollama-instances.test.mjs",
+    "test:applist-labels": "node --test tests/applist-labels.test.mjs",
+    "test:tailwind-css": "node --test tests/tailwind-css.test.mjs",
     "build:css": "tailwindcss -i assets/styles/tailwind.input.css -o web/tailwind.css --minify"
   },
   "devDependencies": {

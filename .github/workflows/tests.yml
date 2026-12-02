@@ -66,6 +66,9 @@ jobs:
           npm run test:tutorial
           npm run test:ollama-local
           npm run test:ollama-instances
+          npm ci --ignore-scripts
+          npm run test:applist-labels
+          npm run test:tailwind-css
       - name: Test and build TruACP
         working-directory: acp
         run: |
