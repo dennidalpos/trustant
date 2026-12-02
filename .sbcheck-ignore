@@ -107,3 +107,7 @@ fe0c19d057cb44ca AWS documentation example key (EXAMPLE suffix), upstream OpenWh
 cdb4c4320a734f0a public project contact, fixture or upstream author metadata (historical)
 0b7515781de9c70c historical commit message mentioning the container user home /home/trustable, not personal data
 14b4e45eabb63f37 public project contact (Nuvolaris Inc, CLA requests) in the vendored oplugins-truinst CONTRIBUTING.md, same text as the root file
+d8a410bcc0b8fba7 service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
+d5e1fe6b48d74b62 service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
+a71b45f524441fde service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
+c91d8ce970211b25 service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
