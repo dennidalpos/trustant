@@ -31,6 +31,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- The `trustant-svc` Service exposes only port 8910; TruACP (4096) and Vite
+  (5173) are no longer reachable from other pods without the host session gate.
+  Takes effect when the manifests are redeployed.
+- The app agent rules (`app-agents.md`) now list what the assistant cannot do
+  (no edits to `~/.pi/agent/*.json`, no browser, no `.env`, no personal provider
+  endpoints) and tell it to stop and report after the same step fails twice.
 - Ported from the original repository: the Configure screen lists the models
   pulled by hand on the built-in Ollama (`ollama pull`) next to the catalog, and
   the publish and license messages and the CLI card say TruServerless, with the

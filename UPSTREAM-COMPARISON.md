@@ -82,7 +82,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +17/-33 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 9 more |
-| `pi-acp` | removed | +0/-1 | (auto) 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6; c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator; 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn; ... and 11 more |
+| `pi-acp` | removed | +0/-1 | (auto) a22cac6f 2026-12-02 pi-acp: make the watchdog keep-alive test independent of runner speed; 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6; c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator; 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; ... and 12 more |
 | `pi.integrity` | modified | +7/-6 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `pi.version` | modified | +11/-12 | (auto) f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `run.sh` | modified | +1/-1 | (auto) 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -216,7 +216,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `test/component/session-context-usage.test.ts` | added | +61/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings |
 | `test/component/session-events.test.ts` | modified | +2/-2 | (auto) c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator |
 | `test/component/session-list-and-load.test.ts` | modified | +2/-2 | (auto) c83f2862 2026-12-01 Make the pi-acp path tests independent of the path separator |
-| `test/component/session-watchdog.test.ts` | added | +102/-0 | (auto) 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn |
+| `test/component/session-watchdog.test.ts` | added | +128/-0 | (auto) a22cac6f 2026-12-02 pi-acp: make the watchdog keep-alive test independent of runner speed; 37cb3f17 2026-12-01 Add idle watchdog and forced Stop to pi-acp so a wedged pi no longer blocks a turn |
 | `test/helpers/fakes.ts` | modified | +1/-1 | Test fake updated for the SDK change. |
 | `test/unit/launch-config.test.ts` | modified | +16/-3 | Test for the launch-config change. |
 
@@ -738,114 +738,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```
 
-#### `test/component/session-watchdog.test.ts`
-
-```diff
-+++ b/test/component/session-watchdog.test.ts
-@@ -0,0 +1,102 @@
-+import test from 'node:test'
-+import assert from 'node:assert/strict'
-+import { PiAcpSession } from '../../src/acp/session.js'
-+import { FakeAgentSideConnection, FakePiRpcProcess, asAgentConn } from '../helpers/fakes.js'
-+
-+class KillableFakeProc extends FakePiRpcProcess {
-+  killSignals: Array<string | number | undefined> = []
-+  private exitHandlers: Array<() => void> = []
-+  rejectAbort = false
-+
-+  dispose(signal?: string | number) {
-+    this.killSignals.push(signal)
-+  }
-+
-+  onExit(handler: () => void) {
-+    this.exitHandlers.push(handler)
-+  }
-+
-+  exit() {
-+    for (const h of this.exitHandlers) h()
-+  }
-+
-+  override async abort(): Promise<void> {
-+    if (this.rejectAbort) throw new Error('pi abort timed out after 5000ms')
-+    await super.abort()
-+  }
-+}
-+
-+function makeSession(proc: KillableFakeProc, idleTimeoutMs: number) {
-+  return new PiAcpSession({
-+    sessionId: 's1',
-+    cwd: process.cwd(),
-+    mcpServers: [],
-+    proc: proc as any,
-+    conn: asAgentConn(new FakeAgentSideConnection()),
-+    fileCommands: [],
-+    idleTimeoutMs
-+  })
-+}
-+
-+test('PiAcpSession: silent turn is abandoned, pi killed and queue dropped', async () => {
-+  const proc = new KillableFakeProc()
-+  const session = makeSession(proc, 60)
-+
-+  const first = session.prompt('one')
-+  const second = session.prompt('two')
-+
-+  assert.equal(await first, 'error')
-+  assert.equal(await second, 'error')
-+  assert.deepEqual(proc.killSignals, ['SIGKILL'])
-+})
-+
-+test('PiAcpSession: events keep the turn alive', async () => {
-+  const proc = new KillableFakeProc()
-+  const session = makeSession(proc, 120)
-+
-+  const turn = session.prompt('one')
-+  for (let i = 0; i < 4; i++) {
-+    await new Promise(r => setTimeout(r, 50))
-+    proc.emit({ type: 'agent_start' })
-+  }
-+  proc.emit({ type: 'agent_end' })
-+
-+  assert.equal(await turn, 'end_turn')
-+  assert.deepEqual(proc.killSignals, [])
-+})
-+
-+test('PiAcpSession: a running tool is not treated as a stall', async () => {
-+  const proc = new KillableFakeProc()
-+  const session = makeSession(proc, 60)
-+
-+  const turn = session.prompt('one')
-+  proc.emit({ type: 'agent_start' })
-+  proc.emit({ type: 'tool_execution_start', toolCallId: 't1', toolName: 'bash', args: { command: 'sleep 1' } })
-+  await new Promise(r => setTimeout(r, 200))
-+  assert.deepEqual(proc.killSignals, [])
-+
-+  proc.emit({ type: 'agent_end' })
-+  assert.equal(await turn, 'end_turn')
-+})
-+
-+test('PiAcpSession: Stop on an unresponsive pi kills it and ends the turn as cancelled', async () => {
-+  const proc = new KillableFakeProc()
-+  proc.rejectAbort = true
-+  const session = makeSession(proc, 0)
-+
-+  const turn = session.prompt('one')
-+  await session.cancel()
-+
-+  assert.equal(await turn, 'cancelled')
-+  assert.deepEqual(proc.killSignals, ['SIGKILL'])
-+})
-+
-+test('PiAcpSession: pi exiting mid-turn ends the turn', async () => {
-+  const proc = new KillableFakeProc()
-+  const session = makeSession(proc, 0)
-+
-+  const turn = session.prompt('one')
-+  proc.exit()
-+
-+  assert.equal(await turn, 'error')
-+})
-```
+`test/component/session-watchdog.test.ts`: 130 diff lines, not reproduced (`git diff 4e526e5f64eaec647d78c919ba9dc071197c2517^{tree} HEAD:acp/pi-acp -- test/component/session-watchdog.test.ts`).
 
 #### `test/helpers/fakes.ts`
 
@@ -1357,7 +1250,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 466 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 467 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |

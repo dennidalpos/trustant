@@ -395,15 +395,16 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustant/oplugins-truinst
 - Baseline revision: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e`
 - License: AGPL-3.0-or-later, Copyright 2025-2026 Nuvolaris Inc
-- Files: 15 unmodified, 3 modified, 0 added, 0 removed upstream files
+- Files: 14 unmodified, 4 modified, 0 added, 0 removed upstream files
 
-### Modified (3)
+### Modified (4)
 
 - `trustant/ingress.md`
 - `trustant/nginx.yaml`
+- `trustant/sts.yaml`
 - `trustant/traefik.yaml`
 
-### Unmodified (15)
+### Unmodified (14)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 

@@ -114,9 +114,3 @@ spec:
     - name: web
       port: 8910
       targetPort: 8910
-    - name: opencode
-      port: 4096
-      targetPort: 4096
-    - name: vite
-      port: 5173
-      targetPort: 5173

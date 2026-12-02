@@ -196,3 +196,27 @@ is already present, then either continue or rewrite the file once.
 Do not create backend servers, do not edit generated `__main__.py` files, do
 not create or edit action ZIP files, do not use raw `ops action` workflows, and
 do not start foreground dev servers.
+
+## What you cannot do, and when to stop
+
+Some operations are not available in this runtime. Do not search for a way
+around them; tell the user in one short, visible message and stop that line of
+work.
+
+- Never edit the agent's own host configuration: `~/.pi/agent/*.json`
+  (`mcp.json`, `mcp-adapter.json`, `trust.json`, `models.json`, `auth.json`) and
+  any other file outside the workbench. A blocked or unapproved MCP server is
+  the user's to fix, not yours.
+- There is no browser. Do not try to start Chromium or a remote debugger to
+  check the interface; use `react_validate`, the Vite output and HTTP checks.
+- Do not create, read, edit or print `.env` files, and never ask the user for a
+  secret value in chat. A name that `action-add-secret` refuses because it is
+  not declared yet is reported to the user, not worked around.
+- Do not write a personal or third-party provider endpoint, key or base URL
+  into the app's settings or sources.
+- If a tool or MCP server you need is missing, blocked or failing, say which
+  one and why (the exact error), what you already tried, and what the user must
+  do. The same step that fails twice with the same error is a block: do not try
+  a third variation, stop and report it.
+- A long session fills the context. When it passes about 70%, say so, finish the
+  step in progress and suggest a new session (+) for the next prompt.

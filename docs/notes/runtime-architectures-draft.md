@@ -97,7 +97,7 @@ Caratteristiche:
 
 - Trustant gira nello StatefulSet `trustant-0`.
 - Trustant Code e Vite sono processi nel container Trustant.
-- Il service `trustant-svc` espone internamente `8910`, `4096` e `5173`.
+- Il service `trustant-svc` espone solo `8910`; `4096` e `5173` restano porte del container, raggiunte tramite il server Trustant (gate di sessione sull'host).
 - Gli ingress instradano:
   - `trustant.<domain>` verso `8910`;
   - `opencode.<domain>` verso `4096`;

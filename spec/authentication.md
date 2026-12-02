@@ -169,8 +169,10 @@ rules of `crosssite.go`, so Vite HMR keeps working behind the proxy); a
 handshake without `Origin` or `Sec-Fetch-Site` is a non-browser client and is
 allowed once it has the cookie.
 
-Limits: ports `4096` and `5173` are still cluster service ports and anything
-that reaches them inside the cluster is not checked; an application host on the same domain can
+Limits: the `trustant-svc` Service exposes only `8910`; `4096` and `5173` are
+container ports of the pod, so nothing else in the cluster reaches TruACP or Vite
+without passing the gate (the pod's own processes and `kubectl port-forward`
+still reach them); an application host on the same domain can
 set cookies for the parent domain (cookie tossing), which the host-prefixed
 cookie name only resists over HTTPS.
 
