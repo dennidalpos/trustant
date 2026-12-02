@@ -58,8 +58,9 @@ func redeemForTest(t *testing.T, gate http.Handler, token string) *http.Cookie {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	gate.ServeHTTP(rec, hostRequest(http.MethodGet, hostAuthPath+"?token="+url.QueryEscape(token)+"&next=%2Fchat"))
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/chat" {
-		t.Fatalf("redeem = %d location=%q", rec.Code, rec.Header().Get("Location"))
+	// Over plain HTTP on this name the cookie is Strict: a page navigates on.
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `location.replace("/chat")`) {
+		t.Fatalf("redeem = %d %s", rec.Code, rec.Body)
 	}
 	cookies := rec.Result().Cookies()
 	if len(cookies) != 1 {
@@ -218,8 +219,17 @@ func TestHostAuthRedirectIsLocal(t *testing.T) {
 		_, token := hostTokenFor(t, handler, cookie, csrf, "truacp")
 		rec := httptest.NewRecorder()
 		gate.ServeHTTP(rec, hostRequest(http.MethodGet, hostAuthPath+"?token="+url.QueryEscape(token)+"&next="+url.QueryEscape(next)))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `location.replace("/")`) {
+			t.Fatalf("next=%q -> %d %s, want a navigation to /", next, rec.Code, rec.Body)
+		}
+		// A partitioned cookie follows a plain redirect.
+		_, token = hostTokenFor(t, handler, cookie, csrf, "truacp")
+		rec = httptest.NewRecorder()
+		secure := hostRequest(http.MethodGet, hostAuthPath+"?token="+url.QueryEscape(token)+"&next="+url.QueryEscape(next))
+		secure.Host = "truacp.localhost"
+		gate.ServeHTTP(rec, secure)
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
-			t.Fatalf("next=%q -> %d %q, want 303 to /", next, rec.Code, rec.Header().Get("Location"))
+			t.Fatalf("loopback next=%q -> %d %q, want 303 to /", next, rec.Code, rec.Header().Get("Location"))
 		}
 	}
 }

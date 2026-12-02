@@ -170,9 +170,17 @@ path. The target is built in the browser from `location`, replacing only the
 first label, so the name and port the user typed survive the host-rewriting
 proxy and the redirect cannot leave the user's domain.
 With a login required, "Open dev" in the application list links to
-`/auth/host-open` directly. The trustant session cookie is `Strict`, so a link
-that starts on another site (the 401 page of an application host on
-`*.localhost`) arrives without it and asks for the password again.
+`/auth/host-open` directly. The trustant session cookie stays `Strict`, so a
+link that starts on another site (the 401 page of an application host on
+`*.localhost` or nip.io) arrives without it: a first visit to `/auth/host-open`
+without a session answers a page that navigates to the same address again with
+`retry=1`. That navigation is same-origin and carries the cookie, so a signed-in
+user is not asked for the password; without a session the second visit goes to
+the login. Accepted consequence: a link on another site can make a signed-in
+browser open its own gated host on a local path.
+For the same reason, where the host cookie is `Strict` (plain HTTP on a
+non-loopback name) the redemption path answers a page that navigates to `next`
+instead of a redirect, which would not carry the cookie just set.
 
 3. `hostGate` redeems the token on the proxied host, sets the cookie
    `trustant_host_session` (`__Host-trustant_host_session` over HTTPS) and

@@ -172,6 +172,37 @@ func (a *authManager) mintHostToken(session *authSession, label string) (string,
 // visit goes through the login and comes back.
 const hostOpenPath = "/auth/host-open"
 
+// hostOpenRetry marks the second, same-origin visit of the host-open page.
+const hostOpenRetry = "retry"
+
+// retryHostOpen handles a host-open visit without a session. The trustant
+// session cookie is Strict, so a link that starts on another site (the 401
+// page of an application host on *.localhost or nip.io) arrives without it.
+// A page of this origin that navigates to the same address again does carry
+// it; only a second visit without a session goes to the login.
+func retryHostOpen(w http.ResponseWriter, r *http.Request) bool {
+	query := r.URL.Query()
+	if r.URL.Path != hostOpenPath || r.Method != http.MethodGet || query.Has(hostOpenRetry) {
+		return false
+	}
+	query.Set(hostOpenRetry, "1")
+	writeNavigationPage(w, hostOpenPath+"?"+query.Encode())
+	return true
+}
+
+// writeNavigationPage sends the browser to a local path from a page of this
+// origin, which makes the navigation same-site for Strict cookies, unlike a
+// redirect inside a chain that started on another site.
+func writeNavigationPage(w http.ResponseWriter, target string) {
+	encoded, _ := json.Marshal(target)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	fmt.Fprintf(w, `<!DOCTYPE html><html><head><title>Opening</title></head><body><p>Opening&hellip;</p><script>
+location.replace(%s);
+</script></body></html>`, encoded)
+}
+
 // safeHostNext keeps a post-login path on the same host.
 func safeHostNext(next string) string {
 	if !isLocalPath(next) || next == hostAuthPath {
@@ -291,7 +322,7 @@ func (a *authManager) hostSession(r *http.Request, label string) *authSession {
 	return &copy
 }
 
-func (a *authManager) setHostCookie(w http.ResponseWriter, r *http.Request, label string, session *authSession) {
+func (a *authManager) setHostCookie(w http.ResponseWriter, r *http.Request, label string, session *authSession) http.SameSite {
 	https := requestIsHTTPS(r)
 	name := hostSessionCookie
 	if https {
@@ -319,6 +350,7 @@ func (a *authManager) setHostCookie(w http.ResponseWriter, r *http.Request, labe
 		cookie.Partitioned = true
 	}
 	http.SetCookie(w, cookie)
+	return cookie.SameSite
 }
 
 // isLoopbackHostname reports whether the request host is localhost or a
@@ -371,7 +403,12 @@ func (a *authManager) serveHostAuth(w http.ResponseWriter, r *http.Request, labe
 		return
 	}
 	next := safeHostNext(r.URL.Query().Get("next"))
-	a.setHostCookie(w, r, label, session)
+	if a.setHostCookie(w, r, label, session) == http.SameSiteStrictMode {
+		// host-open is another site on a public suffix such as nip.io: a
+		// redirect would not send the cookie that was just set.
+		writeNavigationPage(w, next)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	http.Redirect(w, r, next, http.StatusSeeOther)

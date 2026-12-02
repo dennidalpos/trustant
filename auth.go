@@ -252,6 +252,9 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 
 		session := a.requestSession(r)
 		if session == nil {
+			if retryHostOpen(w, r) {
+				return
+			}
 			a.unauthorized(w, r)
 			return
 		}

@@ -78,8 +78,17 @@ func TestHostOpenPage(t *testing.T) {
 	a := testAuthManager()
 	handler := authTestHandler(a)
 
+	// A first visit without a session may be a cross-site link that did not
+	// carry the Strict cookie: this origin navigates again before any login.
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, authRequest(http.MethodGet, "http://trustant.example.test"+hostOpenPath+"?host=vite&next=%2F%3C%2Fscript%3E", nil))
+	if body := first.Body.String(); first.Code != http.StatusOK || !strings.Contains(body, `location.replace("`+hostOpenPath+`?host=vite`) ||
+		!strings.Contains(body, "retry=1") || strings.Count(body, "</script>") != 1 {
+		t.Fatalf("first anonymous host-open = %d %s", first.Code, first.Body)
+	}
+
 	anon := httptest.NewRecorder()
-	handler.ServeHTTP(anon, authRequest(http.MethodGet, "http://trustant.example.test"+hostOpenPath+"?host=vite", nil))
+	handler.ServeHTTP(anon, authRequest(http.MethodGet, "http://trustant.example.test"+hostOpenPath+"?host=vite&retry=1", nil))
 	if anon.Code != http.StatusSeeOther || !strings.HasPrefix(anon.Header().Get("Location"), "/login.html?next=") {
 		t.Fatalf("anonymous host-open = %d %q, want the login redirect", anon.Code, anon.Header().Get("Location"))
 	}
