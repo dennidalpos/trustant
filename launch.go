@@ -1765,6 +1765,29 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	})
 }
 
+// workbenchSwitchWait bounds how long an app switch waits for in-flight shells
+// and turns to release workbenchActivityMu. A terminal closed in the browser
+// still holds its read lock while the server tears the shell down (SIGTERM,
+// up to terminalShutdownGrace, then the websocket close handshake), so an
+// immediate switch would otherwise be refused for a few seconds.
+var workbenchSwitchWait = terminalShutdownGrace + 7*time.Second
+
+// lockWorkbenchActivity takes the write lock, polling until wait elapses.
+// Waiting never blocks new readers, so a long assistant turn is still refused
+// once the wait is over.
+func lockWorkbenchActivity(wait time.Duration) bool {
+	deadline := time.Now().Add(wait)
+	for {
+		if workbenchActivityMu.TryLock() {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 // saveBeforeAppSwitch runs under the lifecycle lock. Reserve an idle workbench
 // until launch finishes so a new assistant turn or shell cannot race teardown.
 func saveBeforeAppSwitch(next string) (func(), error) {
@@ -1776,8 +1799,8 @@ func saveBeforeAppSwitch(next string) (func(), error) {
 		return nil, fmt.Errorf("read the active app: %w", err)
 	case !namePattern.MatchString(current):
 		return nil, errors.New("invalid active app name")
-	case !workbenchActivityMu.TryLock():
-		return nil, fmt.Errorf("finish the assistant turn and close any open Trustant terminals before switching from %s", current)
+	case !lockWorkbenchActivity(workbenchSwitchWait):
+		return nil, fmt.Errorf("finish the assistant turn and close any open Trustant terminals before switching from %s (a terminal closed just now can take a few seconds to stop: retry shortly)", current)
 	}
 	if err := saveWorkbenchBeforeSwitch(current); err != nil {
 		workbenchActivityMu.Unlock()
@@ -2246,6 +2269,25 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
+}
+
+// handleActiveApp handles GET /api/active-app and reports which app the
+// workbench currently runs. An Edit tab left open on app A polls it: the
+// assistant and preview ports (4096/5173) are shared, so once another tab
+// launches B the stale tab would otherwise drive B under A's labels.
+func handleActiveApp(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	current, err := readCurrentApp()
+	if err != nil && !os.IsNotExist(err) {
+		http.Error(w, "Could not read the active app", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(map[string]string{"current": current})
 }
 
 // appBootstrapNotebook returns apps.<app>.bootstrap from the workspace config.

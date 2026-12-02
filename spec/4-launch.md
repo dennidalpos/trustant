@@ -30,8 +30,17 @@ verifies that HEAD reached the local bare app repository. An already committed
 but unpersisted HEAD is retried. The outgoing app is neither cleaned nor
 redeployed by this save. An active TruACP turn, shell command, open Trustant
 terminal, Git failure, or remaining changes after the save abort the switch
-before teardown. Other processes that write directly to the workbench should
-finish before switching.
+before teardown. A terminal or turn that is still shutting down when the switch
+starts is waited for up to 10 seconds (`workbenchSwitchWait`) before the switch
+is refused, because a terminal closed in the browser keeps its reservation
+until the shell is stopped. Other processes that write directly to the
+workbench should finish before switching.
+
+`GET /api/active-app` returns `{"current": "<app>"}`. Every Edit tab polls it
+every 5 seconds and on becoming visible; a tab whose app differs from `current`
+(another tab launched a different app on the shared 4096/5173 ports) is covered
+by a blocking notice with a link back to the app list, so it can no longer
+drive the other app under its own labels.
 
 After acquiring the lock, a duplicate launch of the same application returns
 the existing 4096/5173 response without redeploying when all of the following

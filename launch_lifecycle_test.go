@@ -295,3 +295,49 @@ func TestRuntimeLifecycleLockSerializesOverlappingOperations(t *testing.T) {
 		t.Fatal("second lifecycle operation did not proceed after the first released the lock")
 	}
 }
+
+func TestActiveAppReportsCurrentWorkbench(t *testing.T) {
+	origWorkbench := WorkbenchDir
+	WorkbenchDir = t.TempDir()
+	t.Cleanup(func() { WorkbenchDir = origWorkbench })
+
+	rec := httptest.NewRecorder()
+	handleActiveApp(rec, httptest.NewRequest(http.MethodGet, "/api/active-app", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"current":""`) {
+		t.Fatalf("no active app: HTTP %d: %s", rec.Code, rec.Body.String())
+	}
+
+	if err := os.WriteFile(getCurrentFile(), []byte("appbeta\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	rec = httptest.NewRecorder()
+	handleActiveApp(rec, httptest.NewRequest(http.MethodGet, "/api/active-app", nil))
+	if !strings.Contains(rec.Body.String(), `"current":"appbeta"`) {
+		t.Fatalf("active app not reported: %s", rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	handleActiveApp(rec, httptest.NewRequest(http.MethodPost, "/api/active-app", nil))
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("POST: HTTP %d", rec.Code)
+	}
+}
+
+func TestLockWorkbenchActivityWaitsForRelease(t *testing.T) {
+	workbenchActivityMu.RLock()
+	go func() {
+		time.Sleep(150 * time.Millisecond)
+		workbenchActivityMu.RUnlock()
+	}()
+	if !lockWorkbenchActivity(3 * time.Second) {
+		t.Fatal("switch gave up although the shell released within the wait")
+	}
+	workbenchActivityMu.Unlock()
+
+	workbenchActivityMu.RLock()
+	defer workbenchActivityMu.RUnlock()
+	if lockWorkbenchActivity(100 * time.Millisecond) {
+		workbenchActivityMu.Unlock()
+		t.Fatal("switch took the lock while a shell was still open")
+	}
+}

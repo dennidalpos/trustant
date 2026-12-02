@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAppSwitchSave(t *testing.T) {
@@ -88,6 +89,9 @@ func TestAppSwitchSave(t *testing.T) {
 	}
 	write(readme, "saved\n")
 	write(filepath.Join(workbench, ".mcp.json"), "{}")
+	origWait := workbenchSwitchWait
+	workbenchSwitchWait = 50 * time.Millisecond
+	defer func() { workbenchSwitchWait = origWait }()
 	workbenchActivityMu.RLock()
 	busy := launch()
 	workbenchActivityMu.RUnlock()

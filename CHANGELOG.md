@@ -7,6 +7,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- An Edit tab left open on app A is blocked with a notice once another tab
+  launches app B (`GET /api/active-app`, polled every 5 s), instead of silently
+  controlling B's assistant and preview.
+- Switching apps waits up to 10 s for a just-closed terminal or finishing turn
+  before refusing, and the refusal now says to retry shortly.
 - The assistant chat warns when an MCP server is blocked or not connected (which
   tools are missing, why and who must act) and when a turn ends with no reply,
   naming the last failed tool and its output, so a silent turn no longer looks

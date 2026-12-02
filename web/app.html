@@ -1450,6 +1450,45 @@
             window.addEventListener('pagehide', closeTerminal);
         })();
 
+        // Stale-tab guard (spec/4-launch.md). The assistant and preview ports
+        // are shared by every app, so after another tab launches a different
+        // app this tab would silently drive that one under this tab's labels.
+        // Poll the active app and block the page once it differs.
+        (function() {
+            if (!appName) return;
+            let blocked = false;
+            async function checkActiveApp() {
+                if (blocked) return;
+                try {
+                    const response = await fetch('/api/active-app', { cache: 'no-store' });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (!data.current || data.current === appName) return;
+                    blocked = true;
+                    const overlay = document.createElement('div');
+                    overlay.setAttribute('role', 'alertdialog');
+                    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px';
+                    const box = document.createElement('div');
+                    box.style.cssText = 'max-width:480px';
+                    const text = document.createElement('p');
+                    text.textContent = `This tab shows ${appName}, but ${data.current} is now running. Reload from the app list to continue; changes made here would affect ${data.current}.`;
+                    const link = document.createElement('a');
+                    link.href = '/';
+                    link.textContent = 'Back to the app list';
+                    link.style.cssText = 'color:#fff;text-decoration:underline';
+                    box.append(text, link);
+                    overlay.appendChild(box);
+                    document.body.appendChild(overlay);
+                } catch (e) {
+                    // Offline or restarting: try again on the next tick.
+                }
+            }
+            setInterval(checkActiveApp, 5000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) checkActiveApp();
+            });
+        })();
+
         // Env functions
         //
         // The table logic lives in js/envtable.js, shared with appconfig.html and
