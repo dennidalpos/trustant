@@ -1274,7 +1274,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 487 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 489 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1515,7 +1515,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `start.sh` | M | +139/-168 |  | 4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 10 more |
-| `start_script_test.go` | M | +77/-0 | **yes** | 4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>f5ef96bb 2026-11-25 start.sh: OLLAMA_EXTERNAL=1 salta l'installazione del servizio Ollama locale<br>... and 1 more |
+| `start_script_test.go` | M | +76/-0 | **yes** | fa191264 2026-12-03 Format start_script_test.go<br>4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>... and 2 more |
 | `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `status.go` | M | +47/-2 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `switch.sh` | D | +0/-23 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
