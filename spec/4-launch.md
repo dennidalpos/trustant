@@ -1110,6 +1110,13 @@ After the dev server listens (and when a healthy runtime is reused), launch asks
 loopback the launch response carries `warning`, which the application list shows
 before opening the app. Best effort: without `lsof` nothing is reported.
 
+The published starters (`trustable-ai/*`) ship `host: "0.0.0.0"`. When an app is
+created from one, `POST /api/repo` rewrites that value (or `host: true`) in
+`vite.config.ts`/`.js` to `process.env.TRUSTANT_VITE_HOST || "127.0.0.1"` and
+commits it into the app repository (`starter_vite.go`). Other repositories and
+Lovable imports are not touched by this step. Best effort: a failure is logged
+and the warning above still applies.
+
 ## Done
 
 Send the action list captured in step 4 as the data of the `done` event.

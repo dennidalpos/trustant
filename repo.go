@@ -612,6 +612,14 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		lovableSummary = report
 	}
 
+	// A published starter exposes its preview: bind it to loopback before the
+	// first launch. Best effort, launch still warns if the port is exposed.
+	if !lovable && isStarterRepo(req.Repo) {
+		if err := bindStarterViteToLoopback(workspacePath, req.Name); err != nil {
+			log.Printf("Warning: failed to bind the starter preview of %s to loopback: %s", req.Name, err)
+		}
+	}
+
 	// Store the password and initial config in workspace trustant.json
 	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
 		if wsCfg.Apps == nil {
