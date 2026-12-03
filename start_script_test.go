@@ -361,4 +361,3 @@ func TestOllamaTarballIsVerified(t *testing.T) {
 		t.Fatalf("missing checksum accepted: %v\n%s", err, out)
 	}
 }
-
