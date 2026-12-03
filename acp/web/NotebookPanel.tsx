@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type {
 	NotebookIndexEntry,
 	NotebookIndexResponse,
@@ -68,6 +68,18 @@ export function NotebookPanel({
 		setSaveFile(localTemplate?.file ?? "");
 	}, [localTemplate?.name, localTemplate?.file, localTemplate?.edited]);
 
+	// The panel takes focus when it opens, so Escape and Tab act on it, and
+	// hands it back to whatever opened it.
+	const closeRef = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		const opener = document.activeElement as HTMLElement | null;
+		closeRef.current?.focus();
+		return () => {
+			if (!document.activeElement || document.activeElement === document.body)
+				opener?.focus();
+		};
+	}, []);
+
 	// A repository without a write token cannot be published to. The catalog
 	// still reads, and the working copy still saves locally, so only the
 	// upstream controls are withheld.
@@ -83,6 +95,11 @@ export function NotebookPanel({
 			className="notebook-panel"
 			aria-label="Template panel"
 			data-tour="notebook-panel"
+			onKeyDown={(event) => {
+				if (event.key !== "Escape" || event.defaultPrevented) return;
+				event.preventDefault();
+				onClose();
+			}}
 		>
 			<div className="notebook-panel-header">
 				<div>
@@ -92,6 +109,7 @@ export function NotebookPanel({
 					</div>
 				</div>
 				<button
+					ref={closeRef}
 					className="icon-button"
 					title="Close"
 					data-tour="notebook-close"

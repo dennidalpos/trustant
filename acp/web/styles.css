@@ -293,6 +293,7 @@ body {
 }
 .thoughts summary {
 	cursor: pointer;
+	line-height: 24px;
 }
 .thought-body {
 	white-space: pre-wrap;
@@ -338,6 +339,7 @@ body {
 }
 .tool-output summary {
 	cursor: pointer;
+	line-height: 24px;
 }
 .tool-output pre {
 	margin: 0.25rem 0 0;
