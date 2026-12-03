@@ -69,6 +69,12 @@ The proxy must preserve behaviour the app depends on:
   (`forwardedClientHost` in `crosssite.go`): the terminal and the cross-site
   guard compare the Origin with it, and the 401 page of a gated host builds its
   login link from it ([authentication.md](authentication.md)).
+- **`X-Trustant-Client-Host`** is `$http_host`. Behind this proxy traefik
+  overwrites `X-Forwarded-Host` with the rewritten `Host`, so the server copies
+  this header back into it when `Host` is under `miniops.me`
+  (`restoreClientHost`). Without it a browser on plain HTTP, which sends no
+  `Sec-Fetch-Site`, has every effectful request refused. The `apihost-proxy`
+  that [start.sh](start.md) deploys on :8080 sets it too.
 - **`X-Forwarded-Proto`** is `$scheme`. The server reads only its first value
   and only `http` or `https` (`parseHostname`), for redirects and cookie flags.
 

@@ -54,6 +54,35 @@ func hostnameOnly(host string) string {
 	return host
 }
 
+// clientHostHeader carries the name the browser used when a second proxy hop
+// replaces X-Forwarded-Host: the host-rewriting proxies set it, because traefik,
+// behind them, overwrites X-Forwarded-Host with the rewritten Host.
+const clientHostHeader = "X-Trustant-Client-Host"
+
+// restoreClientHost puts that name back into X-Forwarded-Host, under the same
+// condition that makes the latter trustworthy: Host is under the canonical
+// proxy domain. A cross-site page cannot add the header without a preflight.
+func restoreClientHost(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		client := strings.TrimSpace(r.Header.Get(clientHostHeader))
+		if client != "" && originSharesDomain(hostnameOnly(r.Host), proxyCanonicalDomain) {
+			r.Header.Set("X-Forwarded-Host", client)
+		}
+		r.Header.Del(clientHostHeader)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// forwardedClientPort is the port of that name, "" when the proxy sent none.
+func forwardedClientPort(r *http.Request) string {
+	forwarded := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
+	_, port, err := net.SplitHostPort(forwarded)
+	if err != nil {
+		return ""
+	}
+	return port
+}
+
 // forwardedClientHost returns the hostname the client used when the request
 // came through the host-rewriting proxy: X-Forwarded-Host, trusted only when
 // Host is under the canonical proxy domain. A client connecting directly cannot

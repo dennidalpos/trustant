@@ -246,7 +246,7 @@ func main() {
 	}
 	log.Println("Starting server on :8910")
 	// Wrap with hostname verification middleware (implements spec points 7 & 8)
-	handler := hostnameMiddleware(auth.middleware(limitBody(http.DefaultServeMux)))
+	handler := restoreClientHost(hostnameMiddleware(auth.middleware(limitBody(http.DefaultServeMux))))
 	if err := newHTTPServer(":8910", handler).ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}

@@ -417,7 +417,7 @@ func (a *authManager) serveHostAuth(w http.ResponseWriter, r *http.Request, labe
 func (a *authManager) hostUnauthorized(w http.ResponseWriter, r *http.Request, label string) {
 	hostname, port, protocol := parseHostname(r)
 	if forwarded := forwardedClientHost(r); forwarded != "" {
-		hostname, port = forwarded, ""
+		hostname, port = forwarded, forwardedClientPort(r)
 	}
 	login := ""
 	if dot := strings.Index(hostname, "."); dot > 0 {

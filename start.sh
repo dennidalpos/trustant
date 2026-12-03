@@ -323,6 +323,8 @@ data:
           proxy_set_header Host \$upstream_host;
           proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
           proxy_set_header X-Forwarded-Proto \$scheme;
+          # Traefik overwrites X-Forwarded-Host with the rewritten Host.
+          proxy_set_header X-Trustant-Client-Host \$http_host;
           # TruACP streams session updates over /ws. HTTP/1.1 alone does not
           # preserve an Upgrade across this extra Lima proxy hop, so forwarding
           # the browser headers is required to avoid turning /ws into a 404 GET.

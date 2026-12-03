@@ -119,7 +119,8 @@ browser request:
 2. Without it, a request with no `Origin` is a non-browser client (curl, tests,
    the co-located assistant) and passes. Otherwise the Origin's hostname must
    equal the request hostname, or, when `Host` is under `miniops.me` (set only
-   by the proxy, [17-proxy.md](17-proxy.md)), the first `X-Forwarded-Host`.
+   by the proxy, [17-proxy.md](17-proxy.md)), the first `X-Forwarded-Host`,
+   which `X-Trustant-Client-Host` replaces when a proxy sends it.
    Ports are ignored, because nginx's `$host` carries none.
 
 With local authentication on, the guard is not installed: the CSRF token and

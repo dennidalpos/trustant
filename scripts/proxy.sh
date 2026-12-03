@@ -89,6 +89,8 @@ server {
         proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host  \$host;
+        # Kept across traefik, which overwrites X-Forwarded-Host.
+        proxy_set_header X-Trustant-Client-Host \$http_host;
 
         # WebSockets: the terminal (/api/terminal) and Vite HMR both need this.
         proxy_http_version 1.1;
