@@ -67,8 +67,14 @@ scripts as ANSI.
   copy only warns: the download step fetches whatever is missing. With
   `TRUSTANT_DIR`, `<target>` is its parent directory.
 - `TRUSTANT_REF` is an optional branch or tag, passed to `git clone --branch`.
-- Clone: `git clone https://github.com/trustant/trustant`.
-  If the clone fails, the partial folder is removed.
+- `TRUSTANT_URL` is an optional repository to clone instead of the default,
+  e.g. a fork. Set it in the environment of the shell that runs the installer
+  (`curl ... | TRUSTANT_URL=<url> bash`, `$env:TRUSTANT_URL = '<url>'`).
+  `get.trustant.ai` serves the upstream installer: the variable works only
+  with a copy of `install` that reads it.
+- Clone: `git clone -- <url> <dest>`, `<url>` defaulting to
+  `https://github.com/trustant/trustant`. The URL is printed. If the clone
+  fails, the partial folder is removed.
 - **Downloads**, after `.env` is written, into `<target>/trustant/dist` with
   the exact names and URLs `start.sh` uses (`ensure_deb`,
   `ensure_ollama_tarball`), so `start.sh` finds them and downloads nothing:

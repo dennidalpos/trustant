@@ -15,9 +15,10 @@ echo @'
 # first, so only what is missing is downloaded. TRUSTANT_DIR names the checkout
 # directly and skips the question (non-interactive installs).
 # TRUSTANT_REF selects a branch or tag (default: the repo default branch).
+# TRUSTANT_URL clones another repository, e.g. a fork, instead of the one above.
 # See spec/install.md. Keep this file pure ASCII (Windows PowerShell 5.1).
 
-URL="https://github.com/trustant/trustant"
+URL="${TRUSTANT_URL:-https://github.com/trustant/trustant}"
 # Under `curl | bash` stdin is the script itself: prompts (sudo, brew) must
 # read the terminal instead.
 TTY=/dev/stdin
@@ -162,8 +163,8 @@ then
    exit 1
 fi
 
-echo "Cloning Trustant into $DEST"
-if ! git clone ${TRUSTANT_REF:+--branch "$TRUSTANT_REF"} "$URL" "$DEST"
+echo "Cloning Trustant from $URL into $DEST"
+if ! git clone ${TRUSTANT_REF:+--branch "$TRUSTANT_REF"} -- "$URL" "$DEST"
 then
    echo "git clone failed - exiting"
    rm -rf "$DEST"
@@ -282,7 +283,7 @@ echo > /dev/null <<"out-null" ###
         return
     }
 
-    $Url = 'https://github.com/trustant/trustant'
+    $Url = if ($env:TRUSTANT_URL) { $env:TRUSTANT_URL } else { 'https://github.com/trustant/trustant' }
     # Resolved against the PowerShell location, not the process directory that
     # [IO.Path]::GetFullPath would use: they differ, e.g. after a cd to D:\.
     $Resolve = { param($p) $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p) }
@@ -385,9 +386,9 @@ echo > /dev/null <<"out-null" ###
         }
     }
 
-    Write-Host "Cloning Trustant into $Dest"
+    Write-Host "Cloning Trustant from $Url into $Dest"
     $Branch = if ($env:TRUSTANT_REF) { @('--branch', $env:TRUSTANT_REF) } else { @() }
-    git clone @Branch $Url $Dest
+    git clone @Branch '--' $Url $Dest
     if ($LASTEXITCODE -ne 0) {
         Write-Host "git clone failed"
         Remove-Item -Recurse -Force $Dest -ErrorAction SilentlyContinue
