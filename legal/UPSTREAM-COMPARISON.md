@@ -1274,7 +1274,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 493 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 495 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1388,7 +1388,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `image/image.sh` | M | +9/-11 |  | f4eef0c4 2026-11-27 image.sh: repository dell'immagine da TRUSTANT_IMAGE come build.sh<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink |
 | `image/ops-prereq-error.patch` | A | +84/-0 |  | bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3 |
 | `improvement_plan_issue98.md` | D | +0/-817 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `install` | M | +39/-11 |  | 4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `install` | M | +44/-15 |  | 5420481e 2026-12-03 Let TRUSTANT_URL choose the repository install clones<br>4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>... and 1 more |
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
@@ -1493,7 +1493,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +72/-50 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 9 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
-| `spec/install.md` | M | +5/-3 |  | 4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
+| `spec/install.md` | M | +12/-4 |  | 5420481e 2026-12-03 Let TRUSTANT_URL choose the repository install clones<br>4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>... and 1 more |
 | `spec/issue98-action-workflow-e2e.svg` | D | +0/-50 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/issue98-auth-e2e.svg` | D | +0/-33 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/issue98-compaction-e2e.svg` | D | +0/-49 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
