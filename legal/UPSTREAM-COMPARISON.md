@@ -1878,7 +1878,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 517 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 519 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1915,7 +1915,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +331/-0 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 38 more |
+| `CHANGELOG.md` | A | +334/-0 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 39 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +69/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 12 more |
 | `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
@@ -2051,7 +2051,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `proc_windows.go` | A | +52/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `provision.go` | M | +25/-25 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `provision_test.go` | M | +5/-5 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
-| `proxy.sh => scripts/proxy.sh` | ? | +2/-0 |  |  |
+| `proxy.sh => scripts/proxy.sh` | ? | +15/-7 |  |  |
 | `proxy_test.go` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `prune_test.go` | M | +280/-2 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 2 more |
 | `publish.go` | M | +86/-87 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 2 more |
@@ -2068,12 +2068,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `safefile_test.go` | A | +75/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_unix.go` | A | +21/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_windows.go` | A | +19/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `screenshot.sh => scripts/screenshot.sh` | ? | +7/-8 |  |  |
+| `screenshot.sh => scripts/screenshot.sh` | ? | +11/-10 |  |  |
 | `screenshot_script_test.go` | M | +3/-3 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `scripts/apt.sh` | A | +54/-0 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start |
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +180/-40 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 27 more |
+| `setup.sh` | M | +185/-46 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 28 more |
 | `setup_test.go` | M | +391/-55 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 13 more |
 | `shared.go` | M | +154/-75 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 6 more |
 | `shared_test.go` | M | +2/-2 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
@@ -2089,7 +2090,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/17-proxy.md` | M | +40/-5 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
+| `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
 | `spec/18-shared.md` | M | +59/-10 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 3 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +46/-13 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 3 more |
@@ -2122,7 +2123,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +39/-21 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `spec/setup.md` | M | +79/-43 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 11 more |
-| `spec/start.md` | M | +109/-104 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>... and 15 more |
+| `spec/start.md` | M | +128/-107 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 16 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `spec/trustant-pi-runtime.md` | M | +15/-18 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
@@ -2130,9 +2131,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `splash.png` | D | +-/-- |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
-| `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `start.sh` | M | +187/-173 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 12 more |
-| `start_script_test.go` | M | +309/-0 | **yes** | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 4 more |
+| `start.ps1` | M | +10/-13 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
+| `start.sh` | M | +213/-200 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 13 more |
+| `start_script_test.go` | M | +431/-7 | **yes** | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 5 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
