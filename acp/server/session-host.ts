@@ -33,6 +33,7 @@ import {
 	findConfigAgent,
 	resolveProjectDir,
 } from "./config-store";
+import { PublicError } from "../src/utils/public-error";
 import { buildRuntime, buildAgentConfig } from "./acp-host";
 import type { WsEvent } from "./protocol";
 import { mkdtempSync, renameSync, writeFileSync } from "node:fs";
@@ -245,9 +246,16 @@ export class SessionHost {
 		const active = [...this.clients.values()].some(
 			(client) => client.getCurrentSessionId() === sessionId,
 		);
-		if (!active) throw new Error(`No active session "${sessionId}"`);
+		if (!active) {
+			throw new PublicError(`No active session "${sessionId}"`, 409);
+		}
 		const cwd = this.sessionDirectories.get(sessionId);
-		if (!cwd) throw new Error(`No working directory for session "${sessionId}"`);
+		if (!cwd) {
+			throw new PublicError(
+				`No working directory for session "${sessionId}"`,
+				409,
+			);
+		}
 		return cwd;
 	}
 
@@ -262,7 +270,10 @@ export class SessionHost {
 			c.isInitialized(),
 		);
 		if (initialized.length === 0) {
-			throw new Error("No live agent to respond to permission request");
+			throw new PublicError(
+				"No live agent to respond to permission request",
+				409,
+			);
 		}
 		return Promise.all(
 			initialized.map((c) =>

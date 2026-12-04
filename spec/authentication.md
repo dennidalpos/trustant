@@ -212,6 +212,11 @@ rules of `crosssite.go`, so Vite HMR keeps working behind the proxy); a
 handshake without `Origin` or `Sec-Fetch-Site` is a non-browser client and is
 allowed once it has the cookie.
 
+The handshake is the only request of a WebSocket that the login is checked on,
+so an open one is tied to its session (`bindUpgradeToSession`): logout, expiry
+or eviction closes the terminal, with its shell, the assistant and the preview
+connections. A prompt that is running continues on the server.
+
 Limits: the `trustant-svc` Service exposes only `8910`; `4096` and `5173` are
 container ports of the pod, so nothing else in the cluster reaches TruACP or Vite
 without passing the gate (the pod's own processes and `kubectl port-forward`

@@ -82,6 +82,16 @@ func TestPostRepoSourceValidation(t *testing.T) {
 
 // Two creates of the same name must not overlap: the loser's failure cleanup
 // would delete the winner's repository.
+func TestPostRepoRefusesReservedNames(t *testing.T) {
+	for _, name := range []string{"trustant", "TruACP"} {
+		rec := httptest.NewRecorder()
+		handlePostRepo(rec, httptest.NewRequest(http.MethodPost, "/api/repo", strings.NewReader(`{"name":"`+name+`","repo":"owner/repo"}`)))
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "reserved") {
+			t.Fatalf("create %q = %d %q, want 400 reserved", name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestPostRepoRefusesAConcurrentCreateOfTheSameName(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	started, proceed := filepath.Join(root, "started"), filepath.Join(root, "proceed")

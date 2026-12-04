@@ -109,7 +109,7 @@
         aria-labelledby="registerTitle">
         <div class="nu-modal flex flex-col" style="width:80%;height:80%;">
             <div class="flex items-center justify-between px-4 py-2 border-b border-[color:var(--nu-rule)]">
-                <span id="registerTitle" class="text-sm font-medium">Trustant Cloud sign-up</span>
+                <span id="registerTitle" class="text-sm font-medium">Sovereign AI sign-up</span>
                 <button onclick="cancelRegister()"
                     class="nu-btn nu-btn-secondary nu-btn-compact">Cancel</button>
             </div>
@@ -845,7 +845,8 @@
             // catalog-backed and DO redirect on a modelsVersion bump.
             const baseURL = String((currentConfig && currentConfig.base_url) || '').trim();
             const ownHostOllama = provider === 'ollama' && baseURL !== ''
-                && !/^http:\/\/(localhost|127\.0\.0\.1|ollama)(:|\/)/i.test(baseURL);
+                && (!!currentConfig.ollama_active
+                    || !/^http:\/\/(localhost|127\.0\.0\.1|ollama)(:|\/)/i.test(baseURL));
 
             if (provider && !ownHostOllama && !forceChoose && bootStatus && bootStatus[provider]) {
                 const sec = bootStatus[provider];

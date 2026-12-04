@@ -30,6 +30,7 @@ import { existsSync, readFileSync } from "fs";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
+import { PublicError } from "../src/utils/public-error";
 import { CLAUDE_PACKAGES, CLAUDE_TERMS_URL } from "./claude-version";
 
 /** Result of `/api/claude/install-status`. */
@@ -126,7 +127,7 @@ function runNpmInstall(prefix: string): Promise<void> {
 						.split("\n")
 						.slice(-15)
 						.join("\n");
-					reject(new Error(`npm install failed:\n${tail}`));
+					reject(new PublicError(`npm install failed:\n${tail}`, 502));
 				} else resolve();
 			},
 		);
@@ -145,8 +146,9 @@ let inFlight: Promise<ClaudeInstallStatus> | null = null;
 export function installClaude(accept: unknown): Promise<ClaudeInstallStatus> {
 	if (accept !== true) {
 		return Promise.reject(
-			new Error(
+			new PublicError(
 				`Claude Code is installed only after accepting Anthropic's Commercial Terms (${CLAUDE_TERMS_URL}).`,
+				400,
 			),
 		);
 	}
@@ -181,7 +183,7 @@ export function installClaude(accept: unknown): Promise<ClaudeInstallStatus> {
 		}
 		const status = claudeInstallStatus();
 		if (!status.installed) {
-			throw new Error(
+			throw new PublicError(
 				"npm finished but Claude Code is still missing from " + prefix,
 			);
 		}

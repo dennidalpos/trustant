@@ -62,7 +62,7 @@ function load() {
 function fakeServer({ instances = [], active = '', models = ['m1', 'm2'], detected = null } = {}) {
     const calls = [];
     const state = { instances, active };
-    const view = () => ({ ...(detected && !state.instances.some((i) => i.url === detected.url) ? { detected } : {}), instances: state.instances.map((i) => ({ ...i, key_set: false })), active: state.active, base_url: state.active ? 'http://x/v1' : 'http://localhost:11434/v1' });
+    const view = () => ({ ...(detected && !state.instances.some((i) => i.url === detected.url) ? { detected } : {}), instances: state.instances.map(({ key, ...i }) => ({ ...i, key_set: !!key })), active: state.active, base_url: state.active ? 'http://x/v1' : 'http://localhost:11434/v1' });
     const reply = (data, status = 200) => Promise.resolve({ ok: status < 400, status, json: async () => data });
     const fetchImpl = (url, opts = {}) => {
         const body = opts.body ? JSON.parse(opts.body) : null;
@@ -77,7 +77,9 @@ function fakeServer({ instances = [], active = '', models = ['m1', 'm2'], detect
         if (body.action === 'save') {
             if (!body.instance.name.trim()) return reply({ error: 'Give the instance a name (up to 60 characters).' }, 400);
             const id = body.instance.id || body.instance.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            state.instances = state.instances.filter((i) => i.id !== id).concat({ id, name: body.instance.name, url: body.instance.url });
+            const old = state.instances.find((i) => i.id === id);
+            const key = body.instance.api_key || (!body.instance.clear_key && old && old.url === body.instance.url ? old.key : undefined);
+            state.instances = state.instances.filter((i) => i.id !== id).concat({ id, name: body.instance.name, url: body.instance.url, key });
             return reply(view());
         }
         if (body.action === 'delete') {
@@ -229,6 +231,28 @@ test('offers to update a stale host preset instead of adding a second one', asyn
     await ui.detectedBtn.listeners.click();
     assert.deepEqual(plain(server.state.instances), [{ id: 'ollama-host', name: 'Ollama host', url: detected.url }]);
     assert.match(ui.status.textContent, /Updated "Ollama host"/);
+});
+
+test('says that a new address removed the stored key', async () => {
+    const server = fakeServer({ instances: [{ id: 'a', name: 'Lab', url: 'http://h:1', key: 'k' }] });
+    const ui = build(server);
+    await ui.control.refresh();
+
+    await ui.editBtn.listeners.click();
+    ui.nameInput.value = 'Lab 2';
+    await ui.saveBtn.listeners.click();
+    assert.equal(ui.status.textContent, 'Saved.');
+
+    await ui.editBtn.listeners.click();
+    ui.urlInput.value = 'http://h:2';
+    await ui.saveBtn.listeners.click();
+    assert.match(ui.status.textContent, /API key was removed/);
+
+    // Nothing was stored any more, so a later change has nothing to announce.
+    await ui.editBtn.listeners.click();
+    ui.urlInput.value = 'http://h:3';
+    await ui.saveBtn.listeners.click();
+    assert.equal(ui.status.textContent, 'Saved.');
 });
 
 test('shows nothing extra when no host Ollama is detected', async () => {

@@ -69,9 +69,9 @@ LOCAL_TAG = {"oplugins": "vendor/oplugins-baseline", "skills": "vendor/skills-ba
 
 # Why each modified file differs from the baseline. Key: "<component>/<file>".
 REASONS = {
-    "acp/server/index.ts": "Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip.",
+    "acp/server/index.ts": "Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip. Errors go through route-errors.ts, and the managed server ignores the app's config.json (#208).",
     "acp/server/notebook-local.ts": "Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1).",
-    "acp/server/routes.ts": "Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run.",
+    "acp/server/routes.ts": "Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run. Comment updated for route-errors.ts.",
     "acp/web/ChatApp.tsx": "Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. Queues parallel permission requests, shows replayed user messages and locks the composer while a session opens (#202).",
     "acp/web/transport.ts": "Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes.",
     "acp/esbuild.web.mjs": "Embeds the shared Trustant favicon in the standalone browser bundle.",

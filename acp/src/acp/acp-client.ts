@@ -36,6 +36,7 @@ import { TerminalManager } from "./terminal-handler";
 import { PermissionManager } from "./permission-handler";
 import { AcpHandler } from "./acp-handler";
 import { getLogger, Logger } from "../utils/logger";
+import { PublicError } from "../utils/public-error";
 import type { AcpRuntimeConfig } from "./acp-runtime";
 import {
 	convertWindowsPathToWsl,
@@ -704,8 +705,9 @@ export class AcpClient {
 					this.logger.warn(
 						"[AcpClient] Agent returned end_turn with no session updates — detected error in stderr",
 					);
-					throw new Error(
+					throw new PublicError(
 						`The agent returned an empty response. ${stderrHint}`,
+						502,
 					);
 				} else {
 					this.logger.log(

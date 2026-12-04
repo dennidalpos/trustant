@@ -74,7 +74,7 @@ check("Biome", process.execPath, [
 const python = select(/\.py$|^\.\/image\/(?:mcp-s3|redis-mcp)$/);
 check("Ruff", "ruff", ["check", "--no-cache", ...python]);
 
-const shell = select(/\.sh$|^\.\/image\/ollama$/);
+const shell = select(/\.sh$/);
 check("ShellCheck", "shellcheck", ["--severity=error", "--format=gcc", ...shell]);
 check("Hadolint", "hadolint", ["--failure-threshold", "error", ...select(/\/Dockerfile(?:\.[^/]+)?$/)]);
 

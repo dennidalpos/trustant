@@ -69,7 +69,8 @@ The token lives in the `license` field of the **workspace** config,
 `apps`, it is workspace-only: the base `./trustant.json` never carries it, and
 `mergeConfigs` does not copy it.
 
-`loadLicense` caches the parsed payload for the process lifetime;
+`loadLicense` caches the parsed payload for the process lifetime but checks its
+expiry date on every use, so publishing stops when the license expires;
 `invalidateLicenseCache` is called whenever the license is set or deleted through
 the API.
 

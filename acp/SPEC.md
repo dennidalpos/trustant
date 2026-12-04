@@ -202,7 +202,14 @@ beyond the transport contract:
 - **`--env <path>`** — secrets file, loaded before the `--dir` chdir; give it an
   absolute path. The target directory's own `.env` is never read (see §5). Omitted →
   no file is loaded and keys come from the environment. A missing file is a no-op.
-- **`--config <path>`** — path to `config.json` (default `config.json`).
+- **`--config <path>`** — path to `config.json` (default `config.json`). Managed by
+  Trustant (`TRUSTANT_MANAGED_RUNTIME=1`) there is no default file: the working
+  directory is the app checkout, whose own `config.json` must not choose the agents'
+  commands, environment or permissions. Without `--config` the built-in defaults apply.
+- **Route errors** (`server/route-errors.ts`) — the browser receives the messages
+  written for it (`PublicError`, the `Bad request:`-style prefixes) and the agent's own
+  JSON-RPC errors as 502, with secrets redacted and the length capped. Anything else is
+  logged and answered with `Internal server error`.
 - **`--port <n>`** — listen port. Overrides `config.server.port`; both default to
   **4096**. Invalid values (non-integer, <1, >65535) abort startup. `npm run
   serve:trureact` passes `--port 4097` so it can run alongside a default instance

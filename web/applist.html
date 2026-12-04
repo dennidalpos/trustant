@@ -2308,6 +2308,12 @@
             return String(typeof app === 'string' ? app : (app && app.name) || '').toLowerCase();
         }
 
+        // Hosts Trustant serves itself (routingLabels in middleware.go). "vite"
+        // is too short to be an application name.
+        function applicationNameReserved(name) {
+            return ['trustant', 'truacp'].includes(name.toLowerCase());
+        }
+
         async function applicationNameTaken(name) {
             const wanted = name.toLowerCase();
             if ((allApps || []).some(app => appNameOf(app) === wanted)) return true;
@@ -2825,6 +2831,10 @@
                 showAppNameError('The name must be 6-20 alphanumeric characters and start with a letter.');
                 return;
             }
+            if (applicationNameReserved(name)) {
+                showAppNameError('The name "' + name + '" is reserved by Trustant. Please choose a different name.');
+                return;
+            }
             if (await applicationNameTaken(name)) {
                 showAppNameError('An application named "' + name + '" already exists. Please choose a different name.');
                 return;
@@ -2853,6 +2863,10 @@
 
             if (!/^[a-zA-Z][a-zA-Z0-9]{5,19}$/.test(name)) {
                 showApplicationNameError('The name must be 6-20 alphanumeric characters and start with a letter.');
+                return;
+            }
+            if (applicationNameReserved(name)) {
+                showApplicationNameError('The name "' + name + '" is reserved by Trustant. Please choose a different name.');
                 return;
             }
             if (await applicationNameTaken(name)) {
@@ -3596,7 +3610,7 @@
                         const message = typeof sdata.message === 'string' ? sdata.message.trim() : '';
                         if (message && message !== 'Welcome') {
                             const banner = document.getElementById('statusMessage');
-                            banner.innerHTML = message;
+                            banner.textContent = message;
                             banner.classList.remove('hidden');
                         }
                         // 2) Per-provider catalog drift -> reselect.
@@ -3605,7 +3619,8 @@
                         // not from the proxy catalog.
                         const bootBaseURL = String((bootConfig && bootConfig.base_url) || '').trim();
                         const ownHostOllama = bootProvider === 'ollama' && bootBaseURL !== ''
-                            && !/^http:\/\/(localhost|127\.0\.0\.1|ollama)(:|\/)/i.test(bootBaseURL);
+                            && (!!bootConfig.ollama_active
+                                || !/^http:\/\/(localhost|127\.0\.0\.1|ollama)(:|\/)/i.test(bootBaseURL));
                         const sec = sdata[bootProvider];
                         // Configure already saved and tested this exact
                         // selection. Suppress only the immediate reselect

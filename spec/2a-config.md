@@ -95,7 +95,7 @@ Loading merges both layers: workspace fields override base fields. Maps (models,
   from `trustant.json`: Configure stores it as a mode-`0600` workspace secret
   under `<WorkspaceDir>/.trustant/secrets/` and the API exposes only
   `notebook.has_token`.
-- `AIP_REGISTER_URL` (environment variable, **mandatory** at startup; preflight fails if unset) — base URL of the ai-proxy registration UI. The splash page loads it in an iframe when the user picks Trustant Cloud; the top-up form lives at `<AIP_REGISTER_URL>/top-up`. The registration URL is configured **only** via this env var; there is no JSON field. `loadTrustantConfig` exposes it on the returned config as `register_url` (read-only, not persisted) so the frontend can read it via `GET /api/configuration`.
+- `AIP_REGISTER_URL` (environment variable, **mandatory** at startup; preflight fails if unset) — base URL of the ai-proxy registration UI. The splash page loads it in an iframe when the user picks Sovereign AI; the top-up form lives at `<AIP_REGISTER_URL>/top-up`. The registration URL is configured **only** via this env var; there is no JSON field. `loadTrustantConfig` exposes it on the returned config as `register_url` (read-only, not persisted) so the frontend can read it via `GET /api/configuration`.
 - `AIP_BASE_URL` (environment variable, **mandatory** at startup; preflight fails if unset) — base URL of the ai-proxy JSON API. The backend uses it directly for `/api/credits` and `/api/topup` — no `/v1`/`/v2` rewriting happens. `/api/status` does not use it (see [status_check.md](status_check.md)). Server-side only; not exposed on the config returned to the frontend.
 
 The base config has no `apps` or `provider` section. Those live only in the workspace config.
@@ -150,7 +150,7 @@ mark a model as selectable.
 `reasoning: true` enables Pi's standard effort levels through `high`.
 Extended `xhigh` is available only when the model explicitly publishes a
 non-null `thinkingLevelMap.xhigh`; a missing or null entry must never be
-presented as Extra high. Trustant Cloud is the managed compatibility
+presented as Extra high. Sovereign AI is the managed compatibility
 exception: its OpenAI-compatible proxy supports the standard `high`
 reasoning-effort contract for coding models, so the Pi writer treats a missing
 `reasoning` value as `true` for provider `trustant`. Ollama and
@@ -220,7 +220,7 @@ This single rule is reused by:
 
 - the modelsVersion reselect-suppression check above,
 - Step 2 of `GET /api/configure` (skip model-pull on non-localhost),
-- `POST /api/discover-models`, which explicitly rejects `localhost` / `127.0.0.1` for Ollama mode (Trustant runs inside a VM and a loopback there is not the user's loopback).
+- `POST /api/discover-models`, which explicitly rejects `localhost` / `127.0.0.1` for Ollama mode (Trustant runs inside a VM and a loopback there is not the user's loopback), except for a saved instance.
 
 ### Per-provider seeding
 
@@ -234,10 +234,10 @@ When the user picks a provider on the choice screen (or when the configure UI's 
 Switching provider replaces the model list **and** the Pi default from the
 catalog.
 
-Trustant Cloud and internal Ollama are catalog-backed. Their status section
+Sovereign AI and internal Ollama are catalog-backed. Their status section
 must contain at least one model, a non-empty default, and that default must
 exist in the model map before the provider choice can be persisted. The backend
-also rejects an empty Trustant Cloud catalog, so a stale frontend or partial
+also rejects an empty Sovereign AI catalog, so a stale frontend or partial
 status response cannot save a configuration that fails later in
 `/api/testmodel`.
 
@@ -312,8 +312,11 @@ path; the id is a slug of the name; up to 50 instances), `{action:"delete", id}`
 never overwritten, and 404 for an unknown id. `resolveOllamaRoot` returns the
 active instance as an own host, so Trustant never pulls models there (as for any
 non-local host) and `GET /api/configure`, the model test and Pi use its URL.
+Saving an instance with another address and no `api_key` removes the stored key,
+so it is never sent to the new host; the card says so.
 `POST /api/discover-models` accepts `instance_id` to list the models of a saved
-instance with its stored key. After a switch the page reads the instance's
+instance with its stored key, also when the instance is on loopback (a tunnel on
+this machine). After a switch the page reads the instance's
 models, replaces the model list and keeps `pi.default` only if it is still
 offered; the choice is already persisted, and Save & Configure rewrites Pi. The
 local Ollama is not started or stopped by the switch (see "Local Ollama
@@ -340,7 +343,7 @@ saved preset keeps its stored URL and is never rewritten on its own. When a
 preset named **Ollama host** exists with another URL that no longer answers,
 `detected` also carries `replaces_id` and `replaces_url` and the card reads
 "The preset ... no longer answers", with an **Update** button that saves the new
-URL into that preset (same `save`, with its `id`; the stored key is kept). If
+URL into that preset (same `save`, with its `id`; a stored key is removed). If
 the old URL still answers, nothing is offered. Presets with other names are
 never touched. The Mac path is
 covered by unit tests only: the `host.lima.internal` steps are not verified on a
@@ -419,7 +422,7 @@ Request body (JSON):
 { "base_url": "http://<host>:<port>/v1", "api_key": "..." }
 ```
 
-- `base_url` — required. Must be a parseable URL. When the in-progress config indicates Ollama mode (`provider == "ollama"` on the saved config), the host must NOT be `127.0.0.1` / `localhost` — rejected with HTTP 400 because Trustant runs inside a VM and a loopback there is not the user's loopback. For non-Ollama providers any host is accepted.
+- `base_url` — required. Must be a parseable URL. When the in-progress config indicates Ollama mode (`provider == "ollama"` on the saved config), the host must NOT be `127.0.0.1` / `localhost` — rejected with HTTP 400 because Trustant runs inside a VM and a loopback there is not the user's loopback. A saved instance (`instance_id`) is exempt. For non-Ollama providers any host is accepted.
 - `api_key` — optional. If non-empty and not the literal string `"dummy"`, the backend sends `Authorization: Bearer <api_key>` on the upstream request. Otherwise no auth header is sent (matches the current Ollama-on-LAN behavior).
 
 Backend behavior:
@@ -934,7 +937,7 @@ This endpoint streams progress to the client. It assumes a provider has already 
 The behaviour depends on the merged config's `provider`:
 
 - **`provider == "ollama"`** — run Step 1 and Step 2 below.
-- **`provider == "trustant"`** — skip Step 1 and Step 2 entirely. Stream a single line `OK: Skipping Ollama setup (Trustant Cloud)` so the UI shows progress, then write global Pi configuration when `pi.default` is present.
+- **`provider == "trustant"`** — skip Step 1 and Step 2 entirely. Stream a single line `OK: Skipping Ollama setup (Sovereign AI)` so the UI shows progress, then write global Pi configuration when `pi.default` is present.
 - **`provider == "private"`** — same as Trustant: skip Step 1 and Step 2 entirely. Stream a single line `OK: Skipping Ollama setup (Private AI)`, then write global Pi configuration when `pi.default` is present. A user-supplied OpenAI-compatible endpoint must not go through the Ollama connectivity check and model-pull loop.
 
 In both cases the frontend separately calls `GET /api/testmodel` after the configure stream ends to run the say-OK connection test.
@@ -982,7 +985,7 @@ and settings, and uses the file modes and credential boundary defined in
 Trustant status catalog, `ollama` for embedded/status-backed Ollama, or `local`
 for user-provided endpoints including Private AI, then limits runtime selection to that
 single active prefix. Generated model entries preserve `reasoning` and a
-sanitized Pi `thinkingLevelMap`. A Trustant Cloud coding model with no
+sanitized Pi `thinkingLevelMap`. A Sovereign AI coding model with no
 capability metadata receives the managed `reasoning: true` baseline, which
 allows `high` but does not opt it into `xhigh`. `auth.json` is the only file
 containing the real provider credential.

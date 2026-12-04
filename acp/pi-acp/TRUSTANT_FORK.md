@@ -32,6 +32,9 @@ and merged deliberately.
 - Split Pi's output on LF only, because JSON strings may hold U+2028/U+2029.
 - Keep the launch configuration of a restored session, so a respawned Pi runs
   with the same extensions and MCP policy.
+- Show extension notifications as their own paragraph, and drop information
+  ones outside a turn: after a resume Pi's MCP startup summary was appended to
+  the last replayed answer.
 
 The Trustant parent repositories package this source directly. There is no
 fallback to the public `pi-acp` npm release because doing so would silently

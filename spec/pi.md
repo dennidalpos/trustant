@@ -87,7 +87,7 @@ size, or a wrong one, is exactly the case this has to fix. An absent value in
 Pi reasoning capability is written per model. Explicit catalog values for
 `reasoning` and `thinkingLevelMap` are preserved after validating Pi's known
 level keys. For the managed `trustant` provider only, missing `reasoning`
-defaults to `true` because the Trustant Cloud proxy supports Pi's standard
+defaults to `true` because the Sovereign AI proxy supports Pi's standard
 `high` reasoning-effort contract for coding models. Other providers default to
 non-reasoning unless their catalog explicitly opts in. `xhigh` is never
 inferred: it is supported only when `thinkingLevelMap.xhigh` is present and

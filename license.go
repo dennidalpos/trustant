@@ -145,23 +145,37 @@ func validateLicense(token string, now time.Time) (*licensePayload, error) {
 	if err != nil {
 		return nil, err
 	}
-	expired, err := licenseExpired(payload, now)
-	if err != nil {
+	if err := checkLicenseExpiry(payload, now); err != nil {
 		return nil, err
-	}
-	if expired {
-		return nil, fmt.Errorf("license expired on %s", payload.Exp)
 	}
 	return payload, nil
 }
 
+func checkLicenseExpiry(payload *licensePayload, now time.Time) error {
+	expired, err := licenseExpired(payload, now)
+	if err != nil {
+		return err
+	}
+	if expired {
+		return fmt.Errorf("license expired on %s", payload.Exp)
+	}
+	return nil
+}
+
 // loadLicense reads the license token from the workspace config `license`
-// field, verifies it, and caches the result for the process lifetime.
+// field, verifies it, and caches the result for the process lifetime. The
+// expiry date is checked on every call: the server can outlive the license.
 func loadLicense() (*licensePayload, error) {
 	licenseCache.Lock()
 	defer licenseCache.Unlock()
 	if licenseCache.loaded {
-		return licenseCache.payload, licenseCache.err
+		if licenseCache.err != nil {
+			return nil, licenseCache.err
+		}
+		if err := checkLicenseExpiry(licenseCache.payload, time.Now()); err != nil {
+			return nil, err
+		}
+		return licenseCache.payload, nil
 	}
 
 	payload, err := loadLicenseUncached()

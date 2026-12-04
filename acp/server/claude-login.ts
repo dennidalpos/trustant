@@ -32,6 +32,7 @@
  * browser, copies the code, and submits it.
  */
 import { spawn, execFile, type ChildProcess } from "child_process";
+import { PublicError } from "../src/utils/public-error";
 import { claudeCliPath } from "./claude-install";
 
 /** Result of `claude auth status --text`. */
@@ -119,8 +120,9 @@ export function claudeStartLogin(timeoutMs = 20_000): Promise<{ url: string }> {
 			if (settled) return;
 			settled = true;
 			reject(
-				new Error(
+				new PublicError(
 					`claude auth login did not emit a URL within ${timeoutMs}ms`,
+					502,
 				),
 			);
 		}, timeoutMs);
@@ -170,7 +172,10 @@ export function claudeCompleteLogin(
 	const child = loginProc;
 	if (!child || child.killed || !child.stdin) {
 		return Promise.reject(
-			new Error("No claude login in progress — start login again."),
+			new PublicError(
+				"No claude login in progress — start login again.",
+				409,
+			),
 		);
 	}
 

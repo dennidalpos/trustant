@@ -2302,7 +2302,7 @@ func TestWritePiGlobalConfigWritesNativeFiles(t *testing.T) {
 		t.Fatalf("unexpected model limits: %#v", provider.Models[0])
 	}
 	if !provider.Models[0].Reasoning {
-		t.Fatalf("Trustant Cloud coding model did not receive the high-effort baseline: %#v", provider.Models[0])
+		t.Fatalf("Sovereign AI coding model did not receive the high-effort baseline: %#v", provider.Models[0])
 	}
 	if provider.Models[0].ThinkingLevelMap != nil {
 		t.Fatalf("xhigh must remain opt-in when the catalog has no level map: %#v", provider.Models[0])

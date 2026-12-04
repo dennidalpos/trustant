@@ -401,6 +401,21 @@ func TestRequireValidLicense(t *testing.T) {
 			t.Errorf("body = %q, want the 'License required' prefix", rec.Body.String())
 		}
 	})
+
+	t.Run("license that expires while cached returns 402", func(t *testing.T) {
+		useTestWorkspace(t, "")
+		licenseCache.Lock()
+		licenseCache.loaded, licenseCache.err = true, nil
+		licenseCache.payload = &licensePayload{V: 1, Sub: "a@b.c", Exp: "2020-01-01"}
+		licenseCache.Unlock()
+		rec := httptest.NewRecorder()
+		if requireValidLicense(rec) {
+			t.Fatal("gate passed with a cached license past its expiry")
+		}
+		if !strings.Contains(rec.Body.String(), "License required: license expired on 2020-01-01") {
+			t.Errorf("body = %q, want the expiry message", rec.Body.String())
+		}
+	})
 }
 
 func TestRequireLicensedHost(t *testing.T) {

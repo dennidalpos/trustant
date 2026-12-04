@@ -1117,10 +1117,17 @@ export class PiAcpSession {
     }
 
     if (method === 'notify') {
-      this.emit({
-        sessionUpdate: 'agent_message_chunk',
-        content: { type: 'text', text: stringProp(ev, 'message') ?? 'Pi notification' } satisfies ContentBlock
-      })
+      // Outside a turn an information message, such as the MCP startup summary
+      // after a resume, is control-plane state: as a chunk it would be glued to
+      // the last replayed answer. Warnings and errors are always shown.
+      const type = stringProp(ev, 'notifyType') ?? 'info'
+      if (this.pendingTurn || type !== 'info') {
+        const message = stringProp(ev, 'message') ?? 'Pi notification'
+        this.emit({
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: `\n\n${message}\n\n` } satisfies ContentBlock
+        })
+      }
       await this.proc.sendExtensionUiResponse({ id, cancelled: true })
       return
     }

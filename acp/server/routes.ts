@@ -21,7 +21,7 @@
  * Each handler maps 1:1 to an AcpClient method or a persistence operation the
  * browser UI calls. Handlers are plain async functions taking a parsed JSON body
  * and returning a JSON-serializable value; the server wrapper handles routing,
- * body parsing, and error→503/400 mapping.
+ * body parsing, and error mapping (route-errors.ts).
  */
 import type { SessionHost } from "./session-host";
 import type { SessionStore } from "./session-store";

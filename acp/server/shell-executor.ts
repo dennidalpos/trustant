@@ -16,6 +16,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { PublicError } from "../src/utils/public-error";
 
 export const DEFAULT_SHELL_TIMEOUT_MS = 30_000;
 export const DEFAULT_SHELL_OUTPUT_LIMIT_BYTES = 256 * 1024;
@@ -146,7 +147,7 @@ export async function executeShellCommand(
 			if (forceTimer) clearTimeout(forceTimer);
 			// Do not serialize the spawn error object: platform errors can expose
 			// host paths that are unrelated to the requested command.
-			reject(new Error("Shell process could not be started"));
+			reject(new PublicError("Shell process could not be started"));
 		});
 
 		child.once("close", (exitCode, signal) => {

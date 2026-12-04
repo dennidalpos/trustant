@@ -195,13 +195,20 @@
             nameInput.value = inst ? inst.name : '';
             urlInput.value = inst ? inst.url : '';
             keyInput.value = '';
-            keyInput.placeholder = inst && inst.key_set ? 'Stored — leave empty to keep it' : 'Optional';
+            keyInput.placeholder = inst && inst.key_set ? 'Stored — leave empty to keep it for this address' : 'Optional';
             clearKey.checked = false;
             clearRow.classList.toggle('hidden', !(inst && inst.key_set));
             formError.textContent = '';
             formError.classList.add('hidden');
             render();
             nameInput.focus();
+        }
+
+        const keySet = (id) => state.instances.some((i) => i.id === id && i.key_set);
+
+        // The server drops the stored key when the address changes.
+        function keyRemovedNote(hadKey, id) {
+            return hadKey && !keySet(id) ? ' The address changed, so its API key was removed: enter it again if it is needed.' : '';
         }
 
         function closeForm() {
@@ -268,10 +275,11 @@
                 say(result.data.error || 'Could not add the detected Ollama.', 'error');
                 return;
             }
+            const hadKey = keySet(found.replaces_id);
             state = result.data;
             render();
             say(found.replaces_id
-                ? 'Updated "' + found.name + '" to ' + found.url + '.'
+                ? 'Updated "' + found.name + '" to ' + found.url + '.' + keyRemovedNote(hadKey, found.replaces_id)
                 : 'Added "' + found.name + '". Turn on the switch to use it.', 'info');
         });
         addBtn.addEventListener('click', () => openForm('', false));
@@ -333,12 +341,13 @@
                 formError.classList.remove('hidden');
                 return;
             }
+            const hadKey = keySet(editedId) && !instance.clear_key;
             state = result.data;
             const created = state.instances.find((i) => !before.has(i.id));
             const activate = activateAfterSave && created;
             closeForm();
             if (created) select.value = created.id;
-            say('Saved.', 'info');
+            say('Saved.' + keyRemovedNote(hadKey, editedId), 'info');
             if (activate) switchTo(created.id);
             else if (editedId && state.active === editedId && opts.onChange) opts.onChange(state, null);
         });

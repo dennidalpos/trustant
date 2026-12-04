@@ -451,6 +451,13 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Name must be alphanumeric, start with a letter, and be 6-20 characters long", http.StatusBadRequest)
 		return
 	}
+	// The app is served on <name>.<domain>, where the fixed hosts come first.
+	// Only creation refuses them, so an app that already has such a name can
+	// still be opened and deleted.
+	if routingLabels[strings.ToLower(req.Name)] {
+		http.Error(w, fmt.Sprintf("The name %q is reserved by Trustant. Please choose a different name.", req.Name), http.StatusBadRequest)
+		return
+	}
 
 	// Validate repo format: user/path
 	if !repoPattern.MatchString(req.Repo) {

@@ -156,9 +156,14 @@ func TestOllamaInstancesKeyEditing(t *testing.T) {
 	withPredefinedEnvWorkspace(t, `{"provider":"ollama"}`)
 	ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"name":"A","url":"http://a:11434","api_key":"k1"}}`)
 	// Saving without a key keeps it; a new key replaces it; clear_key removes it.
-	_, st := ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"id":"a","name":"A2","url":"http://a2:11434"}}`)
+	_, st := ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"id":"a","name":"A2","url":"http://a:11434/v1"}}`)
 	if !st.Instances[0].KeySet || readOllamaInstanceKey("a") != "k1" || st.Instances[0].Name != "A2" {
 		t.Fatalf("key must survive a rename: %+v", st)
+	}
+	// The stored key must not reach another host, port or scheme.
+	_, st = ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"id":"a","name":"A2","url":"http://a2:11434"}}`)
+	if st.Instances[0].KeySet || readOllamaInstanceKey("a") != "" || st.Instances[0].URL != "http://a2:11434" {
+		t.Fatalf("key kept for a new address: %+v", st)
 	}
 	ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"id":"a","name":"A2","url":"http://a2:11434","api_key":"k2"}}`)
 	if readOllamaInstanceKey("a") != "k2" {
@@ -199,9 +204,9 @@ func TestDiscoverModelsReadsASavedInstanceWithItsKey(t *testing.T) {
 	}))
 	defer server.Close()
 
-	// Provider "private" because the loopback guard of discover-models only
-	// applies to "ollama" and the test server listens on 127.0.0.1.
-	withPredefinedEnvWorkspace(t, `{"provider":"private"}`)
+	// The test server listens on 127.0.0.1: the loopback guard of
+	// discover-models does not apply to a saved instance.
+	withPredefinedEnvWorkspace(t, `{"provider":"ollama"}`)
 	body, _ := json.Marshal(map[string]interface{}{"action": "save", "instance": map[string]string{"name": "A", "url": server.URL, "api_key": "tok"}})
 	ollamaInstancesCall(t, http.MethodPost, string(body))
 

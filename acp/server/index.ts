@@ -38,7 +38,7 @@ import { fileURLToPath } from "url";
 import { WebSocketServer, WebSocket } from "ws";
 import { AcpClient } from "../src/acp/acp-client";
 import type { SessionUpdate } from "../src/types/session";
-import { loadConfig, findConfigAgent } from "./config-store";
+import { defaultConfig, loadConfig, findConfigAgent } from "./config-store";
 import { loadDotEnv } from "./secrets";
 import { buildRuntime, buildAgentConfig, agentWorkingDirectory } from "./acp-host";
 import { SessionStore } from "./session-store";
@@ -47,6 +47,7 @@ import { routes, type RouteContext, type RouteKey } from "./routes";
 import { WS_PATH, type WsEvent } from "./protocol";
 import { WEB_BUNDLE } from "./web-bundle.generated";
 import { isTrustedRequest } from "./request-guard";
+import { classifyRouteError } from "./route-errors";
 import { buildAsset, sendAsset, type StaticAsset } from "./static-asset";
 
 const CLIENT_VERSION = "0.11.0-standalone";
@@ -135,7 +136,7 @@ function readBody(req: IncomingMessage): Promise<unknown> {
 			try {
 				resolve(JSON.parse(raw));
 			} catch {
-				reject(new Error("Invalid JSON body"));
+				reject(new Error("Bad request: invalid JSON body"));
 			}
 		});
 		req.on("error", reject);
@@ -318,7 +319,7 @@ function advertisedIp(): string {
 }
 
 async function runServer(
-	configPath: string,
+	configPath: string | undefined,
 	dir?: string,
 	portOverride?: number,
 	envPath?: string,
@@ -334,7 +335,13 @@ async function runServer(
 	// projectDir) resolve against it.
 	if (dir) process.chdir(dir);
 
-	const config = await loadConfig(configPath);
+	// WHY: Trustant starts TruACP inside the app checkout, where a config.json
+	// is the app's own file. Reading it would let an app choose the commands,
+	// environment and permissions of the agents, or stop TruACP from starting.
+	const config =
+		MANAGED && configPath === undefined
+			? defaultConfig()
+			: await loadConfig(configPath ?? "config.json");
 	// --port wins over config.server.port; both default to 4096.
 	if (portOverride !== undefined) config.server.port = portOverride;
 
@@ -464,25 +471,18 @@ async function handleRequest(
 		)(ctx, body);
 		send(res, 200, result);
 	} catch (err) {
-		// Only an Error's own message can reach the client: stringifying any
-		// other thrown value could carry a stack trace.
-		const message = err instanceof Error ? err.message : "";
-		// Client errors: 400 for bad input, 409 for wrong lifecycle state.
-		let status = 500;
-		if (/^Bad request:/.test(message)) status = 400;
-		else if (/^Forbidden:/.test(message)) status = 403;
-		else if (/^Conflict:/.test(message)) status = 409;
-		else if (/^Upstream:|^Partial mutation:/.test(message)) status = 502;
-		else if (/not initialized|Unknown agent|No live client/.test(message))
-			status = 409;
-		// Unclassified failures are logged server-side; the client only gets a
-		// generic message so internal paths and details are not exposed.
-		if (status === 500) {
-			console.error("[server] unhandled route error:", err);
-			send(res, status, { error: "Internal server error" });
+		const known = classifyRouteError(err, (message) =>
+			ctx.host.redactSensitive(message),
+		);
+		if (known) {
+			if (known.status >= 500) console.error("[server] route error:", err);
+			send(res, known.status, { error: known.message });
 			return;
 		}
-		send(res, status, { error: message });
+		// Unclassified failures are logged server-side; the client only gets a
+		// generic message so internal paths and details are not exposed.
+		console.error("[server] unhandled route error:", err);
+		send(res, 500, { error: "Internal server error" });
 	}
 }
 
@@ -490,7 +490,7 @@ async function handleRequest(
 
 const argv = process.argv.slice(2);
 const configFlag = argv.indexOf("--config");
-const configPath = configFlag >= 0 ? argv[configFlag + 1] : "config.json";
+const configPath = configFlag >= 0 ? argv[configFlag + 1] : undefined;
 const dirFlag = argv.indexOf("--dir");
 const startDir = dirFlag >= 0 ? argv[dirFlag + 1] : undefined;
 const envFlag = argv.indexOf("--env");

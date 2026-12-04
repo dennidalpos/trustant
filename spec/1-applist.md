@@ -420,6 +420,9 @@ On **Create** the browser checks, before calling the backend:
 
 - the name matches `[a-zA-Z][a-zA-Z0-9]{5,19}` (6-20 alphanumeric characters
   starting with a letter);
+- the name is not `trustant` or `truacp` in any case: Trustant serves those hosts
+  itself, so the app would never be reachable (the backend refuses them too, at
+  creation only);
 - no application with that name already exists — compared case-insensitively
   against the loaded list and re-checked against `GET /api/repo`, since a
   workspace app may not be rendered in the current list.

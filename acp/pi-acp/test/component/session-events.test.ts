@@ -268,6 +268,43 @@ test('PiAcpSession: cancels unsupported input and editor extension UI requests w
   assert.match((conn.updates[1]!.update as any).content.text, /editor UI request is not supported/)
 })
 
+test('PiAcpSession: drops an information notification outside a turn', async () => {
+  const conn = new FakeAgentSideConnection()
+  const proc = new FakePiRpcProcess()
+
+  const session = new PiAcpSession({
+    sessionId: 's1',
+    cwd: process.cwd(),
+    mcpServers: [],
+    proc: proc as any,
+    conn: asAgentConn(conn),
+    fileCommands: []
+  })
+  const texts = () =>
+    conn.updates
+      .filter(entry => entry.update.sessionUpdate === 'agent_message_chunk')
+      .map(entry => (entry.update as any).content.text)
+  const notify = async (id: string, message: string, notifyType?: string) => {
+    proc.emit({ type: 'extension_ui_request', id, method: 'notify', message, notifyType })
+    await new Promise(r => setTimeout(r, 0))
+  }
+
+  await notify('ui-6', 'MCP: 8 servers connected (90 tools)', 'info')
+  assert.deepEqual(texts(), [])
+
+  await notify('ui-7', 'MCP: Failed to connect to redis', 'error')
+  assert.deepEqual(texts(), ['\n\nMCP: Failed to connect to redis\n\n'])
+
+  // An extension command answers through notify: it stays visible in a turn.
+  void session.prompt('/mcp')
+  await notify('ui-8', 'MCP status')
+  assert.deepEqual(texts().slice(1), ['\n\nMCP status\n\n'])
+  assert.deepEqual(
+    proc.extensionUiResponses.map(response => (response as { id: string }).id),
+    ['ui-6', 'ui-7', 'ui-8']
+  )
+})
+
 test('PiAcpSession: emits structured activity for auto_retry_start', async () => {
   const conn = new FakeAgentSideConnection()
   const proc = new FakePiRpcProcess()

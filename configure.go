@@ -896,7 +896,7 @@ func validatePiModelSelection(cfg *trustantConfig) error {
 	// The own-host Ollama choice intentionally persists an empty model set
 	// first; configure.html discovers models in the next step.
 	if len(models) == 0 && defaultModel == "" {
-		// Trustant Cloud is catalog-backed and has no deferred discovery page.
+		// Sovereign AI is catalog-backed and has no deferred discovery page.
 		// Rejecting its empty state here prevents a partial status response or
 		// legacy payload from being saved and failing later in testmodel.
 		if cfg.Provider == "trustant" {
@@ -1635,7 +1635,7 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 			// the Ollama connectivity check and model-pull loop.
 			sendMsg("OK: Skipping Ollama setup (Private AI)")
 		} else {
-			sendMsg("OK: Skipping Ollama setup (Trustant Cloud)")
+			sendMsg("OK: Skipping Ollama setup (Sovereign AI)")
 		}
 	} else {
 		ollamaRoot, isOwnHost := resolveOllamaRoot(cfg)
@@ -2789,9 +2789,10 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 
 	// Ollama-mode loopback guard: Trustant runs in a VM and cannot reach the
 	// host's loopback. Only enforce for Ollama (other providers may legitimately
-	// route via localhost from within the VM, e.g. side-cars).
+	// route via localhost from within the VM, e.g. side-cars), and not for a
+	// saved instance, which may be a tunnel on this machine (resolveOllamaRoot).
 	cfg, cfgErr := loadTrustantConfig()
-	if cfgErr == nil && cfg.Provider == "ollama" {
+	if req.InstanceID == "" && cfgErr == nil && cfg.Provider == "ollama" {
 		host := parsed.Hostname()
 		if host == "127.0.0.1" || strings.EqualFold(host, "localhost") {
 			w.WriteHeader(http.StatusBadRequest)

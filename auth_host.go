@@ -392,6 +392,8 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 			return
 		}
 		stripHostCookie(r)
+		r, release := bindUpgradeToSession(r, session)
+		defer release()
 		next.ServeHTTP(w, r)
 	})
 }

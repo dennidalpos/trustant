@@ -412,3 +412,77 @@ func TestAppListOpensApplicationsThroughHostOpen(t *testing.T) {
 		}
 	}
 }
+
+// A WebSocket is checked only at the handshake, so it must end with the session.
+func TestWebSocketsEndWithTheSession(t *testing.T) {
+	// serve runs an upgrade that lasts until its request context ends.
+	serve := func(handler http.Handler, req *http.Request) (ended chan struct{}) {
+		req.Header.Set("Upgrade", "websocket")
+		ended = make(chan struct{})
+		go func() {
+			defer close(ended)
+			handler.ServeHTTP(httptest.NewRecorder(), req)
+		}()
+		return ended
+	}
+	wait := func(t *testing.T, what string, ended chan struct{}) {
+		t.Helper()
+		select {
+		case <-ended:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s stayed open", what)
+		}
+	}
+	setup := func(t *testing.T, ttl time.Duration) (handler http.Handler, sockets []chan struct{}, cookie *http.Cookie, csrf string) {
+		a := testAuthManager()
+		a.ttl = ttl
+		opened := make(chan struct{}, 2)
+		block := func(_ http.ResponseWriter, r *http.Request) {
+			opened <- struct{}{}
+			<-r.Context().Done()
+		}
+		mux := http.NewServeMux()
+		a.registerRoutes(mux)
+		mux.HandleFunc("/api/socket", block)
+		handler = a.middleware(mux)
+		gate := a.hostGate("truacp", http.HandlerFunc(block))
+		cookie, csrf = loginForTest(t, handler, "admin", "correct horse")
+		_, token := hostTokenFor(t, handler, cookie, csrf, "truacp")
+		host := redeemForTest(t, gate, token)
+
+		req := authRequest(http.MethodGet, "http://trustant.example.test/api/socket", nil)
+		req.AddCookie(cookie)
+		sockets = append(sockets, serve(handler, req))
+		req = hostRequest(http.MethodGet, "/ws")
+		req.AddCookie(host)
+		sockets = append(sockets, serve(gate, req))
+		for range sockets {
+			select {
+			case <-opened:
+			case <-time.After(5 * time.Second):
+				t.Fatal("the WebSocket was not opened")
+			}
+		}
+		return handler, sockets, cookie, csrf
+	}
+
+	t.Run("logout", func(t *testing.T) {
+		handler, sockets, cookie, csrf := setup(t, time.Hour)
+		select {
+		case <-sockets[0]:
+			t.Fatal("the WebSocket ended before the logout")
+		case <-time.After(50 * time.Millisecond):
+		}
+		logout := authRequest(http.MethodPost, "http://trustant.example.test/api/auth/logout", nil)
+		logout.AddCookie(cookie)
+		logout.Header.Set(authCSRFHeader, csrf)
+		handler.ServeHTTP(httptest.NewRecorder(), logout)
+		wait(t, "the trustant WebSocket", sockets[0])
+		wait(t, "the assistant WebSocket", sockets[1])
+	})
+	t.Run("expiry", func(t *testing.T) {
+		_, sockets, _, _ := setup(t, 2*time.Second)
+		wait(t, "the trustant WebSocket", sockets[0])
+		wait(t, "the assistant WebSocket", sockets[1])
+	})
+}

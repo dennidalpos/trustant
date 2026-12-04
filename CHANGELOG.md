@@ -31,6 +31,18 @@ All notable changes to Trustant are listed here. The latest release tag is
   and the guardrails check file paths as Pi resolves them (`@.env`, `~`).
 - The kubeconfig secret is created without leaving credentials on disk or in the
   process list; image builds stop at a failed download or checksum.
+- Logging out, or the end of the session, closes the open terminal, assistant and
+  preview connections. Before, a WebSocket stayed usable after the logout.
+- Changing the address of a saved Ollama instance removes its API key instead of
+  sending it to the new host.
+- A `config.json` in an application no longer configures the assistant: it could
+  choose the commands and permissions of the agents or stop the assistant from
+  starting.
+- The operator message on the application list is shown as text, not as HTML.
+- Publishing stops on the license's expiry date even if Trustant is not restarted.
+- Pi is updated to 1.8.0 and the MongoDB MCP server to 1.14.0, which removes the
+  known npm advisories of Pi and the `zod` one of the MongoDB server. The
+  development setup and the image install a pinned, verified uv.
 
 ### Performance
 
@@ -43,6 +55,14 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The assistant shows the reason of known failures (agent not installed, sign-in
+  needed, model errors) instead of "Internal server error".
+- After resuming a session, "MCP: N servers connected" is no longer added to the
+  last answer.
+- The models of a saved Ollama instance on this machine (`localhost`) can be read.
+- `trustant` and `truacp` are refused as application names: those hosts belong to
+  Trustant, so such an application could not be opened.
+- The same provider is called **Sovereign AI** everywhere.
 - With local authentication on, **Open dev** in the application list opens the
   application already signed in instead of showing "Authentication required"
   and asking for the password again.

@@ -305,6 +305,10 @@ func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) 
 			id = uniqueOllamaInstanceID(cfg, name)
 			cfg.OllamaInstances = append(cfg.OllamaInstances, ollamaInstance{ID: id, Name: name, URL: root})
 		} else {
+			if existing.URL != root && !req.Instance.ClearKey && strings.TrimSpace(req.Instance.APIKey) == "" {
+				// The key belongs to the old host: never send it to a new one.
+				removeOllamaInstanceKey(id)
+			}
 			existing.Name, existing.URL = name, root
 			if cfg.OllamaActive == id && cfg.Provider == "ollama" {
 				cfg.BaseURL = root + "/v1"

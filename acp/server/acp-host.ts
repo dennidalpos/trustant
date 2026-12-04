@@ -30,6 +30,7 @@ import {
 	type StandaloneConfig,
 	resolveProjectDir,
 } from "./config-store";
+import { PublicError } from "../src/utils/public-error";
 import { resolveManagedPiRuntime } from "./managed-runtime";
 import {
 	claudeAcpPath,
@@ -104,8 +105,9 @@ export function buildAgentConfig(
 		// Anthropic's terms, so whatever config.json says (an older `npx -y`
 		// entry would silently fetch an unpinned adapter) is overridden here.
 		if (!isClaudeInstalled()) {
-			throw new Error(
+			throw new PublicError(
 				"Claude Code is not installed. Select Claude Code again to review Anthropic's terms and install it.",
+				409,
 			);
 		}
 		base.command = claudeAcpPath();

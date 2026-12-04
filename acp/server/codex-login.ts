@@ -31,6 +31,7 @@
  * background; the UI re-checks `login status` when the user clicks "done".
  */
 import { spawn, execFile } from "child_process";
+import { PublicError } from "../src/utils/public-error";
 
 /** Result of `codex login status`. */
 export interface CodexLoginStatus {
@@ -107,8 +108,9 @@ export function codexStartDeviceAuth(
 			if (settled) return;
 			settled = true;
 			reject(
-				new Error(
+				new PublicError(
 					`codex device-auth did not emit a code within ${timeoutMs}ms`,
+					502,
 				),
 			);
 		}, timeoutMs);

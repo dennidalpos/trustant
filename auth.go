@@ -67,6 +67,10 @@ type authSession struct {
 	CSRF      string
 	CreatedAt time.Time
 	ExpiresAt time.Time
+	// ctx ends with the session, at logout, eviction or expiry. Open WebSockets
+	// follow it (bindUpgradeToSession).
+	ctx context.Context
+	end context.CancelFunc
 }
 
 type loginAttempt struct {
@@ -267,6 +271,8 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 			return
 		}
 
+		r, release := bindUpgradeToSession(r, session)
+		defer release()
 		w.Header().Set("Cache-Control", "no-store")
 		ctx := context.WithValue(r.Context(), authContextKey{}, session)
 		next.ServeHTTP(w, r.WithContext(ctx))
@@ -435,7 +441,7 @@ func (a *authManager) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie := sessionCookie(r); cookie != nil {
 		if id, ok := a.verifyToken(cookie.Value); ok {
 			a.mu.Lock()
-			delete(a.sessions, id)
+			a.endSessionLocked(id)
 			a.mu.Unlock()
 		}
 	}
@@ -454,6 +460,7 @@ func (a *authManager) createSession() (*authSession, string, error) {
 	}
 	now := a.now()
 	session := &authSession{ID: id, Username: a.username, CSRF: csrf, CreatedAt: now, ExpiresAt: now.Add(a.ttl)}
+	session.ctx, session.end = context.WithTimeout(context.Background(), a.ttl)
 
 	a.mu.Lock()
 	a.cleanupSessionsLocked(now)
@@ -465,7 +472,7 @@ func (a *authManager) createSession() (*authSession, string, error) {
 				oldestID, oldest = candidateID, candidate.CreatedAt
 			}
 		}
-		delete(a.sessions, oldestID)
+		a.endSessionLocked(oldestID)
 	}
 	a.sessions[id] = session
 	a.mu.Unlock()
@@ -517,7 +524,7 @@ func (a *authManager) requestSession(r *http.Request) *authSession {
 		return nil
 	}
 	if !session.ExpiresAt.After(now) {
-		delete(a.sessions, id)
+		a.endSessionLocked(id)
 		return nil
 	}
 	copy := *session
@@ -568,8 +575,32 @@ func (a *authManager) clearSessionCookies(w http.ResponseWriter) {
 func (a *authManager) cleanupSessionsLocked(now time.Time) {
 	for id, session := range a.sessions {
 		if !session.ExpiresAt.After(now) {
-			delete(a.sessions, id)
+			a.endSessionLocked(id)
 		}
+	}
+}
+
+// endSessionLocked forgets a session and closes the WebSockets opened with it.
+func (a *authManager) endSessionLocked(id string) {
+	if session := a.sessions[id]; session != nil {
+		session.end()
+		delete(a.sessions, id)
+	}
+}
+
+// bindUpgradeToSession makes a WebSocket end with the session that opened it:
+// the handshake is the only request the login is checked on. Other requests are
+// left alone, so a launch in progress is not aborted by a logout. The caller
+// must call release when the handler returns.
+func bindUpgradeToSession(r *http.Request, session *authSession) (bound *http.Request, release func()) {
+	if !isWebSocketUpgrade(r) {
+		return r, func() {}
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	stop := context.AfterFunc(session.ctx, cancel)
+	return r.WithContext(ctx), func() {
+		stop()
+		cancel()
 	}
 }
 

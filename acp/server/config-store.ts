@@ -100,6 +100,11 @@ export const DEFAULT_CONFIG: StandaloneConfig = {
 	windows: { wslMode: false, wslDistribution: "" },
 };
 
+/** A copy of the defaults that the caller may change. */
+export function defaultConfig(): StandaloneConfig {
+	return structuredClone(DEFAULT_CONFIG);
+}
+
 /**
  * Deep-merge a partial parsed config over the defaults. Only known keys are
  * honored; `agents` and `customAgents` fully replace their defaults when
@@ -134,7 +139,7 @@ export async function loadConfig(configPath: string): Promise<StandaloneConfig> 
 		return mergeConfig(JSON.parse(text));
 	} catch (err) {
 		if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-			return { ...DEFAULT_CONFIG };
+			return defaultConfig();
 		}
 		throw new Error(
 			`Failed to load config from ${abs}: ${(err as Error).message}`,

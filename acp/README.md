@@ -69,7 +69,7 @@ npm run build:web
 npm run serve -- --dir /path/to/app --port 4096
 ```
 
-Server flags: `--dir` (project directory), `--port` (default 4096), `--config` (default `config.json`), `--env` (secrets file). `npm run acp -- --cli --agent pi "hello"` runs a one-shot prompt without the UI.
+Server flags: `--dir` (project directory), `--port` (default 4096), `--config` (default `config.json` in the project directory; ignored when Trustant manages the server, unless given), `--env` (secrets file). `npm run acp -- --cli --agent pi "hello"` runs a one-shot prompt without the UI.
 
 ## Scripts
 

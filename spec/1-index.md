@@ -78,7 +78,7 @@ Then:
   internal `pi.default not defined` diagnostic.
 - Otherwise (provider is set and `?choose=1` is absent), skip the choice screen and go straight to the **Configuration** flow below.
 
-Before opening a catalog-backed provider flow (Trustant Cloud or internal
+Before opening a catalog-backed provider flow (Sovereign AI or internal
 Ollama), validate that its `/api/status` section has a non-empty `models`
 object, a non-empty `default`, and that `default` is a key in `models`. An
 incomplete section is unavailable and must not be persisted. Own-host Ollama
@@ -103,7 +103,7 @@ the only change — nothing else about the `trustant` provider is touched, so a
 workspace that already stores `provider: "trustant"` keeps working.
 
 All user-facing copy on this page uses sentence case with terminal punctuation.
-Product names (Ollama Cloud, Regolo.AI, Trustant Cloud) keep their own
+Product names (Ollama Cloud, Regolo.AI, Sovereign AI) keep their own
 capitalization; progress messages end in an ellipsis character (`…`), not three
 dots.
 
@@ -168,10 +168,10 @@ workspaces saved that way before this change keep working — `configure.html`
 still honours `?ollama=own` and the reselect exemption below still applies to
 them — but new users reach the same outcome through **Private AI**.
 
-## Trustant Cloud selected
+## Sovereign AI selected
 
 1. Open a centered iframe overlay covering 80% of the viewport (width and height, centered on the page) loading the URL from `register_url` on the merged config (sourced from the `AIP_REGISTER_URL` env var; see [2a-config.md](2a-config.md)). The overlay has a "Cancel" button that closes the iframe and returns to the choice modal without saving anything.
-   The dialog is named **Trustant Cloud sign-up** and the iframe is titled
+   The dialog is named **Sovereign AI sign-up** and the iframe is titled
    **Create your Trustant account**. Tab and Shift+Tab cycle between the
    dialog controls and the embedded page.
 2. Listen for `message` events from the iframe. Expected payload (matches what ai-proxy `success.html` posts today):
@@ -275,7 +275,7 @@ configuration dialog and show **Retry**, **Edit configuration**, and
 settings at `configure.html?setup=1` so the user can change the model.
 Show **Continue** after configuration and the model health check succeed.
 
-When `provider == "trustant"` the backend skips the Ollama connectivity check and model-pull steps and streams a single `OK: Skipping Ollama setup (Trustant Cloud)` line — see [2a-config.md](2a-config.md).
+When `provider == "trustant"` the backend skips the Ollama connectivity check and model-pull steps and streams a single `OK: Skipping Ollama setup (Sovereign AI)` line — see [2a-config.md](2a-config.md).
 
 The same applies when `provider == "private"`: the backend skips the Ollama connectivity check and model-pull and streams `OK: Skipping Ollama setup (Private AI)`. A user-supplied OpenAI-compatible endpoint must not go through the Ollama connectivity check and model-pull loop. Its model list comes from `POST /api/discover-models` (run in the Private AI dialog), not the status catalog.
 
@@ -301,7 +301,7 @@ Repeat until the test succeeded.
 
 When `provider == "trustant"` and `/api/testmodel` returns an error, run the **Trustant sign-in recovery**:
 
-1. Re-open the registration iframe overlay (the same one used by the initial Trustant Cloud selection) pointing at `register_url`.
+1. Re-open the registration iframe overlay (the same one used by the initial Sovereign AI selection) pointing at `register_url`.
 2. Wait for the iframe's `postMessage` payload containing `base_url`, `api_key`,
    and optionally `pi: { default }`. Messages from any other window or frame are ignored.
 3. On message, merge the new `base_url` and `api_key` into the workspace config, `POST /api/configuration`, then **re-run the health check** (`/api/testmodel`).
