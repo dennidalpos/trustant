@@ -1274,7 +1274,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 495 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 498 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1326,8 +1326,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `app-agents.md => assets/prompts/app-agents.md` | ? | +24/-0 |  |  |
 | `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `assets/styles/tailwind.input.css` | A | +9/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `auth.go` | M | +121/-35 | **yes** | 54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
-| `auth_host.go` | A | +468/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>... and 7 more |
+| `auth.go` | M | +132/-37 | **yes** | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>... and 7 more |
+| `auth_host.go` | A | +472/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 8 more |
 | `auth_host_test.go` | A | +389/-0 |  | 54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `auth_proxy_test.go` | A | +89/-0 |  | ceda923a 2026-11-24 Chiave del limite di login affidabile dietro un proxy (#120) |
 | `auth_warning_test.go` | A | +20/-0 |  | 2daaf7e2 2026-11-24 Avvisa all'avvio quando l'autenticazione e disattivata (#121) |
@@ -1339,7 +1339,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +20/-0 |  |  |
 | `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
 | `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
-| `client_host_test.go` | A | +70/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
+| `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
 | `configure.go` | M | +546/-318 | **yes** | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 17 more |
@@ -1459,8 +1459,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +148/-37 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 25 more |
-| `setup_test.go` | M | +328/-55 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 11 more |
+| `setup.sh` | M | +170/-37 |  | a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 26 more |
+| `setup_test.go` | M | +350/-55 | **yes** | a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 12 more |
 | `shared.go` | M | +43/-74 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 3 more |
 | `shared_test.go` | M | +2/-2 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `skills.go` | M | +78/-7 | **yes** | 11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 1 more |
@@ -1489,7 +1489,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +55/-154 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>2b1647f3 2026-12-01 Warn when Env variable names are bound by no action<br>... and 4 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +276/-6 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>... and 15 more |
+| `spec/authentication.md` | M | +283/-6 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 16 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +72/-50 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 9 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
@@ -1505,7 +1505,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/pi.md` | M | +41/-30 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>858a08c4 2026-12-01 Show the redeploy step while the Pi redeploy tool runs<br>... and 7 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +28/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 2 more |
-| `spec/setup.md` | M | +65/-32 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 9 more |
+| `spec/setup.md` | M | +70/-32 |  | a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 10 more |
 | `spec/start.md` | M | +86/-95 |  | 4fcea135 2026-12-03 Verify the ollama tarball against a pinned SHA-256 and drop the installer fallback<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 14 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
@@ -1537,7 +1537,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/e2e_provider_common.sh` | D | +0/-360 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_provider_common_test.sh` | D | +0/-202 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_regolo_app.sh` | D | +0/-23 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `tests/gated-frames.spec.mjs` | A | +97/-0 |  | d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
+| `tests/gated-frames.spec.mjs` | A | +107/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `tests/issue98-e2e.md` | D | +0/-175 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -1563,7 +1563,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +34/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +431/-188 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 16 more |
+| `web/app.html` | M | +434/-188 | **yes** | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 17 more |
 | `web/appconfig.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/applist.html` | M | +420/-148 | **yes** | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 19 more |
 | `web/configure.html` | M | +344/-144 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 16 more |
