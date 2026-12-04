@@ -202,7 +202,9 @@ Because the signature covers the label, the trustant session cookie value is not
 accepted on the assistant host and the reverse. It points at the same server
 session: logging out, expiry (eight hours) or a restart close the assistant host
 too. Requests without a valid cookie get a 401 page that links to the login
-host. The cookie is removed from the request before it is proxied to TruACP.
+host; the link keeps the path and query that were asked for. The cookie is
+removed from the request before it is proxied to TruACP, Vite or an application,
+including the actions under `/api/my/` that are served without a session.
 
 HTTP and WebSocket both pass the gate. A WebSocket handshake from another
 origin is refused with 403 (`sameUpgradeOrigin`, which applies the cross-site

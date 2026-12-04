@@ -17,6 +17,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -56,18 +57,16 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
-	var writeMu sync.Mutex
+	// A browser that stopped reading without closing the connection must not
+	// keep the command running: the failed write ends the request.
+	control := http.NewResponseController(w)
+	defer control.SetWriteDeadline(time.Time{})
+	stream := &sseWriter{w: deadlineWriter{w, control}, flusher: flusher}
 	send := func(event, data string) {
-		writeMu.Lock()
-		defer writeMu.Unlock()
-		fmt.Fprintf(w, "event: %s\n", event)
-		cleaned := strings.ReplaceAll(data, "\r", "")
-		for _, line := range strings.Split(cleaned, "\n") {
-			fmt.Fprintf(w, "data: %s\n", line)
-		}
-		fmt.Fprint(w, "\n")
-		flusher.Flush()
+		stream.send(event, strings.ReplaceAll(data, "\r", ""))
 	}
+	// Activations can be minutes apart; see redeployKeepaliveInterval.
+	defer stream.keepalive(redeployKeepaliveInterval)()
 
 	workbenchPath, _ := filepath.Abs(filepath.Join(WorkbenchDir, name))
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
@@ -88,25 +87,21 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
 	cmd.SysProcAttr = procGroupAttr()
-
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		send("error", "Failed to open stdout: "+err.Error())
-		return
-	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		send("error", "Failed to open stderr: "+err.Error())
-		return
-	}
+	// The process leads its own group, so closing the window stops the group.
+	cmd.Cancel = func() error { return killProcess(-cmd.Process.Pid, syscall.SIGTERM) }
+	// WHY io.Pipe and not StdoutPipe: Wait closes a StdoutPipe as soon as the
+	// process exits and loses the output not read yet. Here Wait itself copies it
+	// all; WaitDelay bounds that when a descendant keeps the output open.
+	cmd.WaitDelay = activationPollWaitDelay
+	stdout, stdoutWriter := io.Pipe()
+	stderr, stderrWriter := io.Pipe()
+	cmd.Stdout, cmd.Stderr = stdoutWriter, stderrWriter
 
 	if err := cmd.Start(); err != nil {
 		send("error", "Failed to start ops activation poll: "+err.Error())
 		return
 	}
 	log.Printf("Activation debug: started ops activation poll for %s in %s", name, workbenchPath)
-
-	go terminateCommandGroupOnCancel(r.Context().Done(), cmd)
 
 	var scanWG sync.WaitGroup
 	scan := func(reader io.Reader, prefix string) {
@@ -123,12 +118,21 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 		if err := scanner.Err(); err != nil && r.Context().Err() == nil {
 			send("line", prefix+"stream read error: "+err.Error())
 		}
+		// A line over the limit ends the scan; the command must not block on it.
+		_, _ = io.Copy(io.Discard, reader)
 	}
 	scanWG.Add(2)
 	go scan(stdout, "")
 	go scan(stderr, "[stderr] ")
 
 	waitErr := cmd.Wait()
+	if errors.Is(waitErr, exec.ErrWaitDelay) {
+		waitErr = nil // the command itself succeeded
+	}
+	// Whatever the command left in its group has no reader any more.
+	_ = killProcess(-cmd.Process.Pid, syscall.SIGKILL)
+	stdoutWriter.Close()
+	stderrWriter.Close()
 	scanWG.Wait()
 
 	if r.Context().Err() != nil {
@@ -145,17 +149,21 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Activation debug: ops activation poll completed for %s", name)
 }
 
-func terminateCommandGroupOnCancel(done <-chan struct{}, cmd *exec.Cmd) {
-	<-done
-	if cmd.Process == nil {
-		return
-	}
-	pid := cmd.Process.Pid
-	if pgid, err := getpgid(pid); err == nil {
-		_ = killProcess(-pgid, syscall.SIGTERM)
-		time.Sleep(500 * time.Millisecond)
-		_ = killProcess(-pgid, syscall.SIGKILL)
-		return
-	}
-	_ = cmd.Process.Kill()
+// activationPollWaitDelay is how long the poll command has to stop after the
+// window is closed, and its descendants to release its output once it exits.
+const activationPollWaitDelay = 3 * time.Second
+
+// activationPollWriteTimeout bounds one write to a browser that does not read.
+const activationPollWriteTimeout = 30 * time.Second
+
+// deadlineWriter gives every write to a streamed response its own deadline.
+type deadlineWriter struct {
+	io.Writer
+	control *http.ResponseController
+}
+
+func (d deadlineWriter) Write(data []byte) (int, error) {
+	// Not supported by a test recorder, which never blocks.
+	_ = d.control.SetWriteDeadline(time.Now().Add(activationPollWriteTimeout))
+	return d.Writer.Write(data)
 }

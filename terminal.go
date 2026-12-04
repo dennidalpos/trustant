@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -29,6 +30,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -57,8 +59,16 @@ const (
 	terminalShutdownGrace = 3 * time.Second
 	// terminalWriteTimeout bounds a single frame write to a stalled client.
 	terminalWriteTimeout = 10 * time.Second
-	// terminalReadLimit caps a control frame; PTY input is small by nature.
-	terminalReadLimit = 32 * 1024
+	// terminalDrainTimeout bounds how long the last output, or a pending read
+	// or write of the PTY, may delay the end of a session.
+	terminalDrainTimeout = 2 * time.Second
+	// terminalReadLimit caps one client message. A paste arrives as a single
+	// message; a larger one is discarded with a notice, the shell stays open.
+	terminalReadLimit = 1 << 20
+	// terminalInputLimit and terminalInputFrames cap the input waiting for a
+	// program that does not read it.
+	terminalInputLimit  = 4 << 20
+	terminalInputFrames = 4096
 	// globalTerminalSessionKey is the session key for the app-list terminal,
 	// whose shell runs in $WORKBENCH_DIR rather than one app's checkout. The
 	// spaces make it unreachable by namePattern, so it cannot collide with an
@@ -78,6 +88,14 @@ type terminalControl struct {
 	Cols uint16 `json:"cols"`
 	Rows uint16 `json:"rows"`
 }
+
+// terminalPingInterval keeps an idle terminal alive through proxies that close
+// silent connections (60 seconds on ingress-nginx). A browser that does not
+// answer within terminalPingTimeout is gone and its session ends.
+var (
+	terminalPingInterval = 25 * time.Second
+	terminalPingTimeout  = 30 * time.Second
+)
 
 // setpgidDeniedOnce keeps the Setpgid-denied downgrade to a single log line;
 // the restriction is environmental and would otherwise repeat on every open.
@@ -288,7 +306,9 @@ func handleTerminal(w http.ResponseWriter, r *http.Request) {
 		log.Printf("terminal: upgrade failed for %s: %v", sessionKey, err)
 		return
 	}
-	conn.SetReadLimit(terminalReadLimit)
+	// readTerminalMessage applies terminalReadLimit: the library's own limit
+	// would close the connection, and with it the shell.
+	conn.SetReadLimit(-1)
 
 	if err := runTerminalSession(r.Context(), conn, sessionKey, workbenchPath); err != nil {
 		log.Printf("terminal: session for %s ended: %v", sessionKey, err)
@@ -296,7 +316,7 @@ func handleTerminal(w http.ResponseWriter, r *http.Request) {
 }
 
 // runTerminalSession spawns the PTY-backed shell and pumps bytes until either
-// side closes, then tears the process group down.
+// side closes, then tears the shell's session down.
 func runTerminalSession(parent context.Context, conn *websocket.Conn, name, workbenchPath string) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
@@ -312,23 +332,12 @@ func runTerminalSession(parent context.Context, conn *websocket.Conn, name, work
 	}
 
 	// Reap the shell as soon as it exits. This must run concurrently with
-	// teardown: an exited-but-unreaped process is a zombie and still answers
-	// killProcess(pid, 0), so terminateProcessGroup could never observe a
-	// clean exit and would always burn the full grace period before SIGKILL.
+	// teardown, which waits for it.
 	waited := make(chan struct{})
 	go func() {
 		defer close(waited)
 		_ = cmd.Wait()
 	}()
-
-	var closeOnce sync.Once
-	shutdown := func() {
-		closeOnce.Do(func() {
-			terminateProcessGroup(cmd, waited)
-			ptmx.Close()
-		})
-	}
-	defer shutdown()
 
 	// PTY -> socket.
 	done := make(chan struct{})
@@ -351,30 +360,165 @@ func runTerminalSession(parent context.Context, conn *websocket.Conn, name, work
 		}
 	}()
 
-	// Socket -> PTY. Returns when the client closes or the shell exits.
+	// Socket -> input queue -> PTY. WHY two steps: a write to the PTY blocks
+	// while the program does not read, and the socket must still be read then
+	// to see the client leave or answer a ping.
+	input := &terminalInput{frames: make(chan []byte, terminalInputFrames)}
+	written := make(chan struct{})
 	go func() {
-		<-done
-		cancel()
+		defer close(written)
+		input.writeTo(ctx, ptmx)
 	}()
+	client := make(chan error, 1)
+	go func() { client <- pumpClientToPTY(ctx, conn, ptmx, input) }()
+	go keepTerminalAlive(ctx, conn, terminalPingInterval, terminalPingTimeout, cancel)
 
-	err = pumpClientToPTY(ctx, conn, ptmx)
-	shutdown()
-	<-done
-	<-waited
+	// The shell exiting ends the session even when a background job still holds
+	// the PTY open, which keeps the output side from ever reporting an end.
+	clientGone := false
+	select {
+	case err = <-client:
+		clientGone = true
+	case <-waited:
+	case <-done:
+	}
+	if clientGone {
+		cancel()
+	}
 
-	conn.Close(websocket.StatusNormalClosure, "session ended")
+	terminateTerminalSession(cmd.Process.Pid, waited)
+
+	// With the session dead the output ends by itself. Only a process the user
+	// detached into another session can still hold the PTY: the deadline then
+	// ends the pending read and write.
+	drained := closedWithin(done, terminalDrainTimeout)
+	_ = ptmx.SetDeadline(time.Unix(1, 0))
+	if !drained && !closedWithin(done, terminalDrainTimeout) {
+		cancel() // the client does not take the last output
+		closedWithin(done, terminalDrainTimeout)
+	}
+
+	if !clientGone {
+		conn.Close(websocket.StatusNormalClosure, "session ended")
+		cancel()
+		err = <-client
+	}
+	cancel()
+	closedWithin(written, terminalDrainTimeout)
+	ptmx.Close()
+	conn.CloseNow()
 	return err
 }
 
-// pumpClientToPTY forwards client frames to the PTY, handling resize controls.
-func pumpClientToPTY(ctx context.Context, conn *websocket.Conn, ptmx *os.File) error {
+// closedWithin reports whether c closes within d.
+func closedWithin(c <-chan struct{}, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-c:
+		return true
+	case <-timer.C:
+		return false
+	}
+}
+
+// keepTerminalAlive pings the client until ctx ends, and calls lost when it
+// stops answering.
+func keepTerminalAlive(ctx context.Context, conn *websocket.Conn, interval, timeout time.Duration, lost func()) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
 	for {
-		typ, data, err := conn.Read(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			pingCtx, cancel := context.WithTimeout(ctx, timeout)
+			err := conn.Ping(pingCtx)
+			cancel()
+			if err != nil {
+				lost()
+				return
+			}
+		}
+	}
+}
+
+// terminalInput is the client input waiting to be written to the PTY. It has
+// one producer, pumpClientToPTY.
+type terminalInput struct {
+	frames  chan []byte
+	pending atomic.Int64
+}
+
+// offer queues data, or reports false when too much input is already waiting.
+func (q *terminalInput) offer(data []byte) bool {
+	size := int64(len(data))
+	if q.pending.Load()+size > terminalInputLimit {
+		return false
+	}
+	q.pending.Add(size)
+	select {
+	case q.frames <- data:
+		return true
+	default:
+		q.pending.Add(-size)
+		return false
+	}
+}
+
+// writeTo writes the queued input to ptmx until ctx ends or a write fails.
+func (q *terminalInput) writeTo(ctx context.Context, ptmx io.Writer) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case data := <-q.frames:
+			_, err := ptmx.Write(data)
+			q.pending.Add(-int64(len(data)))
+			if err != nil {
+				return
+			}
+		}
+	}
+}
+
+// readTerminalMessage reads one client message. A message over
+// terminalReadLimit is read to its end and discarded whole, since running half
+// of a paste is worse than none of it, and reported with tooBig.
+func readTerminalMessage(ctx context.Context, conn *websocket.Conn) (typ websocket.MessageType, data []byte, tooBig bool, err error) {
+	typ, reader, err := conn.Reader(ctx)
+	if err != nil {
+		return 0, nil, false, err
+	}
+	data, err = io.ReadAll(io.LimitReader(reader, terminalReadLimit+1))
+	if err != nil || len(data) <= terminalReadLimit {
+		return typ, data, false, err
+	}
+	_, err = io.Copy(io.Discard, reader)
+	return typ, nil, true, err
+}
+
+// writeTerminalNotice shows a line from Trustant in the client's terminal.
+func writeTerminalNotice(ctx context.Context, conn *websocket.Conn, text string) {
+	writeCtx, cancel := context.WithTimeout(ctx, terminalWriteTimeout)
+	defer cancel()
+	_ = conn.Write(writeCtx, websocket.MessageText, []byte("\r\n\x1b[33m["+text+"]\x1b[0m\r\n"))
+}
+
+// pumpClientToPTY queues client frames for the PTY, handling resize controls.
+func pumpClientToPTY(ctx context.Context, conn *websocket.Conn, ptmx *os.File, input *terminalInput) error {
+	dropping := false
+	for {
+		typ, data, tooBig, err := readTerminalMessage(ctx, conn)
 		if err != nil {
 			if errors.Is(err, context.Canceled) || websocket.CloseStatus(err) != -1 {
 				return nil
 			}
 			return err
+		}
+		if tooBig {
+			writeTerminalNotice(ctx, conn, "input larger than 1 MB was discarded")
+			continue
 		}
 
 		// A text frame is a JSON control message; binary frames are raw input.
@@ -387,8 +531,11 @@ func pumpClientToPTY(ctx context.Context, conn *websocket.Conn, ptmx *os.File) e
 			// Not a control frame we understand — treat as input.
 		}
 
-		if _, err := ptmx.Write(data); err != nil {
-			return err
+		if input.offer(data) {
+			dropping = false
+		} else if !dropping {
+			dropping = true // one notice, not one per key
+			writeTerminalNotice(ctx, conn, "input discarded: the running program is not reading it")
 		}
 	}
 }
@@ -403,12 +550,11 @@ func applyTerminalResize(ptmx *os.File, control terminalControl) {
 
 // startTerminalShell starts the interactive shell on a PTY in workbenchPath.
 //
-// The shell normally gets its own process group so teardown can reap children
-// it spawned — the same discipline launch.go applies via pgid. Some hardened
-// environments deny that fork/exec outright ("operation not permitted"), which
-// would make the terminal unusable there, so a denial falls back to starting
-// without Setpgid. In that mode only the shell itself is signalled on teardown;
-// see terminateProcessGroup.
+// The shell normally gets its own process group — the same discipline launch.go
+// applies via pgid. Some hardened environments deny that fork/exec outright
+// ("operation not permitted"), which would make the terminal unusable there, so
+// a denial falls back to starting without Setpgid. Teardown follows the session,
+// which pty.Start always creates; see terminateTerminalSession.
 func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 	build := func(setpgid bool) *exec.Cmd {
 		cmd := exec.Command(terminalShell(), "-i")
@@ -423,7 +569,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 	cmd := build(true)
 	ptmx, err := pty.Start(cmd)
 	if err == nil {
-		return cmd, ptmx, nil
+		return cmd, interruptiblePTY(ptmx), nil
 	}
 	if !errors.Is(err, syscall.EPERM) && !errors.Is(err, syscall.EACCES) {
 		return nil, nil, err
@@ -440,7 +586,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return cmd, ptmx, nil
+	return cmd, interruptiblePTY(ptmx), nil
 }
 
 // terminalShell picks the shell the user has configured, falling back to
@@ -568,31 +714,63 @@ func terminalEnvironment(workbenchPath string) []string {
 	return environment
 }
 
-// terminateProcessGroup SIGTERMs the shell's process group, then SIGKILLs any
-// survivor once the leader is reaped or the grace period lapses, so no orphan
-// outlives the socket.
-func terminateProcessGroup(cmd *exec.Cmd, reaped <-chan struct{}) {
-	if cmd == nil || cmd.Process == nil {
-		return
+// terminateTerminalSession stops every process of the shell's session, so none
+// outlives the socket. It asks with a hangup, as closing a real terminal does,
+// and sends SIGKILL to what is left after the grace period.
+//
+// WHY the session and not the process group: an interactive shell puts each job
+// in a group of its own. A process that left the session (setsid) was detached
+// on purpose and is not touched.
+func terminateTerminalSession(sid int, reaped <-chan struct{}) {
+	// The kernel does not reuse the shell's PID while its session has members.
+	// So once the shell is reaped, a process with that PID means the session was
+	// empty and the number now belongs to somebody else.
+	ours := func() bool {
+		select {
+		case <-reaped:
+			_, _, reused := processSession(sid)
+			return !reused
+		default:
+			return true
+		}
 	}
-	pid := cmd.Process.Pid
-
-	// Signal the whole group only when the shell actually leads its own. If
-	// Setpgid was denied it shares the server's group, and signalling that
-	// would kill the server — target just the shell instead.
-	target := pid
-	if pgid, err := getpgid(pid); err == nil && pgid == pid {
-		target = -pgid
+	// The group is the fallback where there is no /proc to find the session in.
+	// It is signalled only while the shell is there and leads it: otherwise the
+	// group could be the server's own.
+	signalGroup := func(signals ...syscall.Signal) {
+		select {
+		case <-reaped:
+			return
+		default:
+		}
+		if pgid, err := getpgid(sid); err == nil && pgid == sid {
+			for _, sig := range signals {
+				_ = killProcess(-pgid, sig)
+			}
+		}
 	}
 
-	_ = killProcess(target, syscall.SIGTERM)
-
-	// Wait for the leader to be reaped, then SIGKILL whatever is left in the
-	// group. Polling Kill(-pgid, 0) cannot stand in for this: the leader stays
-	// visible as a zombie until cmd.Wait() collects it.
-	select {
-	case <-reaped:
-	case <-time.After(terminalShutdownGrace):
+	if ours() {
+		// One SIGHUP only: bash exits without saving its history on a second.
+		if len(sessionProcesses(sid)) > 0 {
+			hangupSession(sid)
+		} else {
+			signalGroup(syscall.SIGHUP, syscall.SIGTERM)
+		}
 	}
-	_ = killProcess(target, syscall.SIGKILL)
+	deadline := time.Now().Add(terminalShutdownGrace)
+	for time.Now().Before(deadline) {
+		if closedWithin(reaped, 50*time.Millisecond) && (!ours() || len(sessionProcesses(sid)) == 0) {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	// Repeated because a process can fork between the scan and the signal.
+	for attempt := 0; attempt < 10 && ours(); attempt++ {
+		signalSession(sid, syscall.SIGKILL)
+		signalGroup(syscall.SIGKILL)
+		if closedWithin(reaped, 100*time.Millisecond) && len(sessionProcesses(sid)) == 0 {
+			return
+		}
+	}
 }

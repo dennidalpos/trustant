@@ -378,6 +378,7 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 			return
 		}
 		if openApplicationAction(label, r.URL.Path) {
+			stripHostCookie(r)
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -429,8 +430,9 @@ func (a *authManager) hostUnauthorized(w http.ResponseWriter, r *http.Request, l
 		if port != "" {
 			login += ":" + port
 		}
-		next := r.URL.Path
-		if next == hostAuthPath {
+		// The escaped path with its query; the redemption path carries a token.
+		next := r.URL.RequestURI()
+		if r.URL.Path == hostAuthPath {
 			next = "/"
 		}
 		login += hostOpenPath + "?host=" + url.QueryEscape(label) + "&next=" + url.QueryEscape(safeHostNext(next))

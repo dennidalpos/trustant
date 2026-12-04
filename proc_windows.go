@@ -17,7 +17,10 @@
 
 package main
 
-import "syscall"
+import (
+	"os"
+	"syscall"
+)
 
 // Stubs for proc_unix.go. Trustant does not run on Windows; these exist only
 // so go build and go vet work there. Every call reports EWINDOWS.
@@ -37,3 +40,13 @@ func getpgid(int) (int, error) {
 func killProcess(int, syscall.Signal) error {
 	return syscall.EWINDOWS
 }
+
+func processSession(int) (string, int, bool) { return "", 0, false }
+
+func sessionProcesses(int) []int { return nil }
+
+func signalSession(int, ...syscall.Signal) {}
+
+func hangupSession(int) {}
+
+func interruptiblePTY(ptmx *os.File) *os.File { return ptmx }

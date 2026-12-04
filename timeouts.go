@@ -16,6 +16,7 @@
 package main
 
 import (
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -40,7 +41,8 @@ func timeoutFactor() float64 {
 		return 1
 	}
 	factor, err := strconv.ParseFloat(raw, 64)
-	if err != nil || factor <= 0 {
+	// "nan" parses, and compares false with everything.
+	if err != nil || math.IsNaN(factor) || factor <= 0 {
 		return 1
 	}
 	if factor > timeoutFactorMax {

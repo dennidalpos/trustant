@@ -29,24 +29,34 @@ Then:
   with `pty.Start`. See **Shell selection** below for how `shell` is chosen.
 - **The working directory is server-chosen.** The client never sends a path, so
   the browser cannot turn shell access into arbitrary-directory access.
-- The process gets its own process group (`Setpgid`), so teardown can reap
-  children the shell spawned — the same discipline `launch.go` applies via `pgid`.
+- The process gets its own process group (`Setpgid`), the same discipline
+  `launch.go` applies via `pgid`.
   Some hardened environments deny that `fork/exec` outright ("operation not
   permitted"); rather than leave the terminal unusable there, `startTerminalShell`
   retries without `Setpgid`. The downgrade is logged **once** per process, not
   per session — it is a fixed property of the environment, not an error. `pty.Start` calls `setsid()`
-  regardless, so the shell still leads its own group either way — teardown
-  confirms `pgid == pid` before signalling the group, so it can never signal the
-  server's own group.
-- Binary WS frames carry raw PTY bytes in both directions.
+  regardless, so the shell still leads its own group and its own session either
+  way. Teardown follows the session.
+- Binary WS frames carry raw PTY bytes in both directions. A paste arrives as one
+  message of up to 1 MiB (`terminalReadLimit`); a larger one is discarded whole
+  and a notice is written to the terminal, the shell stays open. Input is queued
+  for the PTY (4 MiB at most), so a program that does not read it blocks neither
+  a resize nor the end of the session; beyond the limit input is discarded with a
+  notice.
+- The server pings the client every 25 seconds, so proxies that close silent
+  connections keep an idle terminal. A client that does not answer within
+  30 seconds is gone and its session ends.
 - A JSON **text** frame carries resize: `{"type":"resize","cols":N,"rows":N}` →
   `pty.Setsize`. Zero values are ignored.
-- On socket close: SIGTERM the process group, then SIGKILL once the shell is
-  reaped or `terminalShutdownGrace` (3s) lapses, and close the PTY. The reaping
-  `cmd.Wait()` runs in its own goroutine and teardown waits on it — an
-  exited-but-unreaped process is a zombie and still answers
-  `syscall.Kill(pid, 0)`, so polling that signal would never observe a clean
-  exit and would burn the full grace period on every close.
+- On socket close, or when the shell exits: SIGHUP, SIGTERM and SIGCONT to every
+  process of the shell's session, SIGKILL to what is left after
+  `terminalShutdownGrace` (3s), then close the PTY. An interactive shell ignores
+  SIGTERM and gives each job its own process group, so signalling the shell's
+  group alone left background jobs running; they also kept the PTY, and with it
+  the session and its activity lock, open. Background jobs therefore stop with
+  the terminal, after `exit` too, even under `nohup`. A process started with
+  `setsid` is in another session and keeps running; it does not hold the terminal
+  open. Where there is no `/proc`, only the shell's group is signalled.
 - **One terminal per app.** A second connection for the same `<name>` cancels
   the first rather than silently multiplying shells.
 
@@ -338,10 +348,16 @@ so `build.sh` can keep cross-compiling `linux/amd64` and `linux/arm64` with
 - `passwdShell` on a missing file or an absent uid returns "" rather than
   erroring, so resolution continues
 - a resize control frame reaches `pty.Setsize` (assert via `stty size`)
-- closing the socket reaps the process group — no orphan after close
+- closing the socket reaps the shell — no orphan after close
+- closing the socket, or `exit`, stops background jobs (also one that ignores
+  SIGHUP and SIGTERM) and releases the activity lock; a `setsid` process is
+  spared, and so is a process that reused the shell's PID
+- a 400 KB paste arrives whole; a message over the limit is discarded and the
+  shell survives; unread input does not block teardown
+- a client that answers pings keeps its session, one that does not loses it
 - the shell leads its own process group in both modes (the property that makes
   the `Setpgid` fallback safe)
 
-The last three spawn a real shell. `requirePTYSpawn` skips them only when the
+Most of these spawn a real shell. `requirePTYSpawn` skips them only when the
 environment cannot start a PTY shell at all; a mere `Setpgid` denial is not a
 reason to skip, since the handler falls back the same way.

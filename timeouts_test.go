@@ -30,6 +30,7 @@ func TestScaledTimeout(t *testing.T) {
 		{"factor two doubles", "2", 60 * time.Second},
 		{"fraction shortens", "0.5", 15 * time.Second},
 		{"malformed keeps the default", "slow", 30 * time.Second},
+		{"not a number keeps the default", "nan", 30 * time.Second},
 		{"zero keeps the default", "0", 30 * time.Second},
 		{"negative keeps the default", "-3", 30 * time.Second},
 		{"huge value is capped", "1000", 300 * time.Second},

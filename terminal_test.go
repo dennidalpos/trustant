@@ -328,7 +328,7 @@ func TestTerminalResizeReachesPTY(t *testing.T) {
 // TestTerminalShellLeadsItsOwnProcessGroup pins the property that makes the
 // Setpgid fallback safe: pty.Start calls setsid(), so the shell leads its own
 // process group even when Setpgid was denied. If this ever stopped holding,
-// terminateProcessGroup's pgid == pid guard would be the only thing standing
+// terminateTerminalSession's pgid == pid guard would be the only thing standing
 // between a teardown and signalling the server's own process group.
 func TestTerminalShellLeadsItsOwnProcessGroup(t *testing.T) {
 	requirePTYSpawn(t)
@@ -396,6 +396,267 @@ func TestTerminalClosingSocketReapsProcessGroup(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Errorf("shell pid %d survived socket close — orphan process group", pid)
+}
+
+// expectTerminalReleased fails when the session does not give back the activity
+// lock, which refuses every app switch while it is held.
+func expectTerminalReleased(t *testing.T) {
+	t.Helper()
+	if !lockWorkbenchActivity(workbenchSwitchWait) {
+		t.Fatal("the terminal still holds the workbench activity lock")
+	}
+	workbenchActivityMu.Unlock()
+}
+
+// expectClosedNormally reads until the server closes the socket, which is when
+// the page writes "[session ended]".
+func expectClosedNormally(t *testing.T, ctx context.Context, conn *websocket.Conn) {
+	t.Helper()
+	var err error
+	for err == nil {
+		_, _, err = conn.Read(ctx)
+	}
+	if status := websocket.CloseStatus(err); status != websocket.StatusNormalClosure {
+		t.Fatalf("the socket ended with %v (%v), want a normal closure", status, err)
+	}
+}
+
+// readReportedPID waits for "PID=<digits>." in the output. The full stop tells a
+// complete number from one cut at the end of a message.
+func readReportedPID(t *testing.T, ctx context.Context, conn *websocket.Conn) int {
+	t.Helper()
+	output, found := readUntil(ctx, conn, "PID=", 15*time.Second)
+	if found && !strings.Contains(output[strings.LastIndex(output, "PID="):], ".") {
+		rest, complete := readUntil(ctx, conn, ".", 5*time.Second)
+		output, found = output+rest, complete
+	}
+	if !found {
+		t.Fatalf("never saw the PID; output: %q", output)
+	}
+	return parseReportedPID(t, output)
+}
+
+// startJob runs a shell line that ends in "&" and returns the PID of the job.
+func startJob(t *testing.T, ctx context.Context, conn *websocket.Conn, line string) int {
+	t.Helper()
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(line+` echo "PID""=$!."`+"\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	pid := readReportedPID(t, ctx, conn)
+	t.Cleanup(func() { // a failing test must not leave it behind
+		if processRuns(pid) {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+		}
+	})
+	return pid
+}
+
+func processRuns(pid int) bool {
+	state, _, ok := processSession(pid)
+	return ok && state != "Z"
+}
+
+func requireProc(t *testing.T) {
+	t.Helper()
+	if _, _, ok := processSession(os.Getpid()); !ok {
+		t.Skip("needs /proc")
+	}
+}
+
+// A job has its own process group and holds the PTY open, so it used to survive
+// the socket and to keep the session, with its activity lock, waiting for ever.
+func TestTerminalClosingSocketStopsBackgroundJobs(t *testing.T) {
+	requirePTYSpawn(t)
+	requireProc(t)
+
+	for name, line := range map[string]string{
+		"plain job":         "sleep 300 &",
+		"hangup is ignored": `(trap "" HUP TERM; while :; do sleep 1; done) &`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			conn, ctx := dialTerminal(t, newTerminalTestServer(t, "goodapp"), "goodapp")
+			pid := startJob(t, ctx, conn, line)
+			conn.Close(websocket.StatusNormalClosure, "closing")
+			expectTerminalReleased(t)
+			if processRuns(pid) {
+				t.Errorf("background job %d survived the socket", pid)
+			}
+		})
+	}
+}
+
+func TestTerminalExitWithBackgroundJobEndsSession(t *testing.T) {
+	requirePTYSpawn(t)
+	requireProc(t)
+
+	conn, ctx := dialTerminal(t, newTerminalTestServer(t, "goodapp"), "goodapp")
+	pid := startJob(t, ctx, conn, "sleep 300 &")
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("exit\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	expectClosedNormally(t, ctx, conn)
+	expectTerminalReleased(t)
+	if processRuns(pid) {
+		t.Errorf("background job %d survived exit", pid)
+	}
+}
+
+// A process detached into its own session is left alone, and the PTY it still
+// holds must not keep the terminal session open.
+func TestTerminalLeavesDetachedProcessAlone(t *testing.T) {
+	requirePTYSpawn(t)
+	requireProc(t)
+	if _, err := exec.LookPath("setsid"); err != nil {
+		t.Skip("setsid is not available")
+	}
+
+	conn, ctx := dialTerminal(t, newTerminalTestServer(t, "goodapp"), "goodapp")
+	// setsid forks when it leads a group, so the process reports its own PID.
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(`setsid sh -c 'echo "PID""=$$."; exec sleep 300' &`+"\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	pid := readReportedPID(t, ctx, conn)
+	t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
+
+	// exit, not a close from here: the output side then waits on the PTY.
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("exit\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	expectClosedNormally(t, ctx, conn)
+	expectTerminalReleased(t)
+	if !processRuns(pid) {
+		t.Error("a process in another session was stopped")
+	}
+}
+
+// A number that belongs to another process once the shell is reaped must not be
+// signalled.
+func TestTerminateTerminalSessionSparesReusedPID(t *testing.T) {
+	requireProc(t)
+	other := exec.Command("sleep", "300")
+	other.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = other.Process.Kill()
+		_ = other.Wait()
+	})
+	reaped := make(chan struct{})
+	close(reaped)
+	terminateTerminalSession(other.Process.Pid, reaped)
+	if !processRuns(other.Process.Pid) {
+		t.Fatal("a process that reused the PID of the shell was stopped")
+	}
+}
+
+func TestTerminalAcceptsLargePaste(t *testing.T) {
+	requirePTYSpawn(t)
+
+	server := newTerminalTestServer(t, "goodapp")
+	conn, ctx := dialTerminal(t, server, "goodapp")
+	conn.SetReadLimit(-1)
+	target := filepath.Join(WorkbenchDir, "goodapp", "paste.txt")
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("stty -echo; echo \"READY\"\"!\"; cat > paste.txt\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if output, found := readUntil(ctx, conn, "READY!", 15*time.Second); !found {
+		t.Fatalf("shell not ready; output: %q", output)
+	}
+	// Over one message of the old limit, and more than the PTY buffers.
+	paste := strings.Repeat(strings.Repeat("x", 99)+"\n", 4000)
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(paste)); err != nil {
+		t.Fatalf("paste: %v", err)
+	}
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("\x04")); err != nil {
+		t.Fatalf("end of file: %v", err)
+	}
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("echo \"DO\"\"NE\"\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if output, found := readUntil(ctx, conn, "DONE", 15*time.Second); !found {
+		t.Fatalf("shell did not survive the paste; output: %q", output)
+	}
+	if got, err := os.ReadFile(target); err != nil || string(got) != paste {
+		t.Fatalf("pasted %d bytes, stored %d (%v)", len(paste), len(got), err)
+	}
+}
+
+func TestTerminalDiscardsOversizedMessage(t *testing.T) {
+	requirePTYSpawn(t)
+
+	conn, ctx := dialTerminal(t, newTerminalTestServer(t, "goodapp"), "goodapp")
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte(strings.Repeat("x", terminalReadLimit+1))); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if output, found := readUntil(ctx, conn, "was discarded", 15*time.Second); !found {
+		t.Fatalf("no notice; output: %q", output)
+	}
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("echo \"STILL\"\"HERE\"\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if output, found := readUntil(ctx, conn, "STILLHERE", 15*time.Second); !found {
+		t.Fatalf("the shell did not survive; output: %q", output)
+	}
+}
+
+// Input nobody reads fills the PTY; closing the socket must still end the
+// session, and the excess is reported instead of queued without bound.
+func TestTerminalUnreadInputDoesNotBlockTeardown(t *testing.T) {
+	requirePTYSpawn(t)
+
+	conn, ctx := dialTerminal(t, newTerminalTestServer(t, "goodapp"), "goodapp")
+	conn.SetReadLimit(-1)
+	if err := conn.Write(ctx, websocket.MessageBinary, []byte("stty -echo; echo \"READY\"\"!\"; sleep 300\n")); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if output, found := readUntil(ctx, conn, "READY!", 15*time.Second); !found {
+		t.Fatalf("shell not ready; output: %q", output)
+	}
+	chunk := []byte(strings.Repeat(strings.Repeat("x", 99)+"\n", 10000))
+	for i := 0; i < 6; i++ {
+		if err := conn.Write(ctx, websocket.MessageBinary, chunk); err != nil {
+			t.Fatalf("write %d: %v", i, err)
+		}
+	}
+	if output, found := readUntil(ctx, conn, "input discarded", 15*time.Second); !found {
+		t.Fatalf("no notice; output: %q", output)
+	}
+	conn.Close(websocket.StatusNormalClosure, "closing")
+	expectTerminalReleased(t)
+}
+
+// An idle client that answers pings keeps its shell; one that stops answering
+// loses it.
+func TestTerminalKeepaliveEndsSessionOfDeadClient(t *testing.T) {
+	requirePTYSpawn(t)
+
+	interval, timeout := terminalPingInterval, terminalPingTimeout
+	terminalPingInterval, terminalPingTimeout = 100*time.Millisecond, 500*time.Millisecond
+	t.Cleanup(func() { terminalPingInterval, terminalPingTimeout = interval, timeout })
+	server := newTerminalTestServer(t, "goodapp")
+
+	alive, ctx := dialTerminal(t, server, "goodapp")
+	pinged := make(chan error, 1)
+	go func() { // reading is what answers the pings
+		for {
+			if _, _, err := alive.Read(ctx); err != nil {
+				pinged <- err
+				return
+			}
+		}
+	}()
+	select {
+	case err := <-pinged:
+		t.Fatalf("the session of a client that answers was closed: %v", err)
+	case <-time.After(1500 * time.Millisecond):
+	}
+	alive.Close(websocket.StatusNormalClosure, "closing")
+	expectTerminalReleased(t)
+
+	// This one never reads, so it never answers, and its connection stays open.
+	dialTerminal(t, server, "goodapp")
+	expectTerminalReleased(t)
 }
 
 // parseReportedPID extracts the digits following the last "PID=" marker.

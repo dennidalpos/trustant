@@ -340,6 +340,31 @@ func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 	}
 }
 
+// The actions of an application are served without a session, and must not see
+// the one the browser sends along.
+func TestApplicationActionDoesNotReceiveHostCookie(t *testing.T) {
+	previous := WorkspaceDir
+	WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { WorkspaceDir = previous })
+	repo := filepath.Join(WorkspaceDir, "workspace", "demoapp")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "config"), []byte("[remote \"origin\"]\n\turl = https://github.com/acme/demoapp.git\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := testAuthManager()
+	forwarded := "not called"
+	handler := a.hostGate("demoapp", http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { forwarded = r.Header.Get("Cookie") }))
+	request := httptest.NewRequest(http.MethodGet, "http://demoapp.example.test/api/my/v1/tools", nil)
+	request.AddCookie(&http.Cookie{Name: hostSessionCookie, Value: a.hostCookieValue("demoapp", "s1")})
+	request.AddCookie(&http.Cookie{Name: "theme", Value: "dark"})
+	handler.ServeHTTP(httptest.NewRecorder(), request)
+	if forwarded != "theme=dark" {
+		t.Fatalf("action received Cookie %q, want only the application's own", forwarded)
+	}
+}
+
 func TestHostCookieIsPartitionedWhereEmbeddingNeedsIt(t *testing.T) {
 	a := testAuthManager()
 	session := &authSession{ID: "s1", ExpiresAt: a.now().Add(time.Hour)}

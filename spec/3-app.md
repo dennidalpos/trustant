@@ -118,7 +118,7 @@ Replace the previous standalone "Revert", "Redeploy", and "Upload" toolbar butto
 
 The button shows the label "Utils" and a chevron-down icon. Clicking it toggles a dropdown containing, in this order:
 
-1. **Revert** (orange undo-arrow icon) — disabled when there are no uncommitted changes (same condition as Commit).
+1. **Revert** (orange undo-arrow icon) — disabled when the working tree is clean; unsaved commits alone do not enable it.
 2. **Reload** (circular-arrow icon) — always enabled; reloads the preview iframe only, the same action as a plain click on the toolbar Reload button.
 3. **Redeploy** (indigo rocket icon) — always enabled.
 4. **Clean** (sparkles icon) — always enabled; see "Clean" below.
@@ -196,19 +196,27 @@ On page load and every 10 seconds, invoke `GET /api/git/status/<name>` where `<n
 
 The API returns:
 ```
-{ "changed": N, "added": N, "deleted": N, "clean": true/false }
+{ "changed": N, "added": N, "deleted": N, "clean": true/false, "ahead": N }
 ```
 
+`clean` describes the working tree. `ahead` counts the commits (usually the
+assistant's) not yet saved to the app repository; absent means 0. Both are lost
+with the workbench, so there is **something to save** when `clean` is false or
+`ahead` is greater than 0.
+
 Display in the toolbar a compact status indicator:
-- If clean is true, show a green dot and "No changes"
-- If clean is false, show an orange dot and a summary like "3 changed, 1 added, 2 deleted"
+- If there is nothing to save, show a green dot and "No changes"
+- Otherwise, show an orange dot and a summary like "3 changed, 1 added, 2 deleted",
+  with "2 commits to save" at the end, or alone, when `ahead` is greater than 0
 
 # Save
 
 Add a Save button to the toolbar.
-If the git status is clean (no changes), the button is disabled.
+If there is nothing to save (see "Git Status"), the button is disabled.
 If you click on it:
-- Ask for confirmation: "Save all changes to workspace?"
+- Ask for confirmation: "Save all changes to workspace?". With only commits
+  pending the dialog is headed "Save Commits", asks "Save 2 commits to
+  workspace?" and has no comment field, since the commits keep their messages
 If the user confirms invoke
 
 POST /api/git/save with
@@ -224,14 +232,19 @@ After a successful save, refresh the git status indicator.
 # Back
 
 Clicking on the button back will:
-- First, invoke `GET /api/git/status/<name>` to check for uncommitted changes
-- If the status is not clean, show a warning modal headed "Uncommitted Changes":
+- First, invoke `GET /api/git/status/<name>` to check for uncommitted changes;
+  the polled value can be ten seconds old. If the check fails, show the same
+  warning with "Could not check for uncommitted changes." (with the checkbox
+  below on, Back tries to commit instead)
+- If there is something to save, show a warning modal headed "Uncommitted Changes":
   "You have uncommitted changes. The workbench is temporary: if the application
   is restarted, uncommitted work is permanently lost. Committing is the only way
   to keep it."
   with buttons "Go back anyway", "Commit and go back" and "Cancel", a checkbox
   "Commit automatically when going back" (also in the Commit dialog), and an
-  error line shown only after a failed commit
+  error line shown only after a failed commit or check. With only commits
+  pending it is headed "Unsaved Commits", says how many there are, and the button
+  reads "Save and go back"
 
   Going back is not itself destructive — it only stops the subprocesses. The
   loss happens on restart, because the workbench does not survive one (see
@@ -241,7 +254,7 @@ Clicking on the button back will:
   the Commit button) and then goes back. If the commit fails, the workbench stays
   open and the modal shows the error.
 - The checkbox stores `trustant.autoCommitOnBack` in the browser's `localStorage`
-  (default off). When it is on and the status is not clean, Back commits without
+  (default off). When it is on and there is something to save, Back commits without
   showing the warning; a failed commit shows the warning with the error.
 - If the user clicks "Cancel", do nothing (stay on page)
 - If the user clicks "Go back anyway" or the status was clean:
@@ -314,7 +327,8 @@ delete action.
 The modal has a file tree on the left (fetched from `GET /api/files/<name>`,
 directories collapsible) and a content pane on the right (fetched from
 `GET /api/files/<name>?path=<relpath>`), plus a Copy button for the raw content
-and a Refresh control for the tree.
+and a Refresh control for the tree. Tree rows are buttons, so the tree works from
+the keyboard. An answer that arrives after another file was opened is ignored.
 
 File content is always inserted as text, never as HTML — markdown is shown as
 its source. See [11-files.md](11-files.md) for the endpoint contract, the path
@@ -336,7 +350,7 @@ Create the file AGENTS.md if it is not there and add to git when creating.
 
 # Revert
 
-The **Revert** entry in the Utils pulldown is disabled when there are no uncommitted changes (same condition as Commit).
+The **Revert** entry in the Utils pulldown is disabled when the working tree is clean; unsaved commits alone do not enable it.
 
 When selected, ask for confirmation: "Are you sure you want to revert all uncommitted changes?".
 
@@ -543,8 +557,9 @@ The backend:
 - Requires `$WORKBENCH_DIR/<NAME>` to exist.
 - Regenerates the app `.env` before starting the command.
 - Runs `ops activation poll` in `$WORKBENCH_DIR/<NAME>` with the generated `.env` values appended to the process environment, so `OPS_USER`, `OPS_PASSWORD`, and `OPS_APIHOST` match the development context of the app being edited.
-- Streams stdout and stderr as SSE events.
-- Terminates the spawned process group when the browser closes the debug window or stops the stream.
+- Streams stdout and stderr as SSE events. All the output of a command that exits arrives before the final `done` or `error` event.
+- Sends an SSE comment every 15 seconds, so proxies do not close a quiet stream. A browser that does not take a write for 30 seconds ends the stream.
+- Terminates the spawned process group when the browser closes the debug window or stops the stream, and whatever is left of it when the command exits.
 
 # Credits
 
