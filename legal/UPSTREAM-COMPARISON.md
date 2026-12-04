@@ -1004,16 +1004,19 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
-- Files changed since the baseline: 10; every other file is identical to the baseline.
+- Files changed since the baseline: 13; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +16/-0 | (auto) 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
+| `TRUSTANT-CHANGES.md` | added | +17/-0 | (auto) efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
 | `admin/docopts.md` | modified | +3/-2 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list. Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
 | `admin/opsfile.yml` | modified | +10/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user. Includes the Apache 4(b) modification notice. |
 | `debug/runtime/invoke.py` | modified | +3/-2 | Code quality: `!= None` becomes `is not None`; bare `except:` becomes `except Exception:` (a bare except also swallows KeyboardInterrupt and SystemExit); a comment clarifies payload handling. |
 | `ide/deploy/bun.lock` | modified | +7/-27 | Lockfile regenerated for the glob 14.0.2 update (commit 64a17b2) and the 14.0.6 security update (bun 1.3.14). |
+| `ide/deploy/deploy.js` | modified | +5/-3 | Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). Plus the Apache 4(b) modification notice. |
+| `ide/deploy/deploy.test.js` | added | +94/-0 | (auto) efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task |
+| `ide/deploy/env_utils.js` | modified | +48/-4 | New commandArgs: the command line is split before the values are inserted. expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/package.json` | modified | +1/-1 | Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217). |
 | `prereq.yml` | modified | +66/-14 | Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header. |
 | `setup/kubernetes/DEBUG.txt` | modified | +44/-43 | Only the Apache 4(b) modification notice in the first line; the whole file shows as changed because its line endings differ from the baseline (CRLF/LF). |
@@ -1025,7 +1028,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,17 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustable-ai/openserverless-task
@@ -1036,6 +1039,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user.
 +- `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 +- `debug/runtime/invoke.py`: payload handling and exception clean-up.
++- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
 +- `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 +- `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
 +- `setup/kubernetes/DEBUG.txt`: documentation change.
@@ -1125,6 +1129,211 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 ```
 
 `ide/deploy/bun.lock`: lockfile, +7/-27 lines, not reproduced.
+
+#### `ide/deploy/deploy.js`
+
+```diff
+@@ -16,5 +16,7 @@
+ // under the License.
++//
++// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+
+ import fs from "fs/promises";
+-import { expandEnv } from "./env_utils";
++import { commandArgs } from "./env_utils";
+ const { parse } = await import("shell-quote");
+@@ -34,4 +36,3 @@ async function exec(cmd) {
+   console.log("$", cmd);
+-  cmd = expandEnv(cmd);
+-  const cmdArgs = parse(cmd).filter((arg) => typeof arg === "string");
++  const cmdArgs = commandArgs(cmd, parse);
+
+@@ -45,2 +46,3 @@ async function exec(cmd) {
+   if (code !== 0) {
++    // cmd still holds the variable names: the values are secrets
+     throw new Error(`command failed (${code}): ${cmd}`);
+```
+
+#### `ide/deploy/deploy.test.js`
+
+```diff
++++ b/ide/deploy/deploy.test.js
+@@ -0,0 +1,94 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *   http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing,
++ * software distributed under the License is distributed on an
++ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++ * KIND, either express or implied.  See the License for the
++ * specific language governing permissions and limitations
++ * under the License.
++ */
++
++// Added by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
++
++import { afterAll, beforeAll, describe, expect, test } from "bun:test";
++import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
++import { tmpdir } from "os";
++import { join } from "path";
++import { parse } from "shell-quote";
++import { deployAction } from "./deploy.js";
++import { commandArgs } from "./env_utils.js";
++
++const SECRETS = [
++  "plain", "ab$Xcd", "a${HOME}b", "a$$b", "p$", "$1", 'a"b', '"quoted"', "a'b", "a\\b", "a\\\\b", "a\\",
++  "a b", "a #b", "a;b&c|d", "a*b", "a(b)", "a`id`b", '{"k":"v $HOME"}', "è€",
++];
++
++describe("command arguments", () => {
++  test("pass a quoted value unchanged", () => {
++    for (const K of SECRETS) {
++      expect(commandArgs('ops x --param K "$K" --param L "${K}" -z', parse, { K }))
++        .toEqual(["ops", "x", "--param", "K", K, "--param", "L", K, "-z"]);
++    }
++  });
++
++  test("split an unquoted value only at blanks", () => {
++    expect(commandArgs("ops $K end", parse, { K: ' --web "a" $HOME ' })).toEqual(["ops", "--web", '"a"', "$HOME", "end"]);
++    expect(commandArgs('ops $K "$K" end', parse, { K: "" })).toEqual(["ops", "", "end"]);
++    expect(commandArgs("ops a$K/b", parse, { K: "x$y" })).toEqual(["ops", "ax$y/b"]);
++  });
++
++  test("keep the syntax of the command line", () => {
++    const env = { K: "v$X" };
++    expect(commandArgs(`ops '$K' "it's $K" "{\\"k\\":\\"$K\\"}" \${M:-256}`, parse, env))
++      .toEqual(["ops", "$K", "it's v$X", '{"k":"v$X"}', "256"]);
++  });
++});
++
++describe("deployAction", () => {
++  const saved = { ...process.env };
++  const cwd = process.cwd();
++  let dir;
++
++  beforeAll(() => {
++    dir = mkdtempSync(join(tmpdir(), "deploy-test-"));
++    mkdirSync(join(dir, "packages/api"), { recursive: true });
++    writeFileSync(join(dir, "packages/api/hello.py"), '#--param K "$K"\n');
++    writeFileSync(join(dir, "ops"), '#!/bin/sh\nprintf "%s\\n" "$@" >> "$OPS_ARGS"\n[ "$1" != action ] || exit 3\n');
++    chmodSync(join(dir, "ops"), 0o755);
++    Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, OPS_PWD: dir, OPS_ARGS: join(dir, "args"), K: 'ab$Xcd"e' });
++    process.chdir(dir);
++  });
++
++  afterAll(() => {
++    process.chdir(cwd);
++    for (const name of ["PATH", "OPS_PWD", "OPS_ARGS", "K"]) {
++      if (saved[name] === undefined) delete process.env[name];
++      else process.env[name] = saved[name];
++    }
++    rmSync(dir, { recursive: true });
++  });
++
++  test("gives ops the whole secret and keeps it out of the log", async () => {
++    const lines = [];
++    const log = console.log;
++    console.log = (...args) => lines.push(args.join(" "));
++    try {
++      await deployAction("packages/api/hello.py");
++    } finally {
++      console.log = log;
++    }
++    expect(readFileSync(join(dir, "args"), "utf8"))
++      .toBe('package\nupdate\napi\naction\nupdate\napi/hello\npackages/api/hello.py\n--param\nK\nab$Xcd"e\n');
++    expect(lines.join("\n")).toContain("command failed (3)");
++    expect(lines.join("\n")).not.toContain("ab$Xcd");
++  });
++});
+```
+
+#### `ide/deploy/env_utils.js`
+
+```diff
+@@ -17,7 +17,15 @@
+  * under the License.
++ *
++ * Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+  */
+
+-export function expandEnv(str, env = process.env) {
++/**
++ * Expand the variables of a command line.
++ * `mark` receives every value taken from the environment, and whether it stands
++ * inside double quotes, and returns the text to insert.
++ */
++export function expandEnv(str, env = process.env, mark = (value) => value) {
+   // Stato per sapere se siamo dentro apici singoli
+   let inSingleQuotes = false;
++  let inDoubleQuotes = false;
+   let result = "";
+@@ -28,4 +36,15 @@ export function expandEnv(str, env = process.env) {
+
++    // An escaped double quote neither opens nor closes a string
++    if (ch === "\\" && str[i + 1] === '"' && !inSingleQuotes) {
++      result += '\\"';
++      i += 2;
++      continue;
++    }
++
++    if (ch === '"' && !inSingleQuotes) {
++      inDoubleQuotes = !inDoubleQuotes;
++    }
++
+     // Toggle apici singoli (niente espansione all'interno)
+-    if (ch === "'") {
++    if (ch === "'" && !inDoubleQuotes) {
+       inSingleQuotes = !inSingleQuotes;
+@@ -52,7 +71,9 @@ export function expandEnv(str, env = process.env) {
+           let val = env[name];
++          let fromEnv = true;
+           if ((op === ":-" && (!val || val === "")) || (op === ":=" && (!val || val === ""))) {
+             val = def ?? "";
++            fromEnv = false;
+             if (op === ":=") env[name] = val; // assegna
+           }
+-          result += val ?? "";
++          result += fromEnv ? mark(val ?? "", inDoubleQuotes) : val;
+         } else {
+@@ -71,3 +92,3 @@ export function expandEnv(str, env = process.env) {
+           else if (name === "!") val = "";
+-          else val = env[name] ?? "";
++          else val = mark(env[name] ?? "", inDoubleQuotes);
+           result += val;
+@@ -86 +107,24 @@ export function expandEnv(str, env = process.env) {
+ }
++
++/**
++ * Split a command line into arguments as a shell does: first the words and the
++ * quotes, then the values. Parsing the expanded text instead would read `$`,
++ * quotes and `#` inside a secret as syntax and pass it on truncated.
++ * @param cmd the command line
++ * @param parse the `parse` function of shell-quote
++ * @param env where the variables come from
++ * @returns {string[]}
++ */
++export function commandArgs(cmd, parse, env = process.env) {
++  const values = [];
++  const placeholder = (value) => `\uE000${values.push(value) - 1}\uE001`;
++  const marked = expandEnv(cmd, env, (value, quoted) =>
++    quoted
++      ? placeholder(value)
++      // Outside quotes a value is split at blanks, and an empty one vanishes
++      : value.replace(/\S+/g, placeholder)
++  );
++  return parse(marked)
++    .filter((arg) => typeof arg === "string")
++    .map((arg) => arg.replace(/\uE000(\d+)\uE001/g, (_, index) => values[index]));
++}
+```
 
 #### `ide/deploy/package.json`
 
@@ -1662,7 +1871,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 509 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 512 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1699,7 +1908,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +318/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 35 more |
+| `CHANGELOG.md` | A | +325/-0 |  | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 36 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +69/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 12 more |
 | `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
@@ -1749,7 +1958,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `docs/ci-environments.md` | A | +40/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>... and 4 more |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | 7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>33cca5c5 2026-11-25 Ollama Instance: rileva e propone l'Ollama dell'host (WSL, Lima)<br>... and 2 more |
-| `docs/publish-with-ai.md` | A | +77/-0 |  | 2a863657 2026-11-27 Document AI provider setup and production publishing |
+| `docs/publish-with-ai.md` | A | +78/-0 |  | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
 | `docs/reference.md` | A | +296/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `docs/setup-macos.md` | A | +115/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>87a8f0ce 2026-11-26 Docs: OLLAMA_EXTERNAL, rilevamento host Ollama e rimozione degli e2e OpenCode<br>... and 2 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
@@ -1786,7 +1995,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +447/-103 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>999220a1 2026-12-04 Wait for the application user to be ready on first launch<br>... and 18 more |
+| `launch.go` | M | +699/-184 | **yes** | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 19 more |
 | `launch_bootstrap_test.go` | A | +131/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 4 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
@@ -1800,7 +2009,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +56/-23 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +442/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 18 more |
+| `legal/upstream_compare.py` | A | +444/-0 |  | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 19 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -1821,7 +2030,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
 | `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +0/-0 |  |  |
 | `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +31/-2 |  |  |
-| `ops_session_test.go` | A | +363/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
+| `ops_session_test.go` | A | +369/-0 |  | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1280/-26 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>67db7e2f 2026-11-20 Refresh npm dependencies and fix WSL startup<br>... and 1 more |
 | `package.json` | M | +14/-8 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>54d19b0f 2026-12-03 CI: run the applist-labels and tailwind-css Node tests<br>... and 7 more |
@@ -1837,9 +2046,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `proxy.sh => scripts/proxy.sh` | ? | +2/-0 |  |  |
 | `proxy_test.go` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `prune_test.go` | M | +280/-2 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 2 more |
-| `publish.go` | M | +48/-65 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `publish.go` | M | +92/-87 | **yes** | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `publish.sh` | M | +36/-25 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `publish_watcher_test.go` | A | +206/-0 |  | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `repo.go` | M | +279/-89 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation<br>... and 10 more |
@@ -1858,7 +2068,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +180/-40 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 27 more |
 | `setup_test.go` | M | +391/-55 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 13 more |
-| `shared.go` | M | +122/-74 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
+| `shared.go` | M | +124/-74 | **yes** | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 5 more |
 | `shared_test.go` | M | +2/-2 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
@@ -1878,11 +2088,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/2-repo.md` | M | +46/-13 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 3 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
-| `spec/2a-config.md` | M | +195/-53 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key<br>... and 13 more |
+| `spec/2a-config.md` | M | +217/-53 |  | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 14 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
-| `spec/4-launch.md` | M | +148/-59 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>999220a1 2026-12-04 Wait for the application user to be ready on first launch<br>... and 18 more |
+| `spec/4-launch.md` | M | +152/-60 |  | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 19 more |
 | `spec/5-git.md` | M | +47/-12 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 2 more |
-| `spec/6-publish.md` | M | +15/-3 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>0cf30974 2026-12-01 Update Trustant guides and fix Mermaid diagrams<br>... and 3 more |
+| `spec/6-publish.md` | M | +35/-3 |  | 1cf6d88e 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 4 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 5 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -1936,7 +2146,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/e2e_provider_common.sh` | D | +0/-360 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_provider_common_test.sh` | D | +0/-202 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_regolo_app.sh` | D | +0/-23 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `tests/envtable.test.mjs` | A | +111/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
+| `tests/envtable.test.mjs` | A | +132/-0 |  | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `tests/fixtures/hostile-skill.md` | A | +37/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `tests/gated-frames.spec.mjs` | A | +107/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
@@ -1955,7 +2165,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
 | `tests/web-modules.test.mjs` | A | +175/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
-| `tests/web-ui-robustness.spec.mjs` | A | +585/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
+| `tests/web-ui-robustness.spec.mjs` | A | +604/-0 |  | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `timeouts.go` | A | +57/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +46/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `tools/lint.mjs` | A | +104/-0 |  | b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
@@ -1973,7 +2183,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/debug.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/index.html` | M | +133/-104 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 10 more |
 | `web/js/bind.js` | M | +230/-12 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>066da171 2026-11-25 UI: menu accessibili, etichette dei campi e modelli di chat filtrati<br>... and 2 more |
-| `web/js/envtable.js` | M | +53/-4 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
+| `web/js/envtable.js` | M | +74/-6 | **yes** | efd6af59 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `web/js/github-account.js` | M | +9/-4 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/ollama-instances.js` | A | +358/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49)<br>... and 3 more |

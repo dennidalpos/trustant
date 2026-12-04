@@ -343,28 +343,31 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustable-ai/openserverless-task
 - Baseline revision: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c`
 - License: Apache-2.0, Copyright 2024-2026 The Apache Software Foundation
-- Files: 200 unmodified, 8 modified, 1 added, 1 removed upstream files
+- Files: 198 unmodified, 10 modified, 2 added, 1 removed upstream files
 
-### Modified (8)
+### Modified (10)
 
 - `admin/docopts.md`
 - `admin/ingress/opsfile.yml`
 - `admin/opsfile.yml`
 - `debug/runtime/invoke.py`
 - `ide/deploy/bun.lock`
+- `ide/deploy/deploy.js`
+- `ide/deploy/env_utils.js`
 - `ide/deploy/package.json`
 - `prereq.yml`
 - `setup/kubernetes/DEBUG.txt`
 
-### Added (1)
+### Added (2)
 
 - `TRUSTANT-CHANGES.md`
+- `ide/deploy/deploy.test.js`
 
 ### Removed (1)
 
 - `util/upload/.env.test`
 
-### Unmodified (200)
+### Unmodified (198)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 
