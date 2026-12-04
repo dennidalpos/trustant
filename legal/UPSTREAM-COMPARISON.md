@@ -82,7 +82,7 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2267/-8852 | (auto) 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; ... and 7 more |
 | `package.json` | modified | +18/-33 | (auto) 13b52a99 2026-12-04 Build the TruACP web bundle before its tests; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); ... and 10 more |
-| `pi-acp` | removed | +0/-1 | (auto) 52519071 2026-12-04 Close the minor findings of the audit; 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a22cac6f 2026-12-02 pi-acp: make the watchdog keep-alive test independent of runner speed; 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6; ... and 14 more |
+| `pi-acp` | removed | +0/-1 | (auto) ba7b3fec 2026-12-05 Update minimatch to 11.0.10 in pi-acp; 52519071 2026-12-04 Close the minor findings of the audit; 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a22cac6f 2026-12-02 pi-acp: make the watchdog keep-alive test independent of runner speed; ... and 15 more |
 | `pi.integrity` | modified | +7/-6 | (auto) 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; ... and 1 more |
 | `pi.version` | modified | +11/-12 | (auto) 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; b8910a38 2026-11-21 Update Trustant tooling and inventory actions; ... and 1 more |
 | `run.sh` | modified | +2/-2 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -1943,7 +1943,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 528 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 530 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
