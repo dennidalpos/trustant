@@ -48,9 +48,11 @@ host_arch() {
     esac
 }
 
-# Compute the tag, replace every existing one, and write _build.txt.
+# Compute the tag, replace every existing build tag, and write _build.txt.
 #
-# Delete every existing tag before creating this build's one. Quoting
+# Delete every existing build tag before creating this build's one. Only
+# ${KEY}_* tags: the others are not ours to delete (vendor/*-baseline keeps the
+# former submodule commits reachable, see legal/upstream_compare.py). Quoting
 # "$(git tag)" passed the whole list as a SINGLE argument with embedded
 # newlines, so git reported `tag 'a\nb\nc' not found`, `|| true` swallowed it,
 # and nothing was ever deleted -- tags accumulated on every build. xargs splits
@@ -71,7 +73,7 @@ make_tag() {
     BRANCH="${BRANCH:-detached}"
     echo "New Tag: $TAG"
 
-    git tag -l | xargs -r git tag -d
+    git tag -l "${KEY}_*" | xargs -r git tag -d
     git tag -f "$TAG"
     write_build_txt "$TAG"
 
@@ -105,7 +107,7 @@ write_build_txt() {
 
 usage() {
     local tag
-    tag="$(git tag -l | head -1)"
+    tag="$(git tag -l "${KEY}_*" | head -1)"
     cat <<'USAGE'
 Usage: ./build.sh <mode> [--no-deploy]
 
@@ -124,7 +126,7 @@ USAGE
     echo
     if [ -n "$tag" ]; then
         echo "Current tag: $tag"
-        echo "Run 'git push --tags' to build this in the cloud."
+        echo "Run 'git push origin $tag' to build this in the cloud."
     else
         echo "No tag yet. Run './build.sh --tag' first."
     fi
@@ -165,7 +167,7 @@ case "$MODE" in
 --tag)
     make_tag
     echo
-    echo "Run 'git push --tags' to build this in the cloud."
+    echo "Run 'git push origin $TAG' to build this in the cloud."
     exit 0
     ;;
 

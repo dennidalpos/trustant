@@ -92,10 +92,9 @@ virtiofs-mounted checkout, so the guest can see its own disk files — harmless.
 apt runs have no pty, so needrestart's "Restarting services..." report prints
 bare LFs; restarting services is pointless on a fresh machine anyway.
 
-A staircase (LF without CR) appears only when the **host** tty is raw. Under
-`curl | bash`, `install` runs `exec ./start.sh </dev/tty`, so any `limactl shell`
-inheriting that stdin runs `ssh -t` and switches the host tty to raw while it
-runs; an ssh that dies uncleanly leaves it raw. Therefore every non-interactive
+A staircase (LF without CR) appears only when the **host** tty is raw. When
+`start.sh` runs from a terminal, any `limactl shell` inheriting that stdin runs
+`ssh -t` and switches the host tty to raw while it runs; an ssh that dies uncleanly leaves it raw. Therefore every non-interactive
 `limactl shell` (IP lookup, `dpkg -l` checks, `proxy.sh`) reads `</dev/null`,
 and only `setup.sh` and `run.sh` keep the terminal. `restore_tty` (`stty sane`
 when stdin is a terminal) runs before and after both, on their failure path,
@@ -327,8 +326,11 @@ image's OLLAMA_VERSION (the `ARG OLLAMA_VERSION=` line in image/Dockerfile), and
 enable its systemd service so it serves on localhost:11434 — the app's
 OLLAMA_ENDPOINT. Apple's vz gives the Linux guest no GPU passthrough, so this is
 CPU-only; that's fine because the app mostly uses cloud models. Idempotent: skip
-the install when ollama is already present at the pinned version. Runs on every
-start (in the finish path), so an existing VM gets ollama too. With
+the install when ollama is already present at the pinned version. After an
+install or upgrade the service is restarted, because `systemctl enable --now`
+leaves an already running (old) server alone. Runs in the finish path: on every
+start of a native host, and on a VM only while it is being provisioned (see
+"Re-running when the VM already exists"). With
 `OLLAMA_EXTERNAL=1` in the environment the step is skipped entirely: Ollama runs
 elsewhere (e.g. the Windows app) and owns localhost:11434, so the local service
 is neither installed nor enabled (on WSL the relay would otherwise forward
@@ -446,7 +448,8 @@ enforced by the mandatory in-VM `setup.sh` run in the finish path, using the
 release identity defined by `GH_VERSION`, `GH_SHA_AMD64`, and `GH_SHA_ARM64`
 from `image/Dockerfile`.
 
-This applies to provisioning flows that execute `setup.sh` (fresh VM creation).
+This applies to provisioning flows that execute `setup.sh` (fresh VM creation, or
+completing an interrupted one).
 
 All sources (this repo, including `oplugins-truinst/`) are public: `start.sh` needs no
 GitHub token and performs no `gh` login or git credential-helper setup. The
@@ -469,9 +472,14 @@ later, any line matching `KEY=<...>` is reported as a warning naming the
 offending lines — surfacing it at the start of the run rather than letting
 `setup.sh` abort minutes in.
 
-Note the two `.env` creators differ by design: `setup.sh` generates in-VM values
-rooted at the guest `$HOME`, whereas this step only materializes the shipped
-template so the file exists from the very start of the run.
+`.env.dist` puts `WORKSPACE_DIR` and `WORKBENCH_DIR` under a literal `$HOME`,
+expanded by whoever reads the file (`setup.sh`, `run.sh`, the Go server) as the
+user running the dev loop: the guest home on macOS and WSL2, the same place
+`setup.sh` uses when it has to create `.env` itself. They must not be under
+`/tmp`, which Ubuntu and Debian empty at boot, and the workspace holds every
+application. Older templates did that, so an existing `.env` whose `WORKSPACE_DIR`
+is `/tmp` or below gets a warning with the steps to move it, here and in `run.sh`.
+Nothing is migrated or rewritten automatically.
 
 On a **native Linux host** the preflight and the `gh` install run right after
 `.env` seeding — see "Ordering on a native host" below. On macOS they do not:
@@ -488,6 +496,12 @@ exist yet at this point.
 	by default, VS Code with `-v`, neither with `-n`).
 - Stopped: `limactl start` the existing instance, skip provisioning/setup,
 	refresh support files, wait for SSH readiness, then take the same final step.
+- Running or just started, but an earlier run stopped before provisioning was
+	complete (download, package or `setup.sh` failure, Ctrl-C): report it and
+	complete it, installing the package if it is missing and then running the
+	same steps as a fresh VM. The check is the nginx site enabled by
+	`scripts/proxy.sh`, the last step that changes the VM. A VM that does not
+	answer the check is treated as provisioned and left to the SSH self-heal.
 
 Use `./start.sh -k` first only when you want a clean rebuild.
 

@@ -18,6 +18,9 @@ import importlib.util
 import io
 import os
 import select
+import subprocess
+import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
@@ -56,6 +59,27 @@ class MCPWrapperTest(unittest.TestCase):
         source.close()
         destination.close()
         os.close(destination_read)
+
+    def test_server_sees_the_end_of_stdin(self):
+        # Stands in for mcp-s3-real: answers each line and runs until EOF.
+        server = "import sys\nfor line in sys.stdin:\n    sys.stdout.write(line)\n    sys.stdout.flush()\nsys.exit(7)\n"
+        with tempfile.TemporaryDirectory() as directory:
+            script = os.path.join(directory, "server.py")
+            Path(script).write_text(server, encoding="utf-8")
+            proc = subprocess.Popen(
+                [sys.executable, str(Path(__file__).with_name("mcp-s3")), script],
+                env={**os.environ, "TRUSTANT_MCP_S3_REAL": sys.executable},
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                out, _ = proc.communicate(b'{"id":1}\n', timeout=20)
+            finally:
+                proc.kill()
+                proc.wait()
+        self.assertEqual(out.strip(), b'{"id":1}')
+        self.assertEqual(proc.returncode, 7)
 
     def test_rewrite_filters_bucket_listing_and_normalizes_null(self):
         message = {

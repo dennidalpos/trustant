@@ -29,6 +29,18 @@ def pump(src, dst):
         pass
 
 
+def forward_stdin(src, dst):
+    # The server ends when its stdin does: without the close it would outlive the
+    # client that started this wrapper.
+    try:
+        pump(src, dst)
+    finally:
+        try:
+            dst.close()
+        except (BrokenPipeError, ValueError):
+            pass
+
+
 def tool_name(tool):
     if not isinstance(tool, dict):
         return ""
@@ -75,7 +87,7 @@ def main():
         bufsize=1,
     )
 
-    stdin_thread = threading.Thread(target=pump, args=(sys.stdin, proc.stdin), daemon=True)
+    stdin_thread = threading.Thread(target=forward_stdin, args=(sys.stdin, proc.stdin), daemon=True)
     stderr_thread = threading.Thread(target=pump, args=(proc.stderr, sys.stderr), daemon=True)
     stdin_thread.start()
     stderr_thread.start()

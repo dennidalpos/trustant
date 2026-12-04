@@ -216,7 +216,9 @@ fi
 
 OPS_INFO=$(ops -info 2>/dev/null || true)
 # Values contain their own colons (OPS_REPO is a URL), so split on the FIRST only.
-ops_info_value() { echo "$OPS_INFO" | grep -i "^$1[:=]" | head -1 | cut -d: -f2- | xargs; }
+# `|| true`: a missing key yields an empty value for the messages below, instead of
+# ending setup.sh silently through set -e and pipefail.
+ops_info_value() { echo "$OPS_INFO" | grep -i "^$1[:=]" | head -1 | cut -d: -f2- | xargs || true; }
 OPS_SOURCE_ACTUAL=$(ops_info_value OPS_REPO)
 
 if [[ "$OPS_SOURCE_ACTUAL" != "$OPS_SOURCE_EXPECTED" ]]; then
@@ -430,7 +432,7 @@ while :; do
   [[ "$WHISK_DESC" == "OpenWhisk" ]] && break
   if (( SECONDS >= whisk_deadline )); then
     whisk_hint=""
-    whisk_node_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')"
+    whisk_node_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}' || true)"
     if [[ -n "$whisk_node_ip" ]]; then
       whisk_node_desc=$(curl -sL -m 5 -H "Host: ${APIHOST#*://}" "http://${whisk_node_ip}/api/info" 2>/dev/null | jq -r '.description' 2>/dev/null) || true
       if [[ "$whisk_node_desc" == "OpenWhisk" ]]; then
@@ -754,13 +756,16 @@ command -v trustant-react-mcp &>/dev/null || fail "trustant-react-mcp is not in 
 
 # s3 MCP: the txn2/mcp-s3 release binary behind the repo's Python wrapper (as the
 # Dockerfile does): release -> mcp-s3-real, wrapper (image/mcp-s3) -> mcp-s3. The
-# wrapper blocks list_buckets tools and normalizes empty bucket lists.
-if [[ ! -x "$MCP_BIN/mcp-s3-real" ]]; then
-  case "$ARCH" in
-    amd64) MCP_S3_SHA="$MCP_S3_SHA_AMD64" ;;
-    arm64) MCP_S3_SHA="$MCP_S3_SHA_ARM64" ;;
-    *) fail "unsupported mcp-s3 architecture: $ARCH" ;;
-  esac
+# wrapper blocks list_buckets tools and normalizes empty bucket lists. The pinned
+# release is recorded next to it, so a new pin replaces an installed binary.
+case "$ARCH" in
+  amd64) MCP_S3_SHA="$MCP_S3_SHA_AMD64" ;;
+  arm64) MCP_S3_SHA="$MCP_S3_SHA_ARM64" ;;
+  *) fail "unsupported mcp-s3 architecture: $ARCH" ;;
+esac
+MCP_S3_PIN="$MCP_S3_VERSION $MCP_S3_SHA"
+MCP_S3_PIN_FILE="$MCP_BIN/.mcp-s3-real.pin"
+if [[ ! -x "$MCP_BIN/mcp-s3-real" || "$(cat "$MCP_S3_PIN_FILE" 2>/dev/null)" != "$MCP_S3_PIN" ]]; then
   MCP_S3_ARCHIVE=$(mktemp)
   curl -fsSL -o "$MCP_S3_ARCHIVE" "https://github.com/txn2/mcp-s3/releases/download/v${MCP_S3_VERSION}/mcp-s3_${MCP_S3_VERSION}_${OS}_${ARCH}.tar.gz" \
     || fail "mcp-s3 download failed"
@@ -768,6 +773,8 @@ if [[ ! -x "$MCP_BIN/mcp-s3-real" ]]; then
     || fail "mcp-s3 checksum mismatch"
   tar -C "$MCP_BIN" -xzf "$MCP_S3_ARCHIVE" mcp-s3 || fail "mcp-s3 extraction failed"
   mv "$MCP_BIN/mcp-s3" "$MCP_BIN/mcp-s3-real" || fail "renaming mcp-s3 -> mcp-s3-real failed"
+  rm -f "$MCP_S3_ARCHIVE"
+  echo "$MCP_S3_PIN" > "$MCP_S3_PIN_FILE"
 fi
 install -m 0755 image/mcp-s3 "$MCP_BIN/mcp-s3" || fail "installing mcp-s3 wrapper failed"
 install -m 0755 image/redis-mcp "$MCP_BIN/trustant-redis-mcp" \

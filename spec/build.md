@@ -13,7 +13,7 @@ accident:
 
 | Mode | `build.sh` | `hotfix.sh` |
 |---|---|---|
-| *(no args)* | help, plus the current tag and a `git push --tags` hint | same, keyed on the `-<n>` tag shape |
+| *(no args)* | help, plus the current tag and a `git push origin <tag>` hint | same, keyed on the `-<n>` tag shape |
 | `--build [--no-deploy]` | full image, ship, `ops truinst trustant redeploy` | thin layer, ship, StatefulSet patch + rollout |
 | `--buildx` | both arches, multiarch build, push to the registry (CI) | same, thin layer |
 | `--tag` | tag + `opsroot.json` + commit; builds nothing | tag only; builds nothing |
@@ -26,7 +26,7 @@ for compatibility but is no longer the documented form.
 
 `build.sh --build`, on every host:
 
-1. computes the tag, **deletes every existing git tag**, forces the new one, and
+1. computes the tag, **deletes every existing build tag**, forces the new one, and
    writes `_build.txt`
 2. **writes the image tag into `oplugins-truinst/opsroot.json`** via `jq`
   (`config.images.trustant`), together with the version as
@@ -210,9 +210,9 @@ kubelet eviction margin of the former 40 GiB disk during normal development.
 Existing instances may be enlarged further in place and are not reduced by
 `start.sh`; recreating one must not regress to the smaller allocation.
 
-`start.sh` also creates the Lima-only `apihost-proxy` on port 8080. It rewrites
-browser-visible `<label>.<lima-ip>.nip.io` hosts to the corresponding
-`<label>.miniops.me` host before forwarding to the in-cluster Traefik service.
+`start.sh` also creates the `apihost-proxy` on port 8080, in the Lima VM and on
+native Ubuntu and WSL2. It rewrites browser-visible `<label>.<ip>.nip.io` hosts
+to the corresponding `<label>.miniops.me` host before forwarding to the in-cluster Traefik service.
 This additional Nginx hop must forward WebSocket `Upgrade` and `Connection`
 headers, disable request/response buffering, and use bounded 600-second proxy
 timeouts. Otherwise TruACP's `/ws` handshake becomes an ordinary HTTP request,
@@ -239,13 +239,18 @@ commit keeps -- and reports -- the release metadata it was built with (see
 ## Build tags
 
 A build tag is disposable: it marks the working tree that produced one image and
-is superseded by the next build. So both `build.sh` and `image/image.sh` delete
-**every** existing tag before creating theirs, and the repo carries exactly one.
+is superseded by the next build. So `build.sh`, `hotfix.sh` and `image/image.sh`
+delete **every** existing build tag (`trustant_*`; `image.sh` also the date-only
+tags it generates itself) before creating theirs, and the repo carries exactly
+one. Every other local tag is left alone: the `vendor/*-baseline` tags keep the
+former submodule commits reachable and `legal/upstream_compare.py` reads them.
+A `TRUSTANT_BUILD_TAG` without the `trustant_` prefix is therefore neither
+replaced by the next build nor picked up by `publish.sh`.
 
 The deletion must be written as:
 
 ```bash
-git tag -l | xargs -r git tag -d
+git tag -l "${KEY}_*" | xargs -r git tag -d
 ```
 
 Not as `git tag -d "$(git tag)"`. The quoted command substitution passes the
@@ -255,14 +260,13 @@ the script prints its usual output while deleting nothing, and tags accumulate o
 every build (69 had built up before this was spotted). `xargs` splits on newlines,
 and `-r` skips the call when there is nothing to delete, which keeps the first
 build in a fresh clone from failing. `build_script_test.go` asserts the correct
-form in both scripts and rejects the quoted-substitution spelling.
+form and rejects the quoted-substitution spelling.
 
 This is not housekeeping. `.github/workflows/images.yml` triggers on
-`push: tags: ['*_*_*']`, and `publish.sh` pushes with `--tags`, which pushes
-**every** local tag rather than only the `$TAG` it selected. So each stale tag
-that reaches the remote starts its own container build: with 47 such tags
-present, one republish queues 47 builds. The single-tag invariant above is the
-only thing standing between `--tags` and a build storm, which is why it is
+`push: tags: ['*_*_*']`, so each stale build tag that reaches the remote starts
+its own container build: with 47 such tags present, one `git push --tags` queues
+47 builds. `publish.sh` therefore pushes only the `$TAG` it selected (the most
+recent `trustant_*`), never `--tags`, and the single-tag invariant above is
 tested rather than left to the comment in the script.
 
 Deleting local tags does not delete remote ones — `git push --tags` never
@@ -291,7 +295,11 @@ Publishing environment:
 - `TRUSTANT_PUBLISH_BRANCH`: branch ref updated by `publish.sh`, defaulting to
   the current branch. Release branches can publish to `main` with
   `TRUSTANT_PUBLISH_BRANCH=main ./publish.sh`.
-  `publish.sh` pushes once (HEAD and tags). `oplugins-truinst/` is part of this
+- `TRUSTANT_PUBLISH_REPO`: `<owner>/<repo>` whose Actions runs `publish.sh`
+  watches, defaulting to the repository of the `origin` push URL (https, `ssh://`
+  and `git@host:owner/repo` forms). Resolved before anything is pushed.
+
+  `publish.sh` pushes once (HEAD and the build tag). `oplugins-truinst/` is part of this
   repository, so it no longer commits or pushes a second repository; a push to
   any other plugin repo requires explicit user authorization first.
 Every build updates `oplugins-truinst/opsroot.json`, so the deployment plugin and
@@ -359,7 +367,7 @@ git ls-remote --tags origin "refs/tags/${BASE}*" \
   | sed 's|.*refs/tags/||' | grep -v '\^{}' | sort -u | wc -l
 ```
 
-Local counting cannot work: `build.sh` deletes every local tag on each build, so
+Local counting cannot work: `build.sh` deletes every local build tag on each build, so
 a local count is always 1 and every hotfix would collide on `-1`. Because the
 count is remote-derived and `--tag` does not push, running it twice yields the
 same tag.
@@ -411,9 +419,8 @@ hotfix tag it exits before the closing message about `opsroot.json`:
 `opsroot.json` keeps pointing at the base image. `publish.sh` has no
 `oplugins-truinst` step at all (it is a directory of this repository).
 
-Note that `publish.sh` pushes with `--tags`, i.e. every local tag. The
-single-tag invariant above is what keeps that to one CI build, and it is why the
-scripts can recommend `git push --tags` in their help output.
+`publish.sh` pushes the selected tag by name, so one publish starts one CI build.
+The scripts' help output recommends `git push origin <tag>` for the same reason.
 
 ## CI
 

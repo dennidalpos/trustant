@@ -3,9 +3,8 @@
 #   license-eye header check   # report files missing the AGPL header
 #   license-eye header fix     # add the header to every file that lacks one
 #
-# Scope: this submodule. license-eye discovers files via `git ls-files`, which
-# does not descend into submodules, so the parent trustable-app config cannot
-# reach these files -- run license-eye from inside this directory.
+# Scope: this directory, a normal part of the Trustant repository with its own
+# copy of the config -- run license-eye from inside it.
 header:
   license:
     spdx-id: AGPL-3.0-or-later

@@ -1,8 +1,8 @@
 # Contributing
 
 **A signed Contributor License Agreement (CLA) is required before any pull
-request to this repository can be merged.** This repository is a submodule of
-the Trustant project and follows its contribution policy in full.
+request can be merged.** This directory is part of the Trustant repository and
+follows its contribution policy in full.
 
 Trustant is released under the GNU Affero General Public License, version 3 or
 later (see [LICENSE](LICENSE)). Nuvolaris Inc also offers the software under
@@ -16,7 +16,7 @@ See the full contribution guide, including the license-header workflow, in the
 [trustant](https://github.com/trustant/trustant/blob/main/CONTRIBUTING.md)
 repository.
 
-License headers in this repository are enforced from *this* directory:
+License headers in this directory are enforced from *this* directory:
 
 ```bash
 license-eye header check

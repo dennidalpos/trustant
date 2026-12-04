@@ -35,6 +35,8 @@ scripts as ANSI.
   each exiting with an `ERROR: ...`:
   - the target must be a full path: starting with `/` (bash) or a drive letter
     `X:` (PowerShell);
+  - the checkout path must not contain spaces: the generated `.env` and the
+    scripts do not support them;
   - the target folder must already exist - it is never created; only
     `trustant` is created inside it;
   - `<target>/trustant` must not exist; the error suggests removing it

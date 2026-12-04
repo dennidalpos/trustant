@@ -68,6 +68,8 @@ jobs:
           npm run test:ollama-instances
           npm ci --ignore-scripts
           npm run test:applist-labels
+          npm run test:envtable
+          npm run test:web-modules
           npm run test:tailwind-css
       - name: Test and build TruACP
         working-directory: acp
@@ -119,6 +121,10 @@ jobs:
           git ls-files -z '*.py' image/mcp-s3 image/redis-mcp | xargs -0 pipx run --spec ruff==0.14.14 ruff check --no-cache
       - name: Legal tooling tests
         run: python3 -m unittest tests/test_legal_deps.py
+      - name: MCP wrapper tests
+        run: |
+          python3 -m unittest image/test_mcp_s3.py
+          python3 -m unittest image/test_redis_mcp.py
       - name: Hadolint
         run: |
           # Pinned release, verified against its published SHA-256.

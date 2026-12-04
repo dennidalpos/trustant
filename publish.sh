@@ -23,10 +23,29 @@ if ! gh auth status >/dev/null 2>&1; then
     exit 1
 fi
 
-# Get the most recent tag
-TAG=$(git tag --sort=-creatordate | head -1)
+# Get the most recent build tag
+TAG=$(git tag -l 'trustant_*' --sort=-creatordate | head -1)
 if [ -z "$TAG" ]; then
-    echo "Error: no tags found."
+    echo "Error: no trustant_* tag found. Run './build.sh --tag' first."
+    exit 1
+fi
+
+# The GitHub repo whose Actions runs are watched: the one the push below goes
+# to, so a fork watches its own CI. Prints <owner>/<repo> for https, ssh:// and
+# git@host:owner/repo URLs.
+origin_repo() {
+    local url
+    url="$(git remote get-url --push origin)" || return 1
+    url="${url%/}"
+    url="${url%.git}"
+    local form='^((https?|ssh)://[^/]+/|[^/:]+:/?)([^/]+/[^/]+)$'
+    [[ "$url" =~ $form ]] || return 1
+    echo "${BASH_REMATCH[3]}"
+}
+# Resolved before anything is pushed.
+REPO="${TRUSTANT_PUBLISH_REPO:-$(origin_repo || true)}"
+if [ -z "$REPO" ]; then
+    echo "Error: cannot read <owner>/<repo> from the origin URL; set TRUSTANT_PUBLISH_REPO."
     exit 1
 fi
 # CI routes on the tag shape, so publish reports which build the operator is
@@ -39,17 +58,16 @@ else
     echo "Publishing image: $TAG"
 fi
 
-# Push the current HEAD to the selected release branch plus tags.
+# Push the current HEAD to the selected release branch plus the build tag. Not
+# --tags: local tags outside the build (vendor/*-baseline) stay local, and a
+# stale build tag would start its own CI build.
 CURRENT_BRANCH=$(git branch --show-current)
 TARGET_BRANCH="${TRUSTANT_PUBLISH_BRANCH:-$CURRENT_BRANCH}"
-echo "Pushing HEAD to origin/$TARGET_BRANCH plus tags..."
-git push origin "HEAD:$TARGET_BRANCH" --tags
+echo "Pushing HEAD to origin/$TARGET_BRANCH plus tag $TAG..."
+git push origin "HEAD:$TARGET_BRANCH" "refs/tags/$TAG"
 
 # Wait for a workflow run matching this tag to appear
 echo "Waiting for CI run for tag $TAG..."
-# The GitHub repo whose Actions runs are watched. Same org as the image
-# (ghcr.io/trustant/trustant), but this is the repo, not the image name.
-REPO="trustant/trustant"
 for _ in $(seq 1 30); do
     RUN_ID=$(gh run list --repo "$REPO" --limit 5 --json databaseId,headBranch,status \
         --jq ".[] | select(.headBranch==\"$TAG\") | .databaseId" | head -1)

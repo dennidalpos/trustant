@@ -121,7 +121,7 @@ RUN \
 # Install the official GitHub CLI from a checked release. WHY: managed account
 # state is isolated at runtime, but VM and pod must execute the same verified
 # client without inheriting a floating distro package.
-RUN \
+RUN set -eu ;\
     case "${TARGETARCH}" in \
         amd64) GH_SHA="${GH_SHA_AMD64}" ;; \
         arm64) GH_SHA="${GH_SHA_ARM64}" ;; \
@@ -218,7 +218,7 @@ FROM stage1-root AS stage2-user
 ARG TARGETARCH
 
 # install cli tools (stage1-root already runs as root)
-RUN \
+RUN set -eu ;\
     useradd -d /home/trustant -u 769 -s /bin/bash -m trustant ;\
     echo 'trustant ALL=(ALL:ALL) NOPASSWD: ALL' >>/etc/sudoers
 
@@ -228,7 +228,7 @@ USER 769
 
 COPY --from=ops-build --chown=trustant:trustant /out/ops /home/trustant/.local/bin/ops
 
-RUN \
+RUN set -eu ;\
     sed -e 's/^\(.*\)=\(.*\)/export \1="\2"/'  -e 's/""/"/g' >>$HOME/.bashrc /etc/environment  ;\
     echo "export PATH=\"/home/trustant/.local/bin:/home/trustant/.ops/linux-${TARGETARCH}/bin:/usr/local/bin:/usr/bin:/bin\"" >>$HOME/.bashrc
 
@@ -247,7 +247,7 @@ COPY --chown=trustant:trustant truacp-runtime/dist-bin/truacp.cjs /tmp/truacp/di
 COPY --chown=trustant:trustant truacp-runtime/extensions/trustant-runtime.ts /tmp/truacp/extensions/trustant-runtime.ts
 COPY --chown=trustant:trustant truacp-runtime/extensions/requirements.txt /tmp/truacp/extensions/requirements.txt
 WORKDIR /tmp/truacp
-RUN \
+RUN set -eu ;\
     sh setup.sh ;\
     test -x "$HOME/.local/bin/truacp" ;\
     test -x "$HOME/.local/bin/trustant-acp" ;\
@@ -269,7 +269,7 @@ WORKDIR /home/trustant
 #
 # .bashrc, not .profile: the terminal spawns `$SHELL -i` (see spec/12-terminal.md),
 # which reads .bashrc and never sources the profile files.
-RUN \
+RUN set -eu ;\
     mkdir -p /home/trustant/workspace ;\
     cat >>$HOME/.bashrc <<'BASHRC'
 

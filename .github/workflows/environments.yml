@@ -1,7 +1,7 @@
 # Checks the start scripts and the install path on operating systems a
 # maintainer may not have at hand (Ubuntu, macOS, Windows).
 #
-# Manual only, like tests.yml: a full install downloads several GB and takes a
+# Manual only, unlike tests.yml: a full install downloads several GB and takes a
 # long time. Run it from the Actions tab (Environments -> Run workflow).
 #
 # What each job can and cannot prove is written in docs/ci-environments.md.
@@ -141,6 +141,8 @@ jobs:
           sudo systemctl stop apache2 nginx 2>/dev/null || true
 
       - name: ./start.sh -n
+        # `shell: bash` adds pipefail: without it tee hides a failed start.sh.
+        shell: bash
         run: |
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
           ./start.sh -n 2>&1 | tee start.log

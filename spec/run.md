@@ -55,7 +55,12 @@ to use instead, exiting 1:
   d. Windows — point at `.\start.ps1`, which creates the WSL2 trudev distro and
      starts the dev loop inside it.
 
-1. terminate all the process listening in ports 8910, 5173 and 4096 found with lsof -i
+After `.env` is loaded, a `WORKSPACE_DIR` under `/tmp` prints a warning with the
+steps to move it (see ".env seeding" in [start.md](start.md)); `.env` is not changed.
+
+1. terminate all the processes **listening** on ports 8910, 5173 and 4096, found with
+`lsof -nP -tiTCP:<port> -sTCP:LISTEN`. Clients connected to those ports (a browser
+showing the page) are never signalled. The same sweep runs at shutdown.
 
 2. trap the ^c; when you press ^c terminate everything
 
@@ -94,12 +99,13 @@ leave cleanup racing with an immediate restart. Never start one forwarder per
 service and never modify resolver configuration.
 
 2d. ensure the local (CPU) ollama is serving on :11434 (OLLAMA_ENDPOINT);
-start.sh installs it in the VM, so only start one if nothing is listening.
+start.sh installs it in the VM, so only start one if nothing is listening. The
+server started here is stopped at shutdown; one that was already running is not.
 
 3. launch air in background (hot-reloads the Go binary on :8910). Air watches
-the root Go and JavaScript sources, but excludes the `trustant-code` subrepo:
-that subrepo is built by setup and can contain ignored Bun `.bun-build` marker
-files with mode `000`, which must not enter Air's checksum scan.
+the root `.go` and `.txt` files only (`include_ext` in [.air.toml](../.air.toml)).
+Every subdirectory is listed in `exclude_dir`, and `web/` is served from disk, so
+a frontend edit needs a browser reload, not a rebuild.
 
 4. print the browser URL as http://trustant.<ip>.nip.io:8910/ where <ip> is the
 host-reachable address, resolved in this order: the `current.ip` written by

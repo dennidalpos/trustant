@@ -149,3 +149,37 @@ func indexesOf(s, substr string) []int {
 		i += j + len(substr)
 	}
 }
+
+// The image shell has pipefail but not -e: in a RUN whose commands are joined
+// with `;` only the last one decides, so a failed download, checksum or check
+// would still produce an image.
+func TestDockerfileChainedRunsStopAtTheFirstFailure(t *testing.T) {
+	data, err := os.ReadFile("image/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+	checked := 0
+	for i := 0; i < len(lines); i++ {
+		if !strings.HasPrefix(lines[i], "RUN ") {
+			continue
+		}
+		first, chained := i, false
+		for ; i < len(lines) && (strings.HasSuffix(lines[i], `\`) || strings.HasPrefix(strings.TrimSpace(lines[i]), "#")); i++ {
+			command := strings.TrimSpace(strings.TrimSuffix(lines[i], `\`))
+			chained = chained || strings.HasSuffix(command, ";") && !strings.HasSuffix(command, ";;")
+		}
+		// A single if/fi statement already returns its own failure.
+		single := strings.HasPrefix(strings.TrimSpace(lines[first+1]), "if ") && strings.TrimSpace(lines[i]) == "fi"
+		if !chained || single {
+			continue
+		}
+		checked++
+		if !strings.HasPrefix(lines[first], "RUN set -eu") && strings.TrimSpace(lines[first+1]) != `set -eu ;\` {
+			t.Errorf("image/Dockerfile:%d: a RUN chained with `;` must start with `set -eu`", first+1)
+		}
+	}
+	if checked < 5 {
+		t.Fatalf("only %d chained RUN blocks found, the scan is broken", checked)
+	}
+}

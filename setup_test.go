@@ -1099,3 +1099,44 @@ func TestStartScriptPrunesStaleHostPortChainsBeforeWaitingForOpenWhisk(t *testin
 		}
 	}
 }
+
+// A missing `ops -info` key or route must reach the message that explains it,
+// not end setup.sh silently through set -e and pipefail.
+func TestSetupProbesSurviveMissingValues(t *testing.T) {
+	value := scriptBlock(t, "setup.sh", "ops_info_value() {", "OPS_SOURCE_ACTUAL=")
+	route := scriptBlock(t, "setup.sh", "    whisk_node_ip=", "    if [[ -n \"$whisk_node_ip\" ]]")
+	out, err := runStartupFixture(t, "OPS_INFO=''\n"+value+"actual=$(ops_info_value OPS_REPO)\necho \"repo=[$actual]\"\n"+
+		"OPS_INFO='OPS_REPO: https://example.com/x'\necho \"repo=[$(ops_info_value OPS_REPO)]\"\n"+
+		"ip() { return 2; }\n"+route+"echo \"ip=[$whisk_node_ip]\"\n")
+	if want := "repo=[]\nrepo=[https://example.com/x]\nip=[]\n"; err != nil || out != want {
+		t.Fatalf("got %q (%v), want %q", out, err, want)
+	}
+}
+
+// A new MCP_S3_VERSION replaces an installed binary; an unchanged one is kept.
+func TestSetupUpgradesInstalledS3MCP(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs POSIX file modes")
+	}
+	block := scriptBlock(t, "setup.sh", "case \"$ARCH\" in\n  amd64) MCP_S3_SHA=", "install -m 0755 image/mcp-s3")
+	out, err := runStartupFixture(t, `dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+fail() { echo "FAIL $1"; exit 1; }
+curl() { while [ "$1" != -o ]; do shift; done; echo "download"; cp "$dir/release.tgz" "$2"; }
+ARCH=amd64 OS=linux MCP_BIN="$dir/bin" MCP_S3_SHA_ARM64=unused
+mkdir "$MCP_BIN"
+release() {
+  echo "$1" > "$dir/mcp-s3"; chmod +x "$dir/mcp-s3"; tar -C "$dir" -czf "$dir/release.tgz" mcp-s3
+  MCP_S3_VERSION="$1"; MCP_S3_SHA_AMD64=$(sha256sum "$dir/release.tgz" | cut -d' ' -f1)
+}
+ensure() {
+`+block+`
+cat "$MCP_BIN/mcp-s3-real"
+}
+echo 0.9.0 > "$MCP_BIN/mcp-s3-real"; chmod +x "$MCP_BIN/mcp-s3-real"
+release 1.0.0; ensure; ensure
+release 1.1.0; ensure
+`)
+	if want := "download\n1.0.0\n1.0.0\ndownload\n1.1.0\n"; err != nil || out != want {
+		t.Fatalf("got %q (%v), want %q", out, err, want)
+	}
+}

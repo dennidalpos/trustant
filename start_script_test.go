@@ -361,3 +361,229 @@ func TestOllamaTarballIsVerified(t *testing.T) {
 		t.Fatalf("missing checksum accepted: %v\n%s", err, out)
 	}
 }
+
+// scriptBlock returns the part of a script from begin up to (excluding) end, so
+// a fixture runs the shipped code and not a copy of it.
+func scriptBlock(t *testing.T, file, begin, end string) string {
+	t.Helper()
+	content, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := strings.ReplaceAll(string(content), "\r\n", "\n")
+	from := strings.Index(script, begin)
+	if from < 0 {
+		t.Fatalf("%s lost %q", file, begin)
+	}
+	length := strings.Index(script[from:], end)
+	if length < 0 {
+		t.Fatalf("%s: nothing ends the block that starts at %q", file, begin)
+	}
+	return script[from : from+length]
+}
+
+// The template must give the same durable location to bash and to the Go server.
+func TestEnvDistKeepsApplicationsInHome(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell and HOME")
+	}
+	data, err := os.ReadFile(".env.dist")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	dir := t.TempDir()
+	if err := os.WriteFile(dir+"/.env", data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// loadEnv writes these to the process environment and to package variables.
+	for _, line := range strings.Split(string(data), "\n") {
+		if key, _, ok := strings.Cut(line, "="); ok && !strings.HasPrefix(line, "#") {
+			t.Setenv(key, "")
+		}
+	}
+	t.Setenv("OPS_SKILLS", "")
+	workspace, workbench, ollama := WorkspaceDir, WorkbenchDir, OllamaEndpoint
+	register, base, skills := AIPRegisterURL, AIPBaseURL, OpsSkills
+	status, license, regolo := StatusURL, EnableLicense, EnableRegolo
+	t.Cleanup(func() {
+		WorkspaceDir, WorkbenchDir, OllamaEndpoint = workspace, workbench, ollama
+		AIPRegisterURL, AIPBaseURL, OpsSkills = register, base, skills
+		StatusURL, EnableLicense, EnableRegolo = status, license, regolo
+	})
+	t.Chdir(dir)
+	if err := loadEnv(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("bash", "-c", `. ./.env; echo "$WORKSPACE_DIR $WORKBENCH_DIR"`).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := home + "/workspace " + home + "/workbench"
+	if got := strings.TrimSpace(string(out)); got != want {
+		t.Errorf("bash reads %q, want %q", got, want)
+	}
+	if got := WorkspaceDir + " " + WorkbenchDir; got != want {
+		t.Errorf("the server reads %q, want %q", got, want)
+	}
+}
+
+// A .env seeded from the old template is reported, never changed.
+func TestScriptsWarnAboutWorkspaceInTmp(t *testing.T) {
+	start := scriptBlock(t, "start.sh", "warn_tmp_workspace() {", "# Seed .env from .env.dist")
+	run := scriptBlock(t, "run.sh", "warn_tmp_workspace() {", "# main() builds the auth manager")
+	for value, warned := range map[string]bool{
+		"/tmp/workspace": true, "/tmp": true,
+		"$HOME/workspace": false, "/tmpfs/workspace": false, "/srv/tmp/workspace": false,
+	} {
+		fixture := "HOME=/srv/dev\nenv=$(mktemp)\necho 'WORKSPACE_DIR=" + value + "' > \"$env\"\nbefore=$(cat \"$env\")\n"
+		for name, script := range map[string]string{
+			"start.sh": fixture + "NATIVE_LINUX=true\nENV_FILE=\"$env\"\nwarn() { echo \"$1\"; }\n" + start + "\nwarn_tmp_workspace\n",
+			"run.sh":   fixture + ". \"$env\"\n" + run,
+		} {
+			out, err := runStartupFixture(t, script+"\n[ \"$before\" = \"$(cat \"$env\")\" ]\nrm -f \"$env\"\n")
+			if err != nil {
+				t.Fatalf("%s: %v\n%s", name, err, out)
+			}
+			if warned != strings.Contains(out, "WORKSPACE_DIR=$HOME/workspace") || warned != strings.Contains(out, "cp -a /tmp") {
+				t.Errorf("%s with %s: warned should be %v, got %q", name, value, warned, out)
+			}
+		}
+	}
+}
+
+// run.sh signals listeners only, and its shutdown does not hang on the ollama
+// server it started.
+func TestRunShutdownStopsOnlyWhatItOwns(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs POSIX signals")
+	}
+	block := scriptBlock(t, "run.sh", "kill_dev_listeners() {", "# 2. SIGINT/SIGTERM exit")
+	out, err := runStartupFixture(t, "set +eu +o pipefail\nlsof() { echo \"lsof $*\" >&2; }\n"+block+
+		"sleep 60 &\nOLLAMA_PID=$!\ncleanup\nkill -0 \"$OLLAMA_PID\" 2>/dev/null && echo STILL RUNNING\ntrue\n")
+	if err != nil || !strings.Contains(out, "Done.") || strings.Contains(out, "STILL RUNNING") {
+		t.Fatalf("cleanup did not stop the ollama server: %v\n%s", err, out)
+	}
+	if n := strings.Count(out, "-sTCP:LISTEN"); n != 6 || strings.Count(out, "lsof ") != n {
+		t.Errorf("every port sweep must select listeners only:\n%s", out)
+	}
+	content, err := os.ReadFile("run.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(content), "ollama serve &\n            OLLAMA_PID=$!") {
+		t.Error("run.sh must record the PID of the ollama server it starts")
+	}
+}
+
+// `systemctl enable --now` does not restart a running service, so an upgrade
+// must do it or the old ollama keeps serving.
+func TestOllamaUpgradeRestartsTheService(t *testing.T) {
+	block := scriptBlock(t, "start.sh", "installing ollama ${OLLAMA_VERSION} from the host cache", "# Make sure the service is up")
+	install, _, _ := strings.Cut(block, "\nelse\n")
+	reload := strings.Index(install, "systemctl daemon-reload")
+	if restart := strings.Index(install, "systemctl restart ollama"); reload < 0 || restart < reload {
+		t.Error("start.sh must restart ollama after installing the tarball")
+	}
+}
+
+// An existing VM is completed only when it answers that provisioning never ended.
+func TestInterruptedVMProvisioningIsCompleted(t *testing.T) {
+	check := scriptBlock(t, "start.sh", "vm_provisioning_unfinished() {", "# -s and -k are VM lifecycle")
+	branch := scriptBlock(t, "start.sh", "  if vm_provisioning_unfinished; then", "# --- download + cache the .deb on the host")
+	branch = strings.TrimSuffix(strings.TrimSpace(branch), "fi") // closes the enclosing `if limactl list`
+	for _, tc := range []struct{ name, limactl, installed, want string }{
+		{"complete", "echo done", "true", "refresh ssh run"},
+		{"no answer", "return 1", "true", "refresh ssh run"},
+		{"setup.sh failed", "echo unfinished", "true", "finish"},
+		{"package missing", "echo unfinished", "false", "deb package finish"},
+	} {
+		out, err := runStartupFixture(t, "VM_NAME=x\nOPEN_VSCODE=0\nRUN_APP=1\nwarn() { :; }\n"+
+			"limactl() { "+tc.limactl+"; }\npackage_installed() { "+tc.installed+"; }\n"+
+			"ensure_deb() { echo deb; }\ninstall_package() { echo package; }\nfinish() { echo finish; }\n"+
+			"refresh_support_files() { echo refresh; }\nwait_for_ssh_ready() { echo ssh; }\nrun_in_vm() { echo run; }\n"+
+			check+branch)
+		if got := strings.Join(strings.Fields(out), " "); err != nil || got != tc.want {
+			t.Errorf("%s: got %q (%v), want %q", tc.name, got, err, tc.want)
+		}
+	}
+}
+
+// The generated .env and the scripts do not support spaces in the checkout path.
+func TestInstallRefusesPathsWithSpaces(t *testing.T) {
+	checks := scriptBlock(t, "install", "# The target must be a full, existing folder", "cd \"$TARGET\" || exit 1")
+	for target, refused := range map[string]bool{"/my projects": true, "/projects": false} {
+		out, _ := runStartupFixture(t, "base=$(mktemp -d)\nTARGET=\"$base"+target+"\"\nDEST=\"$TARGET/trustant\"\nmkdir \"$TARGET\"\n"+
+			"trap 'rm -rf \"$base\"' EXIT\n"+checks+"echo ACCEPTED\n")
+		if refused == strings.Contains(out, "ACCEPTED") || refused != strings.Contains(out, "contains spaces") {
+			t.Errorf("%q: refused should be %v, got %q", target, refused, out)
+		}
+	}
+}
+
+// GitHub runs a step without `shell:` with `bash -e`, without pipefail, so a
+// command piped into tee could never fail its step.
+func TestWorkflowStepsPipedToTeeKeepTheExitStatus(t *testing.T) {
+	entries, err := os.ReadDir(".github/workflows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		content, err := os.ReadFile(".github/workflows/" + entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, step := range strings.Split(strings.ReplaceAll(string(content), "\r\n", "\n"), "\n      - ") {
+			if strings.Contains(step, "| tee ") && !strings.Contains(step, "shell: bash") && !strings.Contains(step, "pipefail") {
+				t.Errorf("%s: step needs `shell: bash`:\n%s", entry.Name(), step)
+			}
+		}
+	}
+}
+
+// The kubeconfig secret carries cluster-admin credentials.
+func TestKubeConfigSecretIsNotExposed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs POSIX file modes")
+	}
+	const file = "oplugins-truinst/trustant/opsfile.yml"
+	block := scriptBlock(t, file, "      rm -f _kubeconfig _kubeconfig.b64\n", "\n  ingress:")
+	fixture := "dir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\ncd \"$dir\"\numask 022\necho old > _kubeconfig\n" +
+		"printf 'server: https://127.0.0.1:6443\\ntoken: s3cret\\n' > src\nexport KUBECONFIG=src\n" +
+		"replace() { sed 's#server: .*$#server: https://kubernetes.default.svc.cluster.local#'; }\n" +
+		"kubectl() { echo \"ARGS $*\"; stat -c 'MODE %a' _kubeconfig.b64; base64 -d < _kubeconfig.b64; return $KUBECTL_RC; }\n"
+	for _, rc := range []string{"0", "3"} {
+		out, err := runStartupFixture(t, "KUBECTL_RC="+rc+"\nset +e\n"+fixture+"(\n"+block+"\n)\necho \"RC $?\"\nls\n")
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		for _, want := range []string{
+			"--from-file=kubeconfig=_kubeconfig.b64", "MODE 600\n",
+			"server: https://kubernetes.default.svc.cluster.local\ntoken: s3cret\n", "RC " + rc + "\nsrc\n",
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("rc %s: missing %q in\n%s", rc, want, out)
+			}
+		}
+	}
+}
+
+// doctor expects the owner the sts task gives the workspace.
+func TestDoctorAcceptsTheTrustantOwner(t *testing.T) {
+	block := scriptBlock(t, "oplugins-truinst/trustant/opsfile.yml", "      OWNER=\"$(stat", "      kubectl -n openserverless get pod/trustant-0")
+	for _, tc := range []struct {
+		id, owner string
+		ok        bool
+	}{
+		{"echo 1001", "1001:1001", true},
+		{"echo 1001", "1000:1000", false},
+		{"return 1", "769:769", true},
+		{"return 1", "1000:1000", false},
+	} {
+		out, _ := runStartupFixture(t, "id() { "+tc.id+"; }\nstat() { echo "+tc.owner+"; }\ndie() { echo \"DIE $*\"; exit 1; }\n"+block+"echo OK\n")
+		if strings.Contains(out, "OK") != tc.ok {
+			t.Errorf("id %q owner %s: got %q", tc.id, tc.owner, out)
+		}
+	}
+}

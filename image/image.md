@@ -4,7 +4,8 @@ cd to the directory of the script at the beginning
 
 the <image> name is ghcr.io/trustant/trustant
 
-if no arguments: delete all tags and generate one with date +%y.%j.%H%S
+if no arguments: delete the build tags (`trustant_*` and the date-only ones
+generated here, never any other tag) and generate one with date +%y.%j.%H%S
 otherwise use the first argument as tag
 
 Detects the architecture to build:
@@ -12,7 +13,8 @@ Detects the architecture to build:
 - if it is windows builds for amd64
 - if it is Linux uses arch to detect the arc to build for
 
-- if it is a GITHUB_ACTION builds for both and use as action --push otherwise execute a --load
+- with `--push` as second argument (passed by `build.sh --buildx`) builds for both
+  and pushes; otherwise builds only the local architecture and does not push
 
 Selects the container runtime by sourcing `runtime.sh`: Docker when installed,
 otherwise nerdctl against the k3s containerd socket in the `k8s.io` namespace,

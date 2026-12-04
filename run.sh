@@ -129,6 +129,24 @@ ensure_build_metadata
 
 source ./.env
 
+# .env.dist used to put the workspace in /tmp, which Ubuntu and Debian empty at
+# boot. An existing .env is the user's, so it is only reported (start.sh too).
+warn_tmp_workspace() {
+    case "${WORKSPACE_DIR:-}" in
+        /tmp | /tmp/*) ;;
+        *) return 0 ;;
+    esac
+    echo "WARNING: WORKSPACE_DIR is $WORKSPACE_DIR, and /tmp is emptied at boot: your applications can be lost."
+    echo "To move it, save your applications, stop Trustant and run here:"
+    echo "  mkdir -p ~/workspace && cp -a $WORKSPACE_DIR/. ~/workspace/"
+    echo "then set in .env:"
+    # shellcheck disable=SC2016  # the literal $HOME belongs in .env
+    printf '  %s
+' 'WORKSPACE_DIR=$HOME/workspace' 'WORKBENCH_DIR=$HOME/workbench'
+    echo "The next start restores the checkouts from the workspace."
+}
+warn_tmp_workspace
+
 # main() builds the auth manager before the Go-side loadEnv reads .env, so the
 # TRUSTANT_AUTH_* values sourced above must be in the process environment.
 # shellcheck disable=SC2163  # exporting each variable by name is intended
@@ -174,14 +192,21 @@ else
 fi
 
 
-# 1. terminate all processes listening on ports 8910, 5173, 4096
-for port in 8910 5173 4096; do
-    lsof -ti :"$port" | xargs kill 2>/dev/null
-done
+# 1. terminate all processes listening on ports 8910, 5173, 4096. Listeners only:
+# a plain `lsof -i :PORT` also matches clients, e.g. a browser on this machine
+# with the Trustant page open.
+kill_dev_listeners() {
+    local port
+    for port in 8910 5173 4096; do
+        lsof -nP -tiTCP:"$port" -sTCP:LISTEN | xargs kill 2>/dev/null
+    done
+}
+kill_dev_listeners
 
 # Process handles are initialized before traps so an early readiness failure
-# cannot leave kubefwd or Air behind.
+# cannot leave kubefwd, Air or ollama behind.
 AIR_PID=""
+OLLAMA_PID=""
 KUBEFWD_PID=""
 KUBEFWD_SUDO_PID=""
 KUBEFWD_PID_FILE=""
@@ -193,6 +218,11 @@ cleanup() {
     echo "Shutting down..."
     if [[ -n "$AIR_PID" ]]; then
         kill "$AIR_PID" 2>/dev/null
+    fi
+    # Only the server started below: without this the final `wait` would block
+    # on it whenever run.sh ends by anything but a terminal Ctrl-C.
+    if [[ -n "$OLLAMA_PID" ]]; then
+        kill "$OLLAMA_PID" 2>/dev/null
     fi
     if [[ "$KUBEFWD_PID" =~ ^[0-9]+$ ]]; then
         # WHY: $! belongs to sudo, not to the privileged kubefwd child. Signal
@@ -219,9 +249,7 @@ cleanup() {
         kill -TERM "$KUBEFWD_SUDO_PID" 2>/dev/null || true
         wait "$KUBEFWD_SUDO_PID" 2>/dev/null || true
     fi
-    for port in 8910 5173 4096; do
-        lsof -ti :"$port" | xargs kill 2>/dev/null
-    done
+    kill_dev_listeners
     wait 2>/dev/null
     [[ -z "$KUBEFWD_RUNTIME_DIR" ]] || rm -rf "$KUBEFWD_RUNTIME_DIR"
     echo "Done."
@@ -418,6 +446,7 @@ case "${OLLAMA_URL:-http://localhost:11434}" in
         if ! ss -ltn 2>/dev/null | grep -q ':11434 '; then
             echo "Starting ollama serve..."
             ollama serve &
+            OLLAMA_PID=$!
         fi
         ;;
     *)

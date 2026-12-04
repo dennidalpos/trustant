@@ -13,7 +13,7 @@ At startup setup.sh repeats start.sh's distribution check (Debian 12+ or Ubuntu
 setup.sh runs INSIDE the VM, as the mirrored guest user (the macOS user that
 `start.sh` recreated in the VM with the same UID + passwordless sudo). `start.sh`
 invokes it automatically after provisioning (`limactl shell --workdir "$PWD"
-trudev ./setup.sh`), so the normal flow is just `./run.sh` on the host; you can
+trudev ./setup.sh`), so the normal flow is just `./start.sh` on the host; you can
 also run it manually via `./scripts/ssh.sh ./setup.sh` or from a login shell in the VM
 (`limactl shell trudev`). It is idempotent — re-runs just verify. The repo is
 virtiofs-mounted at its host path and is writable by this user.
@@ -76,9 +76,8 @@ the guest user's own $HOME).
 
 - If .env is ABSENT, create it from the .env.dist key set with in-VM values:
   - WORKSPACE_DIR=$HOME/workspace
-  - WORKBENCH_DIR=$HOME/workbench          (absolute, under the guest $HOME — not
-    .env.dist's relative ./workbench, so the checks below and run.sh hold
-    regardless of cwd)
+  - WORKBENCH_DIR=$HOME/workbench          (absolute, under the guest $HOME, as in
+    .env.dist, so the checks below and run.sh hold regardless of cwd)
   - OLLAMA_ENDPOINT=http://localhost:11434
   - OPENAI_BASE_URL=http://localhost:11434/v1
   - OPENAI_API_KEY=dummy
@@ -385,7 +384,9 @@ The S3 MCP is downloaded as a release binary and installed behind the repo's
 Python wrapper (image/mcp-s3), exactly as the Dockerfile does: the release binary
 becomes mcp-s3-real, and the wrapper is installed as mcp-s3 (it blocks the
 list_buckets tools and normalizes empty bucket lists, delegating to the adjacent
-mcp-s3-real in the local bin directory):
+mcp-s3-real in the local bin directory). The installed version and checksum are
+recorded in `.mcp-s3-real.pin` next to it, and the download is skipped only when
+that file matches the current pin, so a version bump reaches existing machines:
 
 ```
 export VER=1.3.0 ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)" OS="$(uname -s | tr A-Z a-z)"
@@ -410,12 +411,9 @@ and installs the pinned Pi runtime packages from npm, builds the vendored
 `~/.local/bin/truacp`. Verify
 that `pi`, `pi-acp`, and `truacp` resolve from the guest PATH. Do not install an
 OpenCode runtime or `@opencode-ai/plugin`: issue #51 is a hard Pi cutover.
-After registering the pinned `pi-mcp-adapter@2.11.0`, the same installer applies
-its version-guarded Streamable HTTP session-recovery transform even when
-`pi install` was skipped as already registered. The transform must validate all
-source targets before writing, remain idempotent, reconnect and refresh
-tools/resources after an expired server session, and retry a tool call at most
-once. A version or source-layout mismatch is a setup failure.
+The installer registers the pinned `pi-mcp-adapter` without patching it: the
+pinned version recovers an expired Streamable HTTP session natively, and a new
+pin must repeat that check.
 After the global install, setup also adds `"session usage limit"` to the
 non-retryable limit patterns of every `@earendil-works/pi-ai` copy at the pinned
 version, so an exhausted Ollama Cloud session (HTTP 429, issue #206) is not

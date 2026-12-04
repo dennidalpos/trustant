@@ -50,8 +50,10 @@ if [ "${2:-}" = "--push" ]; then
     PUSH=true
 fi
 if [ -z "$TAG" ]; then
-    # Delete all existing tags and generate a new one
-    git tag -l | xargs -r git tag -d
+    # Replace the existing build tags (build.sh's trustant_* and the date-only
+    # ones generated here); every other tag is left alone.
+    git tag -l 'trustant_*' '[0-9][0-9].[0-9][0-9][0-9].[0-9][0-9][0-9][0-9]' |
+        xargs -r git tag -d
     TAG=$(date +%y.%j.%H%S)
     echo "Generated new tag: $TAG"
     git tag "$TAG"

@@ -17,12 +17,15 @@ package main
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
-// build.sh clears every existing tag before creating the one for this build, so
-// the repo carries exactly one build tag. The obvious spelling is wrong in a way
+// build.sh clears every existing build tag before creating the one for this
+// build, so the repo carries exactly one. The obvious spelling is wrong in a way
 // that fails silently:
 //
 //	git tag -d "$(git tag)" || true
@@ -32,19 +35,20 @@ import (
 // nothing is deleted. Tags then accumulate on every build — 69 of them before
 // this was noticed — while the script still prints its normal output.
 //
-// `git tag -l | xargs -r git tag -d` is the correct form: xargs splits on
-// newlines and -r skips the call entirely when there is nothing to delete.
-// image/image.sh has always used it; this test keeps build.sh from drifting back.
-func TestBuildScriptDeletesEveryExistingTag(t *testing.T) {
+// `git tag -l <pattern> | xargs -r git tag -d` is the correct form: xargs splits
+// on newlines and -r skips the call entirely when there is nothing to delete.
+// The pattern matters too: vendor/*-baseline tags are not build tags and keep
+// the former submodule commits reachable.
+func TestBuildScriptDeletesEveryExistingBuildTag(t *testing.T) {
 	content, err := os.ReadFile("build.sh")
 	if err != nil {
 		t.Fatalf("read build.sh: %s", err)
 	}
 	build := string(content)
 
-	if !strings.Contains(build, "git tag -l | xargs -r git tag -d") {
-		t.Error("build.sh must delete tags with `git tag -l | xargs -r git tag -d`, " +
-			"the only form that handles more than one tag")
+	if !strings.Contains(build, buildTagDeletion) {
+		t.Errorf("build.sh must delete tags with `%s`, "+
+			"the only form that handles more than one tag", buildTagDeletion)
 	}
 
 	// The specific regression: a quoted command substitution passes every tag as
@@ -59,14 +63,47 @@ func TestBuildScriptDeletesEveryExistingTag(t *testing.T) {
 	}
 }
 
-// The same invariant on the image build path, which gets the tag right today.
-func TestImageScriptDeletesEveryExistingTag(t *testing.T) {
-	content, err := os.ReadFile("image/image.sh")
-	if err != nil {
-		t.Fatalf("read image/image.sh: %s", err)
+const buildTagDeletion = `git tag -l "${KEY}_*" | xargs -r git tag -d`
+
+// Run the deletion each script really contains against a repository that holds
+// build tags and others: only the build tags may go.
+func TestBuildScriptsDeleteOnlyBuildTags(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
 	}
-	if !strings.Contains(string(content), "git tag -l | xargs -r git tag -d") {
-		t.Error("image/image.sh must delete tags with `git tag -l | xargs -r git tag -d`")
+	for _, name := range []string{"build.sh", "hotfix.sh", "image/image.sh"} {
+		content, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The statement, joined when the pipe is split over two lines.
+		code := strings.ReplaceAll(strings.Join(shellCode(string(content)), "\n"), "|\n", "| ")
+		var deletion string
+		for _, line := range strings.Split(code, "\n") {
+			if strings.HasPrefix(line, "git tag -l") && strings.Contains(line, "git tag -d") {
+				deletion = line
+			}
+		}
+		if deletion == "" {
+			t.Fatalf("%s no longer deletes the build tags", name)
+		}
+		script := "git init -q . && git -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m x\n" +
+			"for tag in trustant_v1.0.0_26.001.0101 trustant_v1.0.0_26.001.0101-1 vendor/mcp-baseline v1.0.0 backup/x; do git tag \"$tag\"; done\n" +
+			"KEY=trustant\nremove() {\n" + deletion + "\n}\n" +
+			"captured=\"$(remove 2>/dev/null)\"\nremove\ngit tag -l\n"
+		if name == "hotfix.sh" {
+			// make_tag prints the new tag on stdout for TAG="$(make_tag)".
+			script += "[ -z \"$captured\" ] || echo \"STDOUT: $captured\"\n"
+		}
+		cmd := exec.Command("bash", "-euo", "pipefail", "-c", script)
+		cmd.Dir = t.TempDir()
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, out)
+		}
+		if got := strings.Join(strings.Fields(string(out)), " "); got != "backup/x v1.0.0 vendor/mcp-baseline" {
+			t.Errorf("%s left %q", name, got)
+		}
 	}
 }
 
@@ -85,19 +122,19 @@ func shellCode(script string) []string {
 }
 
 // hotfix.sh carries the same tag invariant as build.sh and image.sh: it
-// replaces every existing tag with the one it just computed. The quoted
+// replaces every existing build tag with the one it just computed. The quoted
 // command-substitution spelling fails silently, so it is worth pinning here
 // too rather than trusting the comment in the script.
-func TestHotfixScriptDeletesEveryExistingTag(t *testing.T) {
+func TestHotfixScriptDeletesEveryExistingBuildTag(t *testing.T) {
 	content, err := os.ReadFile("hotfix.sh")
 	if err != nil {
 		t.Fatalf("read hotfix.sh: %s", err)
 	}
 	hotfix := string(content)
 
-	if !strings.Contains(hotfix, "git tag -l | xargs -r git tag -d") {
-		t.Error("hotfix.sh must delete tags with `git tag -l | xargs -r git tag -d`, " +
-			"the only form that handles more than one tag")
+	if !strings.Contains(hotfix, buildTagDeletion) {
+		t.Errorf("hotfix.sh must delete tags with `%s`, "+
+			"the only form that handles more than one tag", buildTagDeletion)
 	}
 	// Comments explain the broken spelling on purpose; only real code counts.
 	for _, code := range shellCode(hotfix) {
@@ -216,7 +253,7 @@ func TestWorkflowDelegatesBuildsToScripts(t *testing.T) {
 
 // oplugins-truinst is a directory of this repository, so publish.sh must not
 // enter it or push a second repository: opsroot.json travels with the one push
-// of HEAD and tags (the former plugin-repo push needed its own authorization).
+// of HEAD and the build tag (the former plugin-repo push needed its own authorization).
 func TestPublishDoesNotPushAPluginRepository(t *testing.T) {
 	content, err := os.ReadFile("publish.sh")
 	if err != nil {
@@ -229,6 +266,62 @@ func TestPublishDoesNotPushAPluginRepository(t *testing.T) {
 		}
 	}
 	if n := strings.Count(publish, "git push "); n != 1 {
-		t.Errorf("publish.sh must push exactly once (HEAD and tags), found %d", n)
+		t.Errorf("publish.sh must push exactly once (HEAD and the build tag), found %d", n)
+	}
+	// --tags would publish every local tag, vendor/*-baseline included.
+	for _, code := range shellCode(publish) {
+		if strings.HasPrefix(code, "git push ") && !strings.HasSuffix(code, `"refs/tags/$TAG"`) {
+			t.Errorf("publish.sh must push only the build tag: %s", code)
+		}
+	}
+}
+
+// publish.sh watches the Actions runs of the repository it pushed to.
+func TestPublishDerivesRepositoryFromOrigin(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
+	}
+	content, err := os.ReadFile("publish.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	publish := string(content)
+	begin := strings.Index(publish, "origin_repo() {")
+	end := strings.Index(publish, "# CI routes on the tag shape")
+	push := strings.Index(publish, "\ngit push ")
+	if begin < 0 || end <= begin || push < end {
+		t.Fatal("publish.sh must resolve the repository before it pushes")
+	}
+	run := func(url, override string) (string, error) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "h.sh")
+		script := "set -euo pipefail\ngit init -q .\ngit remote add origin \"$1\"\n" +
+			publish[begin:end] + "\necho \"$REPO\"\n"
+		if err := os.WriteFile(path, []byte(script), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("bash", path, url)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "TRUSTANT_PUBLISH_REPO="+override)
+		out, err := cmd.CombinedOutput()
+		return strings.TrimSpace(string(out)), err
+	}
+	for _, url := range []string{
+		"https://github.com/example/fork.git",
+		"https://github.com/example/fork",
+		"https://user@github.com/example/fork/",
+		"git@github.com:example/fork.git",
+		"github-alias:example/fork",
+		"ssh://git@github.com:22/example/fork.git",
+	} {
+		if out, err := run(url, ""); err != nil || out != "example/fork" {
+			t.Errorf("%s: got %q, %v", url, out, err)
+		}
+	}
+	if out, err := run("/srv/git/example/fork.git", ""); err == nil || !strings.Contains(out, "TRUSTANT_PUBLISH_REPO") {
+		t.Errorf("a local origin must ask for the override, got %q, %v", out, err)
+	}
+	if out, err := run("/srv/git/example/fork.git", "other/repo"); err != nil || out != "other/repo" {
+		t.Errorf("override ignored: %q, %v", out, err)
 	}
 }

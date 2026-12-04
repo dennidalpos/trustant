@@ -54,8 +54,8 @@ base_tag() {
 
 # Next free hotfix number, counted from the REMOTE.
 #
-# WHY remote: build.sh deletes every local tag on each build, so a local count
-# is always 1 and every hotfix would collide on -1.
+# WHY remote: build.sh deletes every local build tag on each build, so a local
+# count is always 1 and every hotfix would collide on -1.
 next_hotfix_tag() {
     local base="$1" n
     n="$(git ls-remote --tags origin "refs/tags/${base}*" 2>/dev/null |
@@ -77,8 +77,9 @@ make_tag() {
     tag="$(next_hotfix_tag "$base")"
     # Keep this exact literal form -- build_script_test.go asserts it. The
     # obvious `git tag -d "$(git tag)"` passes the whole list as ONE argument
-    # and silently deletes nothing.
-    git tag -l | xargs -r git tag -d
+    # and silently deletes nothing. Only ${KEY}_* tags, as in build.sh. Output
+    # goes to stderr: stdout is the caller's $TAG.
+    git tag -l "${KEY}_*" | xargs -r git tag -d >&2
     git tag -f "$tag" >&2
     echo "$tag"
 }
@@ -91,7 +92,7 @@ resolve_tag() {
         tag="${GITHUB_REF#refs/tags/}"
     fi
     if [ -z "$tag" ]; then
-        tag="$(git tag -l | head -1)"
+        tag="$(git tag -l "${KEY}_*" | head -1)"
     fi
     if ! [[ "$tag" =~ -[0-9]+$ ]]; then
         echo "Not a hotfix tag: '${tag:-<none>}'" >&2
@@ -197,7 +198,7 @@ detect_kubectl() {
 
 usage() {
     local tag
-    tag="$(git tag -l | head -1)"
+    tag="$(git tag -l "${KEY}_*" | head -1)"
     cat <<'USAGE'
 Usage: ./hotfix.sh <mode> [--no-deploy]
 
@@ -219,7 +220,7 @@ USAGE
     echo
     if [[ "$tag" =~ ^.*_.*_.*-[0-9]+$ ]]; then
         echo "Current hotfix tag: $tag"
-        echo "Run 'git push --tags' to build this hotfix in the cloud."
+        echo "Run 'git push origin $tag' to build this hotfix in the cloud."
     elif [ -n "$tag" ]; then
         echo "Current tag '$tag' is not a hotfix tag."
         echo "Run './hotfix.sh --tag' first."
@@ -266,7 +267,7 @@ case "$MODE" in
     TAG="$(make_tag)"
     echo "$TAG"
     echo
-    echo "Run 'git push --tags' to build this hotfix in the cloud." >&2
+    echo "Run 'git push origin $TAG' to build this hotfix in the cloud." >&2
     ;;
 
 --buildx)

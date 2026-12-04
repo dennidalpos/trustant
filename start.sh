@@ -37,7 +37,8 @@
 #              OLLAMA_EXTERNAL=1 skips the ollama install/enable (an
 #              Ollama elsewhere owns localhost:11434, e.g. the Windows app).
 #              Linux does the same minus everything that only makes sense
-#              against a VM, and stops before run.sh (just run it yourself).
+#              against a VM, and finishes with ./run.sh on this host (-n or -v
+#              stop before it).
 #   ./start.sh
 #
 # VS Code:     opens this folder in the VM over Remote-SSH instead of running
@@ -187,7 +188,7 @@ run_privileged() {
 
 # Defensive: a provisioning child that leaves the terminal in a raw mode would
 # garble everything after it, run.sh included. No-op without a terminal.
-# Under `curl | bash` install.sh hands us /dev/tty as stdin, so any
+# When start.sh runs from a terminal, any
 # `limactl shell` that inherits it runs `ssh -t` and switches the host tty to
 # raw; an ssh that dies uncleanly leaves it raw and every later line
 # staircases. Non-interactive calls therefore read </dev/null, and only
@@ -537,6 +538,9 @@ Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 WantedBy=default.target
 UNIT
   systemctl daemon-reload
+  # `enable --now` below leaves a running service alone, so after an upgrade the
+  # old binary would keep serving until the next boot.
+  systemctl restart ollama 2>/dev/null || true
 else
   echo "no verified ollama ${OLLAMA_VERSION} tarball and that version is not installed." >&2
   echo "Re-run with network access, or put the tarball in dist/, or set OLLAMA_EXTERNAL=1." >&2
@@ -803,6 +807,22 @@ GUEST
   fi
 }
 
+# .env.dist used to put the workspace in /tmp, which Ubuntu and Debian empty at
+# boot: every application would be lost. An existing .env is the user's, so it is
+# only reported, never rewritten. run.sh repeats the warning where it runs.
+warn_tmp_workspace() {
+  grep -qE '^[[:space:]]*WORKSPACE_DIR=/tmp(/|[[:space:]]*$)' "$ENV_FILE" || return 0
+  local where="on this host"
+  if ! $NATIVE_LINUX; then where="in the VM (./scripts/ssh.sh)"; fi
+  warn "WORKSPACE_DIR in .env is under /tmp, which is emptied at boot: your applications can be lost."
+  echo "    To move it, save your applications, stop Trustant and run $where:"
+  echo '      mkdir -p ~/workspace && cp -a /tmp/workspace/. ~/workspace/'
+  echo "    (use your own path if it is not /tmp/workspace), then set in .env:"
+  echo '      WORKSPACE_DIR=$HOME/workspace'
+  echo '      WORKBENCH_DIR=$HOME/workbench'
+  echo "    The next start restores the checkouts from the workspace."
+}
+
 # Seed .env from .env.dist when absent, so the file exists before anything reads
 # it. Never overwrite an existing .env — it holds the user's real credentials.
 #
@@ -814,6 +834,7 @@ ensure_env_file() {
   echo "--- Checking .env ---"
   if [[ -f "$ENV_FILE" ]]; then
     ok ".env already present at $ENV_FILE"
+    warn_tmp_workspace
     return 0
   fi
   [[ -f "$ENV_DIST_FILE" ]] || fail ".env.dist not found at $ENV_DIST_FILE — cannot seed .env"
@@ -1566,6 +1587,17 @@ package_installed() {
   limactl shell "$VM_NAME" dpkg -l truserverless </dev/null 2>/dev/null | grep -q '^ii'
 }
 
+# True when an earlier start was interrupted before the VM was fully provisioned.
+# The site enabled by scripts/proxy.sh is the evidence: ensure_openserverless_proxy
+# is the last step of finish() that changes the VM, after the package and setup.sh.
+# A VM that does not answer is not "unfinished": leave it to wait_for_ssh_ready.
+vm_provisioning_unfinished() {
+  local answer
+  answer="$(limactl shell "$VM_NAME" sh -c \
+    'test -e /etc/nginx/sites-enabled/trustant-proxy && echo done || echo unfinished' </dev/null 2>/dev/null || true)"
+  [[ "$answer" == "unfinished" ]]
+}
+
 # -s and -k are VM lifecycle operations. On a native host there is no VM, and
 # they must never be reinterpreted as "stop/destroy this machine's k3s" — refuse
 # instead of silently succeeding.
@@ -1694,9 +1726,9 @@ fi
 
 check_runtime_sources
 
-# If the VM already exists, don't re-provision. Start it when needed, refresh
-# support files, wait for SSH readiness, then open VS Code. Use ./start.sh -k
-# first if you actually want a clean rebuild.
+# If the VM already exists, don't re-provision, unless an earlier start stopped
+# halfway. Start it when needed, refresh support files, wait for SSH readiness,
+# then open VS Code. Use ./start.sh -k first if you actually want a clean rebuild.
 if limactl list --quiet 2>/dev/null | grep -qx "$VM_NAME"; then
   STATUS="$(limactl list --format '{{.Status}}' "$VM_NAME" 2>/dev/null)"
   if [[ "$STATUS" != "Running" ]]; then
@@ -1704,6 +1736,15 @@ if limactl list --quiet 2>/dev/null | grep -qx "$VM_NAME"; then
     start_vm stop "$VM_NAME" || fail "failed to start existing VM '$VM_NAME'"
   else
     echo "--- VM '$VM_NAME' already running ---"
+  fi
+  if vm_provisioning_unfinished; then
+    warn "VM '$VM_NAME' was never fully provisioned — completing it now"
+    if ! package_installed; then
+      ensure_deb   # sets DEB_FILE
+      install_package
+    fi
+    finish
+    exit 0
   fi
   refresh_support_files
   wait_for_ssh_ready
