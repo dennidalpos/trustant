@@ -387,6 +387,31 @@ func restoreCurrentDevelopmentLogin() error {
 	return nil
 }
 
+// pauseForLogin stops the watcher of the app open in Edit before a login as app.
+// A login as the app in Edit itself keeps the session, so nothing is stopped.
+// Callers must hold the runtime lifecycle lock until resume returns.
+func pauseForLogin(operation, app string) (*pausedWatcher, error) {
+	if current, err := readCurrentApp(); err == nil && current == app {
+		return &pausedWatcher{operation: operation}, nil
+	}
+	return pauseDevelWatcher(operation)
+}
+
+// refreshSharedWhileEditing is refreshSharedForApp for requests that can arrive
+// while another app is open in Edit. An app that declares nothing needs no login.
+// Callers must hold the runtime lifecycle lock.
+func refreshSharedWhileEditing(operation, app string) ([]string, error) {
+	if len(loadSharedEnv(app)) == 0 {
+		return refreshSharedForApp(app)
+	}
+	watcher, err := pauseForLogin(operation, app)
+	if err != nil {
+		return nil, err
+	}
+	defer watcher.resume()
+	return refreshSharedForApp(app)
+}
+
 // refreshSharedFrom logs in as one producing app and resolves its .env.shared
 // into effective name -> value. An unresolvable pointer is logged and skipped,
 // never fatal: an app must stay usable when a service it does not itself need is
@@ -886,7 +911,12 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 func handleSharedTree(w http.ResponseWriter, app string) {
 	unlock := lockRuntimeLifecycle("shared tree " + app)
 	defer unlock()
-	defer restoreCurrentDevelopmentLogin()
+	watcher, err := pauseForLogin("share", app)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer watcher.resume()
 
 	if err := opsLoginForApp(app, false); err != nil {
 		http.Error(w, "Failed to log in as "+app+": "+err.Error(), http.StatusBadGateway)
@@ -983,7 +1013,6 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 
 	unlock := lockRuntimeLifecycle("shared save " + app)
 	defer unlock()
-	defer restoreCurrentDevelopmentLogin()
 
 	if err := saveSharedEnv(app, declared); err != nil {
 		http.Error(w, "Failed to write "+sharedEnvFileName+": "+err.Error(), http.StatusInternalServerError)
@@ -991,7 +1020,7 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 	}
 	commitSharedEnv(workbenchPath)
 
-	stored, err := refreshSharedForApp(app)
+	stored, err := refreshSharedWhileEditing("share", app)
 	if err != nil {
 		// The declaration is written and committed; only the resolution failed.
 		// Report it without losing the edit — the next launch resolves it.

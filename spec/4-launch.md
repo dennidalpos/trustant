@@ -1090,7 +1090,8 @@ Find and terminate only the `ops ide devel` child process (not the entire proces
 - If they don't exit, send SIGKILL to the matched PIDs
 - List the group again, because the watcher can start a process in between; if one outlives SIGKILL, send `event: error` and return
 
-`POST /api/publish/remote` uses the same stop and start ([6-publish.md](6-publish.md#the-app-open-in-edit)).
+Every operation that runs `ops` while an app is in Edit uses the same stop and start
+([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 Stream: `event: status` / `data: Terminating ops ide devel...`
 
@@ -1175,7 +1176,8 @@ Behaviour:
   ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)). When the login fails, return
   HTTP 500 with the error and do not undeploy. There is no undeploy of production.
 - Execute `ops ide undeploy` in the workbench and capture combined output, then log the app
-  open in Edit back in when it is a different one.
+  open in Edit back in when it is a different one and restart its watcher
+  ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 - On exit code 0 return HTTP 200 `{"message": "undeploy completed", "output": "<output>"}`.
 - On failure return HTTP 500 `{"error": "ops ide undeploy failed: <err>", "output": "<output>"}`.
 
@@ -1193,7 +1195,8 @@ lifecycle lock of `POST /api/undeploy`, and returns
 files, so it does not log in.
 
 It runs `ops ide clean` **only** — it does not deploy afterwards. The preview stays
-down until the user runs `GET /api/redeploy`. The `ops ide clean` invocations that are
+down until the user runs `GET /api/redeploy`; that of another app open in Edit
+restarts. The `ops ide clean` invocations that are
 internal steps of launch, revert, commit, and Git Pull > Deploy are unaffected.
 
 ## Launch Progress Streaming

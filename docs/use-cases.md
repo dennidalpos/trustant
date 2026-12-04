@@ -88,7 +88,7 @@ flowchart LR
 - Describe what you want in the chat; the assistant edits the files and the preview refreshes.
 - **Terminal** opens a shell in the checkout; **Config** edits environment variables, skills and `AGENTS.md`; **Utils** has Revert, Reload, Redeploy, Clean, Debug, Files and Upload.
 - **Tutorial** in the top bar starts guided walkthroughs of the templates, menus and toolbar.
-- Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes.
+- Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes. The preview restarts at the end of both.
 
 ### Leave the workbench or switch apps
 

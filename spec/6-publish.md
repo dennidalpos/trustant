@@ -167,24 +167,14 @@ in the Trustant process. Returning on an error releases the lock.
 
 ## The app open in Edit
 
-Step 6 replaces the one global `ops` session with the production one. The
-`ops ide devel` watcher of the app open in Edit (`current`), which need not be the
-app being published, deploys every saved file with that session. It would
-therefore send a file saved during the publish to production, and
-`ops ide deploy` kills it anyway. So `pauseDevelWatcher` ([launch.go](../launch.go)):
-
-- **before step 6** stops the watcher and the preview, leaving the assistant
-  running. If they do not stop, the publish ends with `Nothing was published: ...`
-  before the production login;
-- **after step 7**, on success and on failure, logs the app back in to
-  development and starts the watcher again, then waits for the preview port (120
-  seconds, multiplied by `TRUSTANT_TIMEOUT_FACTOR`). It uses `--fast`, unless an
-  action source under `packages/` changed since one minute before the stop: then
-  the watcher starts with its full deploy, so that edit reaches development.
-
-The watcher never starts without the development login. When the login or the
-restart fails, the reason is appended to the result (`message` or `error`) with the
-advice to run **Utils > Redeploy**; the outcome of the publish does not change.
+Step 6 replaces the one global `ops` session with the production one. The watcher
+of the app open in Edit (`current`), which need not be the app being published,
+would send a file saved during the publish to production. Publish therefore stops
+watcher and preview **before step 6** and, after step 7, on success and on failure,
+logs that app back in to development, restarts them and waits for the preview port
+(120 seconds, multiplied by `TRUSTANT_TIMEOUT_FACTOR`). The rules are the common ones
+in [18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit). If they do not stop,
+the publish ends with `Nothing was published: ...` before the production login.
 
 With no runtime in Edit only the login is restored; with no `current` app either,
 the next deploy logs in for itself

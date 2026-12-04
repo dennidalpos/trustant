@@ -52,6 +52,9 @@ const (
 	globalMilvusCLIPath = "/usr/local/bin/milvus_cli"
 )
 
+// develPreviewPort is where the preview of the app in Edit listens. Tests replace it.
+var develPreviewPort = opsdevelPort
+
 var runtimeLifecycleMu sync.Mutex
 var workbenchActivityMu sync.RWMutex
 
@@ -2095,70 +2098,144 @@ func restartDevelWatcher(app, workbenchPath string, pgid int, fast bool) error {
 // was stopped: building a Python or Node action can take this long.
 const develChangeMargin = time.Minute
 
-// pauseDevelWatcher stops the watcher and preview of the app open in Edit, so
-// that no file saved while `ops` is logged in to production is deployed there.
-//
-// The returned function logs the app back in to development, starts the watcher
-// again and returns a message for the user when either fails. It must be called
-// even when nothing was running, because the login has to be restored anyway.
-// Callers must hold the runtime lifecycle lock until it returns.
-func pauseDevelWatcher(previewPort int) (resume func() string, err error) {
-	restoreLogin := func() string {
-		if err := restoreCurrentDevelopmentLogin(); err != nil {
-			return "The app open in Edit is not logged in to development: " + err.Error()
-		}
-		return ""
-	}
+// pausedWatcher is the `ops ide devel` of the app open in Edit while another
+// operation uses `ops`. resume must always be called, because the development
+// login has to be restored even when nothing was running.
+type pausedWatcher struct {
+	operation, app, workbenchPath string
+	pgid                          int
+	running, stopped              bool
+	since                         time.Time
+	// neverDeploy restarts the watcher without a full deploy, whatever changed.
+	neverDeploy bool
+	// waitReady makes resume wait until the preview answers.
+	waitReady bool
+}
+
+// editWatcher describes the watcher of the app open in Edit, if one is running.
+func editWatcher(operation string) (*pausedWatcher, error) {
+	watcher := &pausedWatcher{operation: operation, since: time.Now()}
 	current, currentErr := readCurrentApp()
 	pgid, pgidErr := readPgid()
 	if currentErr != nil || pgidErr != nil || !namePattern.MatchString(current) {
-		return restoreLogin, nil
+		return watcher, nil
 	}
 	workbenchPath, err := canonicalWorkbenchPath(current)
 	if err != nil {
 		return nil, err
 	}
-	pausedAt := time.Now()
-	stopped, err := stopDevelWatcher(pgid)
+	pids, err := findDevelPids(pgid)
 	if err != nil {
-		return nil, fmt.Errorf("could not stop the preview of %s: %w. Open the app, run Utils > Redeploy and retry", current, err)
+		return nil, err
 	}
-	if !stopped {
-		return restoreLogin, nil
+	watcher.app, watcher.workbenchPath, watcher.pgid, watcher.running = current, workbenchPath, pgid, len(pids) > 0
+	return watcher, nil
+}
+
+// pauseDevelWatcher stops the watcher and preview of the app open in Edit. The
+// watcher deploys every saved file with the one global `ops` session, so it must
+// not run while that session belongs to production or to another app.
+// Callers must hold the runtime lifecycle lock until resume returns.
+func pauseDevelWatcher(operation string) (*pausedWatcher, error) {
+	watcher, err := editWatcher(operation)
+	if err != nil || !watcher.running {
+		return watcher, err
 	}
-	log.Printf("Publish: stopped the watcher of %s", current)
-	return func() string {
-		failed := func(reason string) string {
-			log.Printf("Publish: the watcher of %s was not restarted: %s", current, reason)
-			return fmt.Sprintf("The preview of %s did not restart: %s. Open the app and run Utils > Redeploy.", current, reason)
-		}
-		// Never start a watcher on a session that is not the development one.
-		if err := restoreCurrentDevelopmentLogin(); err != nil {
-			return failed(err.Error())
-		}
-		if !managedRuntimeOwnsGroup(current, workbenchPath, pgid) {
-			return failed("the assistant is no longer running")
-		}
-		if err := waitForPortFree(previewPort, scaledTimeout(30*time.Second)); err != nil {
-			return failed(err.Error())
-		}
-		// --fast skips the initial deploy, which would lose what was saved
-		// while nothing was watching.
-		fast := !packagesChangedSince(workbenchPath, pausedAt.Add(-develChangeMargin))
-		if err := restartDevelWatcher(current, workbenchPath, pgid, fast); err != nil {
-			return failed(err.Error())
-		}
-		if err := waitForPort(previewPort, scaledTimeout(120*time.Second)); err != nil {
-			return failed(err.Error())
-		}
-		log.Printf("Publish: restarted the watcher of %s (fast=%t)", current, fast)
+	if _, err := stopDevelWatcher(watcher.pgid); err != nil {
+		return nil, fmt.Errorf("could not stop the preview of %s: %w. Open the app, run Utils > Redeploy and retry", watcher.app, err)
+	}
+	watcher.stopped = true
+	watcher.since = watcher.since.Add(-develChangeMargin)
+	log.Printf("%s: stopped the watcher of %s", operation, watcher.app)
+	return watcher, nil
+}
+
+// pauseForDeploy prepares the watcher of the app open in Edit for `ops ide
+// clean`, `deploy` or `undeploy` of app, which terminate whatever watcher runs.
+// For the app in Edit itself the session does not change, so the preview stays
+// up and is restarted only at the end.
+// Callers must hold the runtime lifecycle lock until resume returns.
+func pauseForDeploy(operation, app string) (*pausedWatcher, error) {
+	if current, err := readCurrentApp(); err == nil && current == app {
+		return editWatcher(operation)
+	}
+	return pauseDevelWatcher(operation)
+}
+
+// resume logs the app in Edit back in to development and starts its watcher
+// again. It returns a message for the user when either fails. A nil watcher has
+// nothing to resume.
+func (p *pausedWatcher) resume() string {
+	if p == nil {
 		return ""
-	}, nil
+	}
+	loginErr := restoreCurrentDevelopmentLogin()
+	if !p.running {
+		if loginErr != nil {
+			return "The app open in Edit is not logged in to development: " + loginErr.Error()
+		}
+		return ""
+	}
+	// Never start a watcher on a session that is not the development one.
+	err := loginErr
+	if err == nil {
+		err = p.restart()
+	}
+	if err != nil {
+		log.Printf("%s: the watcher of %s was not restarted: %s", p.operation, p.app, err)
+		return fmt.Sprintf("The preview of %s did not restart: %s. Open the app and run Utils > Redeploy.", p.app, err)
+	}
+	return ""
+}
+
+// resumeAfterFailedLogin is resume for an operation that could not log in as app.
+// Nothing was stopped for the app in Edit itself, and its login just failed.
+func (p *pausedWatcher) resumeAfterFailedLogin(app string) string {
+	if p.app == app {
+		return ""
+	}
+	return p.resume()
+}
+
+func (p *pausedWatcher) restart() error {
+	if !managedRuntimeOwnsGroup(p.app, p.workbenchPath, p.pgid) {
+		return errors.New("the assistant is no longer running")
+	}
+	if !p.stopped {
+		if _, err := stopDevelWatcher(p.pgid); err != nil {
+			return err
+		}
+	}
+	if err := waitForPortFree(develPreviewPort, scaledTimeout(30*time.Second)); err != nil {
+		return err
+	}
+	// --fast skips the initial deploy, which would lose what was saved while
+	// nothing was watching.
+	fast := p.neverDeploy || !packagesChangedSince(p.workbenchPath, p.since)
+	if err := restartDevelWatcher(p.app, p.workbenchPath, p.pgid, fast); err != nil {
+		return err
+	}
+	if p.waitReady {
+		if err := waitForPort(develPreviewPort, scaledTimeout(120*time.Second)); err != nil {
+			return err
+		}
+	}
+	log.Printf("%s: restarted the watcher of %s (fast=%t)", p.operation, p.app, fast)
+	return nil
+}
+
+// withWarning appends the outcome of resume to a message for the user.
+func withWarning(message, warning string) string {
+	if warning == "" {
+		return message
+	}
+	return message + "\n\n" + warning
 }
 
 // packagesChangedSince reports whether an action source changed after since. It
-// skips what the watcher skips: archives, temporary files and dependencies. A
-// tree that cannot be read counts as changed.
+// skips what the watcher skips, archives, temporary files and dependencies, and
+// the lock files a deploy may rewrite. A tree that cannot be read counts as
+// changed.
 func packagesChangedSince(workbenchPath string, since time.Time) bool {
 	changed := false
 	err := filepath.WalkDir(filepath.Join(workbenchPath, "packages"), func(path string, entry fs.DirEntry, err error) error {
@@ -2170,6 +2247,10 @@ func packagesChangedSince(workbenchPath string, since time.Time) bool {
 			case "virtualenv", "node_modules", "__pycache__":
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		switch entry.Name() {
+		case "bun.lock", "bun.lockb", "package-lock.json":
 			return nil
 		}
 		if strings.HasSuffix(path, ".zip") || watcherTempFile.MatchString(path) {
@@ -2472,14 +2553,28 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	unlock := lockRuntimeLifecycle(subcommand + " " + req.Name)
 	defer unlock()
 
+	watcher, err := pauseForDeploy(subcommand, req.Name)
+	if err != nil {
+		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if watcher.app == req.Name {
+		if subcommand == "clean" {
+			// The preview stays down until the user runs Redeploy.
+			watcher = nil
+		} else {
+			// A full deploy would put back what Undeploy removes.
+			watcher.neverDeploy = true
+		}
+	}
+
 	// Every card offers Undeploy, whatever app or cluster was logged in last.
 	// `ops ide clean` only touches local files and needs no session.
 	if subcommand != "clean" {
 		if err := ensureDevelopmentLogin(req.Name); err != nil {
-			writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 			return
 		}
-		defer restoreCurrentDevelopmentLogin()
 	}
 
 	log.Printf("Running ops ide %s for %s...", subcommand, req.Name)
@@ -2487,17 +2582,18 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	cmd.Dir = workbenchPath
 	out, runErr := cmd.CombinedOutput()
 	output := strings.TrimSpace(string(out))
+	warning := watcher.resume()
 	if runErr != nil {
 		log.Printf("ops ide %s for %s failed: %s, output: %s", subcommand, req.Name, runErr, output)
 		writeGitJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  fmt.Sprintf("ops ide %s failed: %s", subcommand, runErr),
+			"error":  withWarning(fmt.Sprintf("ops ide %s failed: %s", subcommand, runErr), warning),
 			"output": output,
 		})
 		return
 	}
 	log.Printf("ops ide %s for %s completed successfully", subcommand, req.Name)
 	writeGitJSON(w, http.StatusOK, map[string]string{
-		"message": doneMessage,
+		"message": withWarning(doneMessage, warning),
 		"output":  output,
 	})
 }

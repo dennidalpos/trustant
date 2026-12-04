@@ -570,23 +570,29 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 
 	unlock := lockRuntimeLifecycle("deploy " + req.Name)
 	defer unlock()
-	// Git Pull offers this for any card, whatever app was logged in last.
-	if err := ensureDevelopmentLogin(req.Name); err != nil {
+	watcher, err := pauseForDeploy("git deploy", req.Name)
+	if err != nil {
 		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	defer restoreCurrentDevelopmentLogin()
+	// Git Pull offers this for any card, whatever app was logged in last.
+	if err := ensureDevelopmentLogin(req.Name); err != nil {
+		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
+		return
+	}
 
 	var output bytes.Buffer
-	if err := runOpsIdeRefresh(workbenchPath, &output); err != nil {
+	deployErr := runOpsIdeRefresh(workbenchPath, &output)
+	warning := watcher.resume()
+	if deployErr != nil {
 		writeGitJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  err.Error(),
+			"error":  withWarning(deployErr.Error(), warning),
 			"output": strings.TrimSpace(output.String()),
 		})
 		return
 	}
 	writeGitJSON(w, http.StatusOK, map[string]string{
-		"message": "deployment completed",
+		"message": withWarning("deployment completed", warning),
 		"output":  strings.TrimSpace(output.String()),
 	})
 }
@@ -957,28 +963,27 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// ops ide clean
-	opsCleanCmd := exec.Command("ops", "ide", "clean")
-	opsCleanCmd.Dir = workbenchPath
-	if output, err := opsCleanCmd.CombinedOutput(); err != nil {
-		log.Printf("ops ide clean failed: %s, output: %s", err, string(output))
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "ops ide clean failed: " + string(output)})
+	watcher, err := pauseForDeploy("commit", req.Name)
+	if err != nil {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()})
 		return
 	}
-
-	// ops ide deploy
-	deployCmd := exec.Command("ops", "ide", "deploy")
-	deployCmd.Dir = workbenchPath
-	if output, err := deployCmd.CombinedOutput(); err != nil {
-		log.Printf("ops ide deploy failed: %s, output: %s", err, string(output))
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "ops ide deploy failed: " + string(output)})
+	deployErr := ""
+	for _, subcommand := range []string{"clean", "deploy"} {
+		cmd := exec.Command("ops", "ide", subcommand)
+		cmd.Dir = workbenchPath
+		if output, err := cmd.CombinedOutput(); err != nil {
+			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, string(output))
+			deployErr = fmt.Sprintf("ops ide %s failed: %s", subcommand, output)
+			break
+		}
+	}
+	warning := watcher.resume()
+	if deployErr != "" {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": withWarning(deployErr, warning)})
 		return
 	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"message": "committed and deployed successfully"})
+	writeGitJSON(w, http.StatusOK, map[string]string{"message": withWarning("committed and deployed successfully", warning)})
 }
 
 func handleGit(w http.ResponseWriter, r *http.Request) {
@@ -1086,6 +1091,11 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 			output = append(output, cleanOutput...)
 		}
 
+		watcher, watcherErr := pauseForDeploy("revert", req.Name)
+		if watcherErr != nil {
+			log.Printf("Warning: the watcher is not restarted after the revert: %s", watcherErr)
+		}
+
 		// Run ops ide clean after revert
 		opsCleanCmd := exec.Command("ops", "ide", "clean")
 		opsCleanCmd.Dir = workbenchPath
@@ -1106,6 +1116,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		} else {
 			output = append(output, opsDeployOutput...)
 		}
+		output = []byte(withWarning(string(output), watcher.resume()))
 	}
 
 	w.Header().Set("Content-Type", "application/json")

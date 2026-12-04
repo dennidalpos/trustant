@@ -53,6 +53,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   it logs in to production, and restarts them at the end. Before, a file saved
   meanwhile could be deployed to production, and the watcher stayed stopped after
   the publish.
+- **Commit, Revert, Undeploy and Git Pull > Deploy** restart the watcher and preview
+  of the application open in Edit. Before, the watcher stayed stopped, so later
+  edits of actions reached development only after Redeploy. Undeploy, Deploy and
+  Share of another application can no longer receive a file saved meanwhile.
 - The variables editor warns about values that `ops` passes to actions altered,
   such as passwords containing `$` or `"`. The copy of the `ops` deploy task in
   `oplugins/` passes them unchanged; the installed `ops` still uses the upstream one.

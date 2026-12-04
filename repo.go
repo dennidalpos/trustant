@@ -659,8 +659,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	func() {
 		unlock := lockRuntimeLifecycle("import shared variables " + req.Name)
 		defer unlock()
-		defer restoreCurrentDevelopmentLogin()
-		if _, err := refreshSharedForApp(req.Name); err != nil {
+		if _, err := refreshSharedWhileEditing("create", req.Name); err != nil {
 			log.Printf("Warning: failed to resolve shared variables for %s: %s", req.Name, err)
 		}
 	}()

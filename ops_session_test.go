@@ -48,6 +48,16 @@ func installFakeOpsSession(t *testing.T) (opsLog string) {
 	const script = `#!/bin/sh
 set -eu
 config=$HOME/.ops/config.json
+# These commands terminate the recorded watcher, as the real prerequisites do.
+pidfile=$HOME/.ops/tmp/deploy.pid
+case "$1 $2" in
+  "ide clean"|"ide deploy"|"ide undeploy")
+    if [ -e "$pidfile" ]; then
+      kill "$(cat "$pidfile")" 2>/dev/null || true
+      rm -f "$pidfile"
+    fi
+    ;;
+esac
 case "$1 $2" in
   "ide login")
     env=.env
@@ -66,7 +76,9 @@ case "$1 $2" in
     "$TEST_NODE" "$TEST_WATCHER"
     ;;
   *)
-    [ "$2" != deploy ] || [ -z "${DEPLOY_HOOK:-}" ] || sh -c "$DEPLOY_HOOK"
+    case "$2" in
+      deploy|undeploy) sh -c "${DEPLOY_HOOK:-true}" ;;
+    esac
     session=$(sed -n 's/.*"username":"\([^"]*\)","apihost":"\([^"]*\)".*/\1@\2/p' "$config" 2>/dev/null || true)
     echo "${session:-none} $*" >> "$OPS_LOG"
     ;;

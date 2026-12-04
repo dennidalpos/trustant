@@ -329,6 +329,36 @@ carry the app's development login, because Vite restarts when they change.
 after a publish, after `/api/shared/tree` and `POST /api/shared/<app>`, after the
 `handlePostRepo` hook, and after a card action on another app.
 
+### The watcher of the app in Edit
+
+The `ops ide devel` watcher of the app open in Edit deploys every saved file with
+that same session, and `ops ide clean`, `deploy` and `undeploy` of any app
+terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`). So the
+operations that run `ops` while an app is in Edit take charge of it
+(`pausedWatcher` in [launch.go](../launch.go)), under the lifecycle lock:
+
+| Operation | Watcher and preview of the app in Edit |
+|---|---|
+| Publish, of any app | stopped before the production login, restarted after the development one |
+| Undeploy, Git Pull > Deploy, Share, or creation with a `.env.shared`, of **another** app | stopped before that app's login, restarted after its own |
+| Commit, Revert, Undeploy and Git Pull > Deploy of the app itself | the session stays the same: the preview runs until the deploy ends, then both restart |
+| Clean of another app | restarted at the end |
+| Clean of the app itself | stay down until Redeploy ([4-launch.md](4-launch.md#post-apiclean)) |
+| Share of the app itself | untouched: its login keeps the session and terminates nothing |
+
+If the watcher cannot be stopped before a login as another app, the operation
+fails before that login. The restart uses `ops ide devel --fast`, which deploys
+nothing. When an action source under `packages/` changed since the operation
+started, it starts with the full deploy instead, so that edit is not lost. When the
+watcher was stopped first, the minute before counts too, because stopping it can
+interrupt a deploy. After Undeploy of the app itself it is always `--fast`, or the
+deploy would put back what was removed.
+
+The watcher never starts without the development login. Failing to log in or to
+restart does not change the outcome of the operation: the reason is appended to its
+`message`, `error` or `output`, with the advice to run **Utils > Redeploy** (Share and
+creation only log it). Only Publish waits for the preview to answer.
+
 ## Endpoints
 
 All validate the app name with `namePattern`.

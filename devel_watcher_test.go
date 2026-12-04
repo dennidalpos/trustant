@@ -48,7 +48,8 @@ func startFakeEditRuntime(t *testing.T, app string) (port, pgid int, sessions st
 	if err := os.MkdirAll(filepath.Dir(watcher), 0755); err != nil {
 		t.Fatal(err)
 	}
-	// The child stands for a deploy in progress.
+	// As in the real one, the preview is a child that outlives the watcher. Both
+	// record the session: the child also stands for a deploy in progress.
 	writeTestFile(t, watcher, `
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
@@ -57,12 +58,14 @@ const record = () => {
     try { session = fs.readFileSync(process.env.HOME + "/.ops/config.json", "utf8"); } catch {}
     fs.appendFileSync(process.env.TEST_SESSIONS, session + "\n");
 };
-if (process.argv[2] === "child") {
+if (process.argv[2] === "vite") {
     if (process.env.TEST_IGNORE_SIGTERM) process.on("SIGTERM", () => {});
-} else {
-    spawn(process.execPath, [__filename, "child"], { stdio: "inherit" });
     require("node:http").createServer((_, res) => res.end("preview"))
         .listen(Number(process.env.TEST_PORT), "127.0.0.1");
+} else {
+    fs.mkdirSync(process.env.HOME + "/.ops/tmp", { recursive: true });
+    fs.writeFileSync(process.env.HOME + "/.ops/tmp/deploy.pid", String(process.pid));
+    spawn(process.execPath, [__filename, "vite"], { stdio: "inherit" });
 }
 setInterval(record, 10);
 `)
@@ -75,6 +78,9 @@ setInterval(record, 10);
 	}
 	port = listener.Addr().(*net.TCPAddr).Port
 	listener.Close()
+	originalPort := develPreviewPort
+	develPreviewPort = port
+	t.Cleanup(func() { develPreviewPort = originalPort })
 	sessions = filepath.Join(root, "sessions.log")
 	t.Setenv("TEST_NODE", node)
 	t.Setenv("TEST_WATCHER", watcher)
@@ -148,6 +154,7 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 				t.Setenv("TEST_IGNORE_SIGTERM", "1")
 			}
 			port, pgid, sessions := startFakeEditRuntime(t, "editapp")
+			fakeWatcherPid(t)
 			t.Setenv("FAIL_LOGIN_USER", test.failLogin)
 			// Long enough for a watcher left running to notice the session.
 			hook := "sleep 0.3"
@@ -160,8 +167,8 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 			}
 
 			rec := httptest.NewRecorder()
-			servePublishRemote(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(
-				`{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`)), port)
+			handlePublishRemote(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(
+				`{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`)))
 
 			if !strings.Contains(rec.Body.String(), test.wantResult) {
 				t.Errorf("result = %s, want %s", rec.Body, test.wantResult)
@@ -183,13 +190,119 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 	}
 }
 
+// fakeWatcherPid waits for the fixture watcher to record itself.
+func fakeWatcherPid(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(os.Getenv("HOME"), ".ops", "tmp", "deploy.pid")
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if data, err := os.ReadFile(path); err == nil && len(data) > 0 {
+			return string(data)
+		}
+	}
+	return ""
+}
+
+// Every `ops ide` command terminates the watcher, and a login as another app
+// turns its deploys to that app. Neither may outlast the operation.
+func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
+	const (
+		dev     = "@http://dev.example.test"
+		fast    = "start ide devel --fast\n"
+		full    = "start ide devel\n"
+		own     = "editapp" + dev + " ide "
+		other   = "login demoapp" + dev + "\n"
+		demo    = "demoapp" + dev + " ide "
+		backTo  = "login editapp" + dev + "\n"
+		editing = `{"name":"editapp","cmd":"checkout ."}`
+		card    = `{"name":"demoapp"}`
+	)
+	shareTree := func(app string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) { handleSharedTree(w, app) }
+	}
+	for _, test := range []struct {
+		name       string
+		handler    http.HandlerFunc
+		body       string
+		editDuring bool
+		wantLog    string
+		stays      bool // the watcher is not restarted
+		down       bool // the watcher stays stopped
+	}{
+		{name: "commit", handler: handleGitSave, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
+		{name: "commit, edited meanwhile", handler: handleGitSave, body: editing, editDuring: true, wantLog: own + "clean\n" + own + "deploy\n" + full},
+		{name: "revert", handler: handleGit, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
+		{name: "own git deploy", handler: handleGitDeploy, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
+		{name: "own undeploy", handler: handleUndeploy, body: editing, editDuring: true, wantLog: own + "undeploy\n" + fast},
+		{name: "own clean", handler: handleClean, body: editing, wantLog: own + "clean\n", down: true},
+		{name: "own share", handler: shareTree("editapp"), wantLog: backTo, stays: true},
+		{name: "git deploy", handler: handleGitDeploy, body: card, wantLog: other + demo + "clean\n" + demo + "deploy\n" + backTo + fast},
+		{name: "undeploy, edited meanwhile", handler: handleUndeploy, body: card, editDuring: true, wantLog: other + demo + "undeploy\n" + backTo + full},
+		{name: "clean", handler: handleClean, body: card, wantLog: own + "clean\n" + fast},
+		{name: "share", handler: shareTree("demoapp"), wantLog: other + backTo + fast},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opsLog := installFakeOpsSession(t)
+			makeWorkbench(t, "demoapp")
+			_, editPath := makeSavedApp(t, "editapp")
+			action := filepath.Join(editPath, "packages", "api", "hello.py")
+			if err := os.MkdirAll(filepath.Dir(action), 0755); err != nil {
+				t.Fatal(err)
+			}
+			writeTestFile(t, action, "old\n")
+			gitRun(t, editPath, "add", "-A")
+			gitRun(t, editPath, "commit", "-m", "action")
+			old := time.Now().Add(-time.Hour)
+			if err := os.Chtimes(action, old, old); err != nil {
+				t.Fatal(err)
+			}
+			setDevelopmentSession(t, "editapp")
+			port, pgid, sessions := startFakeEditRuntime(t, "editapp")
+			before := fakeWatcherPid(t)
+			// Long enough for a watcher left running to notice the session.
+			hook := "sleep 0.2"
+			if test.editDuring {
+				hook += "; touch '" + action + "'"
+			}
+			t.Setenv("DEPLOY_HOOK", hook)
+			if err := os.Remove(opsLog); err != nil {
+				t.Fatal(err)
+			}
+
+			rec := postJSON(test.handler, test.body)
+			if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"error"`) || strings.Contains(rec.Body.String(), "did not restart") {
+				t.Fatalf("HTTP %d: %s", rec.Code, rec.Body)
+			}
+			if log := readOpsLog(t, opsLog); log != test.wantLog {
+				t.Errorf("ops commands:\n%swant:\n%s", log, test.wantLog)
+			}
+			if seen, err := os.ReadFile(sessions); err != nil || strings.Contains(string(seen), "demoapp") {
+				t.Errorf("the watcher ran with the session of another app (read error %v)", err)
+			}
+			if group, err := getpgid(pgid); err != nil || group != pgid {
+				t.Error("TruACP was stopped")
+			}
+			if test.down {
+				return
+			}
+			after := fakeWatcherPid(t)
+			pid, err := strconv.Atoi(after)
+			if err != nil || !processInGroup(pid, pgid) || (after == before) != test.stays {
+				t.Errorf("watcher pid %q, before %q", after, before)
+			}
+			if err := waitForPort(port, 10*time.Second); err != nil {
+				t.Errorf("preview: %s", err)
+			}
+		})
+	}
+}
+
 func TestPackagesChangedSinceIgnoresGeneratedFiles(t *testing.T) {
 	root := t.TempDir()
 	since := time.Now().Add(-time.Minute)
 	if packagesChangedSince(root, since) {
 		t.Fatal("an app without packages counts as changed")
 	}
-	for _, name := range []string{"api/hello.zip", "api/hello/node_modules/x.js", "api/hello/virtualenv/x.py", "api/hello/__pycache__/x.pyc", "api/hello.py.tmp12"} {
+	for _, name := range []string{"api/hello.zip", "api/hello/node_modules/x.js", "api/hello/virtualenv/x.py", "api/hello/__pycache__/x.pyc", "api/hello.py.tmp12", "api/hello/bun.lock"} {
 		path := filepath.Join(root, "packages", name)
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 			t.Fatal(err)

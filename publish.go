@@ -254,10 +254,6 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 // handlePublishRemote handles POST /api/publish/remote
 // Deploys to a production OpenServerless environment
 func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
-	servePublishRemote(w, r, opsdevelPort)
-}
-
-func servePublishRemote(w http.ResponseWriter, r *http.Request, previewPort int) {
 	if !requireValidLicense(w) {
 		return
 	}
@@ -417,7 +413,7 @@ func servePublishRemote(w http.ResponseWriter, r *http.Request, previewPort int)
 	// the app open in Edit deploys with that session, so it must not run until
 	// development is logged in again.
 	reportProgress(w, 5, "Connecting to Trustant Serverless...")
-	resumeDevelopment, err := pauseDevelWatcher(previewPort)
+	watcher, err := pauseDevelWatcher("publish")
 	if err != nil {
 		log.Printf("Publish of %s stopped before the production login: %s", req.Name, err)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
@@ -428,21 +424,19 @@ func servePublishRemote(w http.ResponseWriter, r *http.Request, previewPort int)
 	}
 	publishErr := deployProduction(w, &output, req.Name, workbenchPath, prod["OPS_APIHOST"])
 	reportProgress(w, publishRemoteProgressTotal, "Returning to development...")
-	warning := resumeDevelopment()
-	if warning != "" {
-		warning = "\n\n" + warning
-	}
+	watcher.waitReady = true
+	warning := watcher.resume()
 
 	if publishErr != nil {
 		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, output.String())
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  publishErr.Error() + warning,
+			"error":  withWarning(publishErr.Error(), warning),
 			"output": strings.TrimSpace(output.String()),
 		})
 		return
 	}
 	writePublishJSON(w, http.StatusOK, map[string]string{
-		"message": "Published successfully" + warning,
+		"message": withWarning("Published successfully", warning),
 		"output":  strings.TrimSpace(output.String()),
 	})
 }

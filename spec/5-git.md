@@ -17,7 +17,8 @@ Return the output.
 The revert holds the lifecycle lock and, like Commit, is refused (HTTP 409) when
 another app is active. The deploy goes to the app's development session; when
 that login fails the files stay reverted, the deploy is skipped and the output
-says so.
+says so. The watcher and the preview restart at the end
+([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 `git clean` here must **never** be given `-x`. Trustant's generated runtime
 state — `.mcp.json`, `.acp-data/`, `.env`, and the `CLAUDE.md`/`.claude` links —
@@ -113,6 +114,8 @@ Execute the following git commands in sequence:
    reported after the commit is safe, and nothing is deployed
 6. `ops ide clean` to clean the IDE state
 7. `ops ide deploy` to deploy updated code
+8. restart the watcher and the preview, which steps 6 and 7 terminate, also when one
+   of them fails ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit))
 
 If any step fails, return `{"error": <error message>}`.
 If successful, return `{"message": "committed and deployed successfully"}`.
@@ -184,7 +187,8 @@ workspace repository's symbolic default branch instead of assuming `main`:
 and requires an existing workbench. Under the lifecycle lock it makes the global
 `ops` session the app's development session, failing when it cannot, runs
 `ops ide clean` followed by `ops ide deploy` in that workbench and returns their
-output. The app open in Edit is logged back in when it is a different one.
+output. The app open in Edit is logged back in when it is a different one, and its
+watcher restarts ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 The applications UI offers this endpoint only after a successful pull with
 `workbench_updated: true`. Declining the prompt performs no `ops` command;
