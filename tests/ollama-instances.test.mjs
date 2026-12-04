@@ -236,3 +236,21 @@ test('shows nothing extra when no host Ollama is detected', async () => {
     await ui.control.refresh();
     assert.equal(ui.detectedRow.classList.contains('hidden'), true);
 });
+
+test('a network failure is reported and leaves the controls usable', async () => {
+    const server = fakeServer({ instances: [{ id: 'a', name: 'Lab', url: 'http://h:1' }] });
+    const online = server.fetchImpl;
+    let offline = false;
+    const ui = build({ fetchImpl: (...args) => offline ? Promise.reject(new Error('offline')) : online(...args) });
+    await ui.control.refresh();
+    offline = true;
+    ui.toggle.checked = true;
+    await ui.toggle.listeners.change();
+    assert.match(ui.status.textContent, /offline/);
+    assert.equal(ui.toggle.disabled, false);
+    assert.equal(ui.toggle.checked, false);
+    await ui.removeBtn.listeners.click();
+    assert.equal(ui.removeBtn.disabled, false);
+    await ui.control.refresh();
+    assert.match(ui.status.textContent, /offline/);
+});

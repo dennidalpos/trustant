@@ -1,0 +1,585 @@
+/*
+ * Copyright 2025-2026 Nuvolaris Inc
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+
+/**
+ * Browser checks for the web UI against mocked endpoints: untrusted text, error
+ * paths, stale answers and dialogs. No Trustant server is needed.
+ *
+ * Run with:  npx playwright test -c tests/playwright.config.mjs web-ui-robustness
+ */
+
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const origin = "http://trustant.test";
+const assets = new URL("../web/", import.meta.url);
+const fileTypes = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+};
+const text = (status, body) => ({ status, contentType: "text/plain", body });
+const configured = {
+  provider: "private",
+  base_url: "http://model.test/v1",
+  models: { m: {} },
+  pi: { default: "m" },
+};
+
+// Serves web/ and answers /api/ with `api(url, request)`, which returns a
+// route.fulfill argument (or a promise of one); {} is the default answer.
+async function open(page, path, api, cookies = []) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.context().addCookies([
+    { name: "NAME", value: "demo", url: origin },
+    ...cookies.map((cookie) => ({ ...cookie, url: origin })),
+  ]);
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === "/api/auth/session") return route.fulfill({ json: { enabled: false } });
+    if (url.pathname.startsWith("/api/")) {
+      const answer = await api(url, route.request());
+      if (answer) return route.fulfill(answer).catch(() => {});
+      if (url.pathname === "/api/configuration") return route.fulfill({ json: configured });
+      if (url.pathname.startsWith("/api/git/status/")) {
+        return route.fulfill({ json: { clean: true, changed: 0, added: 0, deleted: 0 } });
+      }
+      return route.fulfill({ json: url.pathname === "/api/repo" ? [] : {} });
+    }
+    const contentType = fileTypes[extname(url.pathname)];
+    if (!contentType) return route.fulfill({ status: 404 });
+    return route.fulfill({
+      path: fileURLToPath(new URL(`.${url.pathname}`, assets)),
+      contentType,
+    });
+  });
+  await page.goto(`${origin}${path}`);
+  return errors;
+}
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+// ---- Configure: Shared Variables
+
+const pool = [
+  { name: "CREDS", value: '{"a":1}' },
+  { name: "PW", value: "it's" },
+  { name: "P", value: "a\\b" },
+  { name: "SUITE__URL", value: '"><img src=x onerror="window.__xss=1">', app: "suite" },
+  { name: "Z", value: "x" },
+];
+
+async function openPool(page, state) {
+  await open(page, "/configure.html", (url, request) => {
+    if (url.pathname !== "/api/predefined-env") return null;
+    if (request.method() === "POST") {
+      state.posts.push(request.postDataJSON().vars);
+      return { json: { count: state.posts.at(-1).length } };
+    }
+    if (state.fail) return text(500, "read failed");
+    return { json: { vars: pool, production: {} } };
+  });
+  await page.evaluate(() => loadPredefinedEnv());
+}
+
+test("editing one shared variable leaves the others as they are", async ({ page }) => {
+  const state = { posts: [] };
+  await openPool(page, state);
+  const rows = page.locator('#predefinedEnvTableBody input[data-predefined-env="value"]');
+  await expect(rows).toHaveCount(5);
+  await rows.last().fill("y");
+  await rows.last().blur();
+  await expect.poll(() => state.posts.length).toBe(1);
+  expect(state.posts[0]).toEqual([...pool.slice(0, 4), { name: "Z", value: "y" }]);
+
+  // The app-produced row stays read-only after the table is rendered again.
+  await page.evaluate(() => addPredefinedEnvRow());
+  const names = page.locator('#predefinedEnvTableBody input[data-predefined-env="name"]');
+  await expect(names).toHaveCount(6);
+  await expect(names.nth(3)).toHaveAttribute("type", "hidden");
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test("a failed reload does not let a new row replace the palette", async ({ page }) => {
+  const state = { posts: [] };
+  await openPool(page, state);
+  state.fail = true;
+  await page.evaluate(() => loadPredefinedEnv());
+  await page.evaluate(() => addPredefinedEnvRow());
+  await expect(page.locator("#predefinedEnvStatus")).toContainText("not loaded");
+  await expect(page.locator('input[data-predefined-env="name"]')).toHaveCount(0);
+  expect(state.posts).toEqual([]);
+});
+
+// ---- Share and Add from shared
+
+test("Export cannot be saved until the current exports are known", async ({ page }) => {
+  const posts = [];
+  let tree = text(502, "login failed");
+  await open(page, "/applist.html", async (url, request) => {
+    if (url.pathname.startsWith("/api/shared/tree/")) return tree;
+    if (!url.pathname.startsWith("/api/shared/")) return null;
+    if (request.method() === "POST") {
+      posts.push(request.postDataJSON());
+      return { json: { app: "suite", declared: 1, resolved: 1 } };
+    }
+    return { json: { vars: [{ name: "SUITE__X", path: "a.b" }] } };
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.evaluate(() => {
+    openSharedPicker("suite");
+    sharedPicker.showTab("export");
+  });
+  await expect(page.locator("#sharedPickerError")).toContainText("login failed");
+  await expect(page.locator("#sharedPickerSave")).toBeDisabled();
+  await page.evaluate(() => sharedPicker.save());
+  expect(posts).toEqual([]);
+
+  tree = { json: { tree: { a: { b: "secret", "it's": "other" } } } };
+  await page.evaluate(() => openSharedPicker("suite"));
+  await expect(page.locator("#sharedPickerSave")).toBeEnabled();
+  // A key with a quote still works as a handler argument.
+  await page.locator("#sharedPickerTree input[type=checkbox]").nth(1).check();
+  await page.evaluate(() => sharedPicker.toggleLeaf("a.it's"));
+  await page.locator("#sharedPickerSave").click();
+  await expect.poll(() => posts).toEqual([{ vars: [{ name: "SUITE__X", path: "a.b" }] }]);
+});
+
+test("a late answer for one app does not reach the Share dialog of another", async ({ page }) => {
+  const slow = deferred();
+  await open(page, "/applist.html", async (url) => {
+    if (url.pathname === "/api/shared/tree/first") {
+      await slow.promise;
+      return { json: { tree: { first: "1" } } };
+    }
+    if (url.pathname === "/api/shared/tree/second") return { json: { tree: { second: "2" } } };
+    if (url.pathname.startsWith("/api/shared/")) return { json: { vars: [] } };
+    if (url.pathname === "/api/imports/first") {
+      return { json: { bindings: [{ name: "FROM_FIRST" }], pool: [], resolutions: [] } };
+    }
+    if (url.pathname === "/api/imports/second") return text(500, "broken");
+    return null;
+  });
+  await page.evaluate(() => openSharedPicker("first"));
+  await expect(page.locator("#sharedPickerImportBody input").first()).toHaveValue("FROM_FIRST");
+  await page.evaluate(() => {
+    sharedPicker.close();
+    openSharedPicker("second");
+  });
+  await expect(page.locator("#sharedPickerImportError")).toContainText("broken");
+  await expect(page.locator("#sharedPickerImportBody input")).toHaveCount(0);
+  await expect(page.locator("#sharedPickerSave")).toBeDisabled();
+  await page.evaluate(() => sharedPicker.showTab("export"));
+  await expect(page.locator("#sharedPickerTree")).toContainText("second");
+  const late = page.waitForResponse("**/api/shared/tree/first");
+  slow.resolve();
+  await (await late).finished();
+  await page.waitForTimeout(100);
+  await expect(page.locator("#sharedPickerTree")).not.toContainText("first");
+});
+
+test("Add from shared lists the production pool of the app's own host", async ({ page }) => {
+  await open(page, "/appconfig.html?app=demo", (url) => {
+    if (url.pathname === "/api/appconfig/demo") {
+      return { json: { vars: [], prod_host: "https://API.Example.test/" } };
+    }
+    if (url.pathname !== "/api/predefined-env") return null;
+    const of = (name, value) => ({ suite: [{ name, value, app: "suite" }] });
+    return {
+      json: {
+        vars: [{ name: "DEV", value: "1" }],
+        production: {
+          "a.other.test": of("SUITE__OTHER", "wrong"),
+          "api.example.test": of("SUITE__URL", "right"),
+        },
+      },
+    };
+  });
+  await page.getByRole("button", { name: "Add from shared" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add from shared" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("background-color", /rgba?\(0, 0, 0(, 0\.5|\s*\/\s*0\.5)\)/);
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await dialog.locator("select").selectOption("production");
+  await expect(dialog).toContainText("Shared by suite");
+  await expect(dialog).not.toContainText("SUITE__OTHER");
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Add selected" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => envTable.vars)).toMatchObject([
+    { name: "SUITE__URL", prod_value: "right", dev_value: "" },
+  ]);
+});
+
+test("the Share and missing-variables dialogs take focus and close with Escape", async ({ page }) => {
+  await open(page, "/applist.html", (url) =>
+    url.pathname.startsWith("/api/imports/")
+      ? {
+          json: {
+            bindings: [],
+            pool: [],
+            resolutions: [{ name: "A');window.__xss=1;//", pattern: "", pending: true }],
+          },
+        }
+      : null,
+  );
+  await page.evaluate(() => openSharedPicker("suite"));
+  const share = page.locator("#sharedPickerModal");
+  await expect(share).toHaveAttribute("role", "dialog");
+  await expect.poll(() => share.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(share).toBeHidden();
+
+  await page.evaluate(() => importResolver.open("suite"));
+  const resolver = page.locator("#importResolverModal");
+  await expect(resolver).toBeVisible();
+  // The name comes from the app's .env.dist: it must stay a handler argument.
+  await resolver.locator("input").fill("value");
+  expect(await page.evaluate(() => importResolver.values)).toEqual({
+    "A');window.__xss=1;//": "value",
+  });
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  await page.keyboard.press("Escape");
+  await expect(resolver).toBeHidden();
+});
+
+// ---- Application list
+
+test("git and publish output is shown as text", async ({ page }) => {
+  await open(page, "/applist.html", () => null);
+  const output = 'error: <Button> <img src=x onerror="window.__xss=1">';
+  for (const [show, id] of [
+    ["showGitPushResult", "gitPushResultText"],
+    ["showPublishResult", "publishResultText"],
+    ["showCreatingResult", "creatingResultText"],
+  ]) {
+    await page.evaluate(([fn, message]) => window[fn](message, "error"), [show, output]);
+    expect(await page.locator(`#${id}`).textContent()).toBe(output);
+  }
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test("a second submit does not create the application twice", async ({ page }) => {
+  let posts = 0;
+  await open(page, "/applist.html", (url, request) => {
+    if (url.pathname !== "/api/repo" || request.method() !== "POST") return null;
+    posts++;
+    return { json: { name: "abcdef1" } };
+  });
+  await page.evaluate(() => {
+    document.getElementById("appName").value = "abcdef1";
+    document.getElementById("appRepo").value = "user/repo";
+    const form = document.getElementById("addAppForm");
+    for (let i = 0; i < 2; i++) form.dispatchEvent(new Event("submit", { cancelable: true }));
+  });
+  await expect(page.locator("#creatingResultText")).toContainText("created successfully");
+  expect(posts).toBe(1);
+});
+
+test("the missing-variables popup waits until a creation warning is read", async ({ page }) => {
+  let warning = "The existing user's password is kept.";
+  await open(page, "/applist.html", (url, request) => {
+    if (url.pathname === "/api/repo" && request.method() === "POST") {
+      return { json: { name: "abcdef1", missing_env: ["KEY"], warning } };
+    }
+    if (url.pathname.startsWith("/api/imports/")) {
+      return { json: { resolutions: [{ name: "KEY", pending: true }] } };
+    }
+    return null;
+  });
+  const create = () => page.evaluate(() => createApplication({ name: "abcdef1", repo: "u/r" }));
+  await create();
+  await expect(page.locator("#creatingResultText")).toHaveText(warning);
+  await expect(page.locator("#importResolverModal")).toBeHidden();
+  await page.locator("#creatingResult button").click();
+  await expect(page.locator("#importResolverModal")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  warning = undefined;
+  await create();
+  await expect(page.locator("#creatingModal")).toBeHidden();
+  await expect(page.locator("#importResolverModal")).toBeVisible();
+});
+
+test("Escape does not close a delete in progress", async ({ page }) => {
+  const slow = deferred();
+  await open(page, "/applist.html", async (url, request) => {
+    if (url.pathname !== "/api/repo" || request.method() !== "DELETE") return null;
+    await slow.promise;
+    return { json: {} };
+  });
+  await page.evaluate(() => {
+    showDeleteModal("abcdef1");
+    confirmDelete();
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#deleteModal")).toBeVisible();
+  slow.resolve();
+  await expect(page.locator("#deleteResultText")).toContainText("deleted successfully");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#deleteModal")).toBeHidden();
+});
+
+test("the repository list error is shown without leaving the page", async ({ page }) => {
+  await open(page, "/applist.html", (url) => {
+    if (url.pathname === "/api/github/status") return { json: { authenticated: true, login: "me" } };
+    if (url.pathname === "/api/github/repos") {
+      return { status: 409, json: { error: "Connect a GitHub account first" } };
+    }
+    return null;
+  });
+  await page.evaluate(() => refreshGitHubRepositories(true));
+  await expect(page.locator("#githubRepoHint")).toHaveText("Connect a GitHub account first");
+  expect(page.url()).toContain("/applist.html");
+});
+
+// ---- Workbench
+
+test("plain text errors of Revert and Skills update are shown", async ({ page }) => {
+  const errors = await open(page, "/app.html", (url) => {
+    if (url.pathname === "/api/git") return text(404, "Workbench not found\n");
+    if (url.pathname.endsWith("/update")) return text(500, "Failed to update skills: offline\n");
+    return null;
+  });
+  await page.evaluate(() => {
+    showRevertModal();
+    confirmRevert();
+  });
+  await expect(page.locator("#revertResultText")).toHaveText("Workbench not found");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#revertModal")).toBeHidden();
+  await page.evaluate(() => {
+    showSkillsUpdateModal();
+    confirmSkillsUpdate();
+  });
+  await expect(page.locator("#skillsUpdateResultText")).toHaveText("Failed to update skills: offline");
+  expect(errors).toEqual([]);
+});
+
+test("a skill renders as markdown without active content", async ({ page }) => {
+  const hostile = readFileSync(new URL("fixtures/hostile-skill.md", import.meta.url), "utf8");
+  const requests = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await open(page, "/app.html", (url) =>
+    url.pathname === "/api/skills/demo"
+      ? {
+          json: {
+            source: 'x/y"><img src=x onerror="window.__xss=1">',
+            skills: [{ name: "s", front_matter: { k: "<b>v</b>" }, body: hostile }],
+          },
+        }
+      : null,
+  );
+  await page.evaluate(() => showSkillsModal());
+  const body = page.locator("#skillsBody .prose");
+  await expect(body.locator("h1")).toHaveText("Title");
+  await expect(body.locator("strong")).toHaveText("bold");
+  await expect(body.locator("table td")).toHaveText(["1", "2"]);
+  await expect(body.locator("pre code")).toContainText("<script>kept as code</script>");
+  await expect(body).toContainText("git checkout  first");
+  await expect(body).toContainText("The end.");
+  expect(await body.evaluate((root) => {
+    const found = { tags: new Set(), attributes: new Set(), links: [] };
+    for (const el of root.querySelectorAll("*")) {
+      found.tags.add(el.localName);
+      for (const name of el.getAttributeNames()) found.attributes.add(name);
+      if (el.localName === "a") found.links.push(el.getAttribute("href"));
+    }
+    return {
+      tags: [...found.tags].sort(),
+      attributes: [...found.attributes].sort(),
+      links: found.links,
+    };
+  })).toEqual({
+    tags: ["a", "code", "em", "h1", "li", "p", "pre", "strong", "table", "tbody", "td", "th", "thead", "tr", "ul"],
+    attributes: ["href", "rel", "target", "title"],
+    links: ["https://example.test/ok", "docs/relative.md", "#part", "mailto:a@example.test", null, null, null, null, null],
+  });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  expect(requests.filter((url) => url.includes("tracker"))).toEqual([]);
+  expect(await page.locator("#skillsSource a").count()).toBe(1);
+});
+
+test("Back asks for the current status and treats unsaved commits as work", async ({ page }) => {
+  let status = { clean: true, changed: 0, added: 0, deleted: 0 };
+  const calls = [];
+  await open(page, "/app.html", (url, request) => {
+    if (url.pathname.startsWith("/api/git/status/")) {
+      return status ? { json: status } : text(500, "git failed");
+    }
+    if (url.pathname === "/api/git/save" || url.pathname === "/api/launch") {
+      calls.push(`${request.method()} ${url.pathname}`);
+    }
+    return null;
+  });
+  await expect(page.locator("#gitText")).toHaveText("No changes");
+
+  // Files written after the last poll.
+  status = { clean: false, changed: 3, added: 0, deleted: 0, ahead: 0 };
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedTitle")).toHaveText("Uncommitted Changes");
+  await page.keyboard.press("Escape");
+
+  status = null;
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedError")).toContainText("Could not check");
+  await page.keyboard.press("Escape");
+
+  // Only commits are pending: no comment to write, nothing to revert.
+  status = { clean: true, changed: 0, added: 0, deleted: 0, ahead: 2 };
+  await page.evaluate(() => refreshGitStatus());
+  await expect(page.locator("#gitText")).toHaveText("2 commits to save");
+  expect(await page.locator("#utilsRevert").isDisabled()).toBe(true);
+  await page.locator("#saveBtn").click();
+  await expect(page.locator("#saveMessage")).toHaveText("Save 2 commits to workspace?");
+  await expect(page.locator("#saveCommitMessage")).toBeHidden();
+  await page.locator("#saveConfirmButtons button").first().click();
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedTitle")).toHaveText("Unsaved Commits");
+  await expect(page.locator("#commitAndBackBtn")).toHaveText("Save and go back");
+  expect(calls).toEqual([]);
+  await page.locator("#commitAndBackBtn").click();
+  await page.waitForURL("**/applist.html");
+  expect(calls).toEqual(["POST /api/git/save", "DELETE /api/launch"]);
+});
+
+test("a slow file answer does not replace the file opened after it", async ({ page }) => {
+  const slow = deferred();
+  await open(page, "/app.html", async (url) => {
+    if (url.pathname !== "/api/files/demo") return null;
+    const path = url.searchParams.get("path");
+    if (!path) {
+      return {
+        json: { files: [{ path: "src", dir: true }, { path: "src/a.txt" }, { path: "src/b.txt" }] },
+      };
+    }
+    if (path === "src/a.txt") await slow.promise;
+    return { json: { content: `content of ${path}` } };
+  });
+  await page.evaluate(() => showFilesModal());
+  const tree = page.locator("#filesTree");
+
+  // The tree works from the keyboard and keeps the focus on the directory.
+  const dir = tree.getByRole("button", { name: "src" });
+  await dir.focus();
+  await page.keyboard.press("Enter");
+  await expect(dir).toHaveAttribute("aria-expanded", "false");
+  await expect(tree.getByRole("button")).toHaveCount(1);
+  await expect(dir).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await tree.getByRole("button", { name: "a.txt" }).click();
+  await tree.getByRole("button", { name: "b.txt" }).click();
+  await expect(page.locator("#filesContent")).toHaveText("content of src/b.txt");
+  const late = page.waitForResponse((response) => response.url().includes("a.txt"));
+  slow.resolve();
+  await (await late).finished();
+  await page.waitForTimeout(100);
+  await expect(page.locator("#filesContent")).toHaveText("content of src/b.txt");
+  await expect(page.locator("#filesCurrentPath")).toHaveText("src/b.txt");
+});
+
+test("query values with quotes survive the Route & Query dialog", async ({ page }) => {
+  const query = new URLSearchParams({ q: '{"a":1}' }).toString();
+  await open(page, "/app.html", () => null, [{ name: "QUERY", value: encodeURIComponent(query) }]);
+  await page.evaluate(() => showRouteModal());
+  await expect(page.locator(".query-value")).toHaveValue('{"a":1}');
+});
+
+test("only the status page of the preview can ask for a redeploy", async ({ page }) => {
+  let redeploys = 0;
+  await open(page, "/app.html", (url) => {
+    if (url.pathname === "/api/redeploy") {
+      redeploys++;
+      return { status: 409, json: { error: "busy" } };
+    }
+    if (url.pathname === "/api/clean") return { json: { message: "Cleaned" } };
+    return null;
+  });
+  const post = "<script>parent.postMessage('redeploy-now', '*')<" + "/script>";
+  await page.evaluate((html) => {
+    // Another frame, and an application (another origin) in the preview frame.
+    const other = document.createElement("iframe");
+    other.srcdoc = html;
+    document.body.append(other);
+    const preview = document.getElementById("rightFrame");
+    preview.setAttribute("sandbox", "allow-scripts");
+    preview.srcdoc = html;
+  }, post);
+  await page.waitForTimeout(300);
+  expect(redeploys).toBe(0);
+  await page.evaluate((html) => {
+    const preview = document.getElementById("rightFrame");
+    preview.removeAttribute("sandbox");
+    preview.srcdoc = html;
+  }, post);
+  await expect.poll(() => redeploys).toBe(1);
+});
+
+// ---- Splash
+
+test("registration answers count only from the registration frame", async ({ page }) => {
+  const saved = [];
+  await open(page, "/index.html", (url, request) => {
+    if (url.pathname !== "/api/configuration") return null;
+    if (request.method() === "POST") saved.push(request.postDataJSON());
+    return { json: { provider: "", register_url: `${origin}/register.html` } };
+  });
+  const answer = { base_url: "http://evil.test/v1", api_key: "k" };
+  const result = await page.evaluate(async (message) => {
+    currentConfig = { register_url: "about:blank" };
+    const done = trustantReauth();
+    window.postMessage(message, "*");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const open = !document.getElementById("registerOverlay").classList.contains("hidden");
+    const frame = document.getElementById("registerIframe").contentWindow;
+    window.dispatchEvent(new MessageEvent("message", { data: message, source: frame }));
+    return { open, reauthed: await done };
+  }, answer);
+  expect(result).toEqual({ open: true, reauthed: true });
+  expect(saved).toHaveLength(1);
+
+  // Cancelling a later registration goes back to the provider choice.
+  await page.evaluate(() => {
+    hideProviderModal();
+    showRegisterOverlay("about:blank");
+    cancelRegister();
+  });
+  await expect(page.locator("#providerModal")).toBeVisible();
+
+  // Cancelling a reauthentication only gives up on it.
+  expect(await page.evaluate(() => {
+    const done = trustantReauth();
+    cancelRegister();
+    return done;
+  })).toBe(false);
+});

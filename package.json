@@ -9,6 +9,8 @@
     "test:ollama-local": "node --test tests/ollama-local.test.mjs",
     "test:ollama-instances": "node --test tests/ollama-instances.test.mjs",
     "test:applist-labels": "node --test tests/applist-labels.test.mjs",
+    "test:envtable": "node --test tests/envtable.test.mjs",
+    "test:web-modules": "node --test tests/web-modules.test.mjs",
     "test:tailwind-css": "node --test tests/tailwind-css.test.mjs",
     "build:css": "tailwindcss -i assets/styles/tailwind.input.css -o web/tailwind.css --minify"
   },

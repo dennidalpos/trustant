@@ -26,6 +26,7 @@
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/envtable.js"></script>
     <script src="js/marked.min.js"></script>
+    <script src="js/sanitize-html.js"></script>
     <script src="js/xterm.min.js"></script>
     <script src="js/xterm-addon-fit.min.js"></script>
     <script src="js/tutorial.js" defer></script>
@@ -287,8 +288,8 @@
     <!-- Unsaved Changes Warning Modal -->
     <div id="unsavedModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
-            <h3 class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Uncommitted Changes</h3>
-            <p class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
+            <h3 id="unsavedTitle" class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Uncommitted Changes</h3>
+            <p id="unsavedMessage" class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
             <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-red-700 nu-code nu-output p-3 whitespace-pre-wrap"></p>
             <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
                 <input type="checkbox" class="autoCommitToggle" onchange="setAutoCommitOnBack(this.checked)">
@@ -684,23 +685,42 @@
             openGatedFrame('rightFrame', 'vite', rightURL, currentRoute + q, '#' + currentRoute);
         }
 
-        // Git status tracking
-        let gitStatusClean = true;
+        // Git status tracking. `clean` covers the workbench files, `ahead` the
+        // commits (usually the assistant's) not yet saved to the app repository.
+        // Both are lost with the workbench, so either one is something to save.
+        let gitStatus = { clean: true, ahead: 0 };
+
+        function nothingToSave(status) {
+            return status.clean && status.ahead === 0;
+        }
+
+        function onlyCommitsToSave(status) {
+            return status.clean && status.ahead > 0;
+        }
+
+        function commitsText(count) {
+            return count + (count === 1 ? ' commit' : ' commits');
+        }
 
         function warnBeforeLeavingEdit(event) {
             event.preventDefault();
             event.returnValue = true;
         }
 
+        // Resolves to the fresh status, or to null when it could not be read.
         async function refreshGitStatus() {
-            if (!appName) return;
+            if (!appName) return null;
             try {
-                const resp = await fetch(`/api/git/status/${encodeURIComponent(appName)}`, { cache: 'no-store' });
+                const resp = await fetch(`/api/git/status/${encodeURIComponent(appName)}`, {
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(15000)
+                });
                 const data = await resp.json();
-                if (!resp.ok || typeof data.clean !== 'boolean') return;
+                if (!resp.ok || typeof data.clean !== 'boolean') return null;
 
-                gitStatusClean = data.clean;
-                if (gitStatusClean) {
+                const status = { clean: data.clean, ahead: data.ahead > 0 ? data.ahead : 0 };
+                gitStatus = status;
+                if (nothingToSave(status)) {
                     window.removeEventListener('beforeunload', warnBeforeLeavingEdit);
                 } else {
                     window.addEventListener('beforeunload', warnBeforeLeavingEdit);
@@ -710,23 +730,35 @@
                 const saveBtn = document.getElementById('saveBtn');
                 const revertBtn = document.getElementById('utilsRevert');
 
-                if (data.clean) {
+                saveBtn.disabled = nothingToSave(status);
+                // Revert restores the files; it does not undo commits.
+                revertBtn.disabled = data.clean;
+                if (nothingToSave(status)) {
                     dot.className = 'w-2.5 h-2.5 rounded-full bg-green-500 inline-block';
                     text.textContent = 'No changes';
-                    saveBtn.disabled = true;
-                    revertBtn.disabled = true;
                 } else {
                     dot.className = 'w-2.5 h-2.5 rounded-full bg-orange-500 inline-block';
                     const parts = [];
                     if (data.changed > 0) parts.push(data.changed + ' changed');
                     if (data.added > 0) parts.push(data.added + ' added');
                     if (data.deleted > 0) parts.push(data.deleted + ' deleted');
+                    if (status.ahead > 0) parts.push(commitsText(status.ahead) + ' to save');
                     text.textContent = parts.join(', ');
-                    saveBtn.disabled = false;
-                    revertBtn.disabled = false;
                 }
+                return status;
             } catch (e) {
                 console.error('Failed to fetch git status:', e);
+                return null;
+            }
+        }
+
+        // Some refusals are plain text: never lose the reason to a parse error.
+        async function readApiResult(response) {
+            const text = await response.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                return { error: text.trim() || ('Request failed (HTTP ' + response.status + ')') };
             }
         }
 
@@ -740,12 +772,19 @@
         // Save modal functions
         function showSaveModal() {
             document.getElementById('saveSpinner').classList.add('hidden');
-            document.getElementById('saveTitle').textContent = 'Commit Changes';
+            // With only commits pending there is nothing to describe: they keep
+            // their own messages.
+            const commitsOnly = onlyCommitsToSave(gitStatus);
+            document.getElementById('saveTitle').textContent = commitsOnly ? 'Save Commits' : 'Commit Changes';
+            document.getElementById('saveMessage').textContent = commitsOnly
+                ? 'Save ' + commitsText(gitStatus.ahead) + ' to workspace?'
+                : 'Commit all changes to workspace?';
+            document.getElementById('saveConfirmBtn').textContent = commitsOnly ? 'Save' : 'Commit';
             document.getElementById('saveMessage').classList.remove('hidden');
             const commitMsg = document.getElementById('saveCommitMessage');
             commitMsg.value = '';
-            document.getElementById('saveCommitMessageBox').classList.remove('hidden');
-            setTimeout(() => commitMsg.focus(), 0);
+            document.getElementById('saveCommitMessageBox').classList.toggle('hidden', commitsOnly);
+            if (!commitsOnly) setTimeout(() => commitMsg.focus(), 0);
             document.getElementById('saveConfirmButtons').classList.remove('hidden');
             document.getElementById('saveResult').classList.add('hidden');
             document.getElementById('saveModal').classList.remove('hidden');
@@ -771,7 +810,7 @@
                     body: JSON.stringify({ name: appName, message: commitMessage })
                 });
 
-                const data = await response.json();
+                const data = await readApiResult(response);
                 document.getElementById('saveSpinner').classList.add('hidden');
 
                 const saveBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
@@ -811,6 +850,7 @@
             document.getElementById('revertSpinner').classList.remove('hidden');
             document.getElementById('revertMessage').classList.add('hidden');
             document.getElementById('revertConfirmButtons').classList.add('hidden');
+            const revertBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
 
             try {
                 const response = await fetch('/api/git', {
@@ -822,10 +862,9 @@
                     })
                 });
 
-                const data = await response.json();
+                const data = await readApiResult(response);
                 document.getElementById('revertSpinner').classList.add('hidden');
 
-                const revertBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
                 if (response.ok && !data.error) {
                     document.getElementById('revertResultText').textContent = data.output || 'Revert completed successfully';
                     document.getElementById('revertResultText').className = 'mb-4 text-green-700' + revertBaseClasses;
@@ -863,20 +902,37 @@
         syncAutoCommitToggles();
 
         // Back with unsaved changes warning
+        let checkingBeforeBack = false;
+
         async function goBack() {
-            // Check for unsaved changes first
-            if (!gitStatusClean) {
+            if (checkingBeforeBack) return;
+            // Ask now: the polled status can be ten seconds old, and the
+            // assistant may have written files since.
+            checkingBeforeBack = true;
+            let status;
+            try {
+                status = await refreshGitStatus();
+            } finally {
+                checkingBeforeBack = false;
+            }
+            if (appName && (!status || !nothingToSave(status))) {
                 if (autoCommitOnBack()) {
                     await commitAndGoBack();
                     return;
                 }
-                showUnsavedModal();
+                showUnsavedModal(status ? '' : 'Could not check for uncommitted changes.');
                 return;
             }
             forceGoBack();
         }
 
         function showUnsavedModal(errorText) {
+            const commitsOnly = onlyCommitsToSave(gitStatus);
+            document.getElementById('unsavedTitle').textContent = commitsOnly ? 'Unsaved Commits' : 'Uncommitted Changes';
+            document.getElementById('unsavedMessage').textContent = commitsOnly
+                ? 'This application has ' + commitsText(gitStatus.ahead) + ' not saved to its repository. The workbench is temporary: if the application is restarted, unsaved commits are permanently lost. Saving is the only way to keep them.'
+                : (nothingToSave(gitStatus) ? 'There may be uncommitted changes.' : 'You have uncommitted changes.') + ' The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.';
+            document.getElementById('commitAndBackBtn').textContent = commitsOnly ? 'Save and go back' : 'Commit and go back';
             const error = document.getElementById('unsavedError');
             error.textContent = errorText || '';
             error.classList.toggle('hidden', !errorText);
@@ -1588,7 +1644,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <span class="font-medium">Source:</span>
-                            <a href="https://github.com/${data.source}" target="_blank" class="nu-link">${data.source}</a>
+                            <a href="https://github.com/${escapeHtml(data.source)}" target="_blank" rel="noopener noreferrer" class="nu-link">${escapeHtml(data.source)}</a>
                         </div>
                         <button onclick="showSkillsUpdateModal()"
                             class="nu-btn nu-btn-secondary nu-btn-compact">
@@ -1654,22 +1710,23 @@
                 html += '</table>';
             }
 
-            // Body as rendered markdown (simple rendering)
-            if (skill.body) {
-                html += '<div class="prose prose-sm max-w-none">' + renderMarkdown(skill.body) + '</div>';
-            }
-
             bodyDiv.innerHTML = html;
+
+            // Body as rendered markdown. Skills come from the app repository, so
+            // the result goes through the allowlist sanitizer.
+            if (skill.body) {
+                const body = document.createElement('div');
+                body.className = 'prose prose-sm max-w-none';
+                body.appendChild(TrustantSanitize.sanitizeHtml(marked.parse(skill.body)));
+                bodyDiv.appendChild(body);
+            }
         }
 
+        // Also escapes the quotes: the result goes into attribute values too.
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function renderMarkdown(text) {
-            return marked.parse(text);
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         // Skills update functions
@@ -1693,6 +1750,7 @@
             document.getElementById('skillsUpdateTitle').classList.add('hidden');
             document.getElementById('skillsUpdateMessage').classList.add('hidden');
             document.getElementById('skillsUpdateConfirmButtons').classList.add('hidden');
+            const skillsBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
 
             try {
                 const updateSkills = (confirmSource) => fetch(`/api/skills/${encodeURIComponent(appName)}/update`, {
@@ -1701,20 +1759,19 @@
                     body: JSON.stringify(confirmSource ? { confirm_source: confirmSource } : {})
                 });
                 let resp = await updateSkills();
-                let data = await resp.json();
+                let data = await readApiResult(resp);
                 // The source comes from the app's .env files, which the agent can edit:
                 // a source outside the server allow-list needs explicit approval.
                 if (resp.status === 409 && data.requires_confirmation) {
                     if (window.confirm(`The skills source "${data.source}" is not on the allow-list.\n\nSkills become instructions for the agent. Install them from this repository?`)) {
                         resp = await updateSkills(data.source);
-                        data = await resp.json();
+                        data = await readApiResult(resp);
                     } else {
                         data = { error: 'Skills update cancelled: source not confirmed.' };
                     }
                 }
                 document.getElementById('skillsUpdateSpinner').classList.add('hidden');
 
-                const skillsBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
                 if (data.error) {
                     document.getElementById('skillsUpdateResultText').textContent = data.error;
                     document.getElementById('skillsUpdateResultText').className = 'mb-4 text-red-700' + skillsBaseClasses;
@@ -1870,17 +1927,23 @@
                 }
                 if (hidden) continue;
 
-                const row = document.createElement('div');
+                // A button, so the tree works from the keyboard.
+                const row = document.createElement('button');
+                row.type = 'button';
                 row.className = 'nu-tree-item cursor-pointer truncate';
                 row.style.paddingLeft = (depth * 12 + 8) + 'px';
                 row.textContent = (entry.dir ? (filesCollapsed.has(entry.path) ? '▸ ' : '▾ ') : '') + parts[parts.length - 1];
                 row.title = entry.path;
 
                 if (entry.dir) {
+                    row.dataset.dir = entry.path;
+                    row.setAttribute('aria-expanded', String(!filesCollapsed.has(entry.path)));
                     row.onclick = () => {
                         if (filesCollapsed.has(entry.path)) filesCollapsed.delete(entry.path);
                         else filesCollapsed.add(entry.path);
                         renderFileTree();
+                        // The rows are new: keep the focus on the same directory.
+                        Array.from(tree.children).find(r => r.dataset.dir === entry.path)?.focus();
                     };
                 } else {
                     row.dataset.path = entry.path;
@@ -1908,6 +1971,8 @@
                 const resp = await fetch(`/api/files/${encodeURIComponent(appName)}?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
                 if (!resp.ok) throw new Error(await resp.text());
                 const data = await resp.json();
+                // Another file was opened while this one was loading.
+                if (pathEl.dataset.path !== path) return;
 
                 if (data.binary) {
                     contentEl.textContent = 'Binary file — not shown.';
@@ -1922,6 +1987,7 @@
                 contentEl.textContent = filesCurrentContent;
                 document.getElementById('filesCopyBtn').classList.remove('hidden');
             } catch (error) {
+                if (pathEl.dataset.path !== path) return;
                 contentEl.textContent = error.message;
             }
         }
@@ -1945,6 +2011,10 @@
 
         // Redeploy functions
         window.addEventListener('message', (e) => {
+            // Only the status pages this page writes into the preview frame. They
+            // share its origin; the application shown in the same frame does not.
+            if (e.source !== document.getElementById('rightFrame').contentWindow ||
+                e.origin !== window.location.origin) return;
             if (e.data === 'redeploy-ok') reloadRightIframe();
             // Sent by the stopped-preview placeholder rendered after a Clean.
             if (e.data === 'redeploy-now') redeploy();
@@ -2237,6 +2307,7 @@
         window.addEventListener('message', (event) => {
             const overlay = document.getElementById('topupOverlay');
             if (overlay.classList.contains('hidden')) return;
+            if (event.source !== document.getElementById('topupIframe').contentWindow) return;
             const data = event.data;
             if (data && typeof data === 'object' && (data.topup === 'done' || data.credits !== undefined)) {
                 hideTopupOverlay();

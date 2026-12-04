@@ -29,10 +29,31 @@
 (function (global) {
     'use strict';
 
+    // Also escapes the quotes: the result goes into attribute values too.
     function escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text == null ? '' : String(text);
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // A string argument of an inline handler: a JavaScript literal, then escaped
+    // for the attribute that carries it.
+    function jsArg(text) {
+        return escapeHtml(JSON.stringify(String(text)));
+    }
+
+    // The same normalization as sharedHostKey in shared.go, which keys the
+    // production pool.
+    function sharedHostKey(host) {
+        return String(host || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    }
+
+    function closeOnEscape(modal, close) {
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+            e.preventDefault();
+            close();
+        });
     }
 
     // A leaf is anything that is not an object: only leaves carry a value, and
@@ -84,6 +105,9 @@
         // path -> chosen variable name
         this.selection = {};
         this.revealed = {};
+        this.opening = 0;
+        // True once the app's current exports are in `selection`.
+        this.loaded = false;
     }
 
     SharedPicker.prototype.el = function (suffix) {
@@ -91,10 +115,13 @@
     };
 
     SharedPicker.prototype.open = async function (appName) {
+        const opening = ++this.opening;
         if (appName) this.appName = appName;
+        this.tree = {};
         this.selection = {};
         this.expanded = {};
         this.revealed = {};
+        this.loaded = false;
 
         const modal = this.el('Modal');
         if (!modal) return;
@@ -123,30 +150,47 @@
                 fetch(`/api/shared/${encodeURIComponent(this.appName)}`)
             ]);
             if (!treeResp.ok) throw new Error(await treeResp.text());
+            if (!currentResp.ok) throw new Error(await currentResp.text());
             const treeData = await treeResp.json();
+            const current = await currentResp.json();
+            // Closed, or opened for another app, while this was loading.
+            if (opening !== this.opening) return;
             this.tree = treeData.tree || {};
-
-            if (currentResp.ok) {
-                const current = await currentResp.json();
-                (current.vars || []).forEach((v) => {
-                    this.selection[v.path] = v.name;
-                    // Expand the branches that already have a selection, so the
-                    // user sees what is shared without hunting for it.
-                    const segments = v.path.split('.');
-                    for (let i = 1; i <= segments.length; i++) {
-                        this.expanded[segments.slice(0, i).join('.')] = true;
-                    }
-                });
-            }
+            (current.vars || []).forEach((v) => {
+                this.selection[v.path] = v.name;
+                // Expand the branches that already have a selection, so the
+                // user sees what is shared without hunting for it.
+                const segments = v.path.split('.');
+                for (let i = 1; i <= segments.length; i++) {
+                    this.expanded[segments.slice(0, i).join('.')] = true;
+                }
+            });
+            this.loaded = true;
+            this.updateSave();
             this.renderTree();
             this.renderSelection();
         } catch (err) {
+            if (opening !== this.opening) return;
             this.el('Tree').innerHTML = '';
             this.showError('Failed to read the service configuration: ' + err.message);
         }
     };
 
+    // A save writes the whole file of the active tab, so it stays disabled until
+    // what that file holds now has been read.
+    SharedPicker.prototype.canSave = function () {
+        return this.activeTab === 'import'
+            ? Boolean(this.importEditor && this.importEditor.loaded)
+            : this.loaded;
+    };
+
+    SharedPicker.prototype.updateSave = function () {
+        const button = this.el('Save');
+        if (button) button.disabled = !this.canSave();
+    };
+
     SharedPicker.prototype.close = function () {
+        ++this.opening;
         const modal = this.el('Modal');
         if (!modal) return;
         modal.classList.add('hidden');
@@ -202,7 +246,7 @@
                     const children = open ? renderLevel(value, path, depth + 1) : '';
                     return `
                         <div>
-                            <button type="button" onclick="${id}.toggleNode('${escapeHtml(path)}')"
+                            <button type="button" onclick="${id}.toggleNode(${jsArg(path)})"
                                 class="w-full text-left text-xs py-1 hover:opacity-80" style="${pad}">
                                 <span class="inline-block w-3">${open ? '▾' : '▸'}</span>
                                 <span class="nu-code">${escapeHtml(key)}</span>
@@ -212,14 +256,14 @@
                 }
 
                 const checked = Object.prototype.hasOwnProperty.call(self.selection, path);
-                const shown = self.revealed[path] ? escapeHtml(value) : maskValue(value);
+                const shown = self.revealed[path] ? escapeHtml(value) : escapeHtml(maskValue(value));
                 return `
                     <div class="flex items-center gap-2 py-1 text-xs" style="${pad}">
                         <input type="checkbox" ${checked ? 'checked' : ''}
-                            onchange="${id}.toggleLeaf('${escapeHtml(path)}')">
+                            onchange="${id}.toggleLeaf(${jsArg(path)})">
                         <span class="nu-code">${escapeHtml(key)}</span>
                         <span class="text-[color:var(--nu-muted)] truncate flex-1">${shown}</span>
-                        <button type="button" onclick="${id}.toggleReveal('${escapeHtml(path)}')"
+                        <button type="button" onclick="${id}.toggleReveal(${jsArg(path)})"
                             class="nu-btn nu-btn-secondary nu-btn-compact">${self.revealed[path] ? 'Hide' : 'Show'}</button>
                     </div>`;
             }).join('');
@@ -254,7 +298,7 @@
                 <div class="py-2 border-b border-[color:var(--nu-border)] last:border-0">
                     <div class="nu-code text-xs text-[color:var(--nu-muted)] truncate">${escapeHtml(path)}</div>
                     <input type="text" value="${escapeHtml(name)}" class="${inputClass} mt-1"
-                        onchange="${id}.renameVar('${escapeHtml(path)}', this.value)">
+                        onchange="${id}.renameVar(${jsArg(path)}, this.value)">
                     ${note}
                 </div>`;
         }).join('');
@@ -278,11 +322,14 @@
                 tabs[key].classList.toggle('nu-btn-secondary', !active);
             }
         });
+        this.updateSave();
     };
 
     SharedPicker.prototype.save = async function () {
+        if (!this.canSave()) return;
+        const opening = this.opening;
         if (this.activeTab === 'import') {
-            if (this.importEditor && await this.importEditor.save()) {
+            if (await this.importEditor.save() && opening === this.opening) {
                 this.close();
             }
             return;
@@ -309,10 +356,12 @@
             });
             if (!resp.ok) throw new Error(await resp.text());
             const data = await resp.json();
-            this.close();
+            // The dialog may show another app by now.
+            if (opening === this.opening) this.close();
             if (typeof this.onSaved === 'function') this.onSaved(data);
         } catch (err) {
-            this.showError('Failed to save: ' + err.message);
+            if (opening === this.opening) this.showError('Failed to save: ' + err.message);
+            else alert('Failed to save the shared variables: ' + err.message);
         }
     };
 
@@ -329,7 +378,7 @@
         const prefix = picker.prefix;
         const container = document.createElement('div');
         container.innerHTML = `
-            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-backdrop items-center justify-center z-50 p-4">
+            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-scrim items-center justify-center z-50 p-4">
               <div class="nu-modal w-full max-w-5xl max-h-[90vh] flex flex-col">
                 <div class="flex items-center justify-between px-5 py-4 border-b border-[color:var(--nu-border)]">
                   <h3 id="${prefix}Title" class="text-lg font-semibold">Shared variables</h3>
@@ -390,12 +439,14 @@
                 </div>
 
                 <div class="flex gap-2 px-5 py-4 border-t border-[color:var(--nu-border)]">
-                  <button onclick="${globalName}.save()" class="nu-btn nu-btn-primary flex-1">Save</button>
+                  <button id="${prefix}Save" onclick="${globalName}.save()" class="nu-btn nu-btn-primary flex-1">Save</button>
                   <button onclick="${globalName}.close()" class="nu-btn nu-btn-secondary flex-1">Cancel</button>
                 </div>
               </div>
             </div>`;
-        document.body.appendChild(container.firstElementChild);
+        const modal = container.firstElementChild;
+        document.body.appendChild(modal);
+        closeOnEscape(modal, () => picker.close());
 
         // The Import tab is a separate module (bind.js) rendering into this
         // modal's pane, so the export side stays exactly as it was.
@@ -403,6 +454,7 @@
             picker.importEditor = global.ImportEditor.mount(globalName + 'Import', {
                 prefix: prefix + 'Import'
             });
+            picker.importEditor.onLoadState = () => picker.updateSave();
         }
         return picker;
     };
@@ -468,12 +520,12 @@
     SharedVarsPicker.prototype.currentEntries = function () {
         if (this.target !== 'production') return this.devEntries || [];
         // Production values belong to one cluster: show the pool of the host
-        // this app actually publishes to, not a merged list.
-        const pools = this.production || {};
-        const hosts = Object.keys(pools);
-        const host = this.host && pools[this.host] ? this.host : hosts[0];
-        this.host = host || '';
-        return host ? pools[host] : [];
+        // this app actually publishes to, not a merged list. The pool is grouped
+        // host -> producing app; each row names its producer.
+        this.host = sharedHostKey(this.table && this.table.prodHost);
+        const byApp = (this.production || {})[this.host] || {};
+        return Object.keys(byApp).sort().flatMap((app) =>
+            (byApp[app] || []).map((v) => Object.assign({}, v, { app: v.app || app })));
     };
 
     SharedVarsPicker.prototype.render = function () {
@@ -484,9 +536,14 @@
 
         let hostNote = '';
         if (this.target === 'production') {
-            hostNote = this.host
-                ? `<div class="text-xs text-[color:var(--nu-muted)] mb-2">Values for <span class="nu-code">${escapeHtml(this.host)}</span></div>`
-                : '<div class="text-xs text-[color:var(--nu-muted)] mb-2">No production values have been resolved yet. Publish the producing application first.</div>';
+            if (!this.host) {
+                hostNote = '<div class="text-xs text-[color:var(--nu-muted)] mb-2">This application has no production host yet. Set its production OPS_APIHOST first.</div>';
+            } else {
+                hostNote = `<div class="text-xs text-[color:var(--nu-muted)] mb-2">Values for <span class="nu-code">${escapeHtml(this.host)}</span></div>`;
+                if (entries.length === 0) {
+                    hostNote += '<div class="text-xs text-[color:var(--nu-muted)] mb-2">No production values have been resolved for this host yet. Publish the producing application there first.</div>';
+                }
+            }
         }
 
         if (entries.length === 0) {
@@ -509,9 +566,9 @@
         function row(e) {
             return `
                 <label class="flex items-center gap-2 py-1 text-xs cursor-pointer">
-                    <input type="checkbox" onchange="${id}.toggle('${escapeHtml(e.name)}')">
+                    <input type="checkbox" onchange="${id}.toggle(${jsArg(e.name)})">
                     <span class="nu-code flex-1">${escapeHtml(e.name)}</span>
-                    <span class="text-[color:var(--nu-muted)]">${e.value ? maskValue(e.value) : '—'}</span>
+                    <span class="text-[color:var(--nu-muted)]">${e.value ? escapeHtml(maskValue(e.value)) : '—'}</span>
                 </label>`;
         }
 
@@ -546,7 +603,7 @@
         const prefix = picker.prefix;
         const container = document.createElement('div');
         container.innerHTML = `
-            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-backdrop items-center justify-center z-50 p-4">
+            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-scrim items-center justify-center z-50 p-4">
               <div class="nu-modal w-full max-w-lg max-h-[85vh] flex flex-col">
                 <div class="flex items-center justify-between px-5 py-4 border-b border-[color:var(--nu-border)]">
                   <h3 class="text-lg font-semibold">Add from shared</h3>
@@ -566,7 +623,9 @@
                 </div>
               </div>
             </div>`;
-        document.body.appendChild(container.firstElementChild);
+        const modal = container.firstElementChild;
+        document.body.appendChild(modal);
+        closeOnEscape(modal, () => picker.close());
         return picker;
     };
 

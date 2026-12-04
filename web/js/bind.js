@@ -37,6 +37,12 @@
         }[c]));
     }
 
+    // A string argument of an inline handler: a JavaScript literal, then escaped
+    // for the attribute. A name comes from the app's .env.dist and may hold quotes.
+    function jsArg(s) {
+        return escapeHTML(JSON.stringify(String(s == null ? '' : s)));
+    }
+
     // Embedding and reranking models cannot answer a chat request, so they are
     // not offered for AI_CHAT_MODEL (they stay typeable for unusual setups).
     function isChatModel(name) {
@@ -59,6 +65,10 @@
         this.bindings = [];
         this.pool = [];
         this.resolutions = {};
+        this.opening = 0;
+        this.loaded = false;
+        // Called when `loaded` changes, so the host can enable its Save button.
+        this.onLoadState = function () {};
     }
 
     ImportEditor.prototype.el = function (suffix) {
@@ -70,19 +80,38 @@
     };
 
     ImportEditor.prototype.load = async function (appName) {
+        const opening = ++this.opening;
         this.appName = appName;
+        // A save writes the whole .env.dist, so the rows of the previous app must
+        // not survive into this one, whether the load is slow or fails.
+        this.bindings = [];
+        this.pool = [];
+        this.resolutions = {};
+        this.setLoaded(false);
+        this.showError('');
+        const body = this.el('Body');
+        if (body) body.innerHTML = '<div class="text-xs text-[color:var(--nu-muted)] p-3">Loading…</div>';
         try {
             const response = await fetch('/api/imports/' + encodeURIComponent(appName));
             if (!response.ok) throw new Error(await response.text());
             const data = await response.json();
+            if (opening !== this.opening) return;
             this.bindings = (data.bindings || []).map((b) => ({ name: b.name, pattern: b.pattern || '' }));
             this.pool = data.pool || [];
             this.resolutions = {};
             (data.resolutions || []).forEach((r) => { this.resolutions[r.name] = r; });
+            this.setLoaded(true);
             this.render();
         } catch (err) {
+            if (opening !== this.opening) return;
+            if (body) body.innerHTML = '';
             this.showError('Failed to load imports: ' + err.message);
         }
+    };
+
+    ImportEditor.prototype.setLoaded = function (loaded) {
+        this.loaded = loaded;
+        this.onLoadState();
     };
 
     ImportEditor.prototype.showError = function (message) {
@@ -206,6 +235,7 @@
     };
 
     ImportEditor.prototype.add = function () {
+        if (!this.loaded) return;
         this.bindings.push({ name: '', pattern: '' });
         this.render();
     };
@@ -216,6 +246,8 @@
     };
 
     ImportEditor.prototype.save = async function () {
+        if (!this.loaded) return false;
+        const opening = this.opening;
         this.showError('');
         const cleaned = this.bindings.filter((b) => b.name);
         try {
@@ -225,6 +257,8 @@
                 body: JSON.stringify({ bindings: cleaned })
             });
             const data = await response.json().catch(() => ({}));
+            // Another app was opened meanwhile: the answer is not for its rows.
+            if (opening !== this.opening) return false;
             if (!response.ok) {
                 // The server refuses in full, so nothing was written and the rows
                 // on screen are still exactly what the user meant to save.
@@ -238,7 +272,7 @@
             if (this.onSaved) this.onSaved(data);
             return true;
         } catch (err) {
-            this.showError('Failed to save: ' + err.message);
+            if (opening === this.opening) this.showError('Failed to save: ' + err.message);
             return false;
         }
     };
@@ -513,7 +547,7 @@
                 ).join('');
                 control = `
                     <select ${editable ? `id="${choiceID}" aria-label="${row.name} shared variable"` : ''}
-                        onchange="${g}.setChoice('${escapeHTML(row.name)}', this.value)"
+                        onchange="${g}.setChoice(${jsArg(row.name)}, this.value)"
                         class="nu-input nu-mono text-xs w-full">${options}</select>
                     <div class="text-[11px] text-[color:var(--nu-muted)] mt-1">
                       matches <span class="nu-code">${escapeHTML(row.pattern)}</span>
@@ -526,7 +560,7 @@
                 // without it the app could never be launched.
                 control = `
                     <input type="text" value="${escapeHTML(row.value || '')}"
-                        oninput="${g}.setValue('${escapeHTML(row.name)}', this.value)"
+                        oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="No shared variable matches — enter the value"
                         class="nu-input nu-mono text-xs w-full" />
                     <div class="text-[11px] text-amber-500 mt-1">
@@ -535,7 +569,7 @@
             } else if (row.pending) {
                 control = `
                     <input type="text" value="${escapeHTML(row.value || '')}"
-                        oninput="${g}.setValue('${escapeHTML(row.name)}', this.value)"
+                        oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="Enter a value"
                         class="nu-input nu-mono text-xs w-full" />`;
             } else {
@@ -668,7 +702,7 @@
         const prefix = resolver.prefix;
         const container = document.createElement('div');
         container.innerHTML = `
-            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-backdrop items-center justify-center z-50 p-4">
+            <div id="${prefix}Modal" class="hidden fixed inset-0 nu-modal-scrim items-center justify-center z-50 p-4">
               <div class="nu-modal w-full max-w-2xl max-h-[90vh] flex flex-col">
                 <div class="flex items-center justify-between px-5 py-4 border-b border-[color:var(--nu-border)]">
                   <h3 class="text-lg font-semibold">Set the variables for <span id="${prefix}AppName" class="nu-mono"></span><span id="${prefix}Host" class="nu-mono"></span></h3>
@@ -687,7 +721,13 @@
                 </div>
               </div>
             </div>`;
-        document.body.appendChild(container.firstElementChild);
+        const modal = container.firstElementChild;
+        document.body.appendChild(modal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+            e.preventDefault();
+            resolver.close();
+        });
         return resolver;
     };
 

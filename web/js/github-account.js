@@ -49,6 +49,7 @@
             || 'githubAccountForm' + (++instanceCounter);
         this.prefix = this.options.idPrefix || this.globalName;
         this.pollTimer = null;
+        this.stops = 0;
         this.authenticated = false;
         this.render();
     }
@@ -103,17 +104,20 @@
     };
 
     GitHubAccountForm.prototype.schedulePoll = function () {
-        this.stopPolling();
+        if (this.pollTimer) clearTimeout(this.pollTimer);
         const self = this;
         this.pollTimer = setTimeout(function () { self.load(); }, POLL_INTERVAL_MS);
     };
 
+    // Also stops a load that is already running from scheduling the next one.
     GitHubAccountForm.prototype.stopPolling = function () {
+        this.stops = this.stops + 1;
         if (this.pollTimer) clearTimeout(this.pollTimer);
         this.pollTimer = null;
     };
 
-    GitHubAccountForm.prototype.load = async function () {
+    GitHubAccountForm.prototype.load = async function (stopsAtStart) {
+        const stops = stopsAtStart === undefined ? this.stops : stopsAtStart;
         const badge = this.element('Badge');
         const message = this.element('Message');
         const error = this.element('Error');
@@ -153,7 +157,7 @@
                 : '';
             error.textContent = loginError || '';
             this.setVisible('Error', Boolean(loginError));
-            if (connecting) this.schedulePoll();
+            if (connecting && stops === this.stops) this.schedulePoll();
             // Host pages hang their own behaviour off the status (Configure
             // hides its Git User card; the modals swap their panels), so the
             // callbacks fire after the form itself is consistent.
@@ -182,13 +186,14 @@
 
     GitHubAccountForm.prototype.startLogin = async function () {
         const error = this.element('Error');
+        const stops = this.stops;
         error.textContent = '';
         this.setVisible('Error', false);
         try {
             const response = await fetch('/api/github/login', { method: 'POST' });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'GitHub login could not start');
-            await this.load();
+            await this.load(stops);
         } catch (e) {
             error.textContent = e.message;
             this.setVisible('Error', true);

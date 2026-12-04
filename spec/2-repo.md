@@ -136,7 +136,8 @@ discover them at the first launch:
 ```
 
 `missing_env` is omitted when nothing is missing. The app list opens its env
-editor on those keys as soon as creation succeeds, in place, so the app can be
+editor on those keys as soon as creation succeeds (after the user has read the
+warning or conversion report, if there is one), in place, so the app can be
 completed immediately instead of failing into the launch gate later.
 
 Failure to read `.env.dist` or to seed is logged and does not fail the creation —

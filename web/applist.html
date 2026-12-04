@@ -1905,7 +1905,7 @@
             document.getElementById('gitPushForm').classList.add('hidden');
             document.getElementById('forcePushConfirm').classList.add('hidden');
             const textEl = document.getElementById('gitPushResultText');
-            textEl.innerHTML = message;
+            textEl.textContent = message;
             textEl.className = feedbackClass(type);
             if (type === 'error') {
                 document.getElementById('forcePushBtn').classList.remove('hidden');
@@ -2264,7 +2264,7 @@
             document.getElementById('publishSpinner').classList.add('hidden');
             document.getElementById('publishForm').classList.add('hidden');
             const textEl = document.getElementById('publishResultText');
-            textEl.innerHTML = message;
+            textEl.textContent = message;
             textEl.className = feedbackClass(type);
             document.getElementById('publishResult').classList.remove('hidden');
         }
@@ -2775,7 +2775,7 @@
             document.getElementById('creatingSpinner').classList.add('hidden');
             document.getElementById('creatingMessage').classList.add('hidden');
             const textEl = document.getElementById('creatingResultText');
-            textEl.innerHTML = message;
+            textEl.textContent = message;
             if (type === 'error') {
                 textEl.className = feedbackClass('error');
                 document.getElementById('creatingTitle').textContent = 'Error';
@@ -2789,10 +2789,31 @@
             document.getElementById('creatingResult').classList.remove('hidden');
         }
 
+        // What follows once the user has read the creation result.
+        let afterCreatingResult = null;
+
         function hideCreatingModal() {
             document.getElementById('creatingModal').classList.add('hidden');
             document.getElementById('creatingModal').classList.remove('flex');
             loadApps();
+            const next = afterCreatingResult;
+            afterCreatingResult = null;
+            if (next) next();
+        }
+
+        // The name check runs before the form closes, so a second submit in the
+        // meantime would create the same application twice.
+        let creationInFlight = false;
+
+        async function submitCreation(event, submit) {
+            event.preventDefault();
+            if (creationInFlight) return;
+            creationInFlight = true;
+            try {
+                await submit(event);
+            } finally {
+                creationInFlight = false;
+            }
         }
 
         async function addApp(event) {
@@ -2845,17 +2866,17 @@
 
         // The Lovable import report: what Trustant converted now, what is left
         // flagged, and that the agent finishes the conversion on first launch.
-        function lovableSummaryHtml(name, data) {
+        function lovableSummaryText(name, data) {
             const summary = data.report_summary || {};
-            const items = list => (list || []).map(item => '\u2022 ' + escapeHtml(item)).join('\n');
-            let html = 'Lovable project "' + escapeHtml(name) + '" imported and converted.\n\n'
+            const items = list => (list || []).map(item => '\u2022 ' + item).join('\n');
+            let text = 'Lovable project "' + name + '" imported and converted.\n\n'
                 + 'Launch it: the agent finishes the conversion automatically (template.md) and writes LOVABLE_CONVERSION.md.\n\n'
                 + 'Applied:\n' + items(summary.applied);
             if (summary.flagged && summary.flagged.length) {
-                html += '\n\nFlagged:\n' + items(summary.flagged);
+                text += '\n\nFlagged:\n' + items(summary.flagged);
             }
-            if (data.warning) html += '\n\n' + escapeHtml(data.warning);
-            return '<div style="white-space: pre-line">' + html + '</div>';
+            if (data.warning) text += '\n\n' + data.warning;
+            return text;
         }
 
         // Shared by both panes: closes the modal, runs the create, and reports.
@@ -2878,7 +2899,7 @@
                 if (response.ok) {
                     const data = await response.json();
                     if (data.report_summary) {
-                        showCreatingResult(lovableSummaryHtml(name, data), data.report_summary.flagged && data.report_summary.flagged.length ? 'warning' : 'success');
+                        showCreatingResult(lovableSummaryText(name, data), data.report_summary.flagged && data.report_summary.flagged.length ? 'warning' : 'success');
                     } else if (data.warning) {
                         showCreatingResult(data.warning, 'warning');
                     } else {
@@ -2888,16 +2909,18 @@
                     // Open the popup now rather than letting them find out at the
                     // first launch. Nothing to resume: no launch was in flight.
                     if (data.missing_env && data.missing_env.length > 0) {
-                        hideCreatingModal();
-                        loadApps();
-                        importResolver.resumeLaunch = false;
-                        importResolver.resumePublish = false;
-                        importResolver.open(name);
-                        return;
+                        afterCreatingResult = () => {
+                            importResolver.resumeLaunch = false;
+                            importResolver.resumePublish = false;
+                            importResolver.open(name);
+                        };
+                        // A conversion report or a warning is shown nowhere else:
+                        // the popup then waits for the user to close it.
+                        if (!data.report_summary && !data.warning) hideCreatingModal();
                     }
                 } else {
                     const error = await response.text();
-                    showCreatingResult('Failed to add application: ' + escapeHtml(error), 'error');
+                    showCreatingResult('Failed to add application: ' + error, 'error');
                 }
             } catch (error) {
                 showCreatingResult('Failed to add application: ' + error.message, 'error');
@@ -3420,7 +3443,11 @@
                 }
                 hideAddModal();
                 if (typeof hideSSHKeyModal === 'function') hideSSHKeyModal();
-                hideDeleteModal();
+                // Not while a delete is in flight, like the backdrop click below.
+                if (!document.getElementById('deleteResult').classList.contains('hidden') ||
+                    !document.getElementById('deleteConfirmButtons').classList.contains('hidden')) {
+                    hideDeleteModal();
+                }
                 if (!document.getElementById('gitPushResult').classList.contains('hidden') ||
                     !document.getElementById('gitPushForm').classList.contains('hidden')) {
                     hideGitPushModal();
@@ -3486,8 +3513,8 @@
             }
         });
 
-        document.getElementById('addAppForm').addEventListener('submit', addApp);
-        document.getElementById('applicationConfigForm').addEventListener('submit', addApplicationFromCatalog);
+        document.getElementById('addAppForm').addEventListener('submit', (e) => submitCreation(e, addApp));
+        document.getElementById('applicationConfigForm').addEventListener('submit', (e) => submitCreation(e, addApplicationFromCatalog));
         document.getElementById('addModal').addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             e.preventDefault();

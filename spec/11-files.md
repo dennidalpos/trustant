@@ -98,7 +98,8 @@ Selecting it opens a modal built from the shared Trustant primitives, sized
 as its source rather than rendered: these files are written by the assistant, and
 the workbench page shares an origin with the config and publish APIs, so
 rendering assistant-authored markup would be an XSS vector against those
-endpoints. Rendering may be reintroduced only alongside a real sanitizer.
+endpoints. Rendering may be reintroduced only alongside a real sanitizer, such as
+the one the Skills modal uses ([7-skills.md](7-skills.md)).
 
 Binary and oversize files show a plain message in place of content.
 

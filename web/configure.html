@@ -954,8 +954,8 @@
                 const badgeClasses = `model-control rounded-full border ${badgeClass}`;
                 const overrideButton = editable && policy.overridable
                     ? (policy.overridden
-                        ? `<button type="button" onclick="revokeSmallModel('${escapeAttr(name)}')" class="nu-btn nu-btn-secondary model-control">Hide again</button>`
-                        : `<button type="button" onclick="allowSmallModel('${escapeAttr(name)}')" class="nu-btn nu-btn-secondary model-control">Use anyway</button>`)
+                        ? `<button type="button" onclick="revokeSmallModel(${jsArg(name)})" class="nu-btn nu-btn-secondary model-control">Hide again</button>`
+                        : `<button type="button" onclick="allowSmallModel(${jsArg(name)})" class="nu-btn nu-btn-secondary model-control">Use anyway</button>`)
                     : '';
                 return `
                 <tr>
@@ -963,14 +963,14 @@
                     <td data-label="Context Size">
                         <input type="text" value="${escapeAttr(formatSize(effectiveContext(models[name])))}"
                             aria-label="Context Size for ${escapeAttr(name)}"
-                            onchange="setModelLimit('${escapeAttr(name)}', 'maxToken', this.value, this)"
+                            onchange="setModelLimit(${jsArg(name)}, 'maxToken', this.value, this)"
                             title="Context window. Empty uses the default (${formatSize(DEFAULT_CONTEXT)})."
                             class="nu-input nu-code model-limit px-2 py-1 text-xs">
                     </td>
                     <td data-label="Max Output">
                         <input type="text" value="${escapeAttr(formatSize(effectiveMaxOutput(models[name])))}"
                             aria-label="Max Output for ${escapeAttr(name)}"
-                            onchange="setModelLimit('${escapeAttr(name)}', 'maxOutput', this.value, this)"
+                            onchange="setModelLimit(${jsArg(name)}, 'maxOutput', this.value, this)"
                             title="Maximum output tokens. Empty uses the default (${formatSize(DEFAULT_MAX_OUTPUT)})."
                             class="nu-input nu-code model-limit px-2 py-1 text-xs">
                     </td>
@@ -985,7 +985,7 @@
                     <td>${editable ? `
                         <div class="model-actions">
                             ${overrideButton}
-                            <button type="button" onclick="removeModel('${escapeAttr(name)}')"
+                            <button type="button" onclick="removeModel(${jsArg(name)})"
                                 class="nu-btn nu-btn-danger model-control">Remove</button>
                         </div>
                     ` : ''}</td>
@@ -1259,8 +1259,16 @@
             return div.innerHTML;
         }
 
+        // For text inside a quoted HTML attribute (and safe as element content):
+        // escapeHtml alone leaves the quotes, which would end the attribute.
         function escapeAttr(text) {
-            return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+            return escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // A string argument of an inline handler: a JavaScript literal first,
+        // then escaped for the attribute that carries it.
+        function jsArg(text) {
+            return escapeAttr(JSON.stringify(String(text)));
         }
 
         function showAddModelModal() {
@@ -1519,9 +1527,9 @@
                 // than by splicing the model, because the bulk save carries
                 // app-produced entries over and would put it straight back.
                 const action = readOnly
-                    ? `<button type="button" onclick="togglePredefinedEnvReveal('${escapeAttr(v.name)}')"
+                    ? `<button type="button" onclick="togglePredefinedEnvReveal(${jsArg(v.name)})"
                             class="nu-btn nu-btn-secondary nu-btn-compact">${predefinedEnvRevealed[v.name] ? 'Hide' : 'Show'}</button>
-                       <button type="button" onclick="deletePredefinedEnvVar('${escapeAttr(v.name)}', '${escapeAttr(v.app || '')}')"
+                       <button type="button" onclick="deletePredefinedEnvVar(${jsArg(v.name)}, ${jsArg(v.app || '')})"
                             class="nu-btn nu-btn-secondary nu-btn-compact ml-1">Remove</button>`
                     : `<button type="button" onclick="removePredefinedEnvRow(${i})"
                             class="nu-btn nu-btn-secondary nu-btn-compact">Remove</button>`;
@@ -1567,6 +1575,7 @@
                 setPredefinedEnvStatus('Production values come from publishing the producing application.', 'info');
                 return;
             }
+            if (!predefinedEnvEditable()) return;
             predefinedEnvVars.push({ name: '', value: '' });
             renderPredefinedEnv();
         }
@@ -1618,7 +1627,8 @@
             // Reload rather than splice: the delete spans the development pool
             // and every production host, so the model here is not enough to
             // know what is left.
-            await loadPredefinedEnv();
+            // A failed reload keeps its own error message.
+            if (!await loadPredefinedEnv()) return;
             setPredefinedEnvStatus('Removed ' + name + '.', 'success');
         }
 
@@ -1651,6 +1661,7 @@
             // Reset first so re-picking the same file fires `change` again.
             input.value = '';
             if (!file) return;
+            if (!predefinedEnvEditable()) return;
 
             let text;
             try {
@@ -1716,6 +1727,7 @@
                 : kind === 'ok' ? 'text-green-700' : 'text-[color:var(--nu-muted)]');
         }
 
+        // Resolves to whether the palette was read.
         async function loadPredefinedEnv() {
             try {
                 const resp = await fetch('/api/predefined-env');
@@ -1729,10 +1741,21 @@
                 predefinedEnvLoaded = true;
             } catch (e) {
                 predefinedEnvVars = [];
+                // Also after an earlier successful load: the model is empty now.
+                predefinedEnvLoaded = false;
                 setPredefinedEnvStatus('Could not load predefined variables: ' + e.message, 'error');
             }
             renderPredefinedEnv();
             scrollToSharedVariables();
+            return predefinedEnvLoaded;
+        }
+
+        // Edits made while the palette is not loaded are never saved, so refuse
+        // them instead of showing rows that will be lost.
+        function predefinedEnvEditable() {
+            if (predefinedEnvLoaded) return true;
+            setPredefinedEnvStatus('The shared variables are not loaded. Reload the page and try again.', 'error');
+            return false;
         }
 
         // The card is rendered after /api/configuration resolves, so the
@@ -1763,10 +1786,16 @@
                 const i = nameInput.dataset.index;
                 const valueInput = tbody.querySelector(
                     `input[data-predefined-env="value"][data-index="${i}"]`);
-                rows.push({
+                const row = {
                     name: nameInput.value,
                     value: valueInput ? valueInput.value : ''
-                });
+                };
+                // The inputs do not carry the producing app. Without it the next
+                // render would offer an app-produced row for editing, and the
+                // server discards those edits.
+                const known = predefinedEnvVars[i];
+                if (known && known.app) row.app = known.app;
+                rows.push(row);
             });
             return rows;
         }
@@ -1812,7 +1841,7 @@
                     return;
                 }
                 const data = await resp.json();
-                if (opts.rerender) await loadPredefinedEnv();
+                if (opts.rerender && !await loadPredefinedEnv()) return;
                 // A zero-count save is a real outcome (clearing the palette) but
                 // it is also what a silently-dropped row looks like, so never
                 // dress it as success — green "Saved 0 variables" is exactly how

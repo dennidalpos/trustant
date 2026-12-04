@@ -1,0 +1,175 @@
+/*
+ * Copyright 2025-2026 Nuvolaris Inc
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+
+/**
+ * Unit tests for web/js modules that handle untrusted text and polling, without
+ * a browser. tests/web-ui-robustness.spec.mjs drives the pages in a real one.
+ *
+ * Run with:  node --test tests/web-modules.test.mjs
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import vm from 'node:vm';
+
+const read = (path) => readFileSync(new URL('../web/' + path, import.meta.url), 'utf8');
+
+// ---- sanitize-html.js, with a hand-built tree in place of the HTML parser
+
+const HTML = 'http://www.w3.org/1999/xhtml';
+const text = (value) => ({ nodeType: 3, nodeValue: value, childNodes: [] });
+const element = (localName, attributes = {}, children = [], namespaceURI = HTML) => ({
+    nodeType: 1,
+    localName,
+    namespaceURI,
+    attributes: { ...attributes },
+    childNodes: children,
+    hasAttribute(name) { return Object.hasOwn(this.attributes, name); },
+    getAttribute(name) { return this.hasAttribute(name) ? this.attributes[name] : null; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    appendChild(child) { this.childNodes.push(child); },
+});
+
+function sanitizer(body) {
+    const window = {};
+    vm.runInNewContext(read('js/sanitize-html.js'), {
+        window,
+        URL,
+        DOMParser: class { parseFromString() { return { body }; } },
+        document: {
+            createDocumentFragment: () => element('#fragment'),
+            createElement: (name) => element(name),
+            createTextNode: text,
+        },
+    });
+    return window.TrustantSanitize;
+}
+
+const print = (node) => node.nodeType === 3 ? node.nodeValue
+    : '<' + [node.localName, ...Object.entries(node.attributes).map(([k, v]) => k + '=' + v)].join(' ') + '>'
+        + node.childNodes.map(print).join('') + '</>';
+
+test('links keep only http, https, mailto, relative and fragment targets', () => {
+    const { isSafeHref } = sanitizer(element('body'));
+    for (const href of ['https://a.test/', 'http://a.test', 'mailto:a@b.test', 'docs/x.md', '/x', '#part', '?q=1', '']) {
+        assert.equal(isSafeHref(href), true, href);
+    }
+    for (const href of [
+        'javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'java\nscript:alert(1)', ' \u0001javascript:alert(1)',
+        'data:text/html,x', 'vbscript:x', 'blob:https://a.test/1', 'file:///etc/passwd', 'ftp://a.test/', null, undefined,
+    ]) {
+        assert.equal(isSafeHref(href), false, String(href));
+    }
+});
+
+test('only listed elements and attributes are copied', () => {
+    const { sanitizeHtml } = sanitizer(element('body', {}, [
+        element('p', { onclick: 'x', style: 'x', id: 'leftFrame' }, [
+            text('a '),
+            element('branch', { onmouseover: 'x' }, [text('b '), element('strong', {}, [text('c')])]),
+        ]),
+        element('a', { href: 'https://a.test/', title: 't', onclick: 'x' }, [text('ok')]),
+        element('a', { href: 'javascript:x', target: 'leftFrame' }, [text('bad')]),
+        ...['script', 'style', 'iframe', 'form', 'template', 'noscript', 'object', 'textarea']
+            .map((name) => element(name, {}, [text(name)])),
+        element('svg', {}, [element('a', { href: 'https://a.test/' }, [text('svg')])], 'http://www.w3.org/2000/svg'),
+        element('math', {}, [text('math')], 'http://www.w3.org/1998/Math/MathML'),
+        element('img', { src: 'https://tracker.test/', alt: 'picture', onerror: 'x' }),
+        element('input', { type: 'checkbox', checked: '' }),
+        element('input', { type: 'text', onfocus: 'x', autofocus: '' }),
+        { nodeType: 8, nodeValue: 'comment', childNodes: [] },
+        element('constructor', { href: 'x' }, [text(' end')]),
+    ]));
+    assert.equal(print(sanitizeHtml('')), '<#fragment>'
+        + '<p>a b <strong>c</></>'
+        + '<a title=t href=https://a.test/ target=_blank rel=noopener noreferrer>ok</>'
+        + '<a>bad</>'
+        + 'picture\u2611  end</>');
+});
+
+// ---- github-account.js
+
+function githubForm(responses) {
+    const timers = [];
+    const node = () => ({ textContent: '', innerHTML: '', classList: { toggle() {} } });
+    const nodes = {};
+    const window = {};
+    vm.runInNewContext(read('js/github-account.js'), {
+        window,
+        document: { getElementById: (id) => (nodes[id] ??= node()) },
+        fetch: (url, options) => responses(url, options),
+        setTimeout: (fn) => timers.push(fn),
+        clearTimeout: () => {},
+    });
+    const form = new window.GitHubAccountForm(node(), { globalName: 'form' });
+    return { form, timers };
+}
+
+const connecting = (url) => ({
+    ok: true,
+    json: async () => url.endsWith('/login') ? { state: 'connecting', code: 'X' } : { available: true },
+});
+
+test('the GitHub form polls while a login is pending', async () => {
+    const { form, timers } = githubForm(async (url) => connecting(url));
+    await form.load();
+    assert.equal(timers.length, 1);
+    await form.load();
+    assert.equal(timers.length, 2);
+});
+
+test('closing the GitHub form stops a load or a login start already running', async () => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const { form, timers } = githubForm(async (url) => {
+        await gate;
+        return connecting(url);
+    });
+    const loading = form.load();
+    const starting = form.startLogin();
+    form.stopPolling();
+    release();
+    await Promise.all([loading, starting]);
+    assert.equal(timers.length, 0);
+    // Opening it again resumes.
+    await form.load();
+    assert.equal(timers.length, 1);
+});
+
+// ---- markup conventions
+
+test('inline handlers never quote an escaped value by hand', () => {
+    // HTML escaping is undone before the handler is parsed, so a quote in the
+    // value would end the JavaScript string: jsArg() builds the whole literal.
+    for (const path of ['configure.html', 'js/bind.js', 'js/shared.js']) {
+        assert.doesNotMatch(read(path), /\bon[a-z]+="[^"]*'\$\{escape/i, path);
+    }
+});
+
+test('dialogs mounted by scripts use the scrim that modal-a11y.js watches', () => {
+    for (const path of ['js/bind.js', 'js/shared.js']) {
+        const source = read(path);
+        const dialogs = source.match(/id="\$\{prefix\}Modal" class="[^"]*"/g);
+        assert.ok(dialogs.length > 0, path);
+        for (const dialog of dialogs) assert.match(dialog, /\bnu-modal-scrim\b/, path);
+    }
+    for (const page of ['applist.html', 'appconfig.html']) {
+        assert.match(read(page), /<script src="js\/modal-a11y\.js" defer>/, page);
+    }
+});

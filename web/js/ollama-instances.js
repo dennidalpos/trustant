@@ -22,11 +22,17 @@
 
     // request wraps one call to the API and always resolves to { ok, data }.
     async function request(fetchImpl, method, body) {
-        const resp = await fetchImpl('/api/ollama-instances', {
-            method,
-            headers: body ? { 'Content-Type': 'application/json' } : undefined,
-            body: body ? JSON.stringify(body) : undefined,
-        });
+        let resp;
+        try {
+            resp = await fetchImpl('/api/ollama-instances', {
+                method,
+                headers: body ? { 'Content-Type': 'application/json' } : undefined,
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        } catch (e) {
+            // The callers re-enable their controls only after an answer.
+            return { ok: false, data: { error: 'Could not reach Trustant: ' + e.message } };
+        }
         let data = null;
         try { data = await resp.json(); } catch (e) { /* non-JSON error body */ }
         return { ok: !!resp.ok, data: data || { error: 'Unexpected response (' + resp.status + ').' } };
@@ -341,6 +347,7 @@
             const result = await request(fetchImpl, 'GET');
             if (result.ok) state = result.data;
             render();
+            if (!result.ok) say(result.data.error || 'Could not read the Ollama instances.', 'error');
             return state;
         }
 

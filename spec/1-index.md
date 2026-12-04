@@ -6,9 +6,7 @@ When the page loads invoke the version api and show the version.
 
 # Splash Screen
 
-The page shows centered the Trustant logo (`trustant-logo.svg`) in large size, the text "Trustant Desktop" in large font, the subtitle "powered by Regolo.AI" in smaller font, and below it the version (e.g. "v1.2.3") in large font.
-
-Show also in smaller font "Expiration date: <date>"
+The page shows centered the Trustant logo (`trustant-logo.svg`) in large size, the text "Trustant Desktop" in large font, and below it the version (e.g. "v1.2.3") in smaller font.
 
 The splash and all provider/sign-in/configuration modals use the shared
 Nuvolaris-style Trustant visual system defined in [1-applist.md](1-applist.md)
@@ -181,7 +179,8 @@ them — but new users reach the same outcome through **Private AI**.
    ```json
    {
      "pi": { "default": "..." },
-     "env":      { "OPENAI_BASE_URL": "...", "OPENAI_API_KEY": "aip_..." }
+     "base_url": "...",
+     "api_key": "aip_..."
    }
    ```
 
@@ -191,7 +190,7 @@ them — but new users reach the same outcome through **Private AI**.
    - `pi.default` from a non-empty iframe Pi payload if present, else from
      `status.trustant.default`; legacy `opencode` payloads and empty Pi values
      from older registration pages are ignored
-   - `base_url` and `api_key` from the iframe payload's `env.OPENAI_BASE_URL` and `env.OPENAI_API_KEY`
+   - `base_url` and `api_key` from the iframe payload; a message without both is ignored
    - `model_versions.trustant = status.trustant.modelsVersion`
 
    then `POST /api/configuration`.
@@ -304,7 +303,7 @@ When `provider == "trustant"` and `/api/testmodel` returns an error, run the **T
 
 1. Re-open the registration iframe overlay (the same one used by the initial Trustant Cloud selection) pointing at `register_url`.
 2. Wait for the iframe's `postMessage` payload containing `base_url`, `api_key`,
-   and optionally `pi: { default }`.
+   and optionally `pi: { default }`. Messages from any other window or frame are ignored.
 3. On message, merge the new `base_url` and `api_key` into the workspace config, `POST /api/configuration`, then **re-run the health check** (`/api/testmodel`).
 4. If the user closes the overlay with **Cancel**, show a generic error with a Retry button and stop the loop until the user clicks Retry (which re-opens the iframe).
 
