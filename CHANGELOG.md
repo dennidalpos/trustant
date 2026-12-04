@@ -92,6 +92,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   Git operations no longer wait forever for a remote that stops answering.
 - Startup and shutdown no longer kill clients of the Trustant ports, such as a
   browser, or a process group recorded before a restart.
+- `start.sh`, `setup.sh` and `start.ps1` wait up to 5 minutes when Ubuntu is
+  installing updates, instead of failing on the apt lock. Starting again no longer
+  uses apt when nginx is already installed.
 - `start.sh` completes an interrupted VM setup and restarts Ollama after an
   upgrade; `install` refuses paths with spaces; mcp-s3 is upgraded with its pin.
 - Build scripts delete only `trustant_*` tags; `publish.sh` pushes one tag and

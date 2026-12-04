@@ -76,6 +76,8 @@ warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
 
 cd "$(dirname "$0")"
+# shellcheck source=scripts/apt.sh
+source ./scripts/apt.sh
 
 # Host dispatch. macOS runs the Lima path; Ubuntu/Debian runs everything
 # natively. Any other OS is unsupported — the whole flow is apt/dpkg-based.
@@ -173,16 +175,20 @@ check_runtime_sources() {
 #   run_privileged VAR=val ... <<'GUEST'   — as root, in the VM (macOS) or here (Linux)
 #   run_guest      <cmd> [args...]         — as the normal user, same choice
 #
-# APT_QUIET is passed to every payload: these blocks run with no pty, so
-# apt's needrestart hook would print its "Restarting services..." report with
-# bare LFs (a staircase whenever the host tty is raw) — besides being pointless
-# on a fresh machine.
+# Payloads install packages with apt_get (scripts/apt.sh), which is sent along with
+# them. APT_QUIET is for what calls apt by itself, such as the Ollama installer:
+# these blocks run with no pty, so apt's needrestart hook would print its
+# "Restarting services..." report with bare LFs (a staircase whenever the host tty
+# is raw) — besides being pointless on a fresh machine.
 APT_QUIET=(DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a)
 run_privileged() {
+  local payload
+  payload="$(declare -f apt_get; cat)"
+  set -- "${APT_QUIET[@]}" APT_LOCK_TIMEOUT="${APT_LOCK_TIMEOUT:-300}" "$@"
   if $NATIVE_LINUX; then
-    sudo -n env "${APT_QUIET[@]}" "$@" bash -euo pipefail -s
+    sudo -n env "$@" bash -euo pipefail -s <<<"$payload"
   else
-    limactl shell "$VM_NAME" sudo env "${APT_QUIET[@]}" "$@" bash -euo pipefail -s
+    limactl shell "$VM_NAME" sudo env "$@" bash -euo pipefail -s <<<"$payload"
   fi
 }
 
@@ -509,8 +515,7 @@ if [ -n "$have" ] && { [ -z "$OLLAMA_VERSION" ] || [ "$have" = "$OLLAMA_VERSION"
 elif [ -n "$OLLAMA_TARBALL" ] && [ -s "$OLLAMA_TARBALL" ]; then
   echo "installing ollama ${OLLAMA_VERSION} from the host cache"
   command -v zstd >/dev/null 2>&1 || {
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq && apt-get install -y -qq zstd
+    apt_get update -qq && apt_get install -y -qq zstd
   }
   # Same layout upstream installs: bin/ollama + lib/ollama/* under /usr/local,
   # with the stale lib/ollama removed first so an upgrade cannot mix versions.
@@ -633,13 +638,12 @@ ensure_gh_apt() {
     echo "--- Ensuring GitHub CLI via apt in the VM ---"
   fi
   run_privileged <<'GUEST'
-export DEBIAN_FRONTEND=noninteractive
 if dpkg-query -W -f='${Status}' gh 2>/dev/null | grep -q 'install ok installed'; then
   echo "gh apt package already installed"
   exit 0
 fi
 # Some distro archives do not carry gh: use GitHub's own apt repository.
-type -p wget >/dev/null || { apt-get update -qq && apt-get install -y -qq wget; }
+type -p wget >/dev/null || { apt_get update -qq && apt_get install -y -qq wget; }
 mkdir -p -m 755 /etc/apt/keyrings
 out="$(mktemp)"
 wget -nv -O "$out" https://cli.github.com/packages/githubcli-archive-keyring.gpg
@@ -648,8 +652,8 @@ rm -f "$out"
 mkdir -p -m 755 /etc/apt/sources.list.d
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
   > /etc/apt/sources.list.d/github-cli.list
-apt-get update -qq
-apt-get install -y -qq gh
+apt_get update -qq
+apt_get install -y -qq gh
 GUEST
   if $NATIVE_LINUX; then
     ok "GitHub CLI apt package is installed"
@@ -668,13 +672,12 @@ ensure_jq() {
     echo "--- Ensuring jq via apt in the VM ---"
   fi
   run_privileged <<'GUEST'
-export DEBIAN_FRONTEND=noninteractive
 if command -v jq >/dev/null 2>&1; then
   echo "jq already installed ($(jq --version 2>/dev/null))"
   exit 0
 fi
-apt-get update -qq
-apt-get install -y -qq jq
+apt_get update -qq
+apt_get install -y -qq jq
 GUEST
   if $NATIVE_LINUX; then
     ok "jq is installed"
@@ -1206,15 +1209,13 @@ install_package() {
     || fail "failed to copy $DEB_FILE into the VM"
 
   echo "--- Installing the Trustant Serverless package ---"
-  limactl shell "$VM_NAME" sudo env "${APT_QUIET[@]}" bash -euo pipefail -s <<'GUEST'
-export DEBIAN_FRONTEND=noninteractive
-
+  run_privileged <<'GUEST'
 if dpkg -l truserverless 2>/dev/null | grep -q '^ii'; then
   echo "truserverless already installed"; exit 0
 fi
 
-apt-get update -qq
-apt-get install -y -qq iptables
+apt_get update -qq
+apt_get install -y -qq iptables
 
 # Make vzNAT (eth0) the primary default route BEFORE installing. The package's
 # postinst reads the default-route interface (`ip route show default`, lowest
@@ -1242,7 +1243,7 @@ echo "default-route interface is now: ${DEF_IFACE}"
 [ "$DEF_IFACE" = eth0 ] || echo "WARNING: default route is $DEF_IFACE, not eth0 — port 80 may be blocked from host" >&2
 
 [ -s /tmp/truserverless.deb ] || { echo "package not found in guest" >&2; exit 1; }
-apt-get install -y /tmp/truserverless.deb
+apt_get install -y /tmp/truserverless.deb
 rm -f /tmp/truserverless.deb
 
 # ssh.sh reaches the VM as trustant@<ip> with the Lima identity, so authorize
@@ -1295,20 +1296,18 @@ install_package_native() {
   chmod 644 "$tmp_deb"
 
   run_privileged DEB_FILE="$tmp_deb" <<'GUEST'
-export DEBIAN_FRONTEND=noninteractive
-
 if dpkg -l truserverless 2>/dev/null | grep -q '^ii'; then
   echo "truserverless already installed"; exit 0
 fi
 
-apt-get update -qq
-apt-get install -y -qq iptables
+apt_get update -qq
+apt_get install -y -qq iptables
 
 DEF_IFACE=$(ip -4 route show default | awk 'NR==1{print $5}')
 echo "default-route interface: ${DEF_IFACE:-none}"
 
 [ -s "$DEB_FILE" ] || { echo "package not found at $DEB_FILE" >&2; exit 1; }
-apt-get install -y "$DEB_FILE"
+apt_get install -y "$DEB_FILE"
 echo "install complete"
 GUEST
   cleanup_deb
@@ -1442,7 +1441,7 @@ check_truserverless_version() {
   [[ -t 0 ]] || fail "not a terminal — cannot confirm; purge it with: sudo apt-get purge -y truserverless"
   read -r -p "Continue? [y/N] " answer
   [[ "$answer" =~ ^[Yy] ]] || fail "keeping truserverless $installed — start.sh needs $TRUSERVERLESS_VERSION"
-  sudo -n env "${APT_QUIET[@]}" apt-get purge -y truserverless \
+  apt_get purge -y truserverless \
     || fail "failed to purge truserverless $installed"
   ok "Purged truserverless $installed"
 }

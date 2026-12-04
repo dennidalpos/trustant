@@ -84,11 +84,27 @@ virtiofs-mounted checkout, so the guest can see its own disk files — harmless.
 - A VM left in `~/.lima/trudev` by an older `start.sh` is silently **ignored,
   not migrated**.
 
+## apt while the system updates itself
+
+Ubuntu's unattended upgrades can hold an apt lock for minutes. Every package
+operation of `start.sh`, `setup.sh`, `scripts/proxy.sh`, `scripts/screenshot.sh`
+and the `start.ps1` bootstrap therefore goes through `apt_get`
+([scripts/apt.sh](../scripts/apt.sh)), never through `apt-get` directly. When
+`apt-get` answers `Could not get lock`, it says so once, retries every 3 seconds
+for at most `APT_LOCK_TIMEOUT` seconds (default 300), then fails with the error of
+`apt-get` and the advice to run the script again. Any other error is reported at
+once. `-o DPkg::Lock::Timeout` is not enough: it covers the dpkg lock, not those of
+the package lists and of the downloaded packages.
+
+`run_privileged` sends the function together with each payload, and `start.ps1`
+embeds the file in its bootstrap, so neither needs the checkout to be readable by
+root in the VM or distro. `APT_LOCK_TIMEOUT` is read from the environment of
+`start.sh` and `setup.sh`; the `start.ps1` bootstrap always uses the default.
+
 ## apt without a pty
 
-`run_privileged` (and the `install_package` block) always pass
-`DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a`, as do
-`setup.sh`'s `sudo apt-get install` lines and the `start.ps1` bootstrap. These
+`apt_get` and `run_privileged` always pass
+`DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a`. These
 apt runs have no pty, so needrestart's "Restarting services..." report prints
 bare LFs; restarting services is pointless on a fresh machine anyway.
 

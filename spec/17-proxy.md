@@ -24,6 +24,10 @@ Debian/Ubuntu only. The script exits non-zero with a diagnostic when
 root, or re-invokes privileged steps through `sudo` when available; with neither
 it exits non-zero rather than emitting a partial configuration.
 
+`start.sh` runs it on every start, so it uses apt only when the `nginx` package is
+not installed, waiting for a busy apt as described in [start.md](start.md). Updates
+of an installed nginx are left to the system.
+
 ## Parameters
 
 All are environment overrides with the defaults shown:

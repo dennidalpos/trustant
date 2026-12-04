@@ -18,6 +18,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -267,15 +268,29 @@ func TestStartScriptsKeepVMInDataAndSeedDist(t *testing.T) {
 		t.Error("start.ps1 must install the distro with --location <checkout>\\data\\wsl")
 	}
 
-	const quiet = `APT_QUIET=(DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a)`
-	if !strings.Contains(sh, quiet) || !strings.Contains(setup, quiet) {
-		t.Error("start.sh and setup.sh must define APT_QUIET")
+	const quiet = `DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a`
+	if !strings.Contains(sh, "APT_QUIET=("+quiet+")") || !strings.Contains(sh, `set -- "${APT_QUIET[@]}"`) {
+		t.Error("start.sh must pass APT_QUIET to every privileged payload")
 	}
-	if strings.Count(sh, `sudo env "${APT_QUIET[@]}"`) < 2 || strings.Count(setup, `sudo env "${APT_QUIET[@]}" apt-get`) < 2 {
-		t.Error("every privileged apt path must run with APT_QUIET")
+	if !strings.Contains(strings.Join(strings.Fields(read("scripts/apt.sh")), " "), quiet+" apt-get") {
+		t.Error("apt_get must silence needrestart")
 	}
-	if !strings.Contains(ps1, "NEEDRESTART_SUSPEND=1") {
-		t.Error("the start.ps1 bootstrap must silence needrestart too")
+	for _, script := range []string{sh, setup} {
+		if !strings.Contains(script, "\nsource ./scripts/apt.sh\n") {
+			t.Error("start.sh and setup.sh must load apt_get")
+		}
+	}
+	// start.ps1 runs before the checkout is usable in the distro: it embeds the file.
+	if strings.Count(ps1, "# @APT_GET@ (replaced below with scripts/apt.sh, which defines apt_get)") != 2 ||
+		!strings.Contains(ps1, `Join-Path $RepoWin 'scripts\apt.sh'`) {
+		t.Error("the start.ps1 bootstrap must embed scripts/apt.sh")
+	}
+	// apt-get alone fails when another program holds a lock.
+	direct := regexp.MustCompile(`(?m)^\s*((sudo|\$SUDO) .*|[^#\n]*(&&|\|\||[{;(]) *((sudo|\$SUDO) .*)?)?apt-get .*$`)
+	for _, name := range []string{"start.sh", "setup.sh", "start.ps1", "scripts/proxy.sh", "scripts/screenshot.sh"} {
+		if line := direct.FindString(read(name)); line != "" {
+			t.Errorf("%s must use apt_get: %s", name, line)
+		}
 	}
 
 	if !strings.Contains(sh, `if [[ "${OLLAMA_EXTERNAL:-}" == "1" ]]; then`) ||
@@ -572,6 +587,106 @@ func TestKubeConfigSecretIsNotExposed(t *testing.T) {
 		}
 		if strings.Count(out, "MODE 600\n") != 2 {
 			t.Errorf("rc %s: a temporary file is not private:\n%s", rc, out)
+		}
+	}
+}
+
+// apt_get waits for any apt lock, gives up at the limit and reports other errors
+// at once.
+func TestAptGetWaitsForTheLock(t *testing.T) {
+	apt := scriptBlock(t, "scripts/apt.sh", "apt_get() {", "\n}\n") + "\n}\n"
+	const waiting, gaveUp = "waiting up to 60s", "still in use by another program after 60s"
+	for _, tc := range []struct {
+		name, uid, fail string // fail: how many times apt-get fails
+		message         string
+		rc, calls       string
+		waits, gives    bool
+	}{
+		{"free", "0", "0", "", "0", "1", false, false},
+		{"released", "0", "4", "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 7 (apt)", "0", "5", true, false},
+		{"held", "0", "999", "E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 7 (apt)", "100", "21", true, true},
+		{"other error", "0", "999", "E: Unable to locate package x", "100", "1", false, false},
+		{"not root", "1000", "0", "", "0", "1", false, false},
+	} {
+		// SECONDS moves with the fake sleep, so nothing really waits.
+		out, err := runStartupFixture(t, apt+`
+dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; export TMPDIR="$dir"; echo 0 > "$dir/calls"
+id() { echo `+tc.uid+`; }
+sleep() { SECONDS=$((SECONDS + $1)); }
+sudo() { echo SUDO; "$@"; }
+env() {
+  local n=$(($(cat "$dir/calls") + 1)); echo $n > "$dir/calls"
+  [ $n -le `+tc.fail+` ] && { echo "`+tc.message+`" >&2; return 100; }
+  echo "RAN $*"
+}
+APT_LOCK_TIMEOUT=60; rc=0
+apt_get install -y "a b" || rc=$?
+echo "RC $rc CALLS $(cat "$dir/calls") FILES $(ls "$dir" | tr '\n' ' ')"
+`)
+		if err != nil {
+			t.Fatalf("%s: %s\n%s", tc.name, err, out)
+		}
+		if want := "RC " + tc.rc + " CALLS " + tc.calls + " FILES calls "; !strings.Contains(out, want) {
+			t.Errorf("%s: want %q in\n%s", tc.name, want, out)
+		}
+		if got := strings.Count(out, waiting) == 1; got != tc.waits {
+			t.Errorf("%s: waiting message %v in\n%s", tc.name, got, out)
+		}
+		if strings.Contains(out, gaveUp) != tc.gives {
+			t.Errorf("%s: limit message, want %v in\n%s", tc.name, tc.gives, out)
+		}
+		if tc.rc == "0" {
+			if !strings.Contains(out, "apt-get install -y a b") || strings.Contains(out, "Could not get lock") {
+				t.Errorf("%s: unexpected output\n%s", tc.name, out)
+			}
+		} else if !strings.Contains(out, tc.message) {
+			t.Errorf("%s: the apt error is lost in\n%s", tc.name, out)
+		}
+		if strings.Contains(out, "SUDO") != (tc.uid != "0") {
+			t.Errorf("%s: wrong use of sudo in\n%s", tc.name, out)
+		}
+	}
+}
+
+// Root payloads receive apt_get and their variables, in the VM and here.
+func TestRunPrivilegedSendsAptGet(t *testing.T) {
+	apt := scriptBlock(t, "scripts/apt.sh", "apt_get() {", "\n}\n") + "\n}\n"
+	run := scriptBlock(t, "start.sh", "APT_QUIET=(", "\n}\n") + "\n}\n"
+	for _, native := range []string{"true", "false"} {
+		out, err := runStartupFixture(t, apt+run+`
+NATIVE_LINUX=`+native+`; VM_NAME=vm
+sudo() { [ "$1" = -n ] && shift; "$@"; }
+limactl() { shift 2; "$@"; }
+run_privileged FOO="a b" <<'GUEST'
+echo "$(declare -F apt_get) $FOO $APT_LOCK_TIMEOUT $NEEDRESTART_SUSPEND"
+exit 0
+echo after
+GUEST
+run_privileged <<'GUEST' || echo "RC $?"
+false
+echo after
+GUEST
+`)
+		if err != nil || !strings.Contains(out, "apt_get a b 300 1\nRC 1\n") || strings.Contains(out, "after") {
+			t.Errorf("native %s: %v\n%s", native, err, out)
+		}
+	}
+}
+
+// start.sh runs proxy.sh on every start: apt is used only when nginx is missing.
+func TestProxyInstallsNginxOnlyWhenMissing(t *testing.T) {
+	block := scriptBlock(t, "scripts/proxy.sh", "if dpkg-query", "\necho \"==> Writing")
+	for status, installs := range map[string]bool{"install ok installed": false, "deinstall ok config-files": true, "": true} {
+		out, err := runStartupFixture(t, `
+dpkg-query() { [ -n "`+status+`" ] && printf '%s' "`+status+`"; }
+source() { echo "SOURCE ${1##*/}"; }
+apt_get() { echo "APT $*"; }
+`+strings.ReplaceAll(block, "${BASH_SOURCE[0]}", "scripts/proxy.sh")+"\n")
+		if err != nil {
+			t.Fatalf("%q: %s\n%s", status, err, out)
+		}
+		if strings.Contains(out, "SOURCE apt.sh\nAPT update -qq\nAPT install -y -qq nginx") != installs || strings.Contains(out, "APT") != installs {
+			t.Errorf("%q: got\n%s", status, out)
 		}
 	}
 }

@@ -33,11 +33,10 @@ NC='\033[0m'
 ok()   { echo -e "${GREEN}✓ $1${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
-# Without a pty apt's needrestart hook prints a CR-less staircase report; it is
-# also pointless here. Same settings as start.sh's run_privileged.
-APT_QUIET=(DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a)
 
 cd "$(dirname "$0")"
+# shellcheck source=scripts/apt.sh
+source ./scripts/apt.sh
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
@@ -331,7 +330,7 @@ if ! command -v npm &>/dev/null; then
   # accept only the NodeSource key with the pinned fingerprint.
   NODESOURCE_KEY_FPR="6F71F525282841EEDAF851B42F59B5F99B1BE0B4"
   if ! command -v gpg &>/dev/null; then
-    sudo env "${APT_QUIET[@]}" apt-get install -y gnupg || fail "apt-get install gnupg failed"
+    apt_get install -y gnupg || fail "apt-get install gnupg failed"
   fi
   ns_key=$(mktemp)
   curl -fsSL --proto '=https' --proto-redir '=https' -o "$ns_key" \
@@ -344,8 +343,8 @@ if ! command -v npm &>/dev/null; then
   rm -f "$ns_key"
   echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" \
     | sudo tee /etc/apt/sources.list.d/nodesource.list >/dev/null
-  sudo env "${APT_QUIET[@]}" apt-get update || fail "apt-get update failed"
-  sudo env "${APT_QUIET[@]}" apt-get install -y nodejs || fail "apt-get install nodejs failed"
+  apt_get update || fail "apt-get update failed"
+  apt_get install -y nodejs || fail "apt-get install nodejs failed"
 fi
 command -v npm &>/dev/null || fail "npm not in PATH after install"
 ok "npm is available"
@@ -533,21 +532,21 @@ ensure_pgdg() {
   [[ -s "$key" && "$(cat "$list" 2>/dev/null)" == "$line" ]] && return 0
   warn "adding the PostgreSQL apt repo (pgdg) for postgresql-client-16"
   if ! dpkg -s curl ca-certificates &>/dev/null; then
-    sudo env "${APT_QUIET[@]}" apt-get install -y curl ca-certificates || fail "apt-get install curl ca-certificates failed"
+    apt_get install -y curl ca-certificates || fail "apt-get install curl ca-certificates failed"
   fi
   sudo install -d /usr/share/postgresql-common/pgdg
   sudo curl -fsSL -o "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc || fail "download of the pgdg key failed"
   echo "$line" | sudo tee "$list" >/dev/null
-  sudo apt-get update -qq || fail "apt-get update failed"
+  apt_get update -qq || fail "apt-get update failed"
 }
 if [[ ${#APT_MISSING[@]} -gt 0 ]]; then
   warn "installing missing apt packages: ${APT_MISSING[*]}"
-  sudo apt-get update -qq || fail "apt-get update failed"
+  apt_get update -qq || fail "apt-get update failed"
   if [[ " ${APT_MISSING[*]} " == *" postgresql-client-16 "* ]] \
     && ! apt-cache policy postgresql-client-16 2>/dev/null | grep -q 'Candidate: [0-9]'; then
     ensure_pgdg
   fi
-  sudo env "${APT_QUIET[@]}" apt-get install -y "${APT_MISSING[@]}" || fail "apt-get install ${APT_MISSING[*]} failed"
+  apt_get install -y "${APT_MISSING[@]}" || fail "apt-get install ${APT_MISSING[*]} failed"
 fi
 ok "psql, redis-cli, rclone, lsof available"
 

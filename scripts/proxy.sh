@@ -17,9 +17,9 @@
 #
 # proxy.sh — install and configure nginx as a host-rewriting reverse proxy.
 #
-# Debian/Ubuntu only. Installs nginx with apt-get and drops a single site that
-# listens on 8911, accepts any <host>.<domain> name, and forwards to the app on
-# 127.0.0.1 with the Host header rewritten to <host>.miniops.me.
+# Debian/Ubuntu only. Installs nginx with apt-get if it is missing and drops a
+# single site that listens on 8911, accepts any <host>.<domain> name, and forwards
+# to the app on 127.0.0.1 with the Host header rewritten to <host>.miniops.me.
 #
 # Why the rewrite: middleware.go routes by the FIRST label of the hostname
 # (trustant./opencode./vite.) and rejects everything else with a 400. This lets
@@ -52,10 +52,16 @@ if [[ ! -f /etc/debian_version ]]; then
     exit 1
 fi
 
-echo "==> Installing nginx"
-export DEBIAN_FRONTEND=noninteractive
-$SUDO apt-get update -qq
-$SUDO apt-get install -y -qq nginx
+# start.sh runs this on every start: leave apt alone when nginx is already there.
+if dpkg-query -W -f='${Status}' nginx 2>/dev/null | grep -q 'install ok installed'; then
+    echo "==> nginx already installed"
+else
+    echo "==> Installing nginx"
+    # shellcheck source=scripts/apt.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/apt.sh"
+    apt_get update -qq
+    apt_get install -y -qq nginx
+fi
 
 echo "==> Writing /etc/nginx/sites-available/$SITE_NAME"
 # The map extracts the first label of the requested host, stripping any :port

@@ -344,9 +344,7 @@ $bootstrap = @'
 #!/bin/bash
 set -euo pipefail
 : "${TRU_USER:?TRU_USER is not set}"
-export DEBIAN_FRONTEND=noninteractive
-# No pty here: apt's needrestart hook would print a CR-less staircase report.
-export NEEDRESTART_SUSPEND=1 NEEDRESTART_MODE=a
+# @APT_GET@ (replaced below with scripts/apt.sh, which defines apt_get)
 
 # 1. Packages start.sh's native path assumes are present (it shells out to
 #    dpkg, curl, git and `ip route`). Only touch apt when something is missing.
@@ -356,9 +354,9 @@ for p in $TRU_PACKAGES; do
 done
 if [ -n "$missing" ]; then
   echo "installing:$missing"
-  apt-get update -qq
+  apt_get update -qq
   # shellcheck disable=SC2086
-  apt-get install -y -qq $missing
+  apt_get install -y -qq $missing
 fi
 
 # 2. Mirror the Windows user. UID 1000 when it is free, so files created in the
@@ -414,6 +412,8 @@ appendWindowsPath=false
 CONF
 echo "bootstrap complete"
 '@
+$aptGet = [System.IO.File]::ReadAllText((Join-Path $RepoWin 'scripts\apt.sh'))
+$bootstrap = $bootstrap.Replace('# @APT_GET@ (replaced below with scripts/apt.sh, which defines apt_get)', $aptGet)
 
 $tmpScript = Join-Path ([System.IO.Path]::GetTempPath()) 'trustant-wsl-bootstrap.sh'
 [System.IO.File]::WriteAllText($tmpScript, ($bootstrap -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))

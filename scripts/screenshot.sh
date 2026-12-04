@@ -98,8 +98,10 @@ command -v ffmpeg &>/dev/null || APT_MISSING+=(ffmpeg)
 
 if [[ ${#APT_MISSING[@]} -gt 0 ]]; then
   warn "installing missing apt packages: ${APT_MISSING[*]}"
-  sudo apt-get update -qq || fail "apt-get update failed"
-  sudo apt-get install -y "${APT_MISSING[@]}" || fail "apt-get install ${APT_MISSING[*]} failed"
+  # shellcheck source=scripts/apt.sh
+  source ./scripts/apt.sh
+  apt_get update -qq || fail "apt-get update failed"
+  apt_get install -y "${APT_MISSING[@]}" || fail "apt-get install ${APT_MISSING[*]} failed"
 fi
 
 # --- 4. Resolve the current app ---
