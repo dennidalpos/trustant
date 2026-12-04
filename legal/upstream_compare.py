@@ -129,6 +129,7 @@ REASONS = {
     "mcp/src/tools/secret-unbind.ts": "The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice.",
     "mcp/tests/secrets.test.ts": "Tests for the two tool changes above. Plus the Apache 4(b) modification notice.",
     "oplugins-truinst/trustant/opsfile.yml": "Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207).",
+    "oplugins-truinst/opsroot.json": "Deploy image: ghcr.io/dennidalpos/trustant with the current release tag and version v1.1.4 instead of the upstream v1.0.2 image (#204). Every release build updates it.",
     "oplugins-truinst/.licenserc.yaml": "Comment wording: the directory is no longer a submodule.",
     "oplugins-truinst/CONTRIBUTING.md": "Wording: the directory is no longer a submodule.",
 }
