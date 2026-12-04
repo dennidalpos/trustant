@@ -159,7 +159,10 @@ final state (after the links are created):
 
 The commit is `trustant: update project files`, reuses `ensureGitIdentity`, is
 best-effort and non-fatal, and does not push. It is skipped when neither file
-differs from `HEAD`, so a relaunch adds no empty commit. Both the staging and
+differs from `HEAD`, so a relaunch adds no empty commit. A file the app's own
+`.gitignore` ignores and that is not tracked (`package-lock.json` in an app using
+another package manager) is left out: `git add` refuses it and would drop the
+other file too. Both the staging and
 the commit are scoped to these paths, so work the user staged by hand is left
 for their own Save.
 

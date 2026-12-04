@@ -14,6 +14,11 @@ and execute the command `git <command>`.
 If the command is `checkout .`, also run `git clean -fd` to remove untracked files, then run `ops ide clean` followed by `ops ide deploy` (both in `<workbenchdir>/<name>`).
 Return the output.
 
+The revert holds the lifecycle lock and, like Commit, is refused (HTTP 409) when
+another app is active. The deploy goes to the app's development session; when
+that login fails the files stay reverted, the deploy is skipped and the output
+says so.
+
 `git clean` here must **never** be given `-x`. Trustant's generated runtime
 state — `.mcp.json`, `.acp-data/`, `.env`, and the `CLAUDE.md`/`.claude` links —
 is deliberately ignored by the managed `.gitignore`
@@ -39,9 +44,16 @@ Return:
   "changed": <number of modified files>,
   "added": <number of new/untracked files>,
   "deleted": <number of deleted files>,
-  "clean": <true if no changes, false otherwise>
+  "clean": <true if no changes, false otherwise>,
+  "ahead": <number of commits of HEAD missing from the bare repository>
 }
 ```
+
+`clean` is about the working tree only. `ahead` compares `HEAD` with the same
+branch of `$WORKSPACE_DIR/workspace/<name>`, or with its default branch when it
+does not have that branch. Commits made by the assistant, in a terminal or by
+launch leave the tree clean but exist only in the temporary workbench, so there
+is something to save when `clean` is false **or** `ahead` is greater than 0.
 
 # POST /api/git/save
 
@@ -89,13 +101,18 @@ Execute the following git commands in sequence:
 2. inspect the staged index with `git diff --cached --name-only` to check if
    there are app-owned changes to commit. Excluded generated files may remain
    in the worktree and do not make this check dirty.
-   - If no staged changes remain, return `{"message": "nothing to save"}`
+   - If no staged changes remain and `ahead` (see the status above) is 0,
+     return `{"message": "nothing to save"}`. With commits still to save, skip
+     step 3 and continue.
 3. `git commit -m <message>` to commit all changes (`save from trustant` when no comment was given)
-4. `git push origin` to push changes back to workspace/<name>
-   (the origin remote points to workspace/<name> because workbench was cloned from it)
+4. push `HEAD` to the same branch of the bare repository workspace/<name> and
+   verify that the branch holds it. A detached `HEAD` is an error.
 
-5. `ops ide clean` to clean the IDE state
-6. `ops ide deploy` to deploy updated code
+5. make the global `ops` session the app's development session
+   ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)); a failure is
+   reported after the commit is safe, and nothing is deployed
+6. `ops ide clean` to clean the IDE state
+7. `ops ide deploy` to deploy updated code
 
 If any step fails, return `{"error": <error message>}`.
 If successful, return `{"message": "committed and deployed successfully"}`.
@@ -124,6 +141,10 @@ Trustant-managed Git commands receive the isolated environment from
 credential helper without placing credentials in the process-wide environment,
 Pi/TruACP, MCP configuration, or application files. SSH remotes continue to use
 the dedicated Trustant key.
+
+A remote that stops answering cannot hold a request for ever: git gives up on an
+HTTPS transfer that moved nothing for 5 minutes, SSH on a connection silent for
+2 minutes, and any clone, fetch or push ends after 60 minutes.
 
 The pull operation is intentionally fast-forward only and follows the bare
 workspace repository's symbolic default branch instead of assuming `main`:
@@ -160,8 +181,10 @@ workspace repository's symbolic default branch instead of assuming `main`:
 ## Optional deployment after Git Pull
 
 `POST /api/git/deploy` accepts `{ "name": "<app>" }`, validates the app name
-and requires an existing workbench. It runs `ops ide clean` followed by
-`ops ide deploy` in that workbench and returns their output.
+and requires an existing workbench. Under the lifecycle lock it makes the global
+`ops` session the app's development session, failing when it cannot, runs
+`ops ide clean` followed by `ops ide deploy` in that workbench and returns their
+output. The app open in Edit is logged back in when it is a different one.
 
 The applications UI offers this endpoint only after a successful pull with
 `workbench_updated: true`. Declining the prompt performs no `ops` command;

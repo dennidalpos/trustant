@@ -30,20 +30,17 @@ hardcoding labels in the page.
 
 Immediately **after the title** (below the version line, above the Applications card), show a **Credits box** — but only when the merged configuration's `provider` field equals `"trustant"`. For any other provider the box is not rendered. See "Credits" below.
 
-Show also in smaller font at the end of the page "Expiration date: <date>"
-
 The footer line built from the version API reads:
 
 ```
-Build: <build> — Expires: <date> — Task: <6-char hash>
+Build: <build> — Task: <6-char hash>
 ```
 
 `Task` is the `tasks` field — the `OPS_OLARIS` commit shortened to six
 characters, which identifies the ops tasks in use at a glance. The ops
 **version** deliberately does not appear here; the full `ops -info` table lives
-on the Configure page (see [2a-config.md](2a-config.md)). Each of the three
-segments is conditional on its value being present, and the ` — ` separators
-adapt when any is missing.
+on the Configure page (see [2a-config.md](2a-config.md)). Each segment is shown
+only when its value is present, and the ` — ` separator only when both are.
 
 ## Terminal
 
@@ -189,7 +186,7 @@ The Production link is shown when both `OPS_APIHOST` and `OPS_USER` are defined 
 The Repository link is shown when `OPS_REPO` is defined in `.env.production`. It points to `https://github.com/<opsrepo>` where `<opsrepo>` is the value of OPS_REPO.
 
 You can
-- configure (general) — opens `index.html?choose=1`, which forces the **Provider Choice** modal so the user can switch between Ollama (internal or own-host) and Trustant Cloud (see [1-index.md](1-index.md)). It does **not** open `configure.html` directly.
+- configure (general) — opens `configure.html`. Its **Change Provider** button opens `index.html?choose=1`, which forces the **Provider Choice** modal (see [1-index.md](1-index.md)).
 - add applications
 - remove applications — this also removes the ops user, the bare repo, the
   workbench checkout, the `apps.<name>` config entry **and every variable the
@@ -501,6 +498,9 @@ If you cancel, go back
 If you confirm, create with the backend api /api/repo
 
 Show a waiting modal until the api call completes. Once completed the modal should show the result and ask for the user to say ok.
+A second submit while one is being checked or created is ignored. When the answer
+carries `missing_env` the variables popup opens in place of the result, except when
+the result holds a conversion report or a warning: it then opens after the user says ok.
 
 # Edit application
 
@@ -509,8 +509,6 @@ Expect a domain in format `<protocol>://trustant.<domain>[:<port>]`,
 show an error if it is not in this format. Let:
 - LEFT is `<protocol>://truacp.<domain>:<port>`
 - RIGHT is `<protocol>://vite.<domain>:<port>`
-- URLDIR is the URL-encoded absolute path for the directory of the application
-- B64DIR is the base64-url-safe encoded absolute path for compatibility
 
 You can click the button `edit` to open an app
 - show a launching dialog with the message `Launching `<name`
@@ -521,11 +519,9 @@ You can click the button `edit` to open an app
 - if there is an error, show the error and a button "continue"
 - if it is ok, save in cookies:
   - the LEFT and RIGHT urls
-  - the NAME in a cookie
-  - the URLDIR in a cookie using the backend `encdir` value
-  - the B64DIR in a cookie using the backend `b64dir` value
-  navigate to the page app.html
-  - the SESSIONID in a cookie using the backend `session_id` value
+  - the NAME of the application
+
+  then navigate to the page app.html
 
 ## Revert
 
@@ -618,7 +614,9 @@ renders the result — `message` plus command `output` on success, `error` plus 
 on failure — in the shared `nu-feedback` result block.
 
 Undeploy requires an existing workbench, because `ops ide undeploy` runs inside
-`$WORKBENCH_DIR/<name>` with the credentials written by `ops ide login`. When the app
+`$WORKBENCH_DIR/<name>`. It always acts on the development cluster: the backend logs in as
+the app first when the last login was another app's or a publish, and nothing here removes
+a production deployment. When the app
 has never been launched the backend returns HTTP 400 with
 `{"error": "workbench not found - launch the app first"}` and the modal shows that
 message. The frontend does not provision a workbench.
@@ -661,23 +659,16 @@ then you can add and remove other variables set both development and production 
 
 There are the buttons:
 
-- Import `.env`
-- Import `.env.production`
-- Save
+- Add Variable
+- Add from shared
+- Commit
 - Close
 
-The Import `.env` button lets the user select a local `.env` file. The browser
-parses `KEY=VALUE` entries, ignores blank lines and comments, updates matching
-editable Development values, and adds missing keys as custom variables with
-empty Production values. Read-only Development fields remain unchanged.
+Add from shared picks names from the shared variables (see
+"Shared variables" in [2a-config.md](2a-config.md)). There is no import from a
+local `.env` file here.
 
-The Import `.env.production` button lets the user select a local `.env` or
-`.env.production` file and imports those values into the Production column on
-Trustant. It updates matching Production values and adds missing keys as custom
-variables with empty Development values. Imported values are not saved until the
-user clicks Save/Commit.
-
-The Save button will save both `.env` and `.env.production`
+The Commit button saves both `.env` and `.env.production`
 The Close will come back, warning if there are unsaved changes.
 
 # Credits
@@ -693,8 +684,8 @@ The frontend fetches credits from the local backend endpoint `GET /api/credits` 
 After Git Pull succeeds with `workbench_updated: true`, the result modal
 asks: "Git pull completed. Do you want to deploy too?"
 
-- `Deploy` calls `POST /api/git/deploy`, shows the deployment spinner, and
-  reports the command result.
+- `Deploy` calls `POST /api/git/deploy`, which deploys to the app's development
+  namespace, shows the deployment spinner, and reports the command result.
 - `Not now`, Escape, or a backdrop click closes the prompt without running
   `ops ide clean` or `ops ide deploy`.
 - No deployment prompt appears when the workbench did not change.

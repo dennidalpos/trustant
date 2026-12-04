@@ -657,7 +657,8 @@ func handleGitHubRepos(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	status := getManagedGitHubStatus(ctx)
 	if !status.Authenticated {
-		writeGitHubJSON(w, http.StatusUnauthorized, map[string]string{"error": "Connect a GitHub account first"})
+		// Not 401: the page treats that as an expired Trustant session.
+		writeGitHubJSON(w, http.StatusConflict, map[string]string{"error": "Connect a GitHub account first"})
 		return
 	}
 	repositories, err := listManagedGitHubRepositories(ctx, page, perPage)

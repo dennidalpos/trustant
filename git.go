@@ -17,6 +17,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,7 +26,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 )
 
 type gitPullResponse struct {
@@ -160,13 +163,83 @@ func handleGitStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	clean := changed == 0 && added == 0 && deleted == 0
+	// Commits made by the assistant, a terminal or launch leave the tree clean
+	// but exist only in the temporary workbench until Commit pushes them.
+	ahead, err := workbenchAhead(workbenchPath, filepath.Join(WorkspaceDir, "workspace", name))
+	if err != nil {
+		log.Printf("git status %s: could not compare with the app repository: %s", name, err)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"changed": changed,
 		"added":   added,
 		"deleted": deleted,
 		"clean":   clean,
+		"ahead":   ahead,
 	})
+}
+
+// workbenchAhead counts the commits of the workbench HEAD that the same branch
+// of the durable bare repository does not have. A branch the bare repository
+// does not know is compared with its default branch.
+func workbenchAhead(workbenchPath, barePath string) (int, error) {
+	if bare, err := gitOutput(barePath, "rev-parse", "--is-bare-repository"); err != nil || bare != "true" {
+		return 0, errors.New("the local app repository is unavailable")
+	}
+	if _, err := gitOutput(workbenchPath, "rev-parse", "--quiet", "--verify", "HEAD"); err != nil {
+		return 0, nil // no commit yet
+	}
+	args := []string{"rev-list", "--count", "HEAD"}
+	for _, ref := range []string{currentBranchRef(workbenchPath), "HEAD"} {
+		if ref == "" {
+			continue
+		}
+		if saved, err := gitOutput(barePath, "rev-parse", "--quiet", "--verify", ref); err == nil {
+			args = append(args, "^"+saved)
+			break
+		}
+	}
+	objects, err := filepath.Abs(filepath.Join(barePath, "objects"))
+	if err != nil {
+		return 0, err
+	}
+	cmd := gitCommand(workbenchPath, args...)
+	// The bare branch can hold commits the workbench has not fetched.
+	cmd.Env = setEnvValue(cmd.Env, "GIT_ALTERNATE_OBJECT_DIRECTORIES", objects)
+	output, err := cmd.Output()
+	if err != nil {
+		return 0, fmt.Errorf("count unsaved commits: %w", err)
+	}
+	return strconv.Atoi(strings.TrimSpace(string(output)))
+}
+
+// currentBranchRef returns refs/heads/<branch>, or "" on a detached HEAD.
+func currentBranchRef(workbenchPath string) string {
+	ref, err := gitOutput(workbenchPath, "symbolic-ref", "--quiet", "HEAD")
+	if err != nil {
+		return ""
+	}
+	return ref
+}
+
+// pushWorkbenchHead stores the workbench HEAD in ref of the local bare
+// repository and verifies that it arrived. It returns the saved commit.
+func pushWorkbenchHead(workbenchPath, barePath, ref string) (string, error) {
+	head, err := gitOutput(workbenchPath, "rev-parse", "HEAD")
+	if err != nil {
+		return "", fmt.Errorf("read the workbench commit: %w", err)
+	}
+	if savedHead, _ := gitOutput(barePath, "rev-parse", "--quiet", "--verify", ref); savedHead == head {
+		return head, nil
+	}
+	var output bytes.Buffer
+	if err := runGitCommand(workbenchPath, &output, "-c", "protocol.allow=never", "-c", "protocol.file.allow=always", "push", "--no-follow-tags", barePath, head+":"+ref); err != nil {
+		return "", fmt.Errorf("save to the local app repository: %w: %s", err, strings.TrimSpace(output.String()))
+	}
+	if savedHead, err := gitOutput(barePath, "rev-parse", ref); err != nil || savedHead != head {
+		return "", errors.New("could not verify the saved commit in the local app repository")
+	}
+	return head, nil
 }
 
 func ensureGitIdentity(workbenchPath string) error {
@@ -198,8 +271,30 @@ func writeGitJSON(w http.ResponseWriter, status int, payload interface{}) {
 	json.NewEncoder(w).Encode(payload)
 }
 
+// gitNetworkTimeout is the last resort for a git command that talks to a
+// remote. It is generous so a large clone on a slow link still completes; a
+// transfer that stops moving is ended earlier by the low-speed limit (HTTPS)
+// and by the keepalive in gitSSHCommand.
+var gitNetworkTimeout = 60 * time.Minute
+
+const gitStalledTransferSeconds = "300"
+
+// gitNetworkCommand is gitCommand bounded by gitNetworkTimeout. The caller must
+// call cancel once the command has finished.
+func gitNetworkCommand(dir string, args ...string) (*exec.Cmd, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(context.Background(), gitNetworkTimeout)
+	cmd := gitCommandContext(ctx, dir, args...)
+	// A transport helper that outlives git must not keep the output pipe open.
+	cmd.WaitDelay = 5 * time.Second
+	return cmd, cancel
+}
+
 func gitCommand(dir string, args ...string) *exec.Cmd {
-	cmd := exec.Command("git", args...)
+	return gitCommandContext(context.Background(), dir, args...)
+}
+
+func gitCommandContext(ctx context.Context, dir string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir
 	if environment, err := managedGitHubEnvironment(); err == nil {
 		cmd.Env = environment
@@ -209,6 +304,8 @@ func gitCommand(dir string, args ...string) *exec.Cmd {
 	if homeDir, err := os.UserHomeDir(); err == nil {
 		cmd.Env = setEnvValue(cmd.Env, "GIT_SSH_COMMAND", gitSSHCommand(homeDir))
 	}
+	cmd.Env = setEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_LIMIT", "1")
+	cmd.Env = setEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_TIME", gitStalledTransferSeconds)
 	return cmd
 }
 
@@ -218,7 +315,8 @@ func gitCommand(dir string, args ...string) *exec.Cmd {
 // deploy key's connections. StrictHostKeyChecking=no must not come back here.
 func gitSSHCommand(homeDir string) string {
 	sshDir := filepath.Join(homeDir, ".ssh")
-	return fmt.Sprintf("ssh -i %s -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%s",
+	return fmt.Sprintf("ssh -i %s -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%s"+
+		" -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=4",
 		filepath.Join(sshDir, "id_ed25519"), filepath.Join(sshDir, "known_hosts_trustant"))
 }
 
@@ -231,7 +329,8 @@ func runGitCommand(dir string, output *bytes.Buffer, args ...string) error {
 // is produced. Passing nil gives the plain buffered behaviour.
 // See spec/6-publish.md.
 func runGitCommandStreaming(stream http.ResponseWriter, dir string, output *bytes.Buffer, args ...string) error {
-	cmd := gitCommand(dir, args...)
+	cmd, cancel := gitNetworkCommand(dir, args...)
+	defer cancel()
 	banner := fmt.Sprintf("$ git %s", strings.Join(args, " "))
 	if stream != nil {
 		reportOutput(stream, banner)
@@ -468,6 +567,15 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+
+	unlock := lockRuntimeLifecycle("deploy " + req.Name)
+	defer unlock()
+	// Git Pull offers this for any card, whatever app was logged in last.
+	if err := ensureDevelopmentLogin(req.Name); err != nil {
+		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	defer restoreCurrentDevelopmentLogin()
 
 	var output bytes.Buffer
 	if err := runOpsIdeRefresh(workbenchPath, &output); err != nil {
@@ -752,18 +860,9 @@ func saveWorkbenchBeforeSwitch(app string) error {
 	if _, err := commitWorkbench(workbenchPath, ""); err != nil {
 		return err
 	}
-	head, err := gitOutput(workbenchPath, "rev-parse", "HEAD")
+	head, err := pushWorkbenchHead(workbenchPath, barePath, bareRef)
 	if err != nil {
-		return fmt.Errorf("read the workbench commit: %w", err)
-	}
-	if savedHead, _ := gitOutput(barePath, "rev-parse", bareRef); savedHead != head {
-		var output bytes.Buffer
-		if err := runGitCommand(workbenchPath, &output, "-c", "protocol.allow=never", "-c", "protocol.file.allow=always", "push", "--no-follow-tags", barePath, head+":"+bareRef); err != nil {
-			return fmt.Errorf("save to the local app repository: %w: %s", err, strings.TrimSpace(output.String()))
-		}
-		if savedHead, err := gitOutput(barePath, "rev-parse", bareRef); err != nil || savedHead != head {
-			return errors.New("could not verify the saved commit in the local app repository")
-		}
+		return err
 	}
 
 	// Refuse to leave if a writer changed app files during the save.
@@ -827,17 +926,34 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
 		return
 	}
-	if !committed {
+	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", req.Name))
+	if err != nil {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	// A clean tree can still hold commits the bare repository does not have: the
+	// assistant's, a terminal's, launch's, or an earlier Commit whose push failed.
+	ahead, err := workbenchAhead(workbenchPath, barePath)
+	if err != nil {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	if !committed && ahead == 0 {
 		writeGitJSON(w, http.StatusOK, map[string]string{"message": "nothing to save"})
 		return
 	}
+	ref := currentBranchRef(workbenchPath)
+	if ref == "" {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the workbench is not on a branch. Check out the app's branch, then commit again"})
+		return
+	}
+	if _, err := pushWorkbenchHead(workbenchPath, barePath, ref); err != nil {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "git push failed: " + err.Error()})
+		return
+	}
 
-	// git push origin
-	pushCmd := exec.Command("git", "push", "origin")
-	pushCmd.Dir = workbenchPath
-	if output, err := pushCmd.CombinedOutput(); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"error": "git push failed: " + string(output)})
+	if err := ensureDevelopmentLogin(req.Name); err != nil {
+		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()})
 		return
 	}
 
@@ -910,6 +1026,18 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Revert deploys afterwards: same rules as Commit, so a stale Edit tab
+	// cannot act while another app is active.
+	unlock := lockRuntimeLifecycle("revert " + req.Name)
+	defer unlock()
+	if current, err := readCurrentApp(); err == nil && current != req.Name {
+		writeGitJSON(w, http.StatusConflict, map[string]string{"error": "app is no longer active. Reopen it in Edit to revert and deploy"})
+		return
+	} else if err != nil && !os.IsNotExist(err) {
+		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not verify the active app: " + err.Error()})
+		return
+	}
+
 	// Execute git command
 	cmd := exec.Command("git", "checkout", ".")
 	cmd.Dir = workbenchPath
@@ -970,7 +1098,10 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		// Run ops ide deploy after revert
 		opsDeployCmd := exec.Command("ops", "ide", "deploy")
 		opsDeployCmd.Dir = workbenchPath
-		if opsDeployOutput, opsDeployErr := opsDeployCmd.CombinedOutput(); opsDeployErr != nil {
+		if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
+			log.Printf("Warning: deploy after revert skipped: %s", loginErr)
+			output = append(output, []byte("\nReverted, but not deployed: "+loginErr.Error()+"\n")...)
+		} else if opsDeployOutput, opsDeployErr := opsDeployCmd.CombinedOutput(); opsDeployErr != nil {
 			log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
 		} else {
 			output = append(output, opsDeployOutput...)

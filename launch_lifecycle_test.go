@@ -128,6 +128,7 @@ func TestRedeployOnlyRestartsTheActiveAppsWatcher(t *testing.T) {
 	const inactive = "otherapp"
 	activePath := makeWorkbench(t, active)
 	makeWorkbench(t, inactive)
+	setDevelopmentSession(t, active)
 	activePath, err = canonicalWorkbenchPath(active)
 	if err != nil {
 		t.Fatal(err)
@@ -339,5 +340,37 @@ func TestLockWorkbenchActivityWaitsForRelease(t *testing.T) {
 	if lockWorkbenchActivity(100 * time.Millisecond) {
 		workbenchActivityMu.Unlock()
 		t.Fatal("switch took the lock while a shell was still open")
+	}
+}
+
+// After a restart the recorded number can belong to an unrelated process group,
+// which the next launch would kill.
+func TestPgidFileFromBeforeARestartIsIgnored(t *testing.T) {
+	isolateSharedWorkspace(t)
+	original := bootMarker
+	t.Cleanup(func() { bootMarker = original })
+	if original() == "" {
+		t.Error("no boot marker on this system")
+	}
+
+	if err := writePgid(4242); err != nil {
+		t.Fatal(err)
+	}
+	if pgid, err := readPgid(); err != nil || pgid != 4242 {
+		t.Fatalf("same boot: %d, %v", pgid, err)
+	}
+	bootMarker = func() string { return "another boot" }
+	if _, err := readPgid(); !os.IsNotExist(err) {
+		t.Fatalf("after a restart: %v, want not exist", err)
+	}
+	if _, err := os.Stat(getPgidFile()); !os.IsNotExist(err) {
+		t.Fatalf("the stale file is still there: %v", err)
+	}
+	// Written by a version without the marker.
+	if err := os.WriteFile(getPgidFile(), []byte("4242"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if pgid, err := readPgid(); err != nil || pgid != 4242 {
+		t.Fatalf("file without a marker: %d, %v", pgid, err)
 	}
 }

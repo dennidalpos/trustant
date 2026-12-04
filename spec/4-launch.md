@@ -54,11 +54,23 @@ Do not reuse a runtime based on a listening port alone. If any ownership or
 health condition fails, perform the normal teardown/relaunch path so unrelated
 or incomplete listeners are reclaimed.
 
+Reuse skips the login of a full launch, so it first makes the global `ops`
+session the app's development session again (`ensureDevelopmentLogin`, see
+[18-shared.md](18-shared.md#whose-session-a-deploy-uses)). A failure does not
+block Edit: it is appended to the response `warning`, and the next Commit or
+Redeploy logs in again before deploying.
+
 ## terminate leftover processes
 
 If a `<workbenchdir>/pgid` file exists, forcefully terminate the process
 group pointed to by that file (same teardown as `DELETE /api/launch`), then
 remove the `pgid` file.
+
+The second line of the file is a boot marker (kernel boot id and start time of
+PID 1). A file whose marker differs from the current one was written before the
+machine, WSL distro or container restarted: its number may now belong to an
+unrelated process, so the file is removed and treated as missing. A file
+without a marker comes from an older version and is trusted.
 
 If there is **no** `pgid` file but the truacp (4096) or opsdevel (5173) port
 is still being listened on, an orphaned process from a previous launch is
@@ -922,8 +934,8 @@ Launch installs no permission block and no session-enforcement plugin. The
 checkers are advisory: they can catch implementation drift after the fact and
 cannot block an ordinary code or deploy tool call.
 
-Issue #57 installs a deterministic Pi execution-policy extension and the owned
-Pi core. Launch supplies only the typed manifest and installed extension path;
+Issue #57 installs a deterministic Pi execution-policy extension on top of the
+upstream Pi packages. Launch supplies only the typed manifest and installed extension path;
 the `TRUSTANT_PI_EXTENSION` placeholder remains forbidden. See
 "Guardrails" in [pi.md](pi.md).
 
@@ -937,8 +949,9 @@ the `--dir` cwd, on the first prompt; SPEC §10e).
 **One-shot bootstrap.** When `apps.<app>.bootstrap` is set in the workspace
 `trustant.json` (today only `lovable-conversion`, written by a Lovable import:
 [21-lovable.md](21-lovable.md)), TruACP is started with
-`TRUSTANT_BOOTSTRAP_NOTEBOOK=1`, and the field is cleared as soon as TruACP has
-started, so a relaunch never re-runs it. TruACP then runs the workbench
+`TRUSTANT_BOOTSTRAP_NOTEBOOK=1`, and the field is cleared when the launch has
+succeeded, so a relaunch never re-runs it and a launch that fails later (for
+example in the dev server) leaves it for the retry. TruACP then runs the workbench
 `template.md` once (`POST /api/notebooks/bootstrap`, [notebook.md](notebook.md)).
 This is not a session bootstrap: the session is still created by TruACP on
 connect.
@@ -975,7 +988,7 @@ Get its process group. (Killing this group tears down truacp **and** the
 Ensure it does not terminate within .5 seconds
 If it terminates return error
 
-Write the process group in `<workbenchdir>/pgid`
+Write the process group and the boot marker in `<workbenchdir>/pgid`
 
 Write the app name in `<workbenchdir>/current`
 
@@ -1086,7 +1099,7 @@ Stream: `event: status` / `data: Waiting for port 5173 to be free...`
 
 ## Step 3: Deploy actions
 
-Execute `ops ide deploy` in `<workbenchdir>/<name>`. If it fails, send `event: error` and return.
+Make the global `ops` session the app's development session, then execute `ops ide deploy` in `<workbenchdir>/<name>`. If either fails, send `event: error` and return.
 
 Stream: `event: status` / `data: Deploying actions (ops ide deploy)...`
 
@@ -1152,10 +1165,14 @@ Behaviour:
 - Reject non-POST with HTTP 405.
 - Require `<workbenchdir>/<name>` to exist. When it does not, return HTTP 400 with
   `{"error": "workbench not found - launch the app first"}`. The endpoint never clones
-  the workspace or runs `ops ide login` — undeploy operates on an already-launched app.
+  the workspace — undeploy operates on an already-launched app.
 - Acquire the shared runtime lifecycle lock for the duration of the command, so an
   undeploy cannot interleave with a launch, stop, or redeploy of the same runtime.
-- Execute `ops ide undeploy` in the workbench and capture combined output.
+- Make the global `ops` session the app's development session
+  ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)). When the login fails, return
+  HTTP 500 with the error and do not undeploy. There is no undeploy of production.
+- Execute `ops ide undeploy` in the workbench and capture combined output, then log the app
+  open in Edit back in when it is a different one.
 - On exit code 0 return HTTP 200 `{"message": "undeploy completed", "output": "<output>"}`.
 - On failure return HTTP 500 `{"error": "ops ide undeploy failed: <err>", "output": "<output>"}`.
 
@@ -1169,7 +1186,8 @@ Runs `ops ide clean` in `<workbenchdir>/<name>` to remove local build artifacts
 
 It shares the request/response contract, validation, workbench precondition, and
 lifecycle lock of `POST /api/undeploy`, and returns
-`{"message": "clean completed", "output": "<output>"}` on success.
+`{"message": "clean completed", "output": "<output>"}` on success. It only touches local
+files, so it does not log in.
 
 It runs `ops ide clean` **only** — it does not deploy afterwards. The preview stays
 down until the user runs `GET /api/redeploy`. The `ops ide clean` invocations that are

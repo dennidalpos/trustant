@@ -305,9 +305,15 @@ var launchCommittedFiles = []string{
 func commitLaunchProjectFiles(workbenchPath string) {
 	var present []string
 	for _, name := range launchCommittedFiles {
-		if _, err := os.Stat(filepath.Join(workbenchPath, name)); err == nil {
-			present = append(present, name)
+		if _, err := os.Stat(filepath.Join(workbenchPath, name)); err != nil {
+			continue
 		}
+		// An app using another package manager may ignore package-lock.json.
+		// `git add` fails on an ignored path, which would drop AGENTS.md too.
+		if gitIgnoredAndUntracked(workbenchPath, name) {
+			continue
+		}
+		present = append(present, name)
 	}
 	if len(present) == 0 {
 		return

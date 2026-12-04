@@ -32,6 +32,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -71,6 +72,19 @@ func generateAppPassword() (string, error) {
 		out[i] = appPasswordAlphabet[n.Int64()]
 	}
 	return string(out), nil
+}
+
+// appCreations holds the names whose POST /api/repo is still running. The
+// folder check alone leaves a window of several seconds (user creation, clone
+// start) in which a second request for the same name passes it, and that
+// request's failure cleanup would then delete the first one's repository.
+var appCreations sync.Map
+
+// cloneBare clones url into path as a bare repository.
+func cloneBare(url, path string) ([]byte, error) {
+	cmd, cancel := gitNetworkCommand("", "clone", "--bare", "--", url, path)
+	defer cancel()
+	return cmd.CombinedOutput()
 }
 
 // Version info parsed from _build.txt
@@ -456,6 +470,12 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		appTemplates = normalized
 	}
 
+	if _, running := appCreations.LoadOrStore(req.Name, true); running {
+		http.Error(w, "An application with this name is already being created", http.StatusConflict)
+		return
+	}
+	defer appCreations.Delete(req.Name)
+
 	// Resolve managed GitHub metadata before creating an OpenServerless user.
 	// WHY: an inaccessible private repository must not leave partially-created
 	// local users, and the browser must never receive a token to perform this
@@ -521,8 +541,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	cloneOutput := ""
 	defaultBranch := ""
 	if managedRepository != nil {
-		cloneCmd := gitCommand("", "clone", "--bare", "--", managedRepository.CloneURL, workspacePath)
-		output, err := cloneCmd.CombinedOutput()
+		output, err := cloneBare(managedRepository.CloneURL, workspacePath)
 		cloneOutput = string(output)
 		if err == nil {
 			cloned = true
@@ -530,8 +549,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if _, err := os.Stat(sshKeyPath); err == nil {
 		repoURL := fmt.Sprintf("git@github.com:%s", req.Repo)
-		cloneCmd := gitCommand("", "clone", "--bare", "--", repoURL, workspacePath)
-		if output, err := cloneCmd.CombinedOutput(); err != nil {
+		if output, err := cloneBare(repoURL, workspacePath); err != nil {
 			log.Printf("SSH clone failed, falling back to HTTPS: %s, output: %s", err, string(output))
 			cloneOutput = string(output)
 			os.RemoveAll(workspacePath)
@@ -541,8 +559,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	}
 	if !cloned && managedRepository == nil {
 		repoURL := fmt.Sprintf("https://github.com/%s", req.Repo)
-		cloneCmd := gitCommand("", "clone", "--bare", "--", repoURL, workspacePath)
-		if output, err := cloneCmd.CombinedOutput(); err != nil {
+		if output, err := cloneBare(repoURL, workspacePath); err != nil {
 			cloneOutput = string(output)
 		} else {
 			cloned = true
@@ -642,6 +659,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	func() {
 		unlock := lockRuntimeLifecycle("import shared variables " + req.Name)
 		defer unlock()
+		defer restoreCurrentDevelopmentLogin()
 		if _, err := refreshSharedForApp(req.Name); err != nil {
 			log.Printf("Warning: failed to resolve shared variables for %s: %s", req.Name, err)
 		}

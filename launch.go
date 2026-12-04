@@ -307,7 +307,8 @@ func opsUserNotReady(output []byte, user string) bool {
 // runOpsIDELogin runs `ops ide login` in dir and verifies that it left a
 // session. The properties file is removed first so a stale one from a previous
 // app cannot pass for this login. While the user is not ready yet the login is
-// repeated for up to loginUserWait, calling onWait before each pause. A login
+// repeated for up to loginUserWait, calling onWait before each pause; a nil
+// onWait means the caller cannot show the wait, so it fails at once. A login
 // that otherwise succeeded only in appearance is retried once; if it still left
 // no session the error says so, instead of the deploy failing later with
 // "please run ops ide login first".
@@ -335,13 +336,14 @@ func runOpsIDELogin(dir, user string, onWait func()) ([]byte, error) {
 			}
 		}
 		if opsUserNotReady(output, user) {
+			if onWait == nil {
+				return output, fmt.Errorf("user %s is not ready", user)
+			}
 			if !time.Now().Before(deadline) {
 				return output, fmt.Errorf("user %s was still not ready after %s", user, loginUserWait)
 			}
 			log.Printf("User %s not ready yet, retrying ops ide login in %s", user, loginUserRetry)
-			if onWait != nil {
-				onWait()
-			}
+			onWait()
 			time.Sleep(loginUserRetry)
 			continue
 		}
@@ -1018,18 +1020,46 @@ func waitForPort(port int, timeout time.Duration) error {
 	return fmt.Errorf("port %d not listening after %v", port, timeout)
 }
 
-// readPgid reads the process group ID from the pgid file
+// bootMarker identifies the PID space a process group ID belongs to: the kernel
+// boot and the start time of PID 1, because a WSL distro or a container can
+// restart its processes while the kernel keeps running. It is empty where /proc
+// is missing, which disables the check.
+var bootMarker = func() string {
+	boot, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	if err != nil {
+		return ""
+	}
+	marker := strings.TrimSpace(string(boot))
+	if stat, err := os.ReadFile("/proc/1/stat"); err == nil {
+		// Field 22 (starttime), counted after the parenthesised command name.
+		if fields := strings.Fields(string(stat[bytes.LastIndexByte(stat, ')')+1:])); len(fields) > 19 {
+			marker += ":" + fields[19]
+		}
+	}
+	return marker
+}
+
+// readPgid reads the process group ID from the pgid file. Where the workbench
+// survives a restart, so does the file, while its number may now belong to an
+// unrelated process: a file written before the restart is removed and reported
+// as missing. Files without a marker, from older versions, are trusted.
 func readPgid() (int, error) {
 	data, err := os.ReadFile(getPgidFile())
 	if err != nil {
 		return 0, err
 	}
-	return strconv.Atoi(strings.TrimSpace(string(data)))
+	group, written, _ := strings.Cut(strings.TrimSpace(string(data)), "\n")
+	if now := bootMarker(); written != "" && now != "" && written != now {
+		log.Printf("Ignoring process group %s: it was recorded before the last restart", group)
+		removePgidFile()
+		return 0, os.ErrNotExist
+	}
+	return strconv.Atoi(group)
 }
 
-// writePgid writes the process group ID to the pgid file
+// writePgid writes the process group ID and the current boot marker.
 func writePgid(pgid int) error {
-	return os.WriteFile(getPgidFile(), []byte(strconv.Itoa(pgid)), 0644)
+	return os.WriteFile(getPgidFile(), []byte(strconv.Itoa(pgid)+"\n"+bootMarker()), 0644)
 }
 
 // removePgidFile removes the pgid file
@@ -1285,11 +1315,18 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	// same app and treating the legitimate :4096 listener as a port collision.
 	if managedRuntimeHealthyForApp(app, truacpPort, opsdevelPort) {
 		log.Printf("Runtime for %s is already healthy; reusing ports %d and %d", app, truacpPort, opsdevelPort)
+		warning := viteExposure(opsdevelPort)
+		// Reusing skips the login below, and another login may have replaced the
+		// session since. Failing would lock the user out of a running editor;
+		// Commit and Redeploy log in again before they deploy.
+		if err := ensureDevelopmentLogin(app); err != nil {
+			warning = strings.TrimSpace(warning + "\n\nThe app is open, but it cannot be deployed yet: " + err.Error())
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"left":         truacpPort,
 			"right":        opsdevelPort,
 			"skills_added": false,
-			"warning":      viteExposure(opsdevelPort),
+			"warning":      warning,
 		})
 		return
 	}
@@ -1658,7 +1695,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	managedEnv = append(managedEnv, notebookEnv...)
 	// One-shot bootstrap (spec/4-launch.md): an app created with a notebook to
 	// run on first launch (the Lovable conversion) asks TruACP to auto-run
-	// template.md. Cleared below once TruACP has started.
+	// template.md. Cleared below once the launch has succeeded.
 	bootstrap := appBootstrapNotebook(app)
 	if bootstrap != "" {
 		managedEnv = append(managedEnv, "TRUSTANT_BOOTSTRAP_NOTEBOOK=1")
@@ -1690,9 +1727,6 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	}
 
 	log.Printf("truacp: started pid=%d in directory: %s", truacpCmd.Process.Pid, workbenchPath)
-	if bootstrap != "" {
-		clearAppBootstrapNotebook(app)
-	}
 
 	// Get the process group ID
 	pgid, err := getpgid(truacpCmd.Process.Pid)
@@ -1798,6 +1832,12 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		removePgidFile()
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide devel failed to start listening: %s", err)})
 		return
+	}
+
+	// Not earlier: the browser runs the notebook only after a successful launch,
+	// so a launch that fails after TruACP started must leave it for the retry.
+	if bootstrap != "" {
+		clearAppBootstrapNotebook(app)
 	}
 
 	log.Printf("Services for %s started - truacp on port %d, opsdevel on port %d", app, leftPort, rightPort)
@@ -2135,6 +2175,10 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 3: Deploy actions
 	send("status", "Deploying actions (ops ide deploy)...")
+	if err := ensureDevelopmentLogin(name); err != nil {
+		send("error", err.Error())
+		return
+	}
 	log.Printf("Redeploy: running ops ide deploy for %s...", req.Name)
 	deployCmd := exec.Command("ops", "ide", "deploy")
 	deployCmd.Dir = workbenchPath
@@ -2256,6 +2300,16 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 
 	unlock := lockRuntimeLifecycle(subcommand + " " + req.Name)
 	defer unlock()
+
+	// Every card offers Undeploy, whatever app or cluster was logged in last.
+	// `ops ide clean` only touches local files and needs no session.
+	if subcommand != "clean" {
+		if err := ensureDevelopmentLogin(req.Name); err != nil {
+			writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		defer restoreCurrentDevelopmentLogin()
+	}
 
 	log.Printf("Running ops ide %s for %s...", subcommand, req.Name)
 	cmd := exec.Command("ops", "ide", subcommand)

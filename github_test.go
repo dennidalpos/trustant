@@ -160,6 +160,19 @@ func TestGitHubStatusAndRepositoryListAreSanitized(t *testing.T) {
 
 // waitForGitHubLoginIdle blocks until the login goroutine has finished, so no goroutine of
 // this test outlives it.
+// The page treats 401 as an expired Trustant session and leaves for the sign-in
+// page, so a missing GitHub account must be reported with another status.
+func TestGitHubRepositoryListWithoutAccountIsNotASessionError(t *testing.T) {
+	setManagedGitHubTestWorkspace(t)
+	installFakeGitHubCLI(t)
+	t.Setenv("TRUSTANT_GH_UNAUTH", "1")
+	recorder := httptest.NewRecorder()
+	handleGitHubRepos(recorder, httptest.NewRequest(http.MethodGet, "/api/github/repos?page=1&per_page=50", nil))
+	if recorder.Code != http.StatusConflict || !strings.Contains(recorder.Body.String(), "Connect a GitHub account first") {
+		t.Fatalf("HTTP %d: %s", recorder.Code, recorder.Body.String())
+	}
+}
+
 func waitForGitHubLoginIdle(t *testing.T) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)

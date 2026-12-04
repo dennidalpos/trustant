@@ -18,12 +18,15 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The Lovable conversion asks the first launch to run template.md once:
-// launch reads apps.<app>.bootstrap and clears it after TruACP started.
+// launch reads apps.<app>.bootstrap and clears it once the launch has succeeded.
 func TestBootstrapNotebookIsOneShot(t *testing.T) {
 	original := WorkspaceDir
 	WorkspaceDir = t.TempDir()
@@ -74,5 +77,55 @@ func TestPostRepoSourceValidation(t *testing.T) {
 	}
 	if rec := post(`{"name":"demoapp1","repo":"not a repo","source":"lovable"}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad lovable repo = %d %q, want 400", rec.Code, rec.Body.String())
+	}
+}
+
+// Two creates of the same name must not overlap: the loser's failure cleanup
+// would delete the winner's repository.
+func TestPostRepoRefusesAConcurrentCreateOfTheSameName(t *testing.T) {
+	root := isolateSharedWorkspace(t)
+	started, proceed := filepath.Join(root, "started"), filepath.Join(root, "proceed")
+	t.Setenv("STARTED", started)
+	t.Setenv("PROCEED", proceed)
+	// The first create waits in the user lookup, then fails to create the user.
+	for name, script := range map[string]string{
+		"ops": "#!/bin/sh\n[ \"$1\" = util ] || exit 1\n: > \"$STARTED\"\nn=0\nwhile [ ! -e \"$PROCEED\" ] && [ $n -lt 200 ]; do sleep 0.05; n=$((n+1)); done\nexit 1\n",
+		"gh":  "#!/bin/sh\nexit 1\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(script), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
+	create := func(name string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		handlePostRepo(rec, httptest.NewRequest(http.MethodPost, "/api/repo", strings.NewReader(`{"name":"`+name+`","repo":"owner/repo"}`)))
+		return rec
+	}
+
+	first := make(chan int, 1)
+	go func() { first <- create("demoapp1").Code }()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		if _, err := os.Stat(started); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the first create never started")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if rec := create("demoapp1"); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already being created") {
+		t.Fatalf("second create = %d %q, want 409", rec.Code, rec.Body)
+	}
+	if err := os.WriteFile(proceed, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if code := <-first; code != http.StatusInternalServerError {
+		t.Fatalf("first create = %d, want 500", code)
+	}
+	// The name is free again once the first request has ended.
+	if rec := create("demoapp1"); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("retry = %d %q, want the user creation error", rec.Code, rec.Body)
 	}
 }

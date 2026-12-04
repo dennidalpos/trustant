@@ -411,6 +411,9 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	// Run ops ide login --mode=production
 	reportProgress(w, 5, "Connecting to Trustant Serverless...")
 	log.Printf("Running ops ide login --mode=production for %s...", req.Name)
+	// The login below replaces the one global ops session: give it back to the
+	// app open in Edit, or its next Commit would deploy to production.
+	defer restoreCurrentDevelopmentLogin()
 	removeOpsConfig()
 	loginCmd := exec.Command("ops", "ide", "login", "--mode=production")
 	loginCmd.Dir = workbenchPath

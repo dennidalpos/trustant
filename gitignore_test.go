@@ -343,6 +343,28 @@ func TestCommitLaunchProjectFilesWithoutLockFile(t *testing.T) {
 	}
 }
 
+// An app on another package manager may ignore package-lock.json, which
+// `git add` refuses: AGENTS.md must still be committed.
+func TestCommitLaunchProjectFilesSkipsIgnoredLockFile(t *testing.T) {
+	dir := gitignoreTestRepo(t)
+	writeTestFile(t, filepath.Join(dir, ".gitignore"), "package-lock.json\n")
+	writeTestFile(t, filepath.Join(dir, "app.js"), "src")
+	ensureWorkbenchGitignore(dir)
+	gitRun(t, dir, "add", "-A")
+	gitRun(t, dir, "commit", "-m", "initial")
+	writeTestFile(t, filepath.Join(dir, "package-lock.json"), `{"lockfileVersion":3}`)
+	writeTestFile(t, filepath.Join(dir, "AGENTS.md"), managedAppAgentsContent())
+
+	commitLaunchProjectFiles(dir)
+
+	if status := gitRun(t, dir, "status", "--porcelain"); strings.TrimSpace(status) != "" {
+		t.Fatalf("workbench must be clean after launch, got:\n%s", status)
+	}
+	if !gitPathIsTracked(dir, "AGENTS.md") || gitPathIsTracked(dir, "package-lock.json") {
+		t.Fatal("launch must commit AGENTS.md and leave the ignored lock file alone")
+	}
+}
+
 // The launch commit is scoped: work the user staged by hand is theirs to save.
 func TestCommitLaunchProjectFilesLeavesUserStagedWorkAlone(t *testing.T) {
 	dir := gitignoreTestRepo(t)

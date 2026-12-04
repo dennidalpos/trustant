@@ -25,6 +25,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testGit(t *testing.T, dir string, args ...string) string {
@@ -264,12 +265,10 @@ func TestGitPullFastForwardsWorkbenchWithoutDeploy(t *testing.T) {
 }
 
 func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
-	_, workbench := testSetWorkspaceDirs(t)
+	isolateSharedWorkspace(t)
 	app := "deployapp"
-	workbenchPath := filepath.Join(workbench, app)
-	if err := os.MkdirAll(workbenchPath, 0755); err != nil {
-		t.Fatal(err)
-	}
+	makeWorkbench(t, app)
+	setDevelopmentSession(t, app)
 
 	binDir := t.TempDir()
 	opsLog := filepath.Join(t.TempDir(), "ops.log")
@@ -307,5 +306,34 @@ func TestGitPullUIOffersOptionalDeploy(t *testing.T) {
 		if !strings.Contains(page, expected) {
 			t.Fatalf("Git Pull UI is missing %q", expected)
 		}
+	}
+}
+
+// A remote that accepts the connection and never answers must not hold the
+// request, and the lifecycle lock a publish takes, for ever.
+func TestGitNetworkCommandIsBounded(t *testing.T) {
+	binDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(binDir, "git"), []byte("#!/bin/sh\nexec sleep 30\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	original := gitNetworkTimeout
+	gitNetworkTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { gitNetworkTimeout = original })
+
+	started := time.Now()
+	var output bytes.Buffer
+	if err := runGitCommand(t.TempDir(), &output, "fetch"); err == nil {
+		t.Error("a stalled fetch succeeded")
+	}
+	if _, err := cloneBare("https://example.test/a/b", filepath.Join(t.TempDir(), "b")); err == nil {
+		t.Error("a stalled clone succeeded")
+	}
+	if elapsed := time.Since(started); elapsed > 20*time.Second {
+		t.Fatalf("stalled commands took %s", elapsed)
+	}
+	environment := environmentMap(gitCommand("", "fetch").Env)
+	if environment["GIT_HTTP_LOW_SPEED_TIME"] == "" || !strings.Contains(environment["GIT_SSH_COMMAND"], "ServerAliveInterval") {
+		t.Fatal("git commands do not detect a stalled transfer")
 	}
 }

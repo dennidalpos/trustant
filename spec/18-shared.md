@@ -312,6 +312,23 @@ repolluting the file for everything else that reads it.
 than a stale one. That is the safer failure — nothing then reads a wrong
 binding — but a failed restore leaves the file absent until the next login.
 
+### Whose session a deploy uses
+
+There is one `ops` session, and `ops ide deploy` and `ops ide undeploy` act on
+whatever login ran last: production after a publish, another app after its
+launch or after its Share dialog. `ensureDevelopmentLogin(app)`
+([shared.go](../shared.go)) therefore runs, under the lifecycle lock, before
+every development deploy or undeploy outside a full launch: Commit, revert,
+Git Pull > Deploy, Redeploy, Undeploy, and when Edit reuses a running app. It
+keeps a session whose `opsdev` user and host in `~/.ops/config.json` and whose
+host in `~/.wskprops` already match, so editing does not log in again at every
+Commit. Otherwise it logs in, rewriting the env files only when `.env` does not
+carry the app's development login, because Vite restarts when they change.
+
+`restoreCurrentDevelopmentLogin()` gives the session back to the app open in Edit
+after a publish, after `/api/shared/tree` and `POST /api/shared/<app>`, after the
+`handlePostRepo` hook, and after a card action on another app.
+
 ## Endpoints
 
 All validate the app name with `namePattern`.
@@ -325,7 +342,10 @@ All validate the app name with `namePattern`.
 
 `POST` writes the **whole** declaration: a variable the user unchecked is
 dropped. The picker therefore pre-loads the app's existing set, or saving one
-new variable would silently discard the rest.
+new variable would silently discard the rest. **Save stays disabled until that
+set has been read**, and after a failed read; the same holds for the Import tab
+and `.env.dist`. An answer for an application that is no longer the one shown is
+ignored.
 
 `.env.shared` is committed by `commitSharedEnv`, mirroring `commitEnvDist`:
 scoped pathspec so the user's other dirty files are untouched, no-op when
@@ -351,6 +371,11 @@ lists many apps.
 The picker is a two-column modal: the config tree on the left (objects expand,
 only leaves are selectable, values masked), the chosen variables on the right as
 stacked rows — path above, editable name below.
+
+**Add from shared**, with Production selected, lists only the pool of the app's
+own production host (`prod_host` of `GET /api/appconfig/<app>`), grouped by
+producing app. Without a production host, or without values on it, it says so
+instead of offering another cluster's.
 
 **The app.html Env modal is read-only** (`EnvTable` gains a table-level
 `readOnly` option): every cell renders as text, no Actions button, and `add`,

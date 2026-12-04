@@ -1,0 +1,363 @@
+// Copyright 2025-2026 Nuvolaris Inc
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// setDevelopmentSession records app as the logged-in development user, as
+// `ops ide login` leaves it.
+func setDevelopmentSession(t *testing.T, app string) {
+	t.Helper()
+	writeOpsConfigTree(t, `{"opsdev":{"username":"`+app+`","apihost":"`+developmentAPIHost()+`"}}`)
+	if err := os.WriteFile(wskPropsPath(), []byte("APIHOST="+developmentAPIHost()+"\nAUTH=fixture\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// installFakeOpsSession installs an `ops` that keeps the one global session as
+// the real command does. Every other command is logged with the session it
+// would act on: "<user>@<host> <arguments>".
+func installFakeOpsSession(t *testing.T) (opsLog string) {
+	t.Helper()
+	root := isolateSharedWorkspace(t)
+	t.Setenv("WSK_CONFIG_FILE", "")
+	t.Setenv("OPS_APIHOST", "http://dev.example.test")
+	opsLog = filepath.Join(root, "ops.log")
+	t.Setenv("OPS_LOG", opsLog)
+	const script = `#!/bin/sh
+set -eu
+config=$HOME/.ops/config.json
+case "$1 $2" in
+  "ide login")
+    env=.env
+    [ "${3:-}" != "--mode=production" ] || env=.env.production
+    user=$(sed -n 's/^OPS_USER=//p' $env)
+    host=$(sed -n 's/^OPS_APIHOST=//p' $env)
+    [ "$user" != "${FAIL_LOGIN_USER:-}" ] || { echo "login refused"; exit 1; }
+    mkdir -p "$HOME/.ops"
+    printf '{"opsdev":{"username":"%s","apihost":"%s"}}' "$user" "$host" > "$config"
+    printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
+    echo "login $user@$host" >> "$OPS_LOG"
+    ;;
+  *)
+    session=$(sed -n 's/.*"username":"\([^"]*\)","apihost":"\([^"]*\)".*/\1@\2/p' "$config" 2>/dev/null || true)
+    echo "${session:-none} $*" >> "$OPS_LOG"
+    ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(root, "ops"), []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if err := os.MkdirAll(os.Getenv("HOME"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	return opsLog
+}
+
+func readOpsLog(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func postJSON(handler http.HandlerFunc, body string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	handler(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
+	return rec
+}
+
+// `ops ide login` can exit 0 and record the new target while the properties
+// file still holds the production credentials.
+func TestDevelopmentSessionNeedsDevelopmentCredentials(t *testing.T) {
+	installFakeOpsSession(t)
+	setDevelopmentSession(t, "demoapp")
+	if !developmentSessionActive("demoapp") || developmentSessionActive("otherapp") {
+		t.Fatal("the session of demoapp was not recognised")
+	}
+	if err := os.WriteFile(wskPropsPath(), []byte("APIHOST=https://prod.example.test\nAUTH=p\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if developmentSessionActive("demoapp") {
+		t.Fatal("production credentials passed for a development session")
+	}
+}
+
+const productionSession = `{"opsdev":{"username":"prod","apihost":"https://prod.example.test"}}`
+
+// After a publish the global session is the production one, and after another
+// app's launch it is that app's. Neither may decide what a card acts on.
+func TestCardActionsUseTheAppsDevelopmentSession(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		handler http.HandlerFunc
+		want    string
+	}{
+		{"undeploy", handleUndeploy, "demoapp@http://dev.example.test ide undeploy\n"},
+		{"git deploy", handleGitDeploy, "demoapp@http://dev.example.test ide clean\ndemoapp@http://dev.example.test ide deploy\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opsLog := installFakeOpsSession(t)
+			makeWorkbench(t, "demoapp")
+			makeWorkbench(t, "editapp")
+			if err := writeCurrentApp("editapp"); err != nil {
+				t.Fatal(err)
+			}
+			writeOpsConfigTree(t, productionSession)
+			if err := os.WriteFile(wskPropsPath(), []byte("APIHOST=p\nAUTH=p\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+
+			rec := postJSON(test.handler, `{"name":"demoapp"}`)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("HTTP %d: %s", rec.Code, rec.Body)
+			}
+			want := "login demoapp@http://dev.example.test\n" + test.want + "login editapp@http://dev.example.test\n"
+			if got := readOpsLog(t, opsLog); got != want {
+				t.Fatalf("ops commands:\n%swant:\n%s", got, want)
+			}
+		})
+	}
+}
+
+func TestUndeployStopsWhenTheDevelopmentLoginFails(t *testing.T) {
+	opsLog := installFakeOpsSession(t)
+	makeWorkbench(t, "demoapp")
+	writeOpsConfigTree(t, productionSession)
+	t.Setenv("FAIL_LOGIN_USER", "demoapp")
+
+	rec := postJSON(handleUndeploy, `{"name":"demoapp"}`)
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "development login for demoapp failed") {
+		t.Fatalf("HTTP %d: %s", rec.Code, rec.Body)
+	}
+	if got := readOpsLog(t, opsLog); got != "" {
+		t.Fatalf("undeploy ran without a development session: %s", got)
+	}
+	if developmentSessionActive("demoapp") {
+		t.Fatal("a failed login left a session")
+	}
+}
+
+// Editing must not log in again on every Commit, nor touch .env: Vite restarts
+// when it changes.
+func TestDevelopmentLoginIsSkippedWhenAlreadyActive(t *testing.T) {
+	opsLog := installFakeOpsSession(t)
+	path := makeWorkbench(t, "demoapp")
+	setDevelopmentSession(t, "demoapp")
+	if err := ensureDevelopmentLogin("demoapp"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readOpsLog(t, opsLog); got != "" {
+		t.Fatalf("unexpected ops commands: %s", got)
+	}
+	if _, err := os.Stat(filepath.Join(path, ".env")); !os.IsNotExist(err) {
+		t.Fatalf(".env was rewritten: %v", err)
+	}
+}
+
+func TestPublishGivesTheSessionBackToTheAppInEdit(t *testing.T) {
+	originalLicense := EnableLicense
+	EnableLicense = false
+	t.Cleanup(func() { EnableLicense = originalLicense })
+	for _, failedLogin := range []string{"", "prod"} {
+		t.Run("failed login "+failedLogin, func(t *testing.T) {
+			installFakeOpsSession(t)
+			t.Setenv("FAIL_LOGIN_USER", failedLogin)
+			makeWorkbench(t, "demoapp")
+			if err := writeCurrentApp("demoapp"); err != nil {
+				t.Fatal(err)
+			}
+			setDevelopmentSession(t, "demoapp")
+
+			rec := postJSON(handlePublishRemote, `{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`)
+			if !developmentSessionActive("demoapp") {
+				t.Fatalf("the production session survived the publish: %s", rec.Body)
+			}
+			if failed := strings.Contains(rec.Body.String(), "login refused"); failed != (failedLogin != "") {
+				t.Fatalf("unexpected publish result: %s", rec.Body)
+			}
+		})
+	}
+}
+
+func TestShareGivesTheSessionBackToTheAppInEdit(t *testing.T) {
+	installFakeOpsSession(t)
+	makeWorkbench(t, "demoapp")
+	makeWorkbench(t, "editapp")
+	if err := writeCurrentApp("editapp"); err != nil {
+		t.Fatal(err)
+	}
+	setDevelopmentSession(t, "editapp")
+	rec := httptest.NewRecorder()
+	handleSharedTree(rec, "demoapp")
+	if rec.Code != http.StatusOK || !developmentSessionActive("editapp") {
+		t.Fatalf("HTTP %d, session not restored: %s", rec.Code, rec.Body)
+	}
+}
+
+// makeSavedApp creates a bare repository with one commit and its workbench, and
+// opens the app in Edit.
+func makeSavedApp(t *testing.T, app string) (bare, workbench string) {
+	t.Helper()
+	bare = filepath.Join(WorkspaceDir, "workspace", app)
+	workbench = filepath.Join(WorkbenchDir, app)
+	gitRun(t, WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
+	gitRun(t, WorkbenchDir, "clone", bare, workbench)
+	gitRun(t, workbench, "config", "user.name", "Trustant Test")
+	gitRun(t, workbench, "config", "user.email", "trustant@example.test")
+	writeTestFile(t, filepath.Join(workbench, "README.md"), "initial\n")
+	gitRun(t, workbench, "add", "-A")
+	gitRun(t, workbench, "commit", "-m", "initial")
+	gitRun(t, workbench, "push", "origin", "HEAD")
+	if err := writeCurrentApp(app); err != nil {
+		t.Fatal(err)
+	}
+	return bare, workbench
+}
+
+func gitStatusOf(t *testing.T, app string) (clean bool, ahead int) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	handleGitStatus(rec, httptest.NewRequest(http.MethodGet, "/api/git/status/"+app, nil))
+	var status struct {
+		Clean bool `json:"clean"`
+		Ahead *int `json:"ahead"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil || status.Ahead == nil {
+		t.Fatalf("status = %s (%v)", rec.Body, err)
+	}
+	return status.Clean, *status.Ahead
+}
+
+// The assistant can commit by itself: the tree is clean, but the commit exists
+// only in the temporary workbench until Commit pushes it.
+func TestGitSavePushesCommitsOfACleanWorkbench(t *testing.T) {
+	opsLog := installFakeOpsSession(t)
+	bare, workbench := makeSavedApp(t, "demoapp")
+	writeOpsConfigTree(t, productionSession)
+
+	if clean, ahead := gitStatusOf(t, "demoapp"); !clean || ahead != 0 {
+		t.Fatalf("saved workbench: clean %v, ahead %d", clean, ahead)
+	}
+	if rec := postJSON(handleGitSave, `{"name":"demoapp"}`); !strings.Contains(rec.Body.String(), "nothing to save") {
+		t.Fatalf("save without changes: %s", rec.Body)
+	}
+	if got := readOpsLog(t, opsLog); got != "" {
+		t.Fatalf("save without changes ran ops: %s", got)
+	}
+
+	writeTestFile(t, filepath.Join(workbench, "README.md"), "assistant\n")
+	gitRun(t, workbench, "commit", "-am", "by the assistant")
+	if clean, ahead := gitStatusOf(t, "demoapp"); !clean || ahead != 1 {
+		t.Fatalf("unsaved commit: clean %v, ahead %d", clean, ahead)
+	}
+	if rec := postJSON(handleGitSave, `{"name":"demoapp"}`); !strings.Contains(rec.Body.String(), "committed and deployed successfully") {
+		t.Fatalf("save of an existing commit: %s", rec.Body)
+	}
+	if got := strings.TrimSpace(gitRun(t, bare, "show", "main:README.md")); got != "assistant" {
+		t.Fatalf("the repository holds %q", got)
+	}
+	if _, ahead := gitStatusOf(t, "demoapp"); ahead != 0 {
+		t.Fatalf("ahead = %d after the save", ahead)
+	}
+	log := readOpsLog(t, opsLog)
+	if !strings.HasPrefix(log, "login demoapp@http://dev.example.test\n") ||
+		!strings.Contains(log, "demoapp@http://dev.example.test ide deploy\n") || strings.Contains(log, "prod") {
+		t.Fatalf("save did not deploy to development:\n%s", log)
+	}
+}
+
+// A deploy that cannot happen must not cost the user the commit.
+func TestGitSaveKeepsTheCommitWhenTheLoginFails(t *testing.T) {
+	opsLog := installFakeOpsSession(t)
+	bare, workbench := makeSavedApp(t, "demoapp")
+	t.Setenv("FAIL_LOGIN_USER", "demoapp")
+	writeTestFile(t, filepath.Join(workbench, "README.md"), "changed\n")
+	rec := postJSON(handleGitSave, `{"name":"demoapp"}`)
+	if !strings.Contains(rec.Body.String(), "saved but were not deployed") {
+		t.Fatalf("save = %s", rec.Body)
+	}
+	if got := strings.TrimSpace(gitRun(t, bare, "show", "main:README.md")); got != "changed" {
+		t.Fatalf("the repository holds %q", got)
+	}
+	if log := readOpsLog(t, opsLog); strings.Contains(log, "deploy") {
+		t.Fatalf("deployed without a session: %s", log)
+	}
+}
+
+// The bare branch may hold commits the workbench has never fetched.
+func TestWorkbenchAheadWithADivergedRepository(t *testing.T) {
+	installFakeOpsSession(t)
+	bare, workbench := makeSavedApp(t, "demoapp")
+	other := filepath.Join(t.TempDir(), "other")
+	gitRun(t, WorkbenchDir, "clone", bare, other)
+	gitRun(t, other, "-c", "user.name=T", "-c", "user.email=t@example.test", "commit", "--allow-empty", "-m", "remote")
+	gitRun(t, other, "push", "origin", "HEAD")
+	if _, ahead := gitStatusOf(t, "demoapp"); ahead != 0 {
+		t.Fatalf("a workbench that is only behind reports ahead = %d", ahead)
+	}
+	gitRun(t, workbench, "checkout", "-b", "feature")
+	if _, ahead := gitStatusOf(t, "demoapp"); ahead != 0 {
+		t.Fatalf("a new branch without commits reports ahead = %d", ahead)
+	}
+	gitRun(t, workbench, "commit", "--allow-empty", "-m", "local")
+	if _, ahead := gitStatusOf(t, "demoapp"); ahead != 1 {
+		t.Fatalf("ahead = %d, want 1", ahead)
+	}
+}
+
+func TestRevertIsLimitedToTheActiveAppAndItsSession(t *testing.T) {
+	opsLog := installFakeOpsSession(t)
+	_, workbench := makeSavedApp(t, "demoapp")
+	readme := filepath.Join(workbench, "README.md")
+	writeTestFile(t, readme, "changed\n")
+	writeOpsConfigTree(t, productionSession)
+	const body = `{"name":"demoapp","cmd":"checkout ."}`
+
+	if err := writeCurrentApp("otherapp"); err != nil {
+		t.Fatal(err)
+	}
+	if rec := postJSON(handleGit, body); rec.Code != http.StatusConflict {
+		t.Fatalf("revert from a stale tab: HTTP %d: %s", rec.Code, rec.Body)
+	}
+	if data, _ := os.ReadFile(readme); string(data) != "changed\n" {
+		t.Fatalf("a refused revert changed the files: %q", data)
+	}
+
+	if err := writeCurrentApp("demoapp"); err != nil {
+		t.Fatal(err)
+	}
+	if rec := postJSON(handleGit, body); rec.Code != http.StatusOK {
+		t.Fatalf("revert: HTTP %d: %s", rec.Code, rec.Body)
+	}
+	if data, _ := os.ReadFile(readme); string(data) != "initial\n" {
+		t.Fatalf("README after revert = %q", data)
+	}
+	if log := readOpsLog(t, opsLog); !strings.HasSuffix(log, "demoapp@http://dev.example.test ide deploy\n") {
+		t.Fatalf("revert did not deploy to development:\n%s", log)
+	}
+}

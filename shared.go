@@ -308,6 +308,83 @@ func opsLoginForApp(app string, production bool) error {
 	return nil
 }
 
+// developmentSessionActive reports whether the global ops session is already
+// the one app's development deploys need. `ops ide login` records its target in
+// ~/.ops/config.json even when its inner login failed and left the previous
+// credentials in the properties file, so both must name the development host.
+// Anything unexpected only means one more login.
+func developmentSessionActive(app string) bool {
+	tree, err := opsConfigTree()
+	if err != nil {
+		return false
+	}
+	user, _ := lookupOpsPath(tree, "opsdev.username")
+	host, _ := lookupOpsPath(tree, "opsdev.apihost")
+	if user != app || sharedHostKey(host) != sharedHostKey(developmentAPIHost()) {
+		return false
+	}
+	props, err := os.ReadFile(wskPropsPath())
+	return err == nil && wskPropsHasSession(props) &&
+		sharedHostKey(parseEnvFile(wskPropsPath())["APIHOST"]) == sharedHostKey(developmentAPIHost())
+}
+
+// ensureDevelopmentLogin makes the global ops session the development session
+// of app. It must run before every `ops ide deploy` and `ops ide undeploy` that
+// does not follow its own login: those commands act on whatever session was
+// opened last, which after a publish is the production cluster and after
+// another app's launch or Share dialog is that app's namespace.
+//
+// A session that already matches is kept. The .env files are rewritten only
+// when they do not carry the development login, because Vite restarts on every
+// change to them.
+//
+// Callers must hold the runtime lifecycle lock.
+func ensureDevelopmentLogin(app string) error {
+	if developmentSessionActive(app) {
+		return nil
+	}
+	workbenchPath, err := canonicalWorkbenchPath(app)
+	if err != nil {
+		return err
+	}
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return fmt.Errorf("load configuration: %w", err)
+	}
+	password := ""
+	if cfg.Apps[app] != nil {
+		password = cfg.Apps[app].Password
+	}
+	env := parseEnvFile(filepath.Join(workbenchPath, ".env"))
+	if env["OPS_USER"] != app || env["OPS_APIHOST"] != developmentAPIHost() || env["OPS_PASSWORD"] != password {
+		if err := generateAppEnvFiles(app); err != nil {
+			return fmt.Errorf("generate env for %s: %w", app, err)
+		}
+	}
+	output, err := runOpsIDELogin(workbenchPath, app, nil)
+	if err != nil {
+		// Leave no half-open session: the next deploy must log in again.
+		removeOpsConfig()
+		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
+		return fmt.Errorf("development login for %s failed: %w: %s", app, err, strings.TrimSpace(string(output)))
+	}
+	return nil
+}
+
+// restoreCurrentDevelopmentLogin gives the session back to the app open in Edit
+// after a publish or a login as another app. Without an open app there is
+// nothing to restore: every later deploy logs in for itself.
+// Callers must hold the runtime lifecycle lock.
+func restoreCurrentDevelopmentLogin() {
+	current, err := readCurrentApp()
+	if err != nil || !namePattern.MatchString(current) {
+		return
+	}
+	if err := ensureDevelopmentLogin(current); err != nil {
+		log.Printf("Warning: failed to restore the ops login of %s: %s", current, err)
+	}
+}
+
 // refreshSharedFrom logs in as one producing app and resolves its .env.shared
 // into effective name -> value. An unresolvable pointer is logged and skipped,
 // never fatal: an app must stay usable when a service it does not itself need is
@@ -807,6 +884,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 func handleSharedTree(w http.ResponseWriter, app string) {
 	unlock := lockRuntimeLifecycle("shared tree " + app)
 	defer unlock()
+	defer restoreCurrentDevelopmentLogin()
 
 	if err := opsLoginForApp(app, false); err != nil {
 		http.Error(w, "Failed to log in as "+app+": "+err.Error(), http.StatusBadGateway)
@@ -903,6 +981,7 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 
 	unlock := lockRuntimeLifecycle("shared save " + app)
 	defer unlock()
+	defer restoreCurrentDevelopmentLogin()
 
 	if err := saveSharedEnv(app, declared); err != nil {
 		http.Error(w, "Failed to write "+sharedEnvFileName+": "+err.Error(), http.StatusInternalServerError)

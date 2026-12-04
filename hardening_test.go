@@ -18,6 +18,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -127,5 +128,18 @@ func TestHostUnauthorizedLinksToHostOpen(t *testing.T) {
 	want := "http://trustant.example.test:8910" + hostOpenPath + "?host=vite&amp;next=%2Fsrc%2Fmain.js"
 	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), want) {
 		t.Fatalf("unauthorized page = %d %s, want a link to %s", rec.Code, rec.Body.String(), want)
+	}
+
+	// The link keeps the query and the escaping, but never a redemption token.
+	for target, next := range map[string]string{
+		"/orders?id=5&x=1":         "/orders?id=5&x=1",
+		"/files/a%2Fb%3Fc":         "/files/a%2Fb%3Fc",
+		hostAuthPath + "?token=t0": "/",
+	} {
+		rec := httptest.NewRecorder()
+		a.hostGate("vite", http.NotFoundHandler()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://vite.example.test"+target, nil))
+		if want := "&amp;next=" + url.QueryEscape(next) + `"`; !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("%s: page %s, want %s", target, rec.Body.String(), want)
+		}
 	}
 }
