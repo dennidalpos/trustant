@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import * as readline from 'node:readline'
+import { StringDecoder } from 'node:string_decoder'
 import { getPiCommand, shouldUseShellForPiCommand } from './command.js'
 import { piLaunchArgs, type EffectivePiLaunchConfig } from './launch-config.js'
 
@@ -26,6 +26,35 @@ const ANSI_ESCAPE_REGEX = new RegExp(
 function stripAnsi(s: string): string {
   // Basic ANSI escape stripping (colors, cursor movement, etc.)
   return s.replace(ANSI_ESCAPE_REGEX, '')
+}
+
+/**
+ * Calls `onLine` for every LF-terminated record.
+ *
+ * WHY: pi frames its output on LF only and may emit raw U+2028/U+2029 inside JSON strings. Node's
+ * readline treats those as line breaks too, which cut the record in two and lost the event.
+ */
+export function readJsonLines(stream: NodeJS.ReadableStream, onLine: (line: string) => void): void {
+  const decoder = new StringDecoder('utf8')
+  let partial: string[] = []
+
+  const push = (text: string) => {
+    const pieces = text.split('\n')
+    for (let i = 0; i < pieces.length - 1; i += 1) {
+      partial.push(pieces[i])
+      const line = partial.join('')
+      partial = []
+      onLine(line.endsWith('\r') ? line.slice(0, -1) : line)
+    }
+    const rest = pieces[pieces.length - 1]
+    if (rest) partial.push(rest)
+  }
+
+  stream.on('data', (chunk: Buffer | string) => push(typeof chunk === 'string' ? chunk : decoder.write(chunk)))
+  stream.on('end', () => {
+    push(decoder.end())
+    if (partial.length) push('\n')
+  })
 }
 
 type PiRpcCommand =
@@ -89,8 +118,7 @@ export class PiRpcProcess {
   private constructor(child: ChildProcessWithoutNullStreams) {
     this.child = child
 
-    const rl = readline.createInterface({ input: child.stdout })
-    rl.on('line', line => {
+    readJsonLines(child.stdout, line => {
       if (!line.trim()) return
       let msg: any
       try {
@@ -249,9 +277,12 @@ export class PiRpcProcess {
     return lines
   }
 
-  async prompt(message: string, images: unknown[] = []): Promise<void> {
+  /** Resolves once pi accepted the prompt, with pi's disposition ("started", "handled", ...) if it reports one. */
+  async prompt(message: string, images: unknown[] = []): Promise<string | undefined> {
     const res = await this.request({ type: 'prompt', message, images })
     if (!res.success) throw new Error(`pi prompt failed: ${res.error ?? JSON.stringify(res.data)}`)
+    const disposition = (res.data as { disposition?: unknown } | null | undefined)?.disposition
+    return typeof disposition === 'string' ? disposition : undefined
   }
 
   async abort(): Promise<void> {

@@ -16,10 +16,12 @@
  */
 
 import { mkdir, mkdtemp, writeFile } from "fs/promises";
-import { tmpdir } from "os";
+import { homedir, tmpdir } from "os";
 import { join } from "path";
+import { pathToFileURL } from "url";
 import { describe, expect, it, vi } from "vitest";
 import {
+	authRedisBindingBlockReason,
 	loadTrustantRuntimeManifest,
 	isManagedActionMutation,
 	ManagedSemanticCircuit,
@@ -279,6 +281,39 @@ describe("Trustant Pi runtime extension", () => {
 		).toBeUndefined();
 	});
 
+	it("checks file paths in the form Pi opens them", () => {
+		const workspace = join(homedir(), "workbench", "example");
+		for (const path of [
+			"@.env",
+			"@packages/../.env.production",
+			"~/workbench/example/.env",
+			"@~/workbench/example/.env",
+			pathToFileURL(join(workspace, ".env")).href,
+		]) {
+			expect(
+				managedSecretAccessBlockReason("read", { path }, workspace),
+				path,
+			).toContain("application env access");
+		}
+		for (const path of [
+			"@packages/v1/login/__main__.py",
+			"~/workbench/example/packages/v1/login/__main__.py",
+		]) {
+			expect(
+				managedGeneratedArtifactBlockReason("write", { path }, workspace),
+				path,
+			).toContain("OpenServerless-generated wrapper");
+		}
+		expect(
+			managedPythonEnvironmentBlockReason("write", {
+				path: "@requirements.txt",
+			}),
+		).toContain("Python dependency metadata");
+		expect(
+			managedSecretAccessBlockReason("read", { path: "@src/App.tsx" }, workspace),
+		).toBeUndefined();
+	});
+
 	it("blocks generated wrappers and archives while allowing business modules", () => {
 		const workspace = "/workbench/example";
 		expect(
@@ -428,6 +463,103 @@ describe("Trustant Pi runtime extension", () => {
 			expect(
 				managedShellCommandBlockReason("bash", { command }),
 			).toBeTruthy();
+		}
+	});
+
+	it("allows read-only commands that mention source folders", () => {
+		for (const command of [
+			"cat src/App.tsx",
+			"cat src/App.tsx | head -50",
+			"cat package.json && cat src/App.tsx 2>/dev/null",
+			"echo done && ls packages/v1",
+			"echo '=> routes' && grep -n \"path=>\" src/App.tsx",
+			"npm run build 2>&1 | grep src/",
+			"grep -rn useState . 2>/dev/null | grep src/",
+		]) {
+			expect(
+				managedShellCommandBlockReason("bash", { command }),
+				command,
+			).toBeUndefined();
+		}
+	});
+
+	it("still blocks every form of shell source mutation", () => {
+		for (const command of [
+			"echo x > src/App.tsx",
+			"echo x >src/App.tsx",
+			"echo x >> src/App.tsx 2>&1",
+			"echo x 2>&1 > src/App.tsx",
+			"echo x >& src/App.tsx",
+			"echo x &> src/App.tsx",
+			"echo x >| src/App.tsx",
+			"echo x >/dev/null > src/App.tsx",
+			"echo x >/dev/null/../../src/App.tsx",
+			"echo x >&2src/App.tsx",
+			"cat a.txt | tee src/App.tsx",
+			"cat a.txt | tee >/dev/null src/App.tsx",
+			"cat a.txt | sponge src/App.tsx",
+			"cat a.txt | dd of=src/App.tsx",
+			"echo x | python3 -c 'import sys' src/App.tsx",
+			"cat src/App.tsx | sort -o src/App.tsx",
+			"cat a.txt | uniq - src/App.tsx",
+			"cat a.txt | xargs touch src/x",
+			"echo ok; sed -i 's/a/b/' src/App.tsx",
+			"echo ok & perl -pi -e 's/a/b/' src/App.tsx",
+			"echo $(cp a.txt src/App.tsx) src/",
+			"echo `cp a.txt src/App.tsx` src/",
+			"echo \"$(cp a.txt src/App.tsx)\" src/",
+			"cat <(cp a.txt src/App.tsx) src/",
+			"echo \\' > src/App.tsx \\'",
+			"echo $'\\'' > src/App.tsx $'\\''",
+			"echo a # '\necho x > src/App.tsx # '",
+			"cat <<'EOF' > src/App.tsx\nx\nEOF",
+			"printf x > packages/v1/login/login.py",
+		]) {
+			expect(
+				managedShellCommandBlockReason("bash", { command }),
+				command,
+			).toBeTruthy();
+		}
+	});
+
+	it("sends only authentication endpoints to auth_setup", () => {
+		const bind = (endpoint: string) =>
+			authRedisBindingBlockReason(
+				managedMcpInvocation(
+					"mcp",
+					{
+						tool: "openserverless_action_add_redis",
+						args: JSON.stringify({ endpoint }),
+					},
+					["openserverless"],
+				),
+			);
+		for (const endpoint of [
+			"v1/game",
+			"v1/home",
+			"v1/resume",
+			"v1/rename",
+			"v1/theme",
+			"v1/orders",
+		]) {
+			expect(bind(endpoint), endpoint).toBeUndefined();
+		}
+		for (const endpoint of [
+			"me",
+			"v1/me",
+			"v1/auth-me",
+			"v1/getMe",
+			"v1/getme",
+			"v1/me-photo",
+			"v1/login",
+			"v1/userlogin",
+			"v1/oauth",
+			"v1/session",
+			"v1/signup",
+			"v1/logout",
+			"v1/register",
+		]) {
+			expect(bind(endpoint), endpoint).toContain("auth_setup");
 		}
 	});
 
@@ -899,6 +1031,21 @@ describe("Trustant Pi runtime extension", () => {
 		);
 		circuit.recordSuccess("write:packages/v1/users/users.py", true);
 		expect(circuit.blockReason(signature)).toBeUndefined();
+	});
+
+	it("judges a read by its result status, not by the file's text", () => {
+		const read = {
+			toolCallId: "read-1",
+			toolName: "read",
+			input: { path: "build.log" },
+			content: [{ type: "text", text: "step 1\nerror: missing module\nfailed" }],
+			details: undefined,
+		};
+		expect(managedToolResultFailed({ ...read, isError: false })).toBe(false);
+		expect(managedToolResultFailed({ ...read, isError: true })).toBe(true);
+		expect(
+			managedToolResultFailed({ ...read, toolName: "bash", isError: false }),
+		).toBe(true);
 	});
 
 	it("recognizes adapter semantic failures even when isError is false", () => {

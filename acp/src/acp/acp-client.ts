@@ -1060,6 +1060,7 @@ export class AcpClient {
 		const connection = this.requireConnection();
 
 		// Set sessionId before await so replay updates pass the sessionId filter
+		const previousSessionId = this.currentSessionId;
 		this.currentSessionId = sessionId;
 		this.sessionLoadsInFlight++;
 
@@ -1081,11 +1082,22 @@ export class AcpClient {
 			this.currentSessionId = result.sessionId;
 			return result;
 		} catch (error) {
+			this.restoreSessionId(sessionId, previousSessionId);
 			this.logger.error("[AcpClient] Load Session Error:", error);
 			throw error;
 		} finally {
 			this.sessionLoadsInFlight--;
 		}
+	}
+
+	/**
+	 * Go back to the session that was open before a failed load or resume.
+	 *
+	 * The client keeps using that session, and updates of any other id are
+	 * filtered out, so its next replies would never be shown.
+	 */
+	private restoreSessionId(failed: string, previous: string | null): void {
+		if (this.currentSessionId === failed) this.currentSessionId = previous;
 	}
 
 	/**
@@ -1104,6 +1116,7 @@ export class AcpClient {
 		const connection = this.requireConnection();
 
 		// Set sessionId before await so any updates pass the sessionId filter
+		const previousSessionId = this.currentSessionId;
 		this.currentSessionId = sessionId;
 
 		try {
@@ -1124,6 +1137,7 @@ export class AcpClient {
 			this.currentSessionId = result.sessionId;
 			return result;
 		} catch (error) {
+			this.restoreSessionId(sessionId, previousSessionId);
 			this.logger.error("[AcpClient] Resume Session Error:", error);
 			throw error;
 		}

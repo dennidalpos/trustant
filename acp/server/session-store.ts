@@ -27,7 +27,7 @@
  * Message Date fields are serialized to ISO strings on write and rehydrated to
  * Date on read, matching the plugin's on-disk format (version: 1).
  */
-import { readFile, writeFile, mkdir, rm } from "fs/promises";
+import { readFile, writeFile, mkdir, rename, rm } from "fs/promises";
 import { join, isAbsolute, resolve } from "path";
 import type { ChatMessage, MessageContent } from "../src/types/chat";
 import type { SavedSessionInfo } from "../src/types/session";
@@ -72,30 +72,46 @@ export class SessionStore {
 	// ---- metadata index ----------------------------------------------------
 
 	private async readIndex(): Promise<SavedSessionInfo[]> {
+		let text: string;
 		try {
-			const text = await readFile(this.indexPath, "utf8");
-			const parsed = JSON.parse(text);
-			return Array.isArray(parsed) ? (parsed as SavedSessionInfo[]) : [];
+			text = await readFile(this.indexPath, "utf8");
 		} catch (err) {
 			if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
 			throw err;
+		}
+		try {
+			const parsed = JSON.parse(text);
+			return Array.isArray(parsed) ? (parsed as SavedSessionInfo[]) : [];
+		} catch {
+			// WHY: an index cut short by an earlier kill must not block every new
+			// session. The agent keeps the sessions; the file is kept for recovery.
+			console.warn(
+				`[sessions] unreadable session index moved to ${this.indexPath}.corrupt`,
+			);
+			await rename(this.indexPath, `${this.indexPath}.corrupt`);
+			return [];
 		}
 	}
 
 	private async writeIndex(sessions: SavedSessionInfo[]): Promise<void> {
 		await mkdir(this.dataDir, { recursive: true });
-		await writeFile(this.indexPath, JSON.stringify(sessions, null, 2));
+		// Replace the file in one step, so a kill or a full disk cannot truncate it.
+		const temporary = `${this.indexPath}.tmp`;
+		await writeFile(temporary, JSON.stringify(sessions, null, 2));
+		await rename(temporary, this.indexPath);
 	}
 
 	/** Run a read-modify-write of the index under the lock. */
 	private mutateIndex(
 		fn: (sessions: SavedSessionInfo[]) => SavedSessionInfo[],
 	): Promise<void> {
-		this.writeLock = this.writeLock.then(async () => {
+		const write = this.writeLock.then(async () => {
 			const current = await this.readIndex();
 			await this.writeIndex(fn(current));
 		});
-		return this.writeLock;
+		// A failed write is reported to its own caller; the next one starts clean.
+		this.writeLock = write.catch(() => {});
+		return write;
 	}
 
 	/** Insert or update a session's metadata (newest-first, capped). */

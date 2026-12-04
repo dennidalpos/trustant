@@ -1,3 +1,4 @@
+// Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
 // Licensed to the Apache Software Foundation (ASF) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -34,7 +35,7 @@ export default defineTool({
       const lines = [`Binding '${secret.trim()}' removal completed without reading or deleting its value.`]
       if (result.removed.length > 0) lines.push(`Removed from: ${result.removed.join(", ")}.`)
       if (result.alreadyAbsent.length > 0) lines.push(`Already absent from: ${result.alreadyAbsent.join(", ")}.`)
-      if (result.removed.length > 0) lines.push("Recreate every changed endpoint with `ops ide undeploy <endpoint>` followed by `ops ide deploy <endpoint>`; an action update alone preserves previously deployed parameters.")
+      if (result.removed.length > 0) lines.push("Recreate every changed endpoint: run `ops ide undeploy <endpoint>`, then deploy it again. In a Trustant workbench the second step is one `trustant_runtime_redeploy` call (manual deploys are blocked there); elsewhere it is `ops ide deploy <endpoint>`. An action update alone preserves previously deployed parameters.")
       return text(lines.join("\n"))
     } catch (cause) {
       return error(`Secret unbinding failed: ${(cause as Error).message}`)

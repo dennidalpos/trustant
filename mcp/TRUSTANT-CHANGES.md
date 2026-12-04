@@ -7,5 +7,10 @@ were modified by the Trustant project:
 
 - `package.json`, `package-lock.json`, `requirements.txt`: dependency updates.
 - `tests/invoke.test.ts`: the test is skipped on Windows.
+- `src/tools/new.ts`, `spec.md`: endpoint names the generated Python wrapper cannot
+  import (keywords and the wrapper's own names) are refused.
+- `src/tools/secret-unbind.ts`, `spec.md`: the redeploy instructions name
+  `trustant_runtime_redeploy` for Trustant workbenches.
+- `tests/secrets.test.ts`: tests for the two changes above.
 
 The per-file registry is [../legal/VENDORED.md](../legal/VENDORED.md).

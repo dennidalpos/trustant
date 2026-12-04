@@ -27,6 +27,11 @@ and merged deliberately.
   inside Pi's configured session root, and reject deletion of a loaded session.
 - Honor `PI_SKIP_VERSION_CHECK` and `PI_OFFLINE` when producing the adapter
   update notice.
+- End a turn when Pi reports `agent_settled`, not while it retries or compacts,
+  and also when an extension command runs no agent at all.
+- Split Pi's output on LF only, because JSON strings may hold U+2028/U+2029.
+- Keep the launch configuration of a restored session, so a respawned Pi runs
+  with the same extensions and MCP policy.
 
 The Trustant parent repositories package this source directly. There is no
 fallback to the public `pi-acp` npm release because doing so would silently

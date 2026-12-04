@@ -1,3 +1,4 @@
+// Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
 // Licensed to the Apache Software Foundation (ASF) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -79,6 +80,21 @@ test("server surface omits env mutation while retaining Redis auth setup", () =>
   assert.equal(existsSync(new URL("../src/tools/auth-setup.ts", import.meta.url)), true)
 })
 
+test("action_new refuses names the generated wrapper could not import", () => {
+  inTemporaryProject(() => {
+    for (const name of ["import", "class", "None", "main", "types"]) {
+      const result = actionNew.handler({ endpoint: `v1/${name}` }) as { isError?: boolean; content: { text: string }[] }
+      assert.equal(result.isError, true, name)
+      assert.match(resultText(result), /cannot be an endpoint name/)
+      assert.equal(existsSync(join("packages", "v1", name)), false)
+    }
+    for (const name of ["import-data", "classes", "Import"]) {
+      const result = actionNew.handler({ endpoint: `v1/${name}` }) as { isError?: boolean; content: { text: string }[] }
+      assert.equal(result.isError, undefined, name)
+    }
+  })
+})
+
 test("action_add_secret reports a real MCP error when the secret is absent", () => {
   inTemporaryProject(() => {
     const original = endpoint("v1/login")
@@ -129,6 +145,8 @@ builder.append(init_ops_apihost)`
     assert.equal(result.isError, undefined)
     assert.match(resultText(result), /Removed from: v1\/stack-status/)
     assert.match(resultText(result), /ops ide undeploy <endpoint>.*ops ide deploy <endpoint>/)
+    // Manual deploys are blocked in a managed workbench, so the tool names the way that works there.
+    assert.match(resultText(result), /trustant_runtime_redeploy/)
     assert.equal(readFileSync("packages/v1/stack-status/__main__.py", "utf-8"), original)
 
     const repeated = secretUnbind.handler({

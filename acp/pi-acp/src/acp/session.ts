@@ -50,9 +50,16 @@ function turnIdleTimeoutFromEnv(): number {
   return Number.isFinite(value) && value >= 0 ? value : DEFAULT_TURN_IDLE_TIMEOUT_MS
 }
 
+// How often pi is asked whether it is idle when its events do not announce the end of a turn.
+const DEFAULT_IDLE_CHECK_MS = 2_000
+
 type PendingTurn = {
   resolve: (reason: StopReason) => void
   reject: (err: unknown) => void
+  /** pi answered the prompt command; before that an idle pi may still be about to start the run. */
+  accepted: boolean
+  /** An agent run started during this turn. */
+  started: boolean
 }
 
 type QueuedTurn = {
@@ -295,7 +302,7 @@ export class PiAcpSession {
   private currentToolCalls = new Map<string, 'pending' | 'in_progress'>()
 
   // pi can emit multiple `turn_end` events for a single user prompt (e.g. after tool_use).
-  // The overall agent loop completes when `agent_end` is emitted.
+  // The overall agent loop completes when `agent_settled` is emitted (`agent_end` on pi before 0.75.4).
   private inAgentLoop = false
   private activityState = 'idle'
 
@@ -316,6 +323,8 @@ export class PiAcpSession {
   private readonly idleTimeoutMs: number
   private lastEventAt = Date.now()
   private watchdog: NodeJS.Timeout | null = null
+  private readonly idleCheckMs: number
+  private idleCheck: NodeJS.Timeout | null = null
 
   constructor(opts: {
     sessionId: string
@@ -326,6 +335,7 @@ export class PiAcpSession {
     fileCommands?: FileSlashCommand[]
     launchConfig?: EffectivePiLaunchConfig
     idleTimeoutMs?: number
+    idleCheckMs?: number
   }) {
     this.sessionId = opts.sessionId
     this.cwd = opts.cwd
@@ -335,6 +345,7 @@ export class PiAcpSession {
     this.fileCommands = opts.fileCommands ?? []
     this.launchConfig = opts.launchConfig
     this.idleTimeoutMs = opts.idleTimeoutMs ?? turnIdleTimeoutFromEnv()
+    this.idleCheckMs = opts.idleCheckMs ?? DEFAULT_IDLE_CHECK_MS
 
     this.proc.onEvent(ev => {
       this.lastEventAt = Date.now()
@@ -376,12 +387,81 @@ export class PiAcpSession {
     this.watchdog = null
   }
 
+  private stopIdleCheck(): void {
+    if (this.idleCheck) clearTimeout(this.idleCheck)
+    this.idleCheck = null
+  }
+
+  private scheduleIdleCheck(): void {
+    const turn = this.pendingTurn
+    this.stopIdleCheck()
+    if (!turn) return
+    this.idleCheck = setTimeout(() => void this.finishIfIdle(turn), this.idleCheckMs)
+    this.idleCheck.unref?.()
+  }
+
+  /**
+   * Ends `turn` once pi reports that it is idle, and asks again later while it is not.
+   *
+   * WHY: not every turn ends with `agent_settled`: an extension command runs no agent at all, and
+   * pi before 0.80.4 does not send the event. Pi counts a run as streaming until it settles, so the
+   * check never ends a turn that is still retrying or compacting.
+   */
+  private async finishIfIdle(turn: PendingTurn): Promise<void> {
+    let busy = true
+    try {
+      const state = (await this.proc.getState()) as { isStreaming?: unknown; isCompacting?: unknown } | null
+      busy = state?.isStreaming === true || state?.isCompacting === true
+    } catch {
+      // Ask again; the exit handler or the watchdog ends the turn if pi is gone.
+    }
+    if (this.pendingTurn !== turn) return
+    if (busy || !turn.accepted) this.scheduleIdleCheck()
+    else this.finishTurn()
+  }
+
+  /** Ends the running turn normally and starts the next queued prompt, if any. */
+  private finishTurn(): void {
+    const turn = this.pendingTurn
+    this.stopIdleCheck()
+    this.emitActivity('idle', 'Idle', false)
+    // Ensure all updates derived from pi events are delivered before we resolve
+    // the ACP `session/prompt` request.
+    void this.flushEmits().finally(() => {
+      // Already finished or abandoned while the updates were being delivered.
+      if (this.pendingTurn !== turn) return
+
+      const reason: StopReason = this.cancelRequested ? 'cancelled' : 'end_turn'
+      turn?.resolve(reason)
+      this.pendingTurn = null
+      this.stopWatchdog()
+      this.inAgentLoop = false
+      void this.emitContextUsage()
+
+      // Start next queued prompt, if any.
+      const next = this.turnQueue.shift()
+      if (next) {
+        this.emit({
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: `Starting queued message. (${this.turnQueue.length} remaining)` }
+        })
+        this.startTurn(next)
+      } else {
+        this.emit({
+          sessionUpdate: 'session_info_update',
+          _meta: { piAcp: { queueDepth: 0, running: false } }
+        })
+      }
+    })
+  }
+
   /** Ends the running turn with `reason`, kills pi and drops queued prompts. No-op without a running turn. */
   private async abandonTurn(reason: StopReason, text: string): Promise<void> {
     const turn = this.pendingTurn
     if (!turn) return
     this.pendingTurn = null
     this.stopWatchdog()
+    this.stopIdleCheck()
     this.inAgentLoop = false
     this.currentToolCalls.clear()
 
@@ -482,6 +562,8 @@ export class PiAcpSession {
     // Abort the currently running turn (if any). If nothing is running, this is a no-op.
     try {
       await this.proc.abort()
+      // Pi without `agent_settled` can end a run aborted between retries without any further event.
+      this.scheduleIdleCheck()
     } catch (err) {
       // WHY: an unresponsive pi must not leave Stop on "Stopping"; kill it and end the turn.
       if (!this.pendingTurn) throw err
@@ -573,7 +655,8 @@ export class PiAcpSession {
     this.cancelRequested = false
     this.inAgentLoop = false
 
-    this.pendingTurn = { resolve: t.resolve, reject: t.reject }
+    const turn: PendingTurn = { resolve: t.resolve, reject: t.reject, accepted: false, started: false }
+    this.pendingTurn = turn
     this.startWatchdog()
     this.emitActivity('thinking', 'Thinking', true)
 
@@ -585,9 +668,15 @@ export class PiAcpSession {
 
     // Kick off pi, but completion is determined by pi events, not the RPC response.
     // Important: pi may emit multiple `turn_end` events (e.g. when the model requests tools).
-    // The full prompt is finished when we see `agent_end`.
-    this.proc.prompt(t.message, t.images).catch(err => {
-      // If the subprocess errors before we get an `agent_end`, treat as error unless cancelled.
+    // The full prompt is finished when we see `agent_settled`.
+    const accepted = this.proc.prompt(t.message, t.images).then(disposition => {
+      turn.accepted = true
+      // An extension command consumed the prompt, so no run will announce its end. The command may
+      // still have started a run of its own, hence the check instead of ending the turn right away.
+      if (disposition === 'handled' && this.pendingTurn === turn) void this.finishIfIdle(turn)
+    })
+    accepted.catch(err => {
+      // If the subprocess errors before we get an `agent_settled`, treat as error unless cancelled.
       // Also ensure we flush any already-enqueued updates first.
       void this.flushEmits().finally(() => {
         // If this looks like an auth/config issue, surface AUTH_REQUIRED so clients can offer terminal login.
@@ -601,6 +690,7 @@ export class PiAcpSession {
 
         this.pendingTurn = null
         this.stopWatchdog()
+        this.stopIdleCheck()
         this.inAgentLoop = false
         this.emitActivity('idle', 'Idle', false)
 
@@ -900,11 +990,14 @@ export class PiAcpSession {
         break
       }
 
+      // `auto_compaction_*` are the names used by older pi releases.
+      case 'compaction_start':
       case 'auto_compaction_start': {
         this.emitActivity('compacting', 'Compacting context', true)
         break
       }
 
+      case 'compaction_end':
       case 'auto_compaction_end': {
         this.emitActivity('thinking', 'Thinking', true)
         break
@@ -912,43 +1005,36 @@ export class PiAcpSession {
 
       case 'agent_start': {
         this.inAgentLoop = true
+        this.stopIdleCheck()
+        if (this.pendingTurn) this.pendingTurn.started = true
         this.emitActivity('thinking', 'Thinking', true)
         break
       }
 
       case 'turn_end': {
         // pi uses `turn_end` for sub-steps (e.g. tool_use) and will often start another turn.
-        // Do NOT resolve the ACP `session/prompt` here; wait for `agent_end`.
+        // Do NOT resolve the ACP `session/prompt` here; wait for `agent_settled`.
         break
       }
 
       case 'agent_end': {
-        // Ensure all updates derived from pi events are delivered before we resolve
-        // the ACP `session/prompt` request.
-        this.emitActivity('idle', 'Idle', false)
-        void this.flushEmits().finally(() => {
-          const reason: StopReason = this.cancelRequested ? 'cancelled' : 'end_turn'
-          this.pendingTurn?.resolve(reason)
-          this.pendingTurn = null
-          this.stopWatchdog()
-          this.inAgentLoop = false
-          void this.emitContextUsage()
+        const willRetry = (ev as any).willRetry
+        // Pi before 0.75.4 has neither `willRetry` nor `agent_settled`: the run is over.
+        if (typeof willRetry !== 'boolean') {
+          this.finishTurn()
+          break
+        }
+        // WHY: after `agent_end` pi can still retry, compact and continue. Ending the turn here
+        // returned an empty answer and lost the next prompt, which pi refuses while it is busy.
+        this.inAgentLoop = false
+        if (!willRetry) this.scheduleIdleCheck()
+        break
+      }
 
-          // Start next queued prompt, if any.
-          const next = this.turnQueue.shift()
-          if (next) {
-            this.emit({
-              sessionUpdate: 'agent_message_chunk',
-              content: { type: 'text', text: `Starting queued message. (${this.turnQueue.length} remaining)` }
-            })
-            this.startTurn(next)
-          } else {
-            this.emit({
-              sessionUpdate: 'session_info_update',
-              _meta: { piAcp: { queueDepth: 0, running: false } }
-            })
-          }
-        })
+      case 'agent_settled': {
+        // Without a run in this turn the event belongs to an earlier one, or the run failed to start.
+        if (!this.pendingTurn || this.pendingTurn.started) this.finishTurn()
+        else this.scheduleIdleCheck()
         break
       }
 

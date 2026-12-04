@@ -1,3 +1,4 @@
+<!-- Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes). -->
 Implement the tools as separate tools in folder tools/
 
 Rule: an action is stored folder `packages/<package>/<name>`, functions is a synonym for action.
@@ -38,6 +39,7 @@ Receive an <endpoint> (`name` or `package/name`, defaults to `v1` package) and a
 
 - ensure package and name only contain letters, numbers and '-' and start with a letter
 - <module> is the name with '-' replaced with '_' (example: 'new-user' becomes 'new_user')
+- refuse a new endpoint whose <module> is a Python keyword or a name the wrapper itself uses (`args`, `builder`, `ctx`, `e`, `fn`, `main`, `os`, `traceback`, `types`), because the generated `__main__.py` could not load it
 
 ## generation
 
@@ -164,8 +166,9 @@ exact binding block produced by the secret tools. Do not read or delete the
 value from `.env`. The operation is idempotent and is the supported recovery
 path for legacy invalid bindings of Trustant-managed variables such as
 `OPS_APIHOST`. When a binding is removed, the tool must instruct the caller to
-recreate every changed endpoint with `ops ide undeploy <endpoint>` followed by
-`ops ide deploy <endpoint>`, because updating an existing OpenWhisk action
+recreate every changed endpoint with `ops ide undeploy <endpoint>` followed by a
+new deploy (`trustant_runtime_redeploy` in a Trustant workbench, where manual
+deploys are blocked, `ops ide deploy <endpoint>` elsewhere), because updating an existing OpenWhisk action
 without the parameter does not remove the previously deployed binding.
 `ops ide clean` is insufficient because it removes only local build artifacts.
 

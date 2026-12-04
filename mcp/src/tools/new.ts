@@ -1,3 +1,4 @@
+// Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
 // Licensed to the Apache Software Foundation (ASF) under one
 // or more contributor license agreements.  See the NOTICE file
 // distributed with this work for additional information
@@ -19,6 +20,15 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
 import { join } from "node:path"
 import { z } from "zod"
 import { parseEndpoint, error, text, defineTool, endpointArg } from "../lib.ts"
+
+// Names the generated wrapper cannot import as a module: Python keywords are a
+// syntax error, and the others are replaced by the wrapper's own variables or
+// by the standard modules it uses.
+const UNUSABLE_MODULE_NAMES = new Set(
+  ("False None True and as assert async await break class continue def del elif else except finally for from " +
+    "global if import in is lambda nonlocal not or pass raise return try while with yield " +
+    "args builder ctx e fn main os traceback types").split(" "),
+)
 
 export default defineTool({
   name: "action_new",
@@ -62,6 +72,12 @@ export default defineTool({
       }
 
       return text(`Check passed: endpoint already exists at ${dir}; no changes made.`)
+    }
+
+    if (UNUSABLE_MODULE_NAMES.has(moduleName)) {
+      return error(
+        `Error: '${name}' cannot be an endpoint name because the generated Python wrapper could not load a module with that name. Use a longer name, for example '${pkg}/${name}-data'.`,
+      )
     }
 
     mkdirSync(dir, { recursive: true })

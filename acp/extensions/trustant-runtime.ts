@@ -23,6 +23,7 @@
  * on trustant-acp source files so the packaged VM/pod artifact is complete.
  */
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -609,12 +610,42 @@ function redactWatcherLog(value: string): string {
 		);
 }
 
+const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
+
+/**
+ * Rewrite a file-tool path the way Pi does before it opens the file.
+ *
+ * WHY: Pi drops a leading `@` and expands `~` and `file://`, so checking the
+ * path as written let `@.env` or `~/other/file` pass while Pi opened the
+ * protected file. Keep in step with normalizePath() in Pi's utils/paths.
+ */
+function piToolPath(path: string): string {
+	let value = path.replace(UNICODE_SPACES, " ");
+	if (value.startsWith("@")) {
+		value = value.slice(1);
+	}
+	if (value === "~") {
+		return homedir();
+	}
+	if (value.startsWith("~/")) {
+		return join(homedir(), value.slice(2));
+	}
+	if (value.startsWith("file://")) {
+		try {
+			return fileURLToPath(value);
+		} catch {
+			// Pi rejects the same URL itself.
+		}
+	}
+	return value;
+}
+
 function isSecretPath(
 	path: string,
 	workspace: string,
 	privateMcpConfig?: string,
 ): boolean {
-	const absolute = isAbsolute(path) ? resolve(path) : resolve(workspace, path);
+	const absolute = resolve(workspace, piToolPath(path));
 	const name = basename(absolute);
 	return (
 		(privateMcpConfig !== undefined &&
@@ -705,7 +736,7 @@ function managedTargetPath(
 	workspace: string,
 	workingDirectory: string,
 ): string {
-	return isAbsolute(path) ? resolve(path) : resolve(workingDirectory, path);
+	return resolve(workingDirectory, piToolPath(path));
 }
 
 /**
@@ -909,9 +940,10 @@ export function managedPythonEnvironmentBlockReason(
 		return undefined;
 	}
 	if (toolName === "write" || toolName === "edit") {
-		const path = input.path;
+		const path =
+			typeof input.path === "string" ? piToolPath(input.path) : undefined;
 		if (
-			typeof path === "string" &&
+			path !== undefined &&
 			(PYTHON_ENVIRONMENT_FILE.test(path) || PYTHON_ENVIRONMENT_DIR.test(path))
 		) {
 			return `Trustant blocked a write to Python dependency metadata or a virtualenv (${path}). ${PYTHON_ENVIRONMENT_ADVICE}`;
@@ -955,6 +987,41 @@ export function readTrustantRuntimeStatus(
 		updatedAt: info.mtime.toISOString(),
 		lines: content.split(/\r?\n/).slice(-lines),
 	};
+}
+
+/** Drop redirections that cannot create a file: `2>&1`, `>&2`, `>/dev/null`. */
+function withoutHarmlessRedirects(command: string): string {
+	return command.replace(
+		/(?:\b[12]|&)?>{1,2}\s*(?:\/dev\/null|&[12])(?=[\s;&|]|$)/g,
+		" ",
+	);
+}
+
+// Only commands without any option that writes a file or runs another program
+// (so not sort, uniq, find, sed, awk, xargs or rg).
+const READ_ONLY_SHELL_COMMAND =
+	/^(?:cat|echo|printf|ls|head|tail|grep|wc|cut|tr|nl|stat|cd|pwd|true)(?:\s|$)/;
+
+/**
+ * Recognize a one-line command made only of plain readers such as
+ * `cat src/App.tsx | head`. Anything not understood counts as not read-only, so
+ * the source-mutation check still applies to it.
+ */
+function isReadOnlyShellCommand(command: string): boolean {
+	if (/[\r\n`]|\$\(|\$['"]/.test(command)) {
+		return false;
+	}
+	const unquoted = withoutHarmlessRedirects(
+		command.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "Q"),
+	);
+	if (/[\\'"<>(){}]/.test(unquoted)) {
+		return false;
+	}
+	return unquoted
+		.split(/&&|\|\||[;|&]/)
+		.map((segment) => segment.trim())
+		.filter(Boolean)
+		.every((segment) => READ_ONLY_SHELL_COMMAND.test(segment));
 }
 
 /**
@@ -1018,8 +1085,9 @@ export function managedShellCommandBlockReason(
 		return "Trustant blocked manual OpenServerless scaffolding or generated-wrapper manipulation. Create the action with the OpenServerless MCP, then edit only its generated business module.";
 	}
 	if (
+		!isReadOnlyShellCommand(command) &&
 		/(?:\b(?:sed\s+-i|perl\s+-pi|tee)\b|(?:^|[;&|]\s*)(?:cat|printf|echo)\b|>{1,2})[^\n]*(?:packages|src)\//i.test(
-			command,
+			withoutHarmlessRedirects(command),
 		)
 	) {
 		return "Trustant blocked a shell-based source mutation. Use the typed write/edit tools so workbench boundaries, generated artifacts, frontend validation, and semantic progress are enforced.";
@@ -1175,6 +1243,11 @@ function detailsReportFailure(value: unknown): boolean {
 export function managedToolResultFailed(event: ToolResultEvent): boolean {
 	if (event.isError || detailsReportFailure(event.details)) {
 		return true;
+	}
+	// WHY: the text of a successful read is the file itself. A log or source line
+	// starting with "error" is not a failure; Pi sets isError when a read fails.
+	if (event.toolName === "read") {
+		return false;
 	}
 	const text = event.content
 		.filter((part) => part.type === "text")
@@ -1487,7 +1560,7 @@ export async function requestTrustantRedeploy(
 	}
 }
 
-function authRedisBindingBlockReason(
+export function authRedisBindingBlockReason(
 	invocation: ManagedMcpInvocation | undefined,
 ): string | undefined {
 	if (
@@ -1500,8 +1573,16 @@ function authRedisBindingBlockReason(
 	const endpoint = Object.values(invocation.args)
 		.filter((value) => typeof value === "string")
 		.join(" ")
+		// Keep the word border of camelCase names such as `whoIsMe`.
+		.replace(/([a-z0-9])([A-Z])/g, "$1-$2")
 		.toLowerCase();
-	if (!/(?:auth|login|logout|session|register|signup|me)\b/.test(endpoint)) {
+	// `me` must be a word of its own: v1/game, v1/home and v1/resume are not
+	// authentication endpoints.
+	if (
+		!/(?:auth|login|logout|session|register|signup|(?:^|[^a-z0-9]|get|fetch)me)\b/.test(
+			endpoint,
+		)
+	) {
 		return undefined;
 	}
 	return "Trustant blocked piecemeal Redis binding for authentication endpoints. Create the complete endpoint set first, then call the discovered OpenServerless auth_setup tool once with all token, protected/session, and logout endpoints.";
@@ -1837,9 +1918,11 @@ export default function trustantRuntimeExtension(
 					reason: `Trustant runtime blocked ${event.toolName} without a valid path`,
 				};
 			}
-			const absoluteTarget = isAbsolute(requestedPath)
-				? requestedPath
-				: join(ctx.cwd, requestedPath);
+			const absoluteTarget = managedTargetPath(
+				requestedPath,
+				current.workspace,
+				ctx.cwd,
+			);
 			if (!pathIsWithin(current.workspace, absoluteTarget)) {
 				return {
 					block: true,

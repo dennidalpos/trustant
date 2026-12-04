@@ -36,6 +36,27 @@ function clientWithConnection(request: ReturnType<typeof vi.fn>): AcpClient {
 	return client;
 }
 
+describe("AcpClient session id after a failed switch", () => {
+	it.each(["loadSession", "resumeSession"] as const)(
+		"%s goes back to the session that was open",
+		async (method) => {
+			const request = vi.fn(async () => {
+				throw new Error("Unknown sessionId: session-old");
+			});
+			const client = clientWithConnection(request);
+			Object.assign(client, {
+				currentConfig: { id: "pi", workingDirectory: "/workbench/app" },
+			});
+
+			await expect(client[method]("session-old", "/workbench/app")).rejects.toThrow(
+				"Unknown sessionId",
+			);
+			expect(request).toHaveBeenCalledOnce();
+			expect(client.getCurrentSessionId()).toBe("session-active");
+		},
+	);
+});
+
 describe("AcpClient.deleteSession", () => {
 	it("uses the portable ACP request path for session/delete", async () => {
 		const request = vi.fn(async () => ({}));

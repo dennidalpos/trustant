@@ -155,6 +155,14 @@ export class AcpHandler {
 			case "agent_message_chunk":
 			case "agent_thought_chunk":
 			case "user_message_chunk":
+				// The client already shows the prompts it sends; only a replayed
+				// history contains user messages it does not have.
+				if (
+					update.sessionUpdate === "user_message_chunk" &&
+					!this.isReplayingHistory()
+				) {
+					break;
+				}
 				if (update.content.type === "text") {
 					this.emitSessionUpdate({
 						type: update.sessionUpdate,

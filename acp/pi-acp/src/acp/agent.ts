@@ -124,6 +124,9 @@ export class PiAcpAgent implements ACPAgent {
   private readonly sessions = new SessionManager()
   private readonly store = new SessionStore()
   private readonly restoringSessions = new Map<string, Promise<PiAcpSession>>()
+  // WHY: a restore that carries no options (a prompt or config change after a failed load) must not
+  // start pi without the extensions and MCP policy the client asked for when it opened the session.
+  private readonly launchConfigs = new Map<string, EffectivePiLaunchConfig>()
 
   dispose(): void {
     this.sessions.disposeAll()
@@ -198,6 +201,7 @@ export class PiAcpAgent implements ACPAgent {
       }
 
       const cwd = opts?.cwd ?? stored.cwd
+      const launchConfig = opts?.launchConfig ?? this.launchConfigs.get(sessionId)
 
       let proc: PiRpcProcess
       try {
@@ -205,7 +209,7 @@ export class PiAcpAgent implements ACPAgent {
           cwd,
           sessionPath: stored.sessionFile,
           piCommand: process.env.PI_ACP_PI_COMMAND,
-          ...(opts?.launchConfig ? { launchConfig: opts.launchConfig } : {})
+          ...(launchConfig ? { launchConfig } : {})
         })
       } catch (e: any) {
         if (e?.name === 'PiRpcSpawnError') {
@@ -220,7 +224,8 @@ export class PiAcpAgent implements ACPAgent {
         mcpServers: opts?.mcpServers ?? [],
         conn: this.conn,
         proc,
-        fileCommands
+        fileCommands,
+        launchConfig
       })
 
       this.lastSessionCwd = cwd
@@ -296,6 +301,7 @@ export class PiAcpAgent implements ACPAgent {
       piCommand: process.env.PI_ACP_PI_COMMAND,
       launchConfig
     })
+    this.launchConfigs.set(session.sessionId, launchConfig)
 
     // Fetch state + models once (parallel) to reduce startup latency.
     let state: any = null
@@ -956,6 +962,7 @@ export class PiAcpAgent implements ACPAgent {
       throw RequestError.invalidParams(undefined, `Unknown sessionId: ${params.sessionId}`)
     }
     this.store.delete(params.sessionId)
+    this.launchConfigs.delete(params.sessionId)
   }
 
   async loadSession(params: LoadSessionRequest): Promise<LoadSessionResponse> {
@@ -977,6 +984,7 @@ export class PiAcpAgent implements ACPAgent {
 
     const enableSkillCommands = getEnableSkillCommands(params.cwd)
     const launchConfig = parseTrustantPiLaunch((params as any)._meta, params.cwd)
+    this.launchConfigs.set(params.sessionId, launchConfig)
     const session = await this.restoreSession(params.sessionId, {
       cwd: params.cwd,
       mcpServers: params.mcpServers,

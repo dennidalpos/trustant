@@ -206,6 +206,62 @@ test('PiAcpAgent: setSessionConfigOption auto-restores via pi session discovery 
   }
 })
 
+test('PiAcpAgent: every respawn keeps the launch options the session was loaded with', async () => {
+  const spawnCalls: any[] = []
+  const procs: Array<{ alive: boolean }> = []
+  const originalSpawn = PiRpcProcess.spawn
+  ;(PiRpcProcess as any).spawn = async (params: any) => {
+    spawnCalls.push(params)
+    const proc = {
+      alive: true,
+      isAlive: () => proc.alive,
+      onEvent: () => () => {},
+      dispose: () => {},
+      prompt: async () => 'handled',
+      getState: async () => ({}),
+      getMessages: async () => ({ messages: [] }),
+      getCommands: async () => ({ commands: [] }),
+      getAvailableModels: async () => ({ models: [] }),
+      getAvailableThinkingLevels: async () => ({ levels: ['off'] })
+    }
+    procs.push(proc)
+    return proc as any
+  }
+
+  try {
+    const agent = new PiAcpAgent(asAgentConn(new FakeAgentSideConnection()), {} as any)
+    ;(agent as any).store = {
+      get: (sessionId: string) => ({ sessionId, cwd: tmpdir(), sessionFile: join(tmpdir(), 's.jsonl'), updatedAt: '' }),
+      upsert() {}
+    }
+    const policy = join(tmpdir(), 'trustant-runtime.ts')
+    const piLaunch = { version: 1, extensions: { discover: false, paths: [policy] }, mcpProjectServers: 'allow' }
+    await agent.loadSession({
+      sessionId: 's1',
+      cwd: tmpdir(),
+      mcpServers: [],
+      _meta: { trustant: { piLaunch } }
+    } as any)
+
+    // Two deaths: the respawned session must hand the options on as well.
+    for (const proc of [0, 1]) {
+      procs[proc].alive = false
+      await agent.prompt({ sessionId: 's1', prompt: [{ type: 'text', text: 'go on' }] } as any)
+    }
+    // A restore without options, as after a failed load.
+    ;(agent as any).sessions.close('s1')
+    await agent.prompt({ sessionId: 's1', prompt: [{ type: 'text', text: 'go on' }] } as any)
+
+    assert.equal(spawnCalls.length, 4)
+    for (const call of spawnCalls) {
+      assert.deepEqual(call.launchConfig, spawnCalls[0].launchConfig)
+      assert.deepEqual(call.launchConfig.extensions, { discover: false, paths: [policy] })
+    }
+  } finally {
+    PiRpcProcess.spawn = originalSpawn
+  }
+})
+
 test('PiAcpAgent: cancel ignores stale session IDs without spawning a restore process', async () => {
   const conn = new FakeAgentSideConnection()
   const spawnCalls: any[] = []

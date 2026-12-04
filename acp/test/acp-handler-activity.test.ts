@@ -34,6 +34,29 @@ function handler(isReplayingHistory?: () => boolean): AcpHandler {
 	);
 }
 
+describe("replayed user messages", () => {
+	it("forwards them during session/load only, so a live prompt is not shown twice", async () => {
+		let replaying = true;
+		const subject = handler(() => replaying);
+		const updates: unknown[] = [];
+		subject.onSessionUpdate((update) => updates.push(update));
+		const event: acp.SessionNotification = {
+			sessionId: "session-1",
+			update: {
+				sessionUpdate: "user_message_chunk",
+				content: { type: "text", text: "Add a page" },
+			},
+		};
+		await subject.sessionUpdate(event);
+		replaying = false;
+		await subject.sessionUpdate(event);
+
+		expect(updates).toEqual([
+			{ type: "user_message_chunk", sessionId: "session-1", text: "Add a page" },
+		]);
+	});
+});
+
 describe("live ACP tool output", () => {
 	it("redacts live text, bounds UTF-8 and preserves diff and terminal blocks during replay", async () => {
 		let replaying = false;

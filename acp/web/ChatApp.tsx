@@ -95,6 +95,11 @@ import {
 } from "./shell-command";
 import { headerConnectionState } from "./connection-status";
 import { isChatNearBottom } from "./chat-scroll";
+import {
+	dequeuePermission,
+	enqueuePermission,
+	type PendingPermission,
+} from "./permission-queue";
 import { HeaderActionButton } from "./HeaderActionButton";
 import { Modal } from "./Modal";
 import { toolStatusPresentation } from "./tool-status";
@@ -130,12 +135,6 @@ interface ShellTurn {
 	text: string;
 }
 type Turn = UserTurn | AssistantTurn | ToolTurn | ShellTurn;
-
-interface PendingPermission {
-	requestId: string;
-	title: string;
-	options: { optionId: string; name: string }[];
-}
 
 interface ActivityState {
 	state: string;
@@ -260,9 +259,8 @@ export function ChatApp(): React.ReactElement {
 	const [liveToolText, setLiveToolText] = useState<ReadonlyMap<string, string>>(
 		() => new Map(),
 	);
-	const [permission, setPermission] = useState<PendingPermission | null>(
-		null,
-	);
+	const [permissions, setPermissions] = useState<PendingPermission[]>([]);
+	const permission = permissions[0] ?? null;
 	const [input, setInput] = useState("");
 	const [piManaged, setPiManaged] = useState<boolean | null>(null);
 	const [piThinking, setPiThinkingState] = useState<PiThinking>(() =>
@@ -473,7 +471,7 @@ export function ChatApp(): React.ReactElement {
 		restoreComposerFocusRef.current = false;
 		// A long-running tool can outlast the user's stay in the conversation.
 		if (document.activeElement === scrollRef.current) composer.focus();
-	}, [permissionRequestId, ready, running, notebookBusy]);
+	}, [permissionRequestId, ready, busy, running, notebookBusy]);
 
 	// WHY: provider silence is normal during long reasoning. A local elapsed
 	// clock proves the request is still active without inventing a completion
@@ -537,6 +535,12 @@ export function ChatApp(): React.ReactElement {
 			});
 		}
 		switch (u.type) {
+			case "user_message_chunk":
+				setTurns((prev) => [
+					...prev,
+					{ kind: "user", id: `u-${prev.length}`, text: u.text },
+				]);
+				break;
 			case "agent_message_chunk":
 				if (notebookNodeId) {
 					appendNotebookAssistant(notebookNodeId, u.text, "text");
@@ -596,7 +600,7 @@ export function ChatApp(): React.ReactElement {
 					]);
 				}
 				if (u.sessionId === sessionRef.current && u.permissionRequest && !u.permissionRequest.isCancelled) {
-					setPermission({
+					const request: PendingPermission = {
 						requestId: u.permissionRequest.requestId,
 						title: toolDisplayText(
 							u.title,
@@ -607,14 +611,18 @@ export function ChatApp(): React.ReactElement {
 							optionId: o.optionId,
 							name: o.name,
 						})),
-					});
+					};
+					setPermissions((current) => enqueuePermission(current, request));
 				}
 				break;
 			case "tool_call_update":
-				if (u.sessionId === sessionRef.current && u.permissionRequest?.isCancelled) {
+				if (
+					u.sessionId === sessionRef.current &&
+					(u.permissionRequest?.isCancelled || u.permissionRequest?.selectedOptionId)
+				) {
 					const { requestId } = u.permissionRequest;
 					returnFromPermission(requestId);
-					setPermission((current) => current?.requestId === requestId ? null : current);
+					setPermissions((current) => dequeuePermission(current, requestId));
 				}
 				setNotebook((state) =>
 					state
@@ -926,7 +934,7 @@ export function ChatApp(): React.ReactElement {
 		async (id: string) => {
 			setAgentId(id);
 			setError(null);
-			setPermission(null);
+			setPermissions([]);
 			setTurns([]);
 			setLiveToolText(new Map());
 			setNotebook(null);
@@ -1142,7 +1150,8 @@ export function ChatApp(): React.ReactElement {
 		const submission = classifyComposerSubmission(input);
 		const text = submission.display;
 		const sessionId = sessionRef.current;
-		if (!text || !sessionId || running) return;
+		// While busy another session is being opened: the text would go to the old one.
+		if (!text || !sessionId || busy || running) return;
 		setInput("");
 		resetPromptHistory();
 		if (notebook) {
@@ -1230,7 +1239,7 @@ export function ChatApp(): React.ReactElement {
 				timestamp: new Date().toISOString(),
 			});
 		}
-	}, [input, resetPromptHistory, running, notebook, executeNotebookNode]);
+	}, [busy, input, resetPromptHistory, running, notebook, executeNotebookNode]);
 
 	const navigateComposerHistory = useCallback(
 		(e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -1332,11 +1341,8 @@ export function ChatApp(): React.ReactElement {
 		setError(null);
 		try {
 			const session = await transport.newSession(agentId, projectDir);
-			const configured = await configureSession(
-				agentId,
-				session.sessionId,
-				session.configOptions ?? [],
-			);
+			// The server has switched already, so follow it before configuring:
+			// a failed configuration must not leave the two on different sessions.
 			sessionRef.current = session.sessionId;
 			setNotebook(null);
 			// Stop an in-flight run-all: its remaining steps belong to the
@@ -1347,11 +1353,18 @@ export function ChatApp(): React.ReactElement {
 			setMovingNotebookNode(null);
 			setTurns([]);
 			setLiveToolText(new Map());
-			setPermission(null);
-			setConfigOptions(configured);
+			setPermissions([]);
+			setConfigOptions(session.configOptions ?? []);
 			setActivity(null);
 			setInput("");
 			resetPromptHistory();
+			setConfigOptions(
+				await configureSession(
+					agentId,
+					session.sessionId,
+					session.configOptions ?? [],
+				),
+			);
 			setReady(true);
 		} catch (e) {
 			setError(String((e as Error).message ?? e));
@@ -1428,7 +1441,7 @@ export function ChatApp(): React.ReactElement {
 			setBusy(true);
 			setTurns([]);
 			setLiveToolText(new Map());
-			setPermission(null);
+			setPermissions([]);
 			setError(null);
 			setInput("");
 			resetPromptHistory();
@@ -1438,18 +1451,21 @@ export function ChatApp(): React.ReactElement {
 					selected.sessionId,
 					selected.cwd,
 				);
-				const configured = await configureSession(
-					agentId,
-					session.sessionId,
-					session.configOptions ?? [],
-				);
+				// As in newChat: follow the server before configuring.
 				sessionRef.current = session.sessionId;
 				setNotebook(
 					await transport
 						.loadNotebookSession(session.sessionId)
 						.catch(() => null),
 				);
-				setConfigOptions(configured);
+				setConfigOptions(session.configOptions ?? []);
+				setConfigOptions(
+					await configureSession(
+						agentId,
+						session.sessionId,
+						session.configOptions ?? [],
+					),
+				);
 				setReady(true);
 			} catch (e) {
 				setError(String((e as Error).message ?? e));
@@ -1979,7 +1995,7 @@ export function ChatApp(): React.ReactElement {
 			try {
 				await transport.respondToPermission(requestId, optionId);
 				returnFromPermission(requestId);
-				setPermission((current) => current?.requestId === requestId ? null : current);
+				setPermissions((current) => dequeuePermission(current, requestId));
 			} catch (e) {
 				setError(String((e as Error).message ?? e));
 			} finally {
@@ -2849,7 +2865,11 @@ export function ChatApp(): React.ReactElement {
 							{permission.options.map((o) => (
 								<button
 									key={o.optionId}
-									onClick={() => respond(o.optionId)}
+									onClick={(event) => {
+										// The second click of a double click must not answer
+										// the request that takes this one's place.
+										if (event.detail <= 1) void respond(o.optionId);
+									}}
 								>
 									{o.name}
 								</button>
@@ -2928,7 +2948,8 @@ export function ChatApp(): React.ReactElement {
 							text: t.kind === "tool" ? undefined : t.text,
 						})),
 						liveToolText,
-						running || shellRunning,
+						// `busy` covers a history that is still being replayed.
+						busy || running || shellRunning,
 					),
 				].filter(Boolean);
 				return notices.length > 0 ? (
@@ -2949,7 +2970,7 @@ export function ChatApp(): React.ReactElement {
 					placeholder={
 						ready ? READY_COMPOSER_PLACEHOLDER : agentLoadState === "loading" ? "Loading agents…" : agentLoadState === "error" ? "Agent list unavailable" : agents.length === 0 ? "No agents available" : "Please Select Agent"
 					}
-					disabled={!ready || running || notebookBusy}
+					disabled={!ready || busy || running || notebookBusy}
 					onChange={(e) => handleComposerChange(e.target.value)}
 					onKeyDown={(e) => {
 						if (navigateComposerHistory(e)) return;
@@ -2976,7 +2997,7 @@ export function ChatApp(): React.ReactElement {
 				) : (
 					<button
 						onClick={() => void send()}
-						disabled={!ready || notebookBusy || !input.trim()}
+						disabled={!ready || busy || notebookBusy || !input.trim()}
 					>
 						Send
 					</button>

@@ -435,7 +435,7 @@ The agents and their adapters:
   versioned launch/activity metadata, includes extension commands, and bounds
   abort requests. `setup.sh` never falls back to the public npm adapter because
   that would silently remove those capabilities.
-- The Pi CLI, agent core, AI, TUI, and SQLite session-storage packages come from
+- The Pi CLI, agent core, AI, and TUI packages come from
   npm at the exact versions in [pi.version](pi.version). The installer compares
   the registry's integrity values against [pi.integrity](pi.integrity) before
   installation. The managed runtime extension detects repeated output within a
