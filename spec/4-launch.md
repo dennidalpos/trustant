@@ -307,6 +307,14 @@ ops ide login first". `runOpsIDELogin` therefore deletes `~/.wskprops`
 and `AUTH` there afterwards. If they are missing it deletes `~/.ops/config.json`
 and retries once, then returns an error naming the missing session.
 
+`ops admin adduser` only creates the `whiskuser` resource: the operator finishes
+the user later, which right after a deploy can take minutes. While the login
+output says `no user <name> found`, `runOpsIDELogin` repeats the login every 10
+seconds for up to 5 minutes (exit status ignored, not counted as the retry
+above), reporting at stage 3 that it is waiting for the account. If the user is
+still missing the launch returns an error asking to open the app again in a few
+minutes. Other login failures return immediately.
+
 After `ops ide login` succeeds, regenerate the app `.env` before `ops ide clean`
 and `ops ide deploy`. Login refreshes `~/.ops/config.json` with the current app
 service bindings. Service credentials such as MongoDB must stay out of the

@@ -289,15 +289,32 @@ func wskPropsHasSession(data []byte) bool {
 	return host && auth
 }
 
+// loginUserWait bounds how long a login waits for the operator to finish
+// creating a user; loginUserRetry is the pause between attempts. Variables so
+// tests can shorten them.
+var (
+	loginUserWait  = 5 * time.Minute
+	loginUserRetry = 10 * time.Second
+)
+
+// opsUserNotReady reports whether the login output says the user does not exist
+// yet: `ops admin adduser` only creates the whiskuser resource, and the
+// operator may still be provisioning it, notably right after a deploy.
+func opsUserNotReady(output []byte, user string) bool {
+	return strings.Contains(string(output), "no user "+user+" found")
+}
+
 // runOpsIDELogin runs `ops ide login` in dir and verifies that it left a
 // session. The properties file is removed first so a stale one from a previous
-// app cannot pass for this login. A login that succeeded only in appearance is
-// retried once; if it still left no session the error says so, instead of the
-// deploy failing later with "please run ops ide login first".
-func runOpsIDELogin(dir string) ([]byte, error) {
+// app cannot pass for this login. While the user is not ready yet the login is
+// repeated for up to loginUserWait, calling onWait before each pause. A login
+// that otherwise succeeded only in appearance is retried once; if it still left
+// no session the error says so, instead of the deploy failing later with
+// "please run ops ide login first".
+func runOpsIDELogin(dir, user string, onWait func()) ([]byte, error) {
 	path := wskPropsPath()
-	var output []byte
-	for attempt := 1; attempt <= 2; attempt++ {
+	deadline := time.Now().Add(loginUserWait)
+	for attempt := 1; ; {
 		if path != "" {
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 				log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
@@ -308,20 +325,35 @@ func runOpsIDELogin(dir string) ([]byte, error) {
 		removeOpsConfig()
 		loginCmd := exec.Command("ops", "ide", "login")
 		loginCmd.Dir = dir
-		out, err := loginCmd.CombinedOutput()
-		output = out
+		output, err := loginCmd.CombinedOutput()
+		if err == nil {
+			if path == "" {
+				return output, nil
+			}
+			if data, rerr := os.ReadFile(path); rerr == nil && wskPropsHasSession(data) {
+				return output, nil
+			}
+		}
+		if opsUserNotReady(output, user) {
+			if !time.Now().Before(deadline) {
+				return output, fmt.Errorf("user %s was still not ready after %s", user, loginUserWait)
+			}
+			log.Printf("User %s not ready yet, retrying ops ide login in %s", user, loginUserRetry)
+			if onWait != nil {
+				onWait()
+			}
+			time.Sleep(loginUserRetry)
+			continue
+		}
 		if err != nil {
 			return output, err
 		}
-		if path == "" {
-			return output, nil
+		log.Printf("ops ide login exited 0 but left no session in %s (attempt %d), output: %s", path, attempt, string(output))
+		if attempt == 2 {
+			return output, fmt.Errorf("login finished without creating a session (%s has no APIHOST/AUTH)", path)
 		}
-		if data, rerr := os.ReadFile(path); rerr == nil && wskPropsHasSession(data) {
-			return output, nil
-		}
-		log.Printf("ops ide login exited 0 but left no session in %s (attempt %d), output: %s", path, attempt, string(out))
+		attempt++
 	}
-	return output, fmt.Errorf("login finished without creating a session (%s has no APIHOST/AUTH)", path)
 }
 
 // logOpsServiceBlocks reports which service blocks are present in
@@ -1426,9 +1458,16 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	// previous app's service blocks would survive and be indistinguishable from
 	// this app's — a wrong service binding, not noise. See shared.go.
 	removeOpsConfig()
-	if output, err := runOpsIDELogin(workbenchPath); err != nil {
+	waiting := func() {
+		reportLaunchProgress(w, 3, "Waiting for the application account to be ready (up to 5 minutes)...")
+	}
+	if output, err := runOpsIDELogin(workbenchPath, app, waiting); err != nil {
 		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide login failed: %s", string(output))})
+		message := fmt.Sprintf("ops ide login failed: %s", string(output))
+		if opsUserNotReady(output, app) {
+			message = fmt.Sprintf("The account for %s is still being created. Wait a few minutes, then open the app again.", app)
+		}
+		json.NewEncoder(w).Encode(map[string]string{"error": message})
 		return
 	}
 	log.Printf("ops ide login for %s completed successfully", app)
