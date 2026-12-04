@@ -1194,9 +1194,10 @@ lifecycle lock of `POST /api/undeploy`, and returns
 `{"message": "clean completed", "output": "<output>"}` on success. It only touches local
 files, so it does not log in.
 
-It runs `ops ide clean` **only** — it does not deploy afterwards. The preview stays
-down until the user runs `GET /api/redeploy`; that of another app open in Edit
-restarts. The `ops ide clean` invocations that are
+It runs `ops ide clean` **only** — it does not deploy afterwards. `ops` terminates
+just the process that deploys the actions and leaves its Vite running, so the
+handler stops both first. The preview stays down until the user runs
+`GET /api/redeploy`; that of another app open in Edit restarts. The `ops ide clean` invocations that are
 internal steps of launch, revert, commit, and Git Pull > Deploy are unaffected.
 
 ## Launch Progress Streaming

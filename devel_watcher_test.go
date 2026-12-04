@@ -282,6 +282,9 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 				t.Error("TruACP was stopped")
 			}
 			if test.down {
+				if err := waitForPortFree(port, 10*time.Second); err != nil {
+					t.Errorf("the preview outlived the operation: %s", err)
+				}
 				return
 			}
 			after := fakeWatcherPid(t)

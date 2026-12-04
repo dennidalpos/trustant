@@ -128,7 +128,7 @@ REASONS = {
     "mcp/src/tools/new.ts": "Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice.",
     "mcp/src/tools/secret-unbind.ts": "The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice.",
     "mcp/tests/secrets.test.ts": "Tests for the two tool changes above. Plus the Apache 4(b) modification notice.",
-    "oplugins-truinst/trustant/opsfile.yml": "Security: the kubeconfig secret is created from a mode-600 temporary file that is removed afterwards, not from the command line. doctor expects the real trustant uid and gid (#202).",
+    "oplugins-truinst/trustant/opsfile.yml": "Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207).",
     "oplugins-truinst/.licenserc.yaml": "Comment wording: the directory is no longer a submodule.",
     "oplugins-truinst/CONTRIBUTING.md": "Wording: the directory is no longer a submodule.",
 }

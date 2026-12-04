@@ -2553,7 +2553,14 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	unlock := lockRuntimeLifecycle(subcommand + " " + req.Name)
 	defer unlock()
 
-	watcher, err := pauseForDeploy(subcommand, req.Name)
+	var watcher *pausedWatcher
+	if subcommand == "clean" {
+		// `ops ide clean` terminates the process that deploys the actions but not
+		// the Vite it started: stop both, whatever app is in Edit.
+		watcher, err = pauseDevelWatcher(subcommand)
+	} else {
+		watcher, err = pauseForDeploy(subcommand, req.Name)
+	}
 	if err != nil {
 		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

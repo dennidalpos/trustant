@@ -57,6 +57,8 @@ All notable changes to Trustant are listed here. The latest release tag is
   of the application open in Edit. Before, the watcher stayed stopped, so later
   edits of actions reached development only after Redeploy. Undeploy, Deploy and
   Share of another application can no longer receive a file saved meanwhile.
+- **Utils > Clean** stops the preview, as its message says. Before, the preview kept
+  answering while saved actions were no longer deployed.
 - The variables editor warns about values that `ops` passes to actions altered,
   such as passwords containing `$` or `"`. The copy of the `ops` deploy task in
   `oplugins/` passes them unchanged; the installed `ops` still uses the upstream one.

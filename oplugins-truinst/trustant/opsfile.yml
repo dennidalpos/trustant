@@ -132,22 +132,26 @@ tasks:
     desc: generate the kubeconfig secret to access the cluster internally
     cmds:
     - kubectl -n openserverless delete secret kube-secret 2>/dev/null || true
-    # These are cluster-admin credentials: the temporary file is private before it
-    # is written and removed afterwards, and the value never goes on a command
-    # line, where every local user could read it. The secret holds base64 text,
-    # which image/start.sh decodes. _kubeconfig is what earlier versions left.
+    # These are cluster-admin credentials: the temporary files are private before
+    # they are written and removed afterwards, and the value never goes on a
+    # command line, where every local user could read it. The secret holds base64
+    # text, which image/start.sh decodes. kubectl encodes it, because base64 in the
+    # ops shell is `ops -base64`, which only takes its input as an argument.
+    # _kubeconfig is also what earlier versions left.
     - |
       rm -f _kubeconfig _kubeconfig.b64
-      touch _kubeconfig.b64
-      chmod 600 _kubeconfig.b64
+      touch _kubeconfig _kubeconfig.b64
+      chmod 600 _kubeconfig _kubeconfig.b64
       cat "$KUBECONFIG" \
-      | replace -s 'server: .*$' --stdin --regex -r 'server: https://kubernetes.default.svc.cluster.local' \
-      | base64 | tr -d '\n' > _kubeconfig.b64
+      | replace -s 'server: .*$' --stdin --regex -r 'server: https://kubernetes.default.svc.cluster.local' > _kubeconfig
       RC=0
-      if test -s _kubeconfig.b64
-      then kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 || RC=$?
+      if test -s _kubeconfig
+      then
+        kubectl create secret generic kube-secret --dry-run=client --from-file=kubeconfig=_kubeconfig \
+          -o jsonpath='{.data.kubeconfig}' > _kubeconfig.b64 \
+        && kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 || RC=$?
       fi
-      rm -f _kubeconfig.b64
+      rm -f _kubeconfig _kubeconfig.b64
       exit $RC
 
   ingress:
@@ -267,13 +271,14 @@ tasks:
     cmds:
     - |
       test -d /home/trustant/workspace || die "Missing /home/trustant/workspace"
-      OWNER="$(stat -c '%u:%g' /home/trustant/workspace 2>/dev/null || stat -f '%u:%g' /home/trustant/workspace 2>/dev/null || true)"
-      # The same user the sts task runs the pod as.
-      EXPECTED="769:769"
+      OWNER="$(stat -c '%u' /home/trustant/workspace 2>/dev/null || stat -f '%u' /home/trustant/workspace 2>/dev/null || true)"
+      # The user the sts task runs the pod as. The group is not checked: the pod
+      # gives the workspace the trustant group of the image, not of this host.
+      EXPECTED="769"
       if id -u trustant >/dev/null 2>&1; then
-        EXPECTED="$(id -u trustant):$(id -g trustant)"
+        EXPECTED="$(id -u trustant)"
       fi
-      test "${OWNER}" = "${EXPECTED}" || die "Unexpected /home/trustant/workspace ownership: ${OWNER:-unknown}, expected ${EXPECTED}"
+      test "${OWNER}" = "${EXPECTED}" || die "Unexpected /home/trustant/workspace owner: ${OWNER:-unknown}, expected uid ${EXPECTED}"
       kubectl -n openserverless get pod/trustant-0 >/dev/null 2>&1 || die "Missing pod openserverless/trustant-0"
       kubectl -n openserverless get svc/trustant-svc >/dev/null 2>&1 || die "Missing service openserverless/trustant-svc"
       kubectl -n openserverless get ing/trustant-ing ing/truacp-ing ing/vite-ing >/dev/null 2>&1 || die "Missing Trustant ingresses"

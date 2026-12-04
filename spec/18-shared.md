@@ -342,8 +342,8 @@ operations that run `ops` while an app is in Edit take charge of it
 | Publish, of any app | stopped before the production login, restarted after the development one |
 | Undeploy, Git Pull > Deploy, Share, or creation with a `.env.shared`, of **another** app | stopped before that app's login, restarted after its own |
 | Commit, Revert, Undeploy and Git Pull > Deploy of the app itself | the session stays the same: the preview runs until the deploy ends, then both restart |
-| Clean of another app | restarted at the end |
-| Clean of the app itself | stay down until Redeploy ([4-launch.md](4-launch.md#post-apiclean)) |
+| Clean of another app | stopped before, restarted at the end |
+| Clean of the app itself | stopped before, stay down until Redeploy ([4-launch.md](4-launch.md#post-apiclean)) |
 | Share of the app itself | untouched: its login keeps the session and terminates nothing |
 
 If the watcher cannot be stopped before a login as another app, the operation

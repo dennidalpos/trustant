@@ -552,7 +552,11 @@ func TestKubeConfigSecretIsNotExposed(t *testing.T) {
 	fixture := "dir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\ncd \"$dir\"\numask 022\necho old > _kubeconfig\n" +
 		"printf 'server: https://127.0.0.1:6443\\ntoken: s3cret\\n' > src\nexport KUBECONFIG=src\n" +
 		"replace() { sed 's#server: .*$#server: https://kubernetes.default.svc.cluster.local#'; }\n" +
-		"kubectl() { echo \"ARGS $*\"; stat -c 'MODE %a' _kubeconfig.b64; base64 -d < _kubeconfig.b64; return $KUBECTL_RC; }\n"
+		// base64 in the ops shell is another program and takes no stdin.
+		"base64() { echo 'base64 utility, usage'; }\n" +
+		"kubectl() {\n" +
+		"  case \"$*\" in *--dry-run=client*) echo \"MODE $(stat -c %a _kubeconfig)\" >&2; command base64 -w0 _kubeconfig; return;; esac\n" +
+		"  echo \"ARGS $*\"; stat -c 'MODE %a' _kubeconfig.b64; command base64 -d _kubeconfig.b64; return $KUBECTL_RC\n}\n"
 	for _, rc := range []string{"0", "3"} {
 		out, err := runStartupFixture(t, "KUBECTL_RC="+rc+"\nset +e\n"+fixture+"(\n"+block+"\n)\necho \"RC $?\"\nls\n")
 		if err != nil {
@@ -566,22 +570,25 @@ func TestKubeConfigSecretIsNotExposed(t *testing.T) {
 				t.Errorf("rc %s: missing %q in\n%s", rc, want, out)
 			}
 		}
+		if strings.Count(out, "MODE 600\n") != 2 {
+			t.Errorf("rc %s: a temporary file is not private:\n%s", rc, out)
+		}
 	}
 }
 
-// doctor expects the owner the sts task gives the workspace.
+// doctor expects the user the sts task runs the pod as, whatever the group.
 func TestDoctorAcceptsTheTrustantOwner(t *testing.T) {
 	block := scriptBlock(t, "oplugins-truinst/trustant/opsfile.yml", "      OWNER=\"$(stat", "      kubectl -n openserverless get pod/trustant-0")
 	for _, tc := range []struct {
 		id, owner string
 		ok        bool
 	}{
-		{"echo 1001", "1001:1001", true},
-		{"echo 1001", "1000:1000", false},
-		{"return 1", "769:769", true},
-		{"return 1", "1000:1000", false},
+		{"echo 1001", "1001", true},
+		{"echo 1001", "1000", false},
+		{"return 1", "769", true},
+		{"return 1", "1000", false},
 	} {
-		out, _ := runStartupFixture(t, "id() { "+tc.id+"; }\nstat() { echo "+tc.owner+"; }\ndie() { echo \"DIE $*\"; exit 1; }\n"+block+"echo OK\n")
+		out, _ := runStartupFixture(t, "id() { "+tc.id+"; }\nstat() { [ \"$2\" = %u ] && echo "+tc.owner+" || echo "+tc.owner+":1001; }\ndie() { echo \"DIE $*\"; exit 1; }\n"+block+"echo OK\n")
 		if strings.Contains(out, "OK") != tc.ok {
 			t.Errorf("id %q owner %s: got %q", tc.id, tc.owner, out)
 		}
