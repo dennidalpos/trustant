@@ -4,10 +4,9 @@
 #   license-eye header fix     # add the header to every file that lacks one
 #
 # Scope: this repository, including the vendored acp/ directory (pi-acp is
-# excluded below). license-eye discovers files via `git ls-files`, which does
-# not descend into submodules. oplugins-truinst (Trustant-owned, formerly a
-# submodule) is now part of this repository and carries its own
-# identical .licenserc.yaml and must be checked from inside it. The vendored `oplugins`
+# excluded below). license-eye discovers files via `git ls-files`.
+# oplugins-truinst (Trustant-owned) also carries its own .licenserc.yaml and is
+# checked from inside its directory. The vendored `oplugins`
 # (trustable-ai/openserverless-task), `skills` and `mcp` (apache/openserverless-mcp) directories are
 # upstream Apache-2.0 projects with their own LICENSE/NOTICE and are excluded
 # entirely -- never relicense third-party code.
@@ -106,6 +105,7 @@ header:
     - '**/*.min.js'
     - '**/*.min.css'
     - 'web/tailwind.css'
+    - 'web/js/xterm.css' # unmodified @xterm/xterm stylesheet, MIT
 
     # Generated / data files with no comment syntax
     - '_build.txt'

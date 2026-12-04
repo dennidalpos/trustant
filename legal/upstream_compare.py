@@ -30,13 +30,14 @@ Writes legal/UPSTREAM-COMPARISON.md:
 
   python legal/upstream_compare.py             # fetch upstream, rewrite the report
   python legal/upstream_compare.py --offline   # no network: skip fetch and gitlink distance
-  python legal/upstream_compare.py --check     # exit 1 when the report is out of date
+  python legal/upstream_compare.py --check     # exit 1 when the report is out of date (gitlink distance ignored)
 
 Run it whenever vendored sources change, after an upstream sync, and with
 legal/vendored_changes.py. Add a REASONS entry for every new modified file.
 """
 
 import os
+import re
 import subprocess
 import sys
 
@@ -71,11 +72,11 @@ REASONS = {
     "acp/server/index.ts": "Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip.",
     "acp/server/notebook-local.ts": "Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1).",
     "acp/server/routes.ts": "Adds POST /api/notebooks/bootstrap, which answers pending once per process for the first-launch notebook run.",
-    "acp/web/ChatApp.tsx": "Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes.",
+    "acp/web/ChatApp.tsx": "Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. Queues parallel permission requests, shows replayed user messages and locks the composer while a session opens (#202).",
     "acp/web/transport.ts": "Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes.",
     "acp/esbuild.web.mjs": "Embeds the shared Trustant favicon in the standalone browser bundle.",
     "acp/web/index.html": "Declares the embedded Trustant favicon for direct browser access.",
-    "acp/SPEC.md": "Documents the shared favicon in the embedded browser bundle.",
+    "acp/SPEC.md": "Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages.",
     "acp/test/helpers/private-runtime-files.ts": "Supplies POSIX permission metadata for registered runtime fixtures on Windows.",
     "acp/test/managed-runtime.test.ts": "Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks.",
     "acp/test/pi-config.test.ts": "Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform.",
@@ -103,8 +104,8 @@ REASONS = {
     "acp/pi-acp/package-lock.json": "Lockfile regenerated for the same upgrade; cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 215).",
     "acp/pi-acp/src/acp/sdk-compat.ts": "New file: compatibility layer for the ACP SDK 2.x API used by the fork.",
     "acp/pi-acp/README.md": "Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged.",
-    "acp/pi-acp/src/acp/agent.ts": "Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited.",
-    "acp/pi-acp/src/acp/session.ts": "Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi; publishes ACP usage_update (context tokens and window from pi session stats) after each turn.",
+    "acp/pi-acp/src/acp/agent.ts": "Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited. A restored session keeps the launch configuration, so a respawned Pi runs with the managed policy (#202).",
+    "acp/pi-acp/src/acp/session.ts": "Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi; publishes ACP usage_update (context tokens and window from pi session stats) after each turn. The turn ends on agent_settled, not while Pi retries or compacts, and commands without an agent run end it too (#202).",
     "acp/pi-acp/src/index.ts": "Entry point adapted to the SDK compatibility layer.",
     "acp/pi-acp/src/pi-rpc/launch-config.ts": "Change to the `_meta.trustant.piLaunch` launch contract (see acp/pi-acp/TRUSTANT_FORK.md).",
     "acp/pi-acp/test/helpers/fakes.ts": "Test fake updated for the SDK change.",
@@ -112,6 +113,22 @@ REASONS = {
     "acp/pi-acp/.github/workflows/ci.yml": "Removed: workflow of the standalone repository; the root repository's CI covers it.",
     "acp/pi-acp/.github/workflows/github-release.yml": "Removed: release workflow of the standalone repository (unused inside this repository).",
     "acp/pi-acp/.github/workflows/npm-publish.yml": "Removed: npm publishing is not used; Trustant packages the source directly.",
+    "acp/server/session-store.ts": "The session index is replaced atomically, a failed write no longer blocks the next ones, and an unreadable index is moved to sessions.json.corrupt (#202).",
+    "acp/extensions/trustant-runtime.ts": "Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202).",
+    "acp/src/acp/acp-client.ts": "Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202).",
+    "acp/src/acp/acp-handler.ts": "Trustant activity and replay events, plus: user messages are forwarded only while a history is replayed (#202).",
+    "acp/test/acp-client-delete.test.ts": "Tests for session deletion and for a failed load or resume.",
+    "acp/test/acp-handler-activity.test.ts": "Tests for activity events and for replayed user messages.",
+    "acp/pi-acp/TRUSTANT_FORK.md": "Description of the fork and of its changes.",
+    "acp/pi-acp/src/pi-rpc/process.ts": "Splits Pi's output on LF only (readline also splits on U+2028/U+2029 inside JSON) and returns the disposition of a prompt (#202), plus the earlier process handling of the fork.",
+    "acp/pi-acp/test/unit/session-restore.test.ts": "Test that a respawned Pi keeps the launch configuration of its session.",
+    "mcp/spec.md": "Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice.",
+    "mcp/src/tools/new.ts": "Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice.",
+    "mcp/src/tools/secret-unbind.ts": "The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice.",
+    "mcp/tests/secrets.test.ts": "Tests for the two tool changes above. Plus the Apache 4(b) modification notice.",
+    "oplugins-truinst/trustant/opsfile.yml": "Security: the kubeconfig secret is created from a mode-600 temporary file that is removed afterwards, not from the command line. doctor expects the real trustant uid and gid (#202).",
+    "oplugins-truinst/.licenserc.yaml": "Comment wording: the directory is no longer a submodule.",
+    "oplugins-truinst/CONTRIBUTING.md": "Wording: the directory is no longer a submodule.",
 }
 
 # Triage of the original repository's commits that this fork does not contain
@@ -220,6 +237,17 @@ def describe(d, offline):
     if (ahead, behind) == (0, 0):
         return "same commit"
     return "baseline is %d commit(s) behind and %d commit(s) ahead of it" % (behind, ahead)
+
+
+# The cells describe() fills. They need the network, but follow from the two
+# commits printed beside them, so ignoring them cannot hide a real difference.
+DISTANCE_CELLS = re.compile(
+    r"^(- Gitlink in the original repository: `[0-9a-f]{40}`; |"
+    r"\| `[^`|]+` \| `[0-9a-f-]+` \| directory \| `[0-9a-f]+` \| ).*$", re.M)
+
+
+def without_distances(text):
+    return DISTANCE_CELLS.sub(lambda m: m.group(1), text)
 
 
 def tree_of(path, sha):
@@ -402,7 +430,7 @@ def main():
     text = build(offline)
     if "--check" in args:
         cur = open(OUTPUT, encoding="utf-8").read() if os.path.exists(OUTPUT) else ""
-        if cur != text:
+        if without_distances(cur) != without_distances(text):
             sys.exit("legal/UPSTREAM-COMPARISON.md is out of date: run python legal/upstream_compare.py")
         return
     with open(OUTPUT, "w", encoding="utf-8", newline="\n") as f:

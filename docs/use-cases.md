@@ -24,7 +24,7 @@ flowchart TD
     A[Open the printed URL] --> B[Provider choice]
     B --> C{Card}
     C -->|Cloud AI| D[Internal Ollama with cloud models]
-    C -->|Trustant Cloud| E[Sign-up dialog, credits]
+    C -->|Sovereign AI, if enabled| E[Sign-up dialog, credits]
     C -->|Private AI| F[Your OpenAI-compatible /v1 URL and optional key]
     D --> G[Sign in to Ollama Cloud if asked]
     E --> H[Model catalog]
@@ -36,7 +36,7 @@ flowchart TD
 ```
 
 1. Open the URL printed by the development loop.
-2. Pick **Cloud AI** for Ollama Cloud, **Trustant Cloud** for the hosted service if enabled, or **Private AI** for an [OpenAI-compatible endpoint](#use-an-openai-compatible-endpoint).
+2. Pick **Cloud AI** for Ollama Cloud, **Sovereign AI** for the hosted service if enabled, or **Private AI** for an [OpenAI-compatible endpoint](#use-an-openai-compatible-endpoint).
 3. Choose a model on the Configure page. Pick one that supports tool calls.
 4. Wait for the connectivity check to pass; you land on the application list.
 

@@ -210,7 +210,7 @@ with [web/applist.html](../web/applist.html): `isLicenseError` keys off them, an
 server-side breaks the modal.
 
 The modal offers a textarea that POSTs to `/api/license` and shows the purchase
-path (info@nuvolaris.io / nuvolaris.io). For the host case it names the rejected
+path (https://trustant.ai). For the host case it names the rejected
 apihost and lists the licensed hosts.
 [web/configure.html](../web/configure.html) carries a License card showing `sub`,
 covered hosts and expiry, with controls to replace or remove the license.

@@ -265,7 +265,7 @@ npm run test:ollama-local
 npm run test:ollama-instances
 ```
 
-`npm run lint` runs every linter (see [CONTRIBUTING.md](../CONTRIBUTING.md)); CI runs Biome, Ruff and `python3 -m unittest tests/test_legal_deps.py` in its Lint job, and the MCP suite with `npm test` in `mcp/`.
+`npm run lint` runs every linter (see [CONTRIBUTING.md](../CONTRIBUTING.md)); CI runs Biome, Ruff, `python3 -m unittest tests/test_legal_deps.py`, Hadolint and PSScriptAnalyzer in its Lint job, and the MCP suite with `npm test` in `mcp/`.
 
 The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) assume POSIX paths and processes. Run these suites in the Ubuntu environment; they are not reliable on a native Windows host.
 

@@ -15,9 +15,8 @@ session state. See [preflight routing](0-preflight.md).
 
 The Trustant commit pins the vendored TruACP and ACP adapter sources in
 `acp/` and `acp/pi-acp/`. [acp/pi.version](../acp/pi.version) pins each
-npm package to an explicit version, including the Pi extensions and the five
-upstream Pi packages for AI, TUI, agent core, SQLite storage, and the coding
-agent. The installer verifies the upstream runtime packages against
+npm package to an explicit version, including the Pi extensions and the four
+upstream Pi packages for AI, TUI, agent core, and the coding agent. The installer verifies the upstream runtime packages against
 [acp/pi.integrity](../acp/pi.integrity) before installing them from npm.
 In source and VM installs, [acp/setup.sh](../acp/setup.sh) runs `npm ci`,
 `npm run build`, and `npm pack` in `acp/pi-acp/`. The image installer uses
@@ -146,7 +145,7 @@ server process. Credential-bearing entries in `.mcp.json` invoke the fixed
 `trustant-mcp-launch <server>` host launcher; the launcher resolves the current
 workbench through the versioned runtime manifest and never prints its private
 configuration. Pi reaches those entries through `pi-mcp-adapter`. `.mcp.json`
-is fully regenerated on every launch. `openserverless`, `browser`, and the deterministic read-only
+is fully regenerated on every launch. `openserverless` and the deterministic read-only
 `react` validator are always present;
 `agentireact` is conditional on the supported `@agentic-react/vite` import plus
 `AgenticReact()` invocation in the Vite config; service MCP servers are
@@ -190,17 +189,12 @@ primary connection reconstructed from private host configuration after every
 MCP restart. These guarantees are server-side and therefore do not depend on
 Pi, Codex, or Claude following prompt guidance.
 
-The pinned `pi-mcp-adapter@2.11.0` receives a deterministic setup-time recovery
-patch. If a co-located Streamable HTTP server restarts and rejects the cached
-session ID, the manager closes that stale connection, initializes a replacement
-connection (refreshing tools and resources), and retries the original tool call
-exactly once. Proxy, direct-tool, and MCP UI calls all use this manager path.
-Other failures are returned unchanged, and a failed replacement or retry is not
-retried again. Setup validates the installed version and every source target
-before atomically replacing files, remains idempotent, and fails closed when the
-pinned package layout changes.
+The pinned `pi-mcp-adapter` (version in `acp/pi.version`) recovers natively when
+a co-located Streamable HTTP server restarts and rejects the cached session ID.
+Setup does not patch the adapter; a new adapter pin must repeat that recovery
+check with a server restarted between two calls.
 
-Pi must not retry an exhausted Ollama Cloud session. Upstream Pi AI 0.82.0
+Pi must not retry an exhausted Ollama Cloud session. Upstream Pi AI
 classifies every failed turn mentioning 429 as transient (`isRetryableAssistantError`,
 used by the coding agent's automatic turn retry), and Ollama Cloud reports an
 exhausted session quota as HTTP 429 with "session usage limit"
@@ -260,8 +254,8 @@ source or OpenServerless-wiring revision. Pi does not diagnose the watcher
 through archive paths, repeated checker calls, process searches, or increasing
 waits.
 
-The owned Pi core also detects repeated normalized prose inside one streamed
-provider response, where ACP and turn hooks cannot intervene. It aborts only
+The managed extension also detects repeated normalized prose inside one streamed
+provider response, through upstream Pi's message events. It aborts only
 that pathological response. There is deliberately no global provider-step or
 turn budget: a healthy long run may exceed 300 turns.
 

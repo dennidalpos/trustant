@@ -28,7 +28,7 @@ the main components, kept in step with the generated registers.
 The generator also writes `legal/COMPONENTS.json`: component/version/license,
 source selector, evidence status, legal-file text hashes and obligations to
 review. Its statuses distinguish collected files from declared-only metadata;
-they are not legal clearance. Submodule entries include the checkout commit.
+they are not legal clearance.
 
 ## Generation: `./scripts/deps.sh`
 
@@ -36,7 +36,7 @@ The three files are **generated, never edited by hand**. `deps.sh` runs
 `legal/deps.py`, which reads:
 
 - `legal/deps.manual.txt` — hand-maintained components (vendored web assets,
-  sources vendored in the repository such as `acp/` and `acp/pi-acp/`, submodules, Ubuntu packages, downloaded binaries, ops prerequisites, global
+  sources vendored in the repository such as `acp/` and `acp/pi-acp/`, Ubuntu packages, downloaded binaries, ops prerequisites, global
   npm and Python tools, the license of each pinned Python package, dev-only
   tools). Format and fetch kinds are documented at the top of the file.
 - `go.mod` — Go modules (license files from the Go module cache).
@@ -67,8 +67,8 @@ only end-of-line whitespace warnings for the generated NOTICE file.
 `web/trustant-ui.css` are listed separately as browser downloads, not as files
 bundled in the image. Their Google Fonts responses are not version-pinned.
 
-Sections of DEPS: Go binary, vendored web assets, submodules, the four npm
-trees, Ubuntu packages, downloaded binaries, ops prerequisites, global npm
+Sections of DEPS: Go binary, vendored web assets, browser font downloads,
+sources vendored in the repository, the four npm trees, Ubuntu packages, downloaded binaries, ops prerequisites, global npm
 installs (top level only — their trees ship with their license files in the
 image's global `node_modules`), Python tools, Python packages for user apps,
 and development-only tools (listed, not distributed, no notices collected).

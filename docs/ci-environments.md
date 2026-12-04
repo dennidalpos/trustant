@@ -6,9 +6,9 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 |---|---|---|
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
 | Node | `ubuntu-24.04`, `macos-15-intel` (arm64 macOS runners were not being assigned) | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
-| Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests |
+| Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.14.0 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 
-Not yet in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote and network), Hadolint and PSScriptAnalyzer; run them locally with `npm run lint`.
+Not in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote); run it locally. ShellCheck runs only in the Environments workflow below and in `npm run lint`.
 
 The workflow [`.github/workflows/environments.yml`](../.github/workflows/environments.yml) checks the start scripts and the install path on systems a maintainer may not have at hand. It runs only on demand: open **Actions → Environments → Run workflow**.
 
@@ -34,6 +34,7 @@ The workflow [`.github/workflows/environments.yml`](../.github/workflows/environ
 
 - First run (2026-11-25, default inputs): all nine jobs passed. The two `macos-15` jobs were cancelled on the first attempt, without an error in the logs, and passed on a re-run; if a macOS job is cancelled, re-run it before suspecting the scripts. The Lima VM boot was not attempted (`macos_lima` off); on `macos-15` (arm64) `kern.hv_support` is not reported, on `macos-15-intel` it is 1, so only a run with `macos_lima` on shows whether a VM can boot.
 - Decision: no Docker job is added to this workflow, so it never triggers the tag and `opsroot.json` effects of `build.sh`.
-- Not covered by any job yet: building the container image (`build.sh` changes local tags and `oplugins-truinst/opsroot.json`, so it is not run here), the full macOS install, and the Windows + WSL2 install.
+- The container image is built outside these two workflows: [`images.yml`](../.github/workflows/images.yml) builds and pushes it when a tag matching `*_*_*` is pushed, and [`image-smoke.yml`](../.github/workflows/image-smoke.yml) smoke-tests a published digest on demand.
+- Not covered by any job yet: the full macOS install and the Windows + WSL2 install.
 - The full macOS and Windows installs cannot be automated on hosted runners. A self-hosted Mac or Windows machine would be needed; the jobs are written so another `runs-on` can be added.
 - `ubuntu-24.04-arm` and `macos-15-intel` depend on the runner labels GitHub offers to the repository (arm64 runners are free only for public repositories).

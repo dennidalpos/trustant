@@ -107,7 +107,7 @@ The model provider is chosen on first run and can be changed on the configuratio
 | Provider card | Stored as | Use it when |
 |---|---|---|
 | Cloud AI | `ollama` | You have an Ollama Cloud account; Trustant uses the internal Ollama server with the recommended cloud models |
-| Trustant Cloud | `trustant` | You sign up for the hosted service and its credits |
+| Sovereign AI | `trustant` | You sign up for the hosted service and its credits; shown only when `ENABLE_REGOLO` is on (default off) |
 | Private AI | `private` | You run your own OpenAI-compatible endpoint, including an Ollama on your machine or network; the URL must end in `/v1` |
 
 Details: [configuration](../spec/2a-config.md) and [provider choice](../spec/1-index.md). For running Ollama on your own computer, see the "Ollama on your computer" section of your OS guide.

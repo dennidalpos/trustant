@@ -139,10 +139,10 @@ convention for server-side state, whose content is the running count of files
 processed. The count is rewritten periodically rather than per file, so the
 counter itself never becomes the bottleneck on a large volume.
 
-`.trustant/` was called `.trustant/` before the rebrand. A pre-rebrand
+`.trustant/` was called `.trustable/` before the rebrand. A pre-rebrand
 directory is **ignored, not migrated**: `.trustant/` is created fresh and its
 contents (the ssh key, GitHub auth, secrets and Pi agent config) are
-regenerated under the new name. Any old `.trustant/` is left in place on the
+regenerated under the new name. Any old `.trustable/` is left in place on the
 volume for an operator to remove. Go callers reach the directory through the
 `stateDir()` helper, which is its single definition.
 
@@ -187,7 +187,7 @@ The splash gate that consumes this is specced in [1-index.md](1-index.md).
 
 - if there is a file pgid in WorkspaceDir, read it and terminate the process group and remove the file
 
-- use lsof -i and check for processes occupying in port 8910 4096 and 5173 and kill them
+- use `lsof -nP -tiTCP:<port> -sTCP:LISTEN` to find the processes listening on ports 8910, 4096 and 5173 and kill them; clients connected to those ports are left alone
 
 # import predefined environment variables
 
@@ -235,10 +235,12 @@ The web application requires you always access the application with a full fqdn 
 - if <host> is 'truacp', proxy to the TruACP runtime at `127.0.0.1:4096`.
   TruACP serves its own UI and owns its working directory and ACP session state
   internally, so the middleware performs no directory, session or project-route
-  rewriting: requests are proxied through unchanged. App switching happens
-  through Trustant `/api/launch/<app>`.
+  rewriting: path and body pass through unchanged, `Host` becomes the upstream
+  address and `X-Forwarded-Host` carries the browser host unless a proxy already
+  set it. App switching happens through Trustant `/api/launch/<app>`.
 - if <host> is 'vite', proxy to port 5173.
 
 These are the Go server's hostname routes when traffic reaches port 8910.
-The bundled Kubernetes ingress templates route `trustant.<domain>` to service
-port 8910, `truacp.<domain>` to 4096, and `vite.<domain>` to 5173.
+The bundled Kubernetes ingress templates route `trustant.<domain>`,
+`truacp.<domain>` and `vite.<domain>` all to service port 8910, so the same
+routes and the host session gate apply there.

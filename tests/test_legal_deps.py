@@ -18,7 +18,9 @@
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +29,11 @@ SPEC = importlib.util.spec_from_file_location(
     "trustant_deps", Path(__file__).resolve().parents[1] / "legal" / "deps.py")
 deps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(deps)
+
+COMPARE_SPEC = importlib.util.spec_from_file_location(
+    "trustant_upstream_compare", Path(__file__).resolve().parents[1] / "legal" / "upstream_compare.py")
+compare = importlib.util.module_from_spec(COMPARE_SPEC)
+COMPARE_SPEC.loader.exec_module(compare)
 
 
 class LegalGenerationTests(unittest.TestCase):
@@ -74,6 +81,45 @@ class LegalGenerationTests(unittest.TestCase):
     def test_ofl_is_a_license_file(self):
         self.assertIsNotNone(deps.LEGAL_FILE.fullmatch("OFL.txt"))
         self.assertIsNone(deps.LEGAL_FILE.fullmatch("README.md"))
+
+
+class UpstreamCompareCheckTests(unittest.TestCase):
+    """--check must give the same answer with and without network."""
+
+    ACP = compare.COMPONENTS[0]
+    THEIRS = "e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04"
+
+    def report(self, distance, offline, theirs=THEIRS, why="- reason"):
+        with patch.object(compare, "distance", return_value=distance), \
+                patch.object(compare, "COMPONENTS", [self.ACP]), \
+                patch.object(compare, "git", return_value=""):
+            return (compare.gitlink_table({"acp": theirs}, offline)
+                    + compare.component_section(self.ACP, {"acp": theirs}, offline) + why)
+
+    def check(self, committed, current):
+        with tempfile.TemporaryDirectory() as folder:
+            output = os.path.join(folder, "report.md")
+            Path(output).write_text(committed, encoding="utf-8")
+            with patch.object(compare, "OUTPUT", output), \
+                    patch.object(compare, "build", return_value=current), \
+                    patch.object(compare.sys, "argv", ["upstream_compare.py", "--check"]):
+                compare.main()
+
+    def test_distance_cells_do_not_make_the_report_stale(self):
+        offline = self.report(None, True)
+        self.assertIn("n/a (offline)", offline)
+        for distance in (None, (0, 0), (3, 12)):
+            online = self.report(distance, False)
+            self.assertNotEqual(offline, online)
+            self.check(offline, online)
+            self.check(online, offline)
+
+    def test_real_differences_still_fail(self):
+        committed = self.report(None, True)
+        for current in (self.report((3, 12), False, theirs="f" * 40),
+                        self.report((3, 12), False, why="- other reason")):
+            with self.assertRaises(SystemExit):
+                self.check(committed, current)
 
 
 if __name__ == "__main__":

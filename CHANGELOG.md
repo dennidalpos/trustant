@@ -22,6 +22,15 @@ All notable changes to Trustant are listed here. The latest release tag is
 - Upload temporary files are removed with authentication on; request and
   upstream response bodies are bounded.
 - The image and VM setup verify checksums of the Ollama and mcp-s3 downloads.
+- Text of installed skills is sanitized before it is shown, and Git, publish and
+  creation output, shared values and model names are shown as text. Before, they
+  could run scripts in the Trustant page.
+- Registration, top-up and redeploy messages are accepted only from their own
+  frame; the host session cookie is no longer forwarded to application actions.
+- A Pi process restarted in a resumed session keeps the managed policy and tools,
+  and the guardrails check file paths as Pi resolves them (`@.env`, `~`).
+- The kubeconfig secret is created without leaving credentials on disk or in the
+  process list; image builds stop at a failed download or checksum.
 
 ### Performance
 
@@ -37,6 +46,47 @@ All notable changes to Trustant are listed here. The latest release tag is
 - With local authentication on, **Open dev** in the application list opens the
   application already signed in instead of showing "Authentication required"
   and asking for the password again.
+- **Deploy target:** Commit, Revert, Redeploy, Undeploy and Git Pull > Deploy
+  always act on the development environment of their own application. Before,
+  they used the last `ops` login, which after a publish was production.
+- **Commits made by the assistant or in a terminal** are saved by Commit even
+  when the files have no changes, and count as work to save when going back.
+  `GET /api/git/status` reports them as `ahead`.
+- **Shared variables:** editing one no longer corrupts others containing quotes
+  or backslashes, Share can no longer erase exports or imports it could not read,
+  and "Add from shared" works for Production.
+- **Environment editor:** saving no longer freezes the development API host and
+  password, turns shared bindings into copies, or cuts values containing quotes.
+  The Import tab can be saved again after its variables are resolved, launch asks
+  for imports whose producer is gone, and clearing all production values removes
+  the generated `.env.production`.
+- **New installs keep applications in `$HOME/workspace`** instead of `/tmp`, which
+  is emptied at boot. An existing `.env` is not changed: `start.sh` and `run.sh`
+  warn and print the steps to move.
+- Assistant turns no longer end early while Pi retries or compacts, or hang on
+  some Unicode separators and extension commands. Parallel permission requests are
+  all shown, and resumed sessions show the user's messages.
+- A failed write no longer blocks or truncates the saved session list.
+- Terminal: background jobs stop with it and no longer block switching
+  applications, pastes up to 1 MB work, and idle terminals survive proxy limits.
+- The activation log shows all the output of a command that exits.
+- Ollama download errors are reported, long downloads no longer time out while
+  progressing, and overlapping saves no longer leave Pi on the older selection.
+- A failed skills update keeps the installed skills; the update is pushed to the
+  current branch instead of `main`.
+- Two simultaneous creations of the same application no longer delete each other's
+  repository; a first launch that fails keeps the Lovable conversion for the retry;
+  Git operations no longer wait forever for a remote that stops answering.
+- Startup and shutdown no longer kill clients of the Trustant ports, such as a
+  browser, or a process group recorded before a restart.
+- `start.sh` completes an interrupted VM setup and restarts Ollama after an
+  upgrade; `install` refuses paths with spaces; mcp-s3 is upgraded with its pin.
+- Build scripts delete only `trustant_*` tags; `publish.sh` pushes one tag and
+  watches the repository of `origin` (`TRUSTANT_PUBLISH_REPO` overrides it).
+- Revert and Skills update show server errors instead of an empty dialog, and the
+  Share and variables dialogs and the Files tree work from the keyboard.
+- The OpenServerless `action_new` tool refuses names that break the generated
+  wrapper.
 
 ### Removed
 

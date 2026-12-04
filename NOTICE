@@ -155,7 +155,7 @@ Go standard library and runtime 1.27.4 (BSD-3-Clause)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
   | THE SOFTWARE.
 
-codejar (web/js/codejar.min.js) 4.2.0 (MIT)
+codejar (web/js/codejar.min.js) 4.3.0 (MIT)
   Copyright (c) 2020 Anton Medvedev
 
   LICENSE FILE: LICENSE

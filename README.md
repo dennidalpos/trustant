@@ -12,7 +12,7 @@ Trustant runs as a server that you open in a web browser. You describe an applic
 | TruACP and Pi | The assistant host and the coding agent that edits the checkout and calls MCP tools |
 | Vite preview | Live preview of the application you are building |
 | OpenServerless on k3s | Local serverless cluster where applications deploy; PostgreSQL, Redis, S3, Milvus and MongoDB are available as services |
-| AI provider | Cloud AI, Trustant Cloud, or Private AI (any OpenAI-compatible endpoint, including a local Ollama) |
+| AI provider | Cloud AI, Private AI (any OpenAI-compatible endpoint, including a local Ollama), or Sovereign AI when enabled |
 
 ```mermaid
 flowchart LR
@@ -64,7 +64,7 @@ flowchart TD
 ```
 
 1. **Download and start.** Clone the repository and run the start script for your system (see above).
-2. **Choose a provider.** On first run pick Cloud AI, Trustant Cloud or Private AI, and let Trustant test the model. See [configure AI and publish](docs/publish-with-ai.md).
+2. **Choose a provider.** On first run pick Cloud AI, Private AI or, when enabled, Sovereign AI, and let Trustant test the model. See [configure AI and publish](docs/publish-with-ai.md).
 3. **Create an application** from the app list: from a starter, from a template, or by importing a repository.
 4. **Build it.** Press **Edit**, describe the change to the assistant and check the preview. Use **Open Dev** to test on the local development cluster. Add backend services and share secrets between applications as needed ([use cases](docs/use-cases.md)).
 5. **Save.** **Commit** saves your changes to the local app repository and redeploys to the development cluster. Git push sends the saved changes to your configured remote. See [saving and switching apps](docs/use-cases.md#leave-the-workbench-or-switch-apps).

@@ -57,7 +57,7 @@ downloaded binary, an ops prerequisite or a package in the image — update
   in the Ubuntu environment (CI also vets the Windows and macOS targets).
 - The CI workflow [tests.yml](.github/workflows/tests.yml) is green: Go, Node
   (TruACP, Pi ACP, React MCP, MCP, UI helpers) and Lint (Biome, Ruff, legal
-  tooling tests).
+  tooling tests, Hadolint, PSScriptAnalyzer).
 - `./scripts/deps.sh` was rerun if dependencies changed.
 - Specs under [spec/](spec/) are updated when behaviour changes — the spec is
   the source of truth, and is iterated on before the code.
@@ -73,7 +73,8 @@ on your PATH using the versions in [DEPS](DEPS).
 - Install Ruff with `uv tool install ruff==0.14.14`.
 - Install [ShellCheck 0.11.0](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
   and [Hadolint 2.15.1](https://github.com/hadolint/hadolint/releases/tag/v2.15.1)
-  from their release pages or your package manager.
+  from their release pages or your package manager. CI currently runs
+  Hadolint 2.14.0.
 - In PowerShell, run `Install-PSResource -Name PSScriptAnalyzer -Version 1.25.0 -Repository PSGallery -Scope CurrentUser`.
 
 The command runs Go vet for Linux, Biome for JavaScript, TypeScript, HTML

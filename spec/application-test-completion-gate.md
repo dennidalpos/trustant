@@ -1,13 +1,14 @@
 # Application completion checks (TruACP and Pi)
 
-> Nothing is enforced at tool-call level. See [pi.md](pi.md) "Trustant execution
-> policy" for why Pi has no tool-call gate.
+> The completion checks are instructions, not a gate. In managed sessions the Pi
+> extension separately blocks some tool calls: see [pi.md](pi.md) "Trustant
+> execution policy" and [trustant-pi-runtime.md](trustant-pi-runtime.md).
 
 ## Goal
 
 Before an assistant reports an application change as complete, the source
 contract is checked by commands the assistant runs itself. Nothing intercepts
-or blocks a final answer: the checks are instructions delivered through the
+or blocks the final answer: the checks are instructions delivered through the
 managed `AGENTS.md` ([openserverless-instructions.md](openserverless-instructions.md))
 and the assistant is expected to follow them. A missing check is a prompt
 compliance failure, not a runtime error.
@@ -50,10 +51,12 @@ authenticated and configured the application at launch.
 
 ## Not provided
 
-- No tool call is intercepted, so raw `ops action` / `wsk action` shell
-  commands and `ops ide login` are discouraged by instructions only.
+- Tool calls are intercepted only for Pi in a managed session, where the
+  extension blocks raw `ops action` / `wsk action`, `ops ide deploy` / `devel`,
+  edits of generated wrappers and archives, and masked or repeated checker runs.
+  Codex, Claude and standalone TruACP have instructions only, and so has
+  `ops ide login` for every agent.
 - No persisted verification debt, no per-endpoint test requirement and no
   forced recovery turn.
-- A guardrail would need a reviewed Pi execution-policy extension (see
-  [pi.md](pi.md)); until one exists this specification does not describe
-  enforcement.
+- Completion evidence remains a later increment of the extension (see
+  [pi.md](pi.md)).

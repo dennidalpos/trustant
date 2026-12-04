@@ -290,9 +290,9 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/svkozak/pi-acp
 - Baseline revision: `9e857dcc05a057404eb1537e5f31e5aef88a5863`
 - License: MIT, Copyright (c) 2025 Sergii Kozak
-- Files: 53 unmodified, 16 modified, 9 added, 2 removed upstream files
+- Files: 52 unmodified, 17 modified, 9 added, 2 removed upstream files
 
-### Modified (16)
+### Modified (17)
 
 - `README.md`
 - `package-lock.json`
@@ -309,6 +309,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `test/helpers/fakes.ts`
 - `test/unit/pi-commands.test.ts`
 - `test/unit/session-config-options.test.ts`
+- `test/unit/session-restore.test.ts`
 - `test/unit/startup-info-env.test.ts`
 
 ### Added (9)
@@ -328,7 +329,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `.github/workflows/github-release.yml`
 - `.github/workflows/npm-publish.yml`
 
-### Unmodified (53)
+### Unmodified (52)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 
@@ -378,20 +379,24 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustant/openserverless-mcp
 - Baseline revision: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`
 - License: Apache-2.0, Copyright 2024 The Apache Software Foundation
-- Files: 26 unmodified, 4 modified, 1 added, 0 removed upstream files
+- Files: 22 unmodified, 8 modified, 1 added, 0 removed upstream files
 
-### Modified (4)
+### Modified (8)
 
 - `package-lock.json`
 - `package.json`
 - `requirements.txt`
+- `spec.md`
+- `src/tools/new.ts`
+- `src/tools/secret-unbind.ts`
 - `tests/invoke.test.ts`
+- `tests/secrets.test.ts`
 
 ### Added (1)
 
 - `TRUSTANT-CHANGES.md`
 
-### Unmodified (26)
+### Unmodified (22)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 
@@ -400,16 +405,19 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustant/oplugins-truinst
 - Baseline revision: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e`
 - License: AGPL-3.0-or-later, Copyright 2025-2026 Nuvolaris Inc
-- Files: 14 unmodified, 4 modified, 0 added, 0 removed upstream files
+- Files: 11 unmodified, 7 modified, 0 added, 0 removed upstream files
 
-### Modified (4)
+### Modified (7)
 
+- `.licenserc.yaml`
+- `CONTRIBUTING.md`
 - `trustant/ingress.md`
 - `trustant/nginx.yaml`
+- `trustant/opsfile.yml`
 - `trustant/sts.yaml`
 - `trustant/traefik.yaml`
 
-### Unmodified (14)
+### Unmodified (11)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 
@@ -423,9 +431,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 64 unmodified, 51 modified, 16 added, 62 removed
+- Files: 62 unmodified, 53 modified, 16 added, 62 removed
 
-#### Modified (51)
+#### Modified (53)
 
 - `.gitignore`
 - `.vscode/extensions.json`
@@ -452,6 +460,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `server/notebook-local.ts`
 - `server/routes.ts`
 - `server/session-host.ts`
+- `server/session-store.ts`
 - `setup.md`
 - `setup.sh`
 - `src/acp/acp-client.ts`
@@ -459,6 +468,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `src/acp/permission-handler.ts`
 - `src/acp/type-converter.ts`
 - `src/types/session.ts`
+- `test/acp-client-delete.test.ts`
 - `test/acp-handler-activity.test.ts`
 - `test/claude-install.test.ts`
 - `test/managed-runtime.test.ts`
@@ -567,9 +577,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 63 unmodified, 12 modified, 3 added, 3 removed
+- Files: 62 unmodified, 13 modified, 3 added, 3 removed
 
-#### Modified (12)
+#### Modified (13)
 
 - `README.md`
 - `package-lock.json`
@@ -583,6 +593,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/component/session-list-and-load.test.ts`
 - `test/helpers/fakes.ts`
 - `test/unit/launch-config.test.ts`
+- `test/unit/session-restore.test.ts`
 
 #### Added (3)
 

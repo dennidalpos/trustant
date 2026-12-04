@@ -114,7 +114,7 @@ The extension is installed by `acp/setup.sh` at:
 
 The image stages the same extension beside the TruACP bundle, the tarball built
 from the vendored `acp/pi-acp/` adapter, and the version and integrity manifests.
-The staged installer checks the five upstream Pi package pins before installing
+The staged installer checks the four upstream Pi package pins before installing
 them from npm.
 
 ## Initial enforced policy
@@ -153,11 +153,9 @@ Version 2 revalidates the host contract inside Pi and:
   action/wiring/source batch; a compatible idempotent no-op does not. Watcher
   status, checker, HTTP, and browser verification remain blocked until the
   required redeploy succeeds, while source and wiring work may continue;
-- recovers the pinned MCP adapter after that redeploy restarts the co-located
-  Vite/Agentic React server. A Streamable HTTP `Session not found` failure
-  closes only the stale adapter connection, reconnects and refreshes discovered
-  tools/resources, then retries the original tool call exactly once. Other
-  failures and a failed replacement/retry are returned without another retry;
+- relies on the pinned MCP adapter to recover an expired Streamable HTTP session
+  after that redeploy restarts the co-located Vite/Agentic React server. The
+  recovery is native to the adapter; setup does not patch it;
 - blocks raw `ops action`/`wsk action`, direct service CLIs, manual action
   scaffolding/generated-wrapper manipulation, and ad-hoc dependency installs
   that would repair only the current managed VM;
@@ -173,9 +171,9 @@ Version 2 revalidates the host contract inside Pi and:
   relevant source/OpenServerless-wiring revision and rejects another until a
   new mutation occurs. Pi must not infer watcher state from archive paths,
   repeated checker calls, process searches, or escalating waits;
-- enables behavior-based stream repetition protection in the owned Pi core.
-  The detector can terminate one provider response that repeats the same
-  normalized prose, below ACP and extension hooks;
+- enables behavior-based stream repetition protection. The detector can
+  terminate one provider response that repeats the same normalized prose (see
+  "Upstream extension boundary" below);
 - imposes **no provider-step or turn budget**. A healthy long run may exceed
   300 provider turns; circuit breakers must be based on repeated behavior, not
   an arbitrary global count;
@@ -278,9 +276,8 @@ Tests must cover:
 - a real `action_new` result requiring one successful host redeploy before
   verification, while an idempotent no-op does not; successful, failed, and
   incomplete `/api/redeploy` SSE responses retain protocol-level status;
-- deterministic, idempotent installation of the pinned adapter recovery across
-  proxy, direct-tool, and MCP UI calls, with exactly one retry for an expired
-  Streamable HTTP session and fail-closed source/version drift;
+- recovery of an expired Streamable HTTP session by the pinned adapter, checked
+  by hand whenever the adapter pin changes (`acp/setup.sh`);
 - a healthy run exceeding 300 provider turns is not truncated, while repeated
   prose inside one streamed response is terminated deterministically;
 - watcher output is bounded, private, redacted by `trustant_runtime_status`,
@@ -294,7 +291,8 @@ Tests must cover:
 ## Upstream extension boundary (#71)
 
 This section supersedes the earlier requirement to own a Pi core fork. The
-runtime is the exact upstream Pi `0.82.0` package set with checked-in SRI values.
+runtime is the exact upstream Pi package set pinned in `acp/pi.version`, with
+checked-in SRI values.
 Trustant's repeated-stream guard runs in the managed extension: after four
 occurrences of a normalized 32-word window within one assistant text stream it
 calls `ctx.abort()` and rewrites `message_end` with an explicit provider-loop
