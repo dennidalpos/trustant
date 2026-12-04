@@ -51,8 +51,6 @@ Loading merges both layers: workspace fields override base fields. Maps (models,
         "<app-name>": {
             "password": "<ops user password>",
             "development": {
-                "OPS_USER": "<app-name>",
-                "OPS_APIHOST": "<cluster-apihost>",
                 "CUSTOM_VAR": "dev-value"
             },
             "production": {
@@ -457,8 +455,8 @@ Generation is a **no-op when the app has no workbench checkout**. An app can be
 configured before it has ever been launched — a fresh clone lives in the
 workspace with no checkout, and the missing-variable flow sends the user to the
 env editor in exactly that state. There is nowhere to write yet and nothing is
-lost: launch regenerates `.env`, `.env.production`, and `.env.dist` immediately
-after cloning workspace → workbench. Saving config for a not-yet-launched app
+lost: launch regenerates `.env` and `.env.production` immediately
+after cloning workspace → workbench (`.env.dist` comes with the checkout). Saving config for a not-yet-launched app
 must therefore succeed silently, not log a write failure.
 
 The Trustant configuration UI and these server-side generators are the only
@@ -493,7 +491,10 @@ application secret and must never be propagated into an action wrapper as
 Browser application code uses relative `/api/my/...` URLs, while action modules
 use generated service bindings directly.
 
-3. Per-app `development` overrides
+3. Per-app `development` overrides. The fixed `OPS_*` keys (`envDistFixedKeys`)
+   are never read from this map: older versions stored copies of them there, which
+   pinned a stale apihost or password. `POST /api/appconfig/<name>` drops them.
+   Their `production` values are the user's and are kept.
 
 4. Service runtime bindings from official OpenServerless config are not written
    to `.env`. When `~/.ops/config.json` exposes an official MongoDB capability,
@@ -505,8 +506,11 @@ use generated service bindings directly.
    config.
 
 Production `.env.production` is written from the per-app `production` values.
+With no production value nothing is written, so a file the app's source carries is
+left alone. When a save removes the last production value, the editor save deletes
+the file, which would otherwise keep the old credentials.
 
-There is no global `env` section: environment variables for an app come only from the fixed vars above and the per-app `development` / `production` maps. `predefined_env` is **not** an input to `generateAppEnvFiles` — a predefined value reaches a generated `.env` only after the user has copied it into the app's `development` map through the editor, at which point it is an ordinary per-app value like any other.
+There is no global `env` section: environment variables for an app come only from the fixed vars above and the per-app `development` / `production` maps. `predefined_env` only fills a variable the app already declares, when its value is empty or an import; it never adds a name (see "It is applied only to a variable the app already declares" below).
 
 `regenerateAllAppEnvFiles()` iterates all apps and regenerates for each that has a workbench directory.
 
@@ -583,7 +587,9 @@ Both columns of an imported variable render a pull-down of shared variables: the
 Development column from the development pool, the Production column from the
 production pool of the app's `OPS_APIHOST` (`prod_source`, `prod_matches`,
 `prod_host`). Saving never replaces a stored `${{X}}` reference with the value it
-displays. See [19-import.md](19-import.md#re-opening).
+displays, even when that value changed while the page was open: each row is posted
+with the values it was loaded with (`dev_loaded`, `prod_loaded`). See
+[19-import.md](19-import.md#where-the-choice-is-recorded).
 
 ### The env editor holds no empty values
 
@@ -768,7 +774,9 @@ identical on the wire. Two guards make an accidental empty write impossible:
   still showing the "No shared variables yet." placeholder — a row with **no
   inputs** — and post `[]`. Setting the flag on the *failure* path too would be
   just as wrong: `predefinedEnvVars` is `[]` there, so a save would erase the very
-  palette that could not be read.
+  palette that could not be read. A failed reload clears the flag again, and
+  while it is clear **Add Variable** and **Import from file** are refused with a
+  message instead of showing rows that could not be saved.
 - **An empty DOM read aborts the save.** `collectPredefinedEnvRows()` returning
   nothing is not evidence the user cleared the palette; it is what the
   placeholder row looks like.
@@ -948,11 +956,13 @@ For **internal** Ollama, connect to the resolved Ollama endpoint and pull the mo
 Installed models are detected by a single `GET <root>/api/tags` call before the loop. Ollama reports a model pulled as `foo` under the name `foo:latest`, so both the raw name and the `:latest`-stripped name are indexed and the configured id is looked up under the same normalisation. Then, per model:
 
 - already installed → stream `OK: <name> already installed`, no HTTP pull;
-- missing → pull as before, streaming `Pulling model <name>` then `OK: <name> pulled`.
+- missing → pull it, streaming `Pulling model <name>` then `OK: <name> pulled`.
+
+A pull succeeded only when the last status of its stream is `success`: Ollama reports a failure that happens after the first progress message as an `error` object inside the 200 response. A failed pull ends the flow with `ERROR: Failed to pull <name>: <reason>`, or with `AUTH_REQUIRED: <reason>` when Ollama asks for a sign-in. The time limit is on silence, 600 seconds without a progress message (multiplied by `TRUSTANT_TIMEOUT_FACTOR`), not on the whole download. Closing the page cancels the pull.
 
 If `/api/tags` itself fails, stream `OK: Could not list installed models (<err>) — pulling all` and pull every model. Failing open keeps the previous behaviour on an unexpected endpoint rather than silently skipping an install that never happened.
 
-This matters because the models are already present after the first configuration, while the flow reruns on every provider re-selection, every retry after an `AUTH_REQUIRED` sign-in, and every catalog version bump — at a 600s client timeout per model, on a screen the user sits and watches. No pull state is persisted in `trustant.json`: the `/api/tags` check is self-healing, so a manually deleted model is re-pulled and the detection cannot go stale.
+This matters because the models are already present after the first configuration, while the flow reruns on every provider re-selection, every retry after an `AUTH_REQUIRED` sign-in, and every catalog version bump, on a screen the user sits and watches. No pull state is persisted in `trustant.json`: the `/api/tags` check is self-healing, so a manually deleted model is re-pulled and the detection cannot go stale.
 
 For **own host** Ollama (i.e. `base_url` points at a non-localhost host) this step is skipped — the models were discovered via `POST /api/discover-models` against `<base_url>/models` on that host and are already installed there. The stream emits `OK: Skipping model pull (using your own Ollama host — models are already installed there)`.
 
@@ -978,7 +988,10 @@ allows `high` but does not opt it into `xhigh`. `auth.json` is the only file
 containing the real provider credential.
 
 Configure writes these files only after a successful test-model request.
-A failed probe preserves any previously working Pi files. App launch never
+A failed probe preserves any previously working Pi files. A probe can take
+minutes: before writing, the saved configuration is read again, and when another
+save changed the provider, endpoint, credential or default model meanwhile, the
+late result writes nothing and is reported as a failed test. App launch never
 writes or repairs global Pi configuration and never creates `opencode.json`.
 Project-local MCP and instruction assets are described in
 [4-launch.md](4-launch.md).
@@ -1092,6 +1105,11 @@ Response contains `EnvVar[]` with:
 # POST /api/appconfig/<name>
 
 Accepts `{ "vars": [{ "name": "...", "dev_value": "...", "prod_value": "..." }] }`.
+Each row may also carry `dev_loaded` and `prod_loaded`, the values the caller
+loaded: an imported cell equal to its loaded value was not edited and keeps its
+stored binding. Callers that omit them get the rule in
+[19-import.md](19-import.md#where-the-choice-is-recorded) without it.
+The development values of the fixed `OPS_*` rows are ignored.
 
 Saves the development and production values to `apps.<name>.development` and `apps.<name>.production` in the workspace config, then regenerates the workbench `.env` and `.env.production` files.
 
@@ -1203,11 +1221,6 @@ behavior while restyling.
 
 - Fixed readonly rows for OPS_USER, OPS_PASSWORD, OPS_APIHOST
 - Custom variables that can be added/removed (per-app `development` / `production` only — there is no global `env` section)
-- Include separate Import `.env` and Import `.env.production` actions. Import
-  `.env` reads a local `.env` file in the browser and writes parsed `KEY=VALUE`
-  rows into editable Development values, adding missing keys as custom
-  variables with empty Production values. Import `.env.production` reads a local
-  `.env` or `.env.production` file and writes parsed values into Production,
-  adding missing keys as custom variables with empty Development values.
-  Read-only Development values are never overwritten. The import changes only
-  the in-memory table until the user saves.
+- **Add Variable** adds an empty row, **Add from shared** adds names from the
+  shared variables. Both change only the in-memory table until **Commit**. There
+  is no import from a local `.env` file on this page.

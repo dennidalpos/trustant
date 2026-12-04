@@ -351,9 +351,11 @@ func cleanupPorts() error {
 	return nil
 }
 
-// killProcessOnPort uses lsof to find and kill processes on a specific port
+// killProcessOnPort uses lsof to find and kill the listeners on a specific port.
+// Without -sTCP:LISTEN lsof also reports clients, such as a browser connected
+// to the previous server.
 func killProcessOnPort(port string) error {
-	cmd := exec.Command("lsof", "-ti", fmt.Sprintf(":%s", port))
+	cmd := exec.Command("lsof", "-nP", "-tiTCP:"+port, "-sTCP:LISTEN")
 	output, err := cmd.Output()
 	if err != nil {
 		log.Printf("  - Port %s: clear", port)

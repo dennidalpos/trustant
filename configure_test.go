@@ -2909,3 +2909,137 @@ func TestMergeLocalOllamaModels(t *testing.T) {
 func generateProjectAssetsForApp(appName string) error {
 	return generateProjectAssetsInDir(filepath.Join(WorkbenchDir, appName), buildLaunchMCPConfig())
 }
+
+// Ollama answers /api/pull with 200 and reports later failures in the stream.
+func TestPullOllamaModelOutcomes(t *testing.T) {
+	cases := []struct{ name, stream, want string }{
+		{"success", "{\"status\":\"pulling manifest\"}\n{\"status\":\"success\"}\n", ""},
+		{"error in the stream", "{\"status\":\"pulling manifest\"}\n{\"error\":\"file does not exist\"}\n", "file does not exist"},
+		{"ended early", "{\"status\":\"pulling manifest\"}\n{\"status\":\"downloading\",\"completed\":10}\n", "before it was complete"},
+		{"empty", "", "before it was complete"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, tc.stream) }))
+			defer server.Close()
+			err := pullOllamaModel(context.Background(), server.URL, "m")
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// The limit is on silence: a pull that keeps reporting may take any time.
+func TestPullOllamaModelIdleTimeout(t *testing.T) {
+	original := ollamaPullIdleTimeout
+	ollamaPullIdleTimeout = 400 * time.Millisecond
+	t.Cleanup(func() { ollamaPullIdleTimeout = original })
+	t.Setenv(timeoutFactorEnv, "1")
+
+	pull := func(ctx context.Context, messages int, stall bool) error {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			io.Copy(io.Discard, r.Body)
+			for i := 0; i < messages; i++ {
+				fmt.Fprintln(w, `{"status":"downloading"}`)
+				w.(http.Flusher).Flush()
+				time.Sleep(100 * time.Millisecond)
+			}
+			if stall {
+				<-r.Context().Done()
+				return
+			}
+			fmt.Fprintln(w, `{"status":"success"}`)
+		}))
+		defer server.Close()
+		return pullOllamaModel(ctx, server.URL, "m")
+	}
+
+	if err := pull(context.Background(), 8, false); err != nil {
+		t.Fatalf("a slow pull that keeps reporting failed: %s", err)
+	}
+	if err := pull(context.Background(), 1, true); err == nil || !strings.Contains(err.Error(), "no progress") {
+		t.Fatalf("stalled pull: err = %v, want the idle limit", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(50*time.Millisecond, cancel)
+	if err := pull(ctx, 1, true); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled pull: err = %v, want context.Canceled", err)
+	}
+}
+
+func TestConfigureStopsOnPullError(t *testing.T) {
+	for message, want := range map[string]string{
+		"file does not exist":                 "ERROR: Failed to pull missing: file does not exist",
+		"you must be signed in: unauthorized": configureAuthRequiredPrefix + "you must be signed in: unauthorized",
+	} {
+		originalWorkspace, originalEndpoint := WorkspaceDir, OllamaEndpoint
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/tags":
+				fmt.Fprint(w, `{"models":[]}`)
+			case "/api/pull":
+				fmt.Fprintf(w, "{\"status\":\"pulling manifest\"}\n{\"error\":%q}\n", message)
+			default:
+				fmt.Fprint(w, `{"data":[]}`)
+			}
+		}))
+		WorkspaceDir, OllamaEndpoint = t.TempDir(), server.URL
+		if err := saveWorkspaceConfig(&trustantConfig{Provider: "ollama", BaseURL: "http://localhost:11434/v1", APIKey: "dummy",
+			Models: map[string]*ModelLimits{"missing": {}}, Git: &GitConfig{}}); err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		handleConfigure(rec, httptest.NewRequest(http.MethodGet, "/api/configure", nil))
+		server.Close()
+		WorkspaceDir, OllamaEndpoint = originalWorkspace, originalEndpoint
+		if body := rec.Body.String(); !strings.Contains(body, want) || strings.Contains(body, "missing pulled") {
+			t.Errorf("stream = %s\nwant %q and no success", body, want)
+		}
+	}
+}
+
+// Two saves in a row: the first selection answers its probe last, and must not
+// replace what the second save wrote for Pi.
+func TestLateProbeDoesNotOverwriteNewerConfiguration(t *testing.T) {
+	originalWorkspace, originalWorkbench := WorkspaceDir, WorkbenchDir
+	WorkspaceDir, WorkbenchDir = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = originalWorkspace, originalWorkbench })
+	agentDir := t.TempDir()
+	t.Setenv("PI_CODING_AGENT_DIR", agentDir)
+
+	started, release := make(chan struct{}, 1), make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if body, _ := io.ReadAll(r.Body); strings.Contains(string(body), `"model":"slow"`) {
+			started <- struct{}{}
+			<-release
+		}
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"OK"}}]}`)
+	}))
+	defer server.Close()
+	post := func(model string) string {
+		rec := httptest.NewRecorder()
+		handleConfiguration(rec, httptest.NewRequest(http.MethodPost, "/api/configuration", strings.NewReader(fmt.Sprintf(
+			`{"provider":"private","base_url":"%s/v1","api_key":"key-%s","models":{"slow":{},"fast":{}},"pi":{"default":"%s"}}`,
+			server.URL, model, model))))
+		return rec.Body.String()
+	}
+
+	slow := make(chan string, 1)
+	go func() { slow <- post("slow") }()
+	<-started
+	fast := post("fast")
+	close(release)
+	late := <-slow
+
+	if !strings.Contains(fast, `"ok":true`) {
+		t.Fatalf("second save = %s", fast)
+	}
+	if !strings.Contains(late, `"ok":false`) || !strings.Contains(late, errPiConfigSuperseded.Error()) {
+		t.Fatalf("late save = %s, want it reported as superseded", late)
+	}
+	settings, err := os.ReadFile(filepath.Join(agentDir, "settings.json"))
+	if err != nil || !strings.Contains(string(settings), "fast") || strings.Contains(string(settings), "slow") {
+		t.Fatalf("Pi settings = %s (%v), want the second selection", settings, err)
+	}
+}

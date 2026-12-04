@@ -18,13 +18,13 @@ Pi share one set.
 # Adding the skills
 
 1. Determine the skills repo: read `OPS_SKILLS` from `.env.production` if available and not empty, otherwise from `.env`, otherwise fall back to the global `OpsSkills` default (`trustable-ai/skills`)
-2. `cd` into the `.agents` directory
-2a. Check the source. The per-app `.env` files are writable by the agent, so a changed `OPS_SKILLS` would otherwise make Trustant clone arbitrary repositories whose content becomes agent instructions. The value must match `owner/name`. It is accepted without confirmation only when it equals the global `OpsSkills` default or is listed in the server-side `OPS_SKILLS_ALLOWED` environment variable (comma-separated `owner/name`; app `.env` files cannot extend it). Any other source needs explicit confirmation: the launch-time setup skips it (logged), and `POST /api/skills/<name>/update` refuses with `409` until the request carries `{"confirm_source": "<owner/name>"}` matching the configured source. The check runs before `.agents/skills` is removed.
+2. Create a temporary directory under the workbench root; the clone happens there
+2a. Check the source. The per-app `.env` files are writable by the agent, so a changed `OPS_SKILLS` would otherwise make Trustant clone arbitrary repositories whose content becomes agent instructions. The value must match `owner/name`. It is accepted without confirmation only when it equals the global `OpsSkills` default or is listed in the server-side `OPS_SKILLS_ALLOWED` environment variable (comma-separated `owner/name`; app `.env` files cannot extend it). Any other source needs explicit confirmation: the launch-time setup skips it (logged), and `POST /api/skills/<name>/update` refuses with `409` until the request carries `{"confirm_source": "<owner/name>"}` matching the configured source. The check runs before anything is cloned or replaced.
 3. `git clone <repo> skills` — try SSH first (`git@github.com:<repo>.git` with `GIT_SSH_COMMAND` using the ed25519 key and `StrictHostKeyChecking=accept-new` with a dedicated known-hosts file, see `gitSSHCommand`). If SSH fails, clean up and fall back to HTTPS (`https://github.com/<repo>.git`). This is the same pattern used by repo cloning.
-4. Remove `skills/.git`
+4. Remove `skills/.git`, then move the clone to `.agents/skills`, replacing what is there. Until this step the installed skills are untouched, so a failed clone loses nothing
 5. `git add .agents/skills`
 6. `git commit -m "added skills"`
-7. `git push origin`
+7. `git push origin HEAD` — the checked-out branch, which is not always `main`
 8. The launch progress bar shows "Setting up agent skills..." while this runs (no separate popup); the launch API still returns `"skills_added": true`
 
 # API
@@ -40,12 +40,11 @@ Returns the list of skills and the source repo.
 
 ## POST /api/skills/\<name\>/update
 
-Removes existing skills and re-clones. Optional JSON body `{"confirm_source": "<owner/name>"}` approves a source that is not allow-listed; otherwise such a source returns `409` `{"error": "...", "source": "<owner/name>", "requires_confirmation": true}` and nothing is removed. An invalid `OPS_SKILLS` value returns `400`. The UI shows a confirmation naming the source and retries with `confirm_source` on accept.
+Re-clones the skills and replaces the installed ones; they stay in place if the clone fails. Optional JSON body `{"confirm_source": "<owner/name>"}` approves a source that is not allow-listed; otherwise such a source returns `409` `{"error": "...", "source": "<owner/name>", "requires_confirmation": true}` and nothing is removed. An invalid `OPS_SKILLS` value returns `400`. The UI shows a confirmation naming the source and retries with `confirm_source` on accept.
 
 1. Check the source (see 2a above)
-2. Remove `.agents/skills`
-3. Re-run the "adding the skills" process
-4. Return `{"status": "updated"}`
+2. Re-run the "adding the skills" process
+3. Return `{"status": "updated"}`
 
 # Skills UI
 
@@ -56,7 +55,13 @@ In `app.html` toolbar, show a "Skills" button. On click, show a modal with:
 - **Tabbed interface**: one tab per folder under `.agents/skills/`
 - Each tab shows:
   - Front matter key-value pairs in a table
-  - Body as rendered markdown in a scrollable div
+  - Body as rendered markdown in a scrollable div. The markdown comes from the
+    application repository, so the rendered HTML goes through the allowlist
+    sanitizer in [web/js/sanitize-html.js](../web/js/sanitize-html.js): it is
+    parsed in an inert document and only the listed elements, attributes and
+    `http`, `https`, `mailto`, relative or fragment links are copied. Scripts,
+    styles, frames, forms, SVG and MathML are dropped with their content; images
+    become their alternative text, so nothing is loaded
 
 Clicking "Update Skills to Latest" shows a confirmation: "Warning: I will remove current skills and replace with the latest." On accept, calls POST `/api/skills/<name>/update` and reloads the skills list.
 

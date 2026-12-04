@@ -76,7 +76,14 @@ is not there to notice.
 | rejects | empty values | a name already valued in `.env` |
 
 A variable is in exactly one of the two, and **migrates** from `.env.dist` to
-`.env` when the launch popup resolves it.
+`.env` when the launch popup resolves it. Its declaration stays, so the refusal in
+the Import tab applies only to a name that is **not yet declared** and holds a
+literal value. A name already in `.env.dist`, or whose value is a `${{NAME}}`
+reference, is an import, and the tab posts those rows back on every save.
+
+Rewriting a pattern so that it no longer selects the recorded producer deletes that
+choice, in development and production: the next popup asks again instead of feeding
+the variable from the old producer. A literal value is kept.
 
 Both refusals are **total**, matching the rule in [18-shared.md](18-shared.md): a
 submission with one bad row writes nothing. A partial save is precisely what
@@ -111,6 +118,10 @@ Precedence, in `resolveOneImport`:
    (`ImportResolution.fillable`), so a regenerate outside the launch never
    blanks a value; the launch gate is what forces the confirmation.
 4. Anything else is **pending** with no suggestion: zero matches, or several.
+
+A development value that is a `${{NAME}}` reference is resolved the same way when
+`.env.dist` does not declare the variable: it is pending when `NAME` is missing
+from the pool or empty.
 
 ### Where the choice is recorded
 
@@ -151,7 +162,10 @@ Consequences that fall out of this, rather than being implemented separately:
   table does not turn that displayed value back into a literal: a posted value
   equal to what the stored reference resolves to keeps the stored form (the
   reference, or nothing for a production row that follows the development
-  choice). Applies to both columns.
+  choice). The same holds for a posted value equal to the one the editor loaded
+  (`dev_loaded`, `prod_loaded`), because the shared value may have been rotated, or
+  the import re-pointed, while the page was open. A suggested candidate that is only
+  displayed is not stored either: the popup confirms it. Applies to both columns.
 
 ## Launching resolves every variable
 

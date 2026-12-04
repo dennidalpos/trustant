@@ -19,6 +19,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -67,5 +69,26 @@ func TestCheckSSHKeyPersistsKeyInWorkspace(t *testing.T) {
 	}
 	if string(firstPub) != string(secondPub) {
 		t.Fatalf("public key changed after simulated pod restart")
+	}
+}
+
+// A browser connected to the port is reported by a plain `lsof -i`, and would
+// be killed together with the old server.
+func TestKillProcessOnPortSelectsListenersOnly(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires a POSIX shell")
+	}
+	dir := t.TempDir()
+	// Reports no process, so nothing is killed.
+	if err := os.WriteFile(filepath.Join(dir, "lsof"), []byte("#!/bin/sh\necho \"$@\" > "+dir+"/args\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if err := killProcessOnPort("4096"); err != nil {
+		t.Fatal(err)
+	}
+	args, err := os.ReadFile(filepath.Join(dir, "args"))
+	if err != nil || !strings.Contains(string(args), "-tiTCP:4096 -sTCP:LISTEN") {
+		t.Fatalf("lsof arguments = %q (%v), want listeners only", args, err)
 	}
 }

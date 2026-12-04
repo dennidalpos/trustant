@@ -17,6 +17,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -1466,6 +1467,103 @@ func writePiGlobalConfig(cfg *trustantConfig) error {
 	return persistPiGlobalConfig(dir)
 }
 
+// piConfigWriteMu serializes the check and the write of writeProbedPiConfig.
+var piConfigWriteMu sync.Mutex
+
+var errPiConfigSuperseded = errors.New("the configuration was changed while it was being tested; save again")
+
+// piSelectionKey identifies what a probe tested. Take it before the probe: the
+// key of an Ollama instance is read from its own file.
+func piSelectionKey(cfg *trustantConfig) string {
+	key, _ := json.Marshal([]string{
+		cfg.Provider, piProviderNameForConfig(cfg), piBaseURL(cfg), effectiveAPIKey(cfg), piDefaultModel(cfg),
+	})
+	return string(key)
+}
+
+// writeProbedPiConfig writes Pi's configuration after a successful probe. A
+// probe can take minutes, so the saved configuration is read again: when
+// another save replaced the tested selection, the late result must not
+// overwrite what that save wrote.
+func writeProbedPiConfig(testedKey string) error {
+	piConfigWriteMu.Lock()
+	defer piConfigWriteMu.Unlock()
+	current, err := loadTrustantConfig()
+	if err != nil {
+		return err
+	}
+	if piSelectionKey(current) != testedKey {
+		return errPiConfigSuperseded
+	}
+	return writePiGlobalConfig(current)
+}
+
+// ollamaPullIdleTimeout bounds the silence between two progress messages, not
+// the whole pull: a large model on a slow line takes longer than any fixed
+// total. A variable so tests can shorten it.
+var ollamaPullIdleTimeout = 600 * time.Second
+
+// pullOllamaModel pulls one model and returns nil only once Ollama reports
+// success. A failure after the first progress message arrives inside the
+// stream, under HTTP 200.
+func pullOllamaModel(ctx context.Context, root, model string) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	limit := scaledTimeout(ollamaPullIdleTimeout)
+	idle := time.AfterFunc(limit, func() {
+		cancel(fmt.Errorf("no progress for %s", limit))
+	})
+	defer idle.Stop()
+	// The transport reports "context canceled"; the cause says why.
+	explain := func(err error) error {
+		if cause := context.Cause(ctx); cause != nil {
+			return cause
+		}
+		return err
+	}
+
+	reqBody, _ := json.Marshal(map[string]string{"name": model})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, root+"/api/pull", bytes.NewReader(reqBody))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return explain(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		body, _ := readUpstreamBody(resp.Body)
+		if message := ollamaErrorMessage(string(body)); message != "" {
+			return fmt.Errorf("status %d: %s", resp.StatusCode, message)
+		}
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	decoder := json.NewDecoder(resp.Body)
+	status := ""
+	for {
+		var progress struct {
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		}
+		if err := decoder.Decode(&progress); err == io.EOF {
+			break
+		} else if err != nil {
+			return explain(err)
+		}
+		idle.Reset(limit)
+		if progress.Error != "" {
+			return errors.New(progress.Error)
+		}
+		status = progress.Status
+	}
+	if status != "success" {
+		return errors.New("the download ended before it was complete")
+	}
+	return nil
+}
+
 // handleConfigure handles GET /api/configure - pulls models and materializes Pi's global config, streaming progress.
 func handleConfigure(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -1551,7 +1649,12 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 		maxAttempts := 12 // 2 minutes at 10-second intervals
 		for attempt := 1; attempt <= maxAttempts; attempt++ {
 			client := &http.Client{Timeout: scaledTimeout(15 * time.Second)}
-			resp, err := client.Get(probe)
+			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, probe, nil)
+			if err != nil {
+				sendMsg("ERROR: " + err.Error())
+				return
+			}
+			resp, err := client.Do(req)
 			if err == nil {
 				resp.Body.Close()
 				if resp.StatusCode >= 200 && resp.StatusCode < 300 {
@@ -1562,7 +1665,11 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 			}
 			if attempt < maxAttempts {
 				sendMsg(fmt.Sprintf("Attempt %d/%d: Cannot reach Ollama at %s - retrying in 10 seconds...", attempt, maxAttempts, probe))
-				time.Sleep(10 * time.Second)
+				select {
+				case <-r.Context().Done():
+					return
+				case <-time.After(10 * time.Second):
+				}
 			} else {
 				sendMsg(fmt.Sprintf("ERROR: Cannot connect to Ollama at %s after 2 minutes. Please check that Ollama is running and try again.", probe))
 			}
@@ -1581,14 +1688,13 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 			// Pull only what is missing. The models are already present after
 			// the first configuration, and this loop reruns on every provider
 			// re-selection, every retry after a sign-in, and every catalog
-			// version bump — at 600s per model on a path the user watches.
+			// version bump, on a path the user watches.
 			// A /api/tags failure fails open (pull everything) so an
 			// unexpected endpoint keeps the previous behaviour.
 			installed, tagsErr := installedOllamaModels(ollamaRoot)
 			if tagsErr != nil {
 				sendMsg("OK: Could not list installed models (" + tagsErr.Error() + ") — pulling all")
 			}
-			client := &http.Client{Timeout: 600 * time.Second}
 			for modelName := range cfg.Models {
 				if installed[modelName] || installed[normalizeOllamaModelName(modelName)] {
 					sendMsg("OK: " + modelName + " already installed")
@@ -1598,17 +1704,14 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 				sendMsg("Pulling model " + modelName)
 				log.Printf("  - Pulling %s...", modelName)
 
-				reqBody, _ := json.Marshal(map[string]string{"name": modelName})
-				resp, err := client.Post(ollamaRoot+"/api/pull", "application/json", bytes.NewReader(reqBody))
-				if err != nil {
-					sendMsg("ERROR: Failed to pull " + modelName + ": " + err.Error())
-					return
-				}
-				// Read through the streaming response to completion
-				io.Copy(io.Discard, resp.Body)
-				resp.Body.Close()
-				if resp.StatusCode != http.StatusOK {
-					sendMsg(fmt.Sprintf("ERROR: Pull %s returned status %d", modelName, resp.StatusCode))
+				if err := pullOllamaModel(r.Context(), ollamaRoot, modelName); err != nil {
+					log.Printf("  - %s not pulled: %s", modelName, err)
+					// Keep the marker that opens the Ollama Cloud sign-in.
+					if isOllamaSigninRequired(err.Error()) {
+						sendMsg(configureAuthRequiredPrefix + err.Error())
+					} else {
+						sendMsg("ERROR: Failed to pull " + modelName + ": " + err.Error())
+					}
 					return
 				}
 				sendMsg("OK: " + modelName + " pulled")
@@ -1624,12 +1727,13 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 	// a distinct stream marker: treating them as generic ERROR lines prevents
 	// the browser from opening the managed Ollama Cloud sign-in flow.
 	if piDefaultModel(cfg) != "" {
+		testedKey := piSelectionKey(cfg)
 		test := runTestModel(cfg)
 		if !test.OK {
 			sendMsg(configurePiTestFailureLine(test))
 			return
 		}
-		if err := writePiGlobalConfig(cfg); err != nil {
+		if err := writeProbedPiConfig(testedKey); err != nil {
 			sendMsg("ERROR: Failed to write Pi configuration: " + err.Error())
 			return
 		}
@@ -2885,9 +2989,12 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 
 	// Connectivity probe. Failures are reported as testmodel.ok=false (HTTP 200)
 	// and do not overwrite a previously working Pi configuration.
+	testedKey := piSelectionKey(merged)
 	test := runTestModel(merged)
 	if test.OK {
-		if err := writePiGlobalConfig(merged); err != nil {
+		if err := writeProbedPiConfig(testedKey); errors.Is(err, errPiConfigSuperseded) {
+			test = testModelResult{Error: err.Error()}
+		} else if err != nil {
 			http.Error(w, "Failed to write Pi configuration: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -2935,6 +3042,12 @@ type EnvVar struct {
 	// resolved against the pool of the app's production OPS_APIHOST only.
 	ProdSource  string   `json:"prod_source,omitempty"`
 	ProdMatches []string `json:"prod_matches,omitempty"`
+	// DevLoaded and ProdLoaded are the values the editor loaded, sent on POST
+	// only and optional. An imported cell still equal to its loaded value was
+	// not edited, so the stored binding stays even when the pool value behind
+	// it changed while the page was open.
+	DevLoaded  *string `json:"dev_loaded,omitempty"`
+	ProdLoaded *string `json:"prod_loaded,omitempty"`
 }
 
 // AppEnvConfig represents the full env configuration for an app
@@ -3052,12 +3165,14 @@ func generateAppEnvFiles(appName string) error {
 	devVars["OPS_REPO"] = getAppRepo(appName)
 	devVars["OPS_SKILLS"] = OpsSkills
 
-	// Per-app development overrides (no global env section; predefined_env is a
-	// palette the user copies from by hand, never an input here). Service runtime
-	// credentials from ops ide login are intentionally not written here: they are
+	// Per-app development overrides (no global env section; predefined_env only
+	// fills a name declared here whose value is empty or an import, it never adds
+	// one). Service runtime credentials from ops ide login are intentionally not written here: they are
 	// injected only into the TruACP/ops process environment at launch time.
 	for k, v := range appCfg.Development {
-		if isServiceRuntimeEnvKey(k) {
+		// The fixed keys are computed above. Configs saved by older versions
+		// can hold copies, which would pin a stale apihost or password.
+		if isServiceRuntimeEnvKey(k) || isEnvDistFixedKey(k) {
 			continue
 		}
 		// A value of the form ${{NAME}} is a reference to a shared variable, so
@@ -3236,8 +3351,8 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 	vars = append(vars, EnvVar{Name: "OPS_REPO", DevValue: getAppRepo(name), ProdValue: appCfg.Production["OPS_REPO"], Readonly: true})
 	vars = append(vars, EnvVar{Name: "OPS_SKILLS", DevValue: OpsSkills, ProdValue: appCfg.Production["OPS_SKILLS"], Readonly: true})
 
-	// Custom vars (per-app development/production only — there is no global env
-	// section, and predefined_env is never merged in here)
+	// Custom vars (per-app development/production only: there is no global env
+	// section, and predefined_env only resolves declared imports, it adds no rows)
 	seen := make(map[string]bool)
 	for _, k := range fixedKeys {
 		seen[k] = true
@@ -3349,6 +3464,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	}
 
 	base, baseErr := loadBaseConfig()
+	var productionCleared bool
 	var validationError string
 	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
 		// An imported row arrives carrying the value its pool entry resolved to, not
@@ -3367,7 +3483,9 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 				dev = a.Development
 			}
 			for _, b := range bindings {
-				if res := resolveOneImport(b, dev, cfg.PredefinedEnv); res.Source != "" {
+				// A suggested candidate is displayed too, and saving the table
+				// does not confirm it.
+				if res := resolveOneImport(b, dev, cfg.PredefinedEnv); res.Source != "" || res.Suggested != "" {
 					devResolved[b.Name] = res.Value
 				}
 			}
@@ -3382,13 +3500,18 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 			}
 		}
 
+		unedited := func(loaded *string, value string) bool { return loaded != nil && *loaded == value }
+		isRef := func(value string) bool { _, ok := importRefTarget(value); return ok }
+
 		devVars := make(map[string]string)
 		prodVars := make(map[string]string)
 		for _, v := range req.Vars {
-			if r, ok := devResolved[v.Name]; ok && v.DevValue == r {
+			imported := importNames[v.Name] || isRef(oldDev[v.Name])
+			if r, ok := devResolved[v.Name]; ok && v.DevValue == r || imported && unedited(v.DevLoaded, v.DevValue) {
 				v.DevValue = oldDev[v.Name]
 			}
-			if r, ok := prodResolved[v.Name]; ok && v.ProdValue == r {
+			if r, ok := prodResolved[v.Name]; ok && v.ProdValue == r ||
+				(imported || isRef(oldProd[v.Name])) && unedited(v.ProdLoaded, v.ProdValue) {
 				v.ProdValue = oldProd[v.Name]
 			}
 			if v.Name == "" {
@@ -3396,6 +3519,14 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 			}
 			if isServiceRuntimeEnvKey(v.Name) {
 				continue
+			}
+			// The server computes the development value of the fixed keys; the
+			// editor only echoes it. Their production value is the user's.
+			if isEnvDistFixedKey(v.Name) {
+				v.DevValue = ""
+				if strings.TrimSpace(v.ProdValue) == "" {
+					continue
+				}
 			}
 			if err := checkEnvName(v.Name); err != nil {
 				validationError = err.Error()
@@ -3428,6 +3559,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 		}
 
 		app := wsCfg.ensureApp(name)
+		productionCleared = len(app.Production) > 0 && len(prodVars) == 0
 		app.Development = devVars
 		app.Production = prodVars
 		return nil
@@ -3438,6 +3570,15 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 		}
 		http.Error(w, "Failed to save: "+err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	// With no production value left generateAppEnvFiles writes no
+	// .env.production, which would leave the previous credentials on disk. Only
+	// here: an app that never had values may carry a file of its own.
+	if productionCleared {
+		if err := os.Remove(filepath.Join(WorkbenchDir, name, ".env.production")); err != nil && !os.IsNotExist(err) {
+			log.Printf("Warning: failed to remove .env.production for %s: %s", name, err)
+		}
 	}
 
 	// Regenerate .env files from config

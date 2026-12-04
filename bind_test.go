@@ -666,3 +666,87 @@ func TestReferenceSurvivesEnvEditorSave(t *testing.T) {
 		t.Errorf("row = %+v, want it marked imported with its source", row)
 	}
 }
+
+// The Import tab posts every row back. A row the popup already resolved has a
+// value because it is an import, and must not be refused as a conflict.
+func TestSaveImportBindingsAcceptsResolvedRows(t *testing.T) {
+	bindTestApp(t,
+		map[string]string{"EXT_URL": importRef("BILLING__DB"), "KEY": "typed-in-popup", "LOOSE": importRef("BILLING__DB")},
+		map[string]string{"BILLING__DB": "db://billing"},
+		"EXT_URL=*__DB\nKEY=*__KEY\n")
+
+	if err := saveImportBindings("demo", []EnvBinding{
+		{Name: "EXT_URL", Pattern: "*__DB"}, {Name: "KEY", Pattern: "*__KEY"},
+		{Name: "LOOSE", Pattern: "*__DB"}, {Name: "NEW", Pattern: "*__REDIS"},
+	}); err != nil {
+		t.Fatalf("save: %s", err)
+	}
+	cfg, err := loadWorkspaceConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev := cfg.Apps["demo"].Development
+	if dev["EXT_URL"] != importRef("BILLING__DB") || dev["KEY"] != "typed-in-popup" || dev["LOOSE"] != importRef("BILLING__DB") {
+		t.Fatalf("development changed: %v", dev)
+	}
+}
+
+// A rewritten pattern asks for another producer: the recorded one must not keep
+// feeding the variable.
+func TestSaveImportBindingsForgetsUnmatchedChoice(t *testing.T) {
+	bindTestApp(t, map[string]string{"EXT_URL": importRef("BILLING__DB"), "SAME": importRef("BILLING__DB")},
+		map[string]string{"BILLING__DB": "db://billing"}, "EXT_URL=*__DB\nSAME=*__DB\n")
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		cfg.Apps["demo"].Production = map[string]string{"EXT_URL": importRef("BILLING__DB"), "OTHER": "x"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := saveImportBindings("demo", []EnvBinding{{Name: "EXT_URL", Pattern: "*__REDIS"}, {Name: "SAME", Pattern: "*__DB"}}); err != nil {
+		t.Fatalf("save: %s", err)
+	}
+	cfg, err := loadWorkspaceConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := cfg.Apps["demo"]
+	if _, ok := app.Development["EXT_URL"]; ok || app.Development["SAME"] != importRef("BILLING__DB") {
+		t.Fatalf("development = %v, want only SAME kept", app.Development)
+	}
+	if _, ok := app.Production["EXT_URL"]; ok || app.Production["OTHER"] != "x" {
+		t.Fatalf("production = %v, want only OTHER kept", app.Production)
+	}
+	pending, err := pendingImports("demo")
+	if err != nil || len(pending) != 1 || pending[0].Name != "EXT_URL" {
+		t.Fatalf("pending = %+v err=%v, want EXT_URL asked again", pending, err)
+	}
+}
+
+// A reference needs its producer even when .env.dist does not declare it.
+// Otherwise the variable silently disappears from .env.
+func TestPendingImportsUndeclaredReference(t *testing.T) {
+	bindTestApp(t, map[string]string{"GONE": importRef("GONEAPP__DB"), "EMPTY": importRef("EMPTY__DB"), "LIVE": importRef("BILLING__DB")},
+		map[string]string{"BILLING__DB": "db://billing", "EMPTY__DB": ""}, "")
+
+	pending, err := pendingImports("demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, p := range pending {
+		names[p.Name] = true
+	}
+	if len(names) != 2 || !names["GONE"] || !names["EMPTY"] {
+		t.Fatalf("pending = %+v, want GONE and EMPTY", pending)
+	}
+	resolutions, err := resolveImports("demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range resolutions {
+		if r.Name == "LIVE" && (r.Value != "db://billing" || r.Source != "BILLING__DB") {
+			t.Fatalf("LIVE = %+v, want the pool value", r)
+		}
+	}
+}

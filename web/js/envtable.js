@@ -28,10 +28,11 @@
 (function (global) {
     'use strict';
 
+    // Quotes included: the result is also used inside value="..." attributes.
     function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text === undefined || text === null ? '' : text;
-        return div.innerHTML;
+        return String(text === undefined || text === null ? '' : text).replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
     }
 
     function stripInlineComment(value) {
@@ -98,6 +99,14 @@
         return !v.readonly && !(v.dev_value || '').trim();
     }
 
+    // Records the values as the server knows them. Posted with the row, they tell
+    // the server which cells the user edited: the binding of an untouched import
+    // is kept even if its shared value changed meanwhile.
+    function markLoaded(v, devValue, prodValue) {
+        v.dev_loaded = devValue || '';
+        v.prod_loaded = prodValue || '';
+    }
+
     function EnvTable(options) {
         this.appName = options.appName;
         this.tbody = document.getElementById(options.tbodyId);
@@ -122,6 +131,7 @@
         }
         const data = await resp.json();
         this.vars = data.vars || [];
+        this.vars.forEach((v) => markLoaded(v, v.dev_value, v.prod_value));
         this.localEnvKeys = data.localenv_keys || [];
         this.prodHost = data.prod_host || '';
         this.savedSnapshot = JSON.stringify(this.vars);
@@ -217,6 +227,11 @@
 
     EnvTable.prototype.update = function (index, field, value) {
         this.vars[index][field] = value;
+        // A renamed row is another variable: nothing was loaded for it.
+        if (field === 'name') {
+            delete this.vars[index].dev_loaded;
+            delete this.vars[index].prod_loaded;
+        }
         // Re-render only when the flag state could change, so typing in a value
         // does not steal focus from the input being edited.
         if (this.highlightMissing && field === 'dev_value') {
@@ -389,6 +404,7 @@
                 ' has no value. Give it one, or declare it in the Import tab to take its value from a shared variable.');
         }
 
+        const posted = this.vars.map((v) => [v, v.dev_value, v.prod_value]);
         const resp = await fetch(`/api/appconfig/${encodeURIComponent(this.appName)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -397,6 +413,7 @@
         if (!resp.ok) {
             throw new Error(await resp.text());
         }
+        posted.forEach(([v, dev, prod]) => markLoaded(v, dev, prod));
         this.savedSnapshot = JSON.stringify(this.vars);
         return this.missingNames();
     };
@@ -416,8 +433,37 @@
             alert(data.error || 'Failed to change the shared variable');
             return;
         }
+        const data = await resp.json().catch(() => ({}));
+        const res = (data.resolutions || []).find((r) => r.name === v.name);
         v.source = source;
+        if (res && res.value !== undefined) {
+            v.dev_value = res.value;
+            v.dev_loaded = res.value;
+        }
+        await this.refreshFollowedProduction(v);
         if (this.onChange) this.onChange();
+    };
+
+    // Production follows the development choice unless it has its own, so a new
+    // development producer can change the production cell of the same row.
+    EnvTable.prototype.refreshFollowedProduction = async function (v) {
+        if (!this.prodHost || (v.prod_value || '') !== v.prod_loaded) return;
+        let row;
+        try {
+            const resp = await fetch(`/api/appconfig/${encodeURIComponent(this.appName)}`);
+            if (!resp.ok) return;
+            row = ((await resp.json()).vars || []).find((item) => item.name === v.name);
+        } catch {
+            return; // Only the display is behind: the server keeps the binding.
+        }
+        if (!row || (v.prod_value || '') !== v.prod_loaded) return;
+        v.prod_value = row.prod_value;
+        v.prod_loaded = row.prod_value || '';
+        v.prod_source = row.prod_source;
+        // Updated in place: a render would drop text being typed in another row.
+        const cell = this.tbody && this.tbody.querySelectorAll('tr')[this.vars.indexOf(v)]
+            ?.querySelector('td:nth-child(3) select, td:nth-child(3) input');
+        if (cell) cell.value = (cell.tagName === 'SELECT' ? v.prod_source : v.prod_value) || '';
     };
 
     // The production twin: records the choice for the production host, the
@@ -439,7 +485,10 @@
         }
         const res = (data.resolutions || []).find((r) => r.name === v.name);
         v.prod_source = source;
-        if (res && res.value !== undefined) v.prod_value = res.value;
+        if (res && res.value !== undefined) {
+            v.prod_value = res.value;
+            v.prod_loaded = res.value;
+        }
         if (this.onChange) this.onChange();
     };
 

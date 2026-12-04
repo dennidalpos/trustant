@@ -145,3 +145,78 @@ func TestSkillsUpdateRequiresConfirmationForUnlistedSource(t *testing.T) {
 		t.Fatalf("invalid source status = %d, want 400", rec.Code)
 	}
 }
+
+// skillsRepoTestApp is an app on a branch that is not main, with installed
+// skills and a bare origin. GitHub URLs resolve to local repositories.
+func skillsRepoTestApp(t *testing.T) (workbench, origin, github string) {
+	t.Helper()
+	setSkillsTestEnv(t, "trustable-ai/skills", "")
+	// Without an SSH key the HTTPS URL is the only one tried.
+	t.Setenv("HOME", t.TempDir())
+	github = t.TempDir()
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "url."+filepath.ToSlash(github)+"/.insteadOf")
+	t.Setenv("GIT_CONFIG_VALUE_0", "https://github.com/")
+	for _, who := range []string{"AUTHOR", "COMMITTER"} {
+		t.Setenv("GIT_"+who+"_NAME", "t")
+		t.Setenv("GIT_"+who+"_EMAIL", "t@example.test")
+	}
+
+	origin = filepath.Join(t.TempDir(), "origin.git")
+	gitT(t, WorkbenchDir, "init", "-q", "--bare", origin)
+	workbench = filepath.Join(WorkbenchDir, "demoapp1")
+	gitT(t, WorkbenchDir, "init", "-q", "-b", "trunk", workbench)
+	gitT(t, workbench, "remote", "add", "origin", origin)
+	writeFixture(t, workbench, map[string]string{".agents/skills/old/SKILL.md": "old\n"})
+	gitT(t, workbench, "add", ".")
+	gitT(t, workbench, "commit", "-q", "-m", "first")
+	return workbench, origin, github
+}
+
+func updateSkills(app string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	handleSkillsUpdate(rec, httptest.NewRequest(http.MethodPost, "/api/skills/"+app+"/update", nil), app)
+	return rec
+}
+
+func TestSkillsUpdateKeepsInstalledSkillsWhenCloneFails(t *testing.T) {
+	workbench, _, _ := skillsRepoTestApp(t) // no skills repository to clone
+
+	if rec := updateSkills("demoapp1"); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500; body %s", rec.Code, rec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(workbench, ".agents", "skills", "old", "SKILL.md")); err != nil {
+		t.Fatalf("a failed update removed the installed skills: %v", err)
+	}
+	if entries, _ := os.ReadDir(WorkbenchDir); len(entries) != 1 {
+		t.Fatalf("temporary clone left behind: %v", entries)
+	}
+}
+
+func TestSkillsUpdateReplacesSkillsAndPushesCurrentBranch(t *testing.T) {
+	workbench, origin, github := skillsRepoTestApp(t)
+	source := filepath.Join(github, "trustable-ai", "skills.git")
+	if err := os.MkdirAll(source, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitT(t, source, "init", "-q")
+	writeFixture(t, source, map[string]string{"new/SKILL.md": "new\n"})
+	gitT(t, source, "add", ".")
+	gitT(t, source, "commit", "-q", "-m", "skills")
+
+	if rec := updateSkills("demoapp1"); rec.Code != http.StatusOK {
+		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+	}
+	skills := filepath.Join(workbench, ".agents", "skills")
+	if _, err := os.Stat(filepath.Join(skills, "new", "SKILL.md")); err != nil {
+		t.Fatalf("new skills missing: %v", err)
+	}
+	for _, gone := range []string{"old", ".git"} {
+		if _, err := os.Stat(filepath.Join(skills, gone)); !os.IsNotExist(err) {
+			t.Fatalf("%s still present: %v", gone, err)
+		}
+	}
+	if got, want := gitT(t, origin, "rev-parse", "trunk"), gitT(t, workbench, "rev-parse", "HEAD"); got != want {
+		t.Fatalf("origin trunk = %s, want the skills commit %s", got, want)
+	}
+}

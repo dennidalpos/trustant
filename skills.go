@@ -116,10 +116,15 @@ func setupSkills(appName, confirmedSource string) error {
 		return fmt.Errorf("failed to create .agents dir: %w", err)
 	}
 
-	// Clean up any leftover skills dir from a previous failed attempt
-	os.RemoveAll(skillsDir)
+	// Clone next to the workbenches and swap at the end, so a failed clone
+	// leaves the installed skills in place.
+	tempDir, err := os.MkdirTemp(WorkbenchDir, ".skills-")
+	if err != nil {
+		return fmt.Errorf("failed to create a temporary dir for skills: %w", err)
+	}
+	defer os.RemoveAll(tempDir)
+	clonedDir := filepath.Join(tempDir, "skills")
 
-	// Clone into .agents/skills by cd-ing into .agents and cloning as "skills"
 	cloned := false
 	homeDir, _ := os.UserHomeDir()
 	sshKeyPath := filepath.Join(homeDir, ".ssh", "id_ed25519")
@@ -128,11 +133,11 @@ func setupSkills(appName, confirmedSource string) error {
 		log.Printf("Cloning skills from %s (SSH)...", repoURL)
 		sshCmd := gitSSHCommand(homeDir)
 		cloneCmd := exec.Command("git", "clone", repoURL, "skills")
-		cloneCmd.Dir = agentsDir
+		cloneCmd.Dir = tempDir
 		cloneCmd.Env = append(os.Environ(), "GIT_SSH_COMMAND="+sshCmd)
 		if output, err := cloneCmd.CombinedOutput(); err != nil {
 			log.Printf("SSH clone of skills failed, falling back to HTTPS: %s, output: %s", err, string(output))
-			os.RemoveAll(skillsDir)
+			os.RemoveAll(clonedDir)
 		} else {
 			cloned = true
 		}
@@ -141,15 +146,24 @@ func setupSkills(appName, confirmedSource string) error {
 		repoURL := fmt.Sprintf("https://github.com/%s.git", repo)
 		log.Printf("Cloning skills from %s (HTTPS)...", repoURL)
 		cloneCmd := exec.Command("git", "clone", repoURL, "skills")
-		cloneCmd.Dir = agentsDir
+		cloneCmd.Dir = tempDir
 		if output, err := cloneCmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("git clone failed: %s", strings.TrimSpace(string(output)))
 		}
 	}
 
 	// Remove skills/.git so skills become part of the app repo
-	if err := os.RemoveAll(filepath.Join(skillsDir, ".git")); err != nil {
+	if err := os.RemoveAll(filepath.Join(clonedDir, ".git")); err != nil {
 		return fmt.Errorf("failed to remove .git from skills: %w", err)
+	}
+
+	previousDir := filepath.Join(tempDir, "previous")
+	if err := os.Rename(skillsDir, previousDir); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("failed to replace the installed skills: %w", err)
+	}
+	if err := os.Rename(clonedDir, skillsDir); err != nil {
+		_ = os.Rename(previousDir, skillsDir)
+		return fmt.Errorf("failed to install skills: %w", err)
 	}
 
 	// Add, commit and push to git
@@ -169,7 +183,8 @@ func setupSkills(appName, confirmedSource string) error {
 	}
 	log.Printf("Skills committed: %s", strings.TrimSpace(string(commitOutput)))
 
-	pushCmd := exec.Command("git", "push", "origin", "main")
+	// HEAD: the default branch is not always main.
+	pushCmd := exec.Command("git", "push", "origin", "HEAD")
 	pushCmd.Dir = workbenchPath
 	pushOutput, pushErr := pushCmd.CombinedOutput()
 	if pushErr != nil {
@@ -319,13 +334,10 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleSkillsUpdate handles POST /api/skills/<name>/update
-// Removes .agents/skills and re-clones
+// Re-clones and then replaces .agents/skills
 // An optional JSON body {"confirm_source": "<owner/name>"} approves a source
 // that is not on the allow-list; without it such a source gets 409.
 func handleSkillsUpdate(w http.ResponseWriter, r *http.Request, name string) {
-	workbenchPath := filepath.Join(WorkbenchDir, name)
-	skillsDir := filepath.Join(workbenchPath, ".agents", "skills")
-
 	var body struct {
 		ConfirmSource string `json:"confirm_source"`
 	}
@@ -334,7 +346,6 @@ func handleSkillsUpdate(w http.ResponseWriter, r *http.Request, name string) {
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body)
 	}
 
-	// Check before removing anything so a refusal leaves installed skills intact.
 	source := getSkillsRepo(name)
 	if err := checkSkillsSource(source, body.ConfirmSource); err != nil {
 		if errors.Is(err, errSkillsSourceNotConfirmed) {
@@ -351,13 +362,7 @@ func handleSkillsUpdate(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 
-	// Remove existing skills
-	if err := os.RemoveAll(skillsDir); err != nil {
-		http.Error(w, "Failed to remove skills: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	// Re-clone
+	// Installed skills are replaced only once the clone succeeded.
 	if err := setupSkills(name, body.ConfirmSource); err != nil {
 		http.Error(w, "Failed to update skills: "+err.Error(), http.StatusInternalServerError)
 		return

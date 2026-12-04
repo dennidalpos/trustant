@@ -333,6 +333,16 @@ func resolveImports(appName string) ([]ImportResolution, error) {
 	}
 	sort.Strings(plain)
 	for _, name := range plain {
+		// A reference is an import even when .env.dist does not declare it: one
+		// whose producer is gone would otherwise reach the app as no value at all.
+		if source, isRef := importRefTarget(dev[name]); isRef {
+			res := ImportResolution{Name: name, Pending: true}
+			if v, ok := cfg.PredefinedEnv[source]; ok && strings.TrimSpace(v) != "" {
+				res.Source, res.Value, res.Pending = source, v, false
+			}
+			out = append(out, res)
+			continue
+		}
 		out = append(out, ImportResolution{
 			Name:    name,
 			Value:   dev[name],
@@ -903,6 +913,10 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 		return err
 	}
 	appCfg := cfg.Apps[app]
+	declared := make(map[string]bool)
+	for _, b := range readAppEnvDistBindings(app) {
+		declared[b.Name] = true
+	}
 
 	seen := make(map[string]bool)
 	cleaned := make([]EnvBinding, 0, len(bindings))
@@ -921,9 +935,13 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 			return fmt.Errorf("%q is supplied by the server and cannot be imported", name)
 		}
 		// The disjunction. A name that already has a value is owned by the env
-		// editor; importing it too would give one variable two sources.
-		if appCfg != nil && strings.TrimSpace(appCfg.Development[name]) != "" {
-			return fmt.Errorf("%q already has a value in this app's environment — remove it there first", name)
+		// editor; importing it too would give one variable two sources. An
+		// import the popup already resolved is not such a conflict: its value is
+		// the answer to this declaration, and the tab posts every row back.
+		if appCfg != nil && !declared[name] && strings.TrimSpace(appCfg.Development[name]) != "" {
+			if _, isRef := importRefTarget(appCfg.Development[name]); !isRef {
+				return fmt.Errorf("%q already has a value in this app's environment — remove it there first", name)
+			}
 		}
 		if err := checkEnvField("import pattern of "+name, b.Pattern); err != nil {
 			return err
@@ -946,5 +964,30 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 		// reads to discover what the app needs.
 		commitEnvDist(workbenchPath)
 	}
-	return nil
+	return dropUnmatchedImportChoices(app, cleaned)
+}
+
+// dropUnmatchedImportChoices forgets recorded ${{NAME}} choices a rewritten
+// pattern no longer selects. Keeping them would silently feed the variable from
+// the old producer; without one the launch or publish popup asks again.
+func dropUnmatchedImportChoices(app string, bindings []EnvBinding) error {
+	return updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
+		appCfg := wsCfg.Apps[app]
+		if appCfg == nil {
+			return errWorkspaceConfigUnchanged
+		}
+		changed := false
+		for _, b := range bindings {
+			for _, values := range []map[string]string{appCfg.Development, appCfg.Production} {
+				if source, isRef := importRefTarget(values[b.Name]); isRef && !matchWildcard(b.target(), source) {
+					delete(values, b.Name)
+					changed = true
+				}
+			}
+		}
+		if !changed {
+			return errWorkspaceConfigUnchanged
+		}
+		return nil
+	})
 }
