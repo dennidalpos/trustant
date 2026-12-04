@@ -128,8 +128,8 @@ jobs:
       - name: Hadolint
         run: |
           # Pinned release, verified against its published SHA-256.
-          version=v2.14.0
-          sha256=6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47
+          version=v2.15.1
+          sha256=c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
           curl -fsSL -o hadolint "https://github.com/hadolint/hadolint/releases/download/${version}/hadolint-linux-x86_64"
           echo "${sha256}  hadolint" | sha256sum -c -
           chmod +x hadolint

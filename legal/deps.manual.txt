@@ -76,7 +76,7 @@ apt | zstd (build stage only) | distro | BSD-3-Clause OR GPL-2.0-only | https://
 binary | Node.js (NodeSource) | 24.x | MIT | https://nodejs.org | url:https://raw.githubusercontent.com/nodejs/node/v24.x/LICENSE
 binary | ollama | 0.40.18 | MIT | https://github.com/ollama/ollama | url:https://raw.githubusercontent.com/ollama/ollama/v{v}/LICENSE
 binary | gh (GitHub CLI) | 2.105.0 | MIT | https://github.com/cli/cli | url:https://raw.githubusercontent.com/cli/cli/v{v}/LICENSE
-binary | uv (/usr/bin/uv) | latest | Apache-2.0 OR MIT | https://github.com/astral-sh/uv | url:https://raw.githubusercontent.com/astral-sh/uv/main/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/main/LICENSE-APACHE
+binary | uv (/usr/bin/uv) | 0.13.12 | Apache-2.0 OR MIT | https://github.com/astral-sh/uv | url:https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-APACHE
 binary | ops (Trustant OpenServerless CLI build) | 0.9.0-incubating+26i15n55-snapshot | Apache-2.0 | https://github.com/trustable-ai/openserverless-cli | url:https://raw.githubusercontent.com/trustable-ai/openserverless-cli/bcb9d40abe909747c2c39531f1fbc59923745192/LICENSE,https://raw.githubusercontent.com/trustable-ai/openserverless-cli/bcb9d40abe909747c2c39531f1fbc59923745192/NOTICE
 binary | go-git (ops dependency) | 5.19.3 | Apache-2.0 | https://github.com/go-git/go-git | url:https://raw.githubusercontent.com/go-git/go-git/v{v}/LICENSE
 binary | CIRCL (ops dependency) | 1.6.3 | BSD-3-Clause | https://github.com/cloudflare/circl | url:https://raw.githubusercontent.com/cloudflare/circl/v{v}/LICENSE
@@ -112,7 +112,7 @@ hostprereq | zip (Windows only) | 3.0-1 | Info-ZIP | https://infozip.sourceforge
 npmglobal | typescript | 6.0.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | npm:typescript@6.0.3
 npmglobal | typescript-language-server | 6.1.0 | Apache-2.0 AND MIT | https://github.com/typescript-language-server/typescript-language-server | npm:typescript-language-server@6.1.0
 npmglobal | tsx | 4.23.15 | MIT | https://github.com/privatenumber/tsx | npm:tsx@4.23.15
-npmglobal | mongodb-mcp-server | 1.9.0 | Apache-2.0 | https://github.com/mongodb-js/mongodb-mcp-server | npm:mongodb-mcp-server@1.9.0
+npmglobal | mongodb-mcp-server | 1.14.0 | Apache-2.0 | https://github.com/mongodb-js/mongodb-mcp-server | npm:mongodb-mcp-server@1.14.0
 npmglobal | cli-table (transitive, no license metadata) | 0.3.11 | MIT | https://github.com/Automattic/cli-table | npm:cli-table@0.3.11
 
 # pi.version packages whose npm tarball has no LICENSE file: the version comes
@@ -233,8 +233,8 @@ python | zstandard | * | BSD-3-Clause | https://pypi.org/project/zstandard | pyp
 dev | Lima | latest | Apache-2.0 | https://github.com/lima-vm/lima | -
 dev | k3s | via ops | Apache-2.0 | https://github.com/k3s-io/k3s | -
 dev | kubefwd | 1.25.18 | Apache-2.0 | https://github.com/txn2/kubefwd | url:https://raw.githubusercontent.com/txn2/kubefwd/v{v}/LICENSE,https://raw.githubusercontent.com/txn2/kubefwd/v{v}/NOTICE
-dev | air | latest | GPL-3.0-only | https://github.com/air-verse/air | -
-dev | g (Go version manager) | latest | MIT | https://github.com/voidint/g | -
+dev | air | 1.67.4 | GPL-3.0-only | https://github.com/air-verse/air | -
+dev | g (Go version manager) | 1.8.0 | MIT | https://github.com/voidint/g | -
 dev | license-eye (skywalking-eyes) | 0.9.0 | Apache-2.0 | https://github.com/apache/skywalking-eyes | url:https://raw.githubusercontent.com/apache/skywalking-eyes/v{v}/LICENSE,https://raw.githubusercontent.com/apache/skywalking-eyes/v{v}/NOTICE
 dev | ffmpeg (screenshot.sh) | distro | LGPL-2.1-or-later AND GPL-2.0-or-later | https://ffmpeg.org | -
 dev | @playwright/test (e2e tests) | 1.65.1 | Apache-2.0 | https://github.com/microsoft/playwright | -

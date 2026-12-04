@@ -88,9 +88,9 @@ describe("setup.sh Pi runtime sources", () => {
 			"pi-agent-core",
 			"pi-coding-agent",
 		]) {
-			expect(versions).toContain(`@earendil-works/${name}@1.6.0`);
+			expect(versions).toContain(`@earendil-works/${name}@1.8.0`);
 			expect(integrities).toContain(
-				`@earendil-works/${name}@1.6.0 sha512-`,
+				`@earendil-works/${name}@1.8.0 sha512-`,
 			);
 		}
 		expect(setup).not.toContain("PI_SOURCE_DIR");

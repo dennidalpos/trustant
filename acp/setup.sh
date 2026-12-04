@@ -256,7 +256,7 @@ if [ -n "$PI_ACP_BUILD_DIR" ]; then
 	rm -rf "$PI_ACP_BUILD_DIR"
 fi
 
-# Pi AI 1.6.0 classifies every failed turn whose message mentions 429 as
+# Pi AI 1.8.0 classifies every failed turn whose message mentions 429 as
 # transient, so pi-coding-agent restarts it up to settings.retry.maxRetries
 # times (`isRetryableAssistantError` in dist/utils/retry.js). Ollama Cloud
 # answers an exhausted session quota with HTTP 429 and "session usage limit"

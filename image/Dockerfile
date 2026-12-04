@@ -153,8 +153,12 @@ RUN set -eu ;\
 # hadolint ignore=SC2086
 RUN set -eu ;\
     echo 'pglast==7.21' > /tmp/uv-overrides.txt ;\
-    curl -LsSf https://astral.sh/uv/install.sh | \
-    env UV_INSTALL_DIR="/usr/bin" INSTALLER_NO_MODIFY_PATH=1 sh ;\
+    uv_version=0.13.12 ;\
+    uv_sha256=7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5 ;\
+    curl -fsSL -o /tmp/uv-install.sh "https://astral.sh/uv/${uv_version}/install.sh" ;\
+    echo "${uv_sha256}  /tmp/uv-install.sh" | sha256sum -c - ;\
+    env UV_INSTALL_DIR="/usr/bin" INSTALLER_NO_MODIFY_PATH=1 sh /tmp/uv-install.sh ;\
+    rm /tmp/uv-install.sh ;\
     for tool in \
         milvus-cli==1.2.1 \
         'python-lsp-server[yapf]' \
@@ -190,7 +194,7 @@ COPY openserverless-mcp /tmp/openserverless-mcp
 COPY trustant-react-mcp /tmp/trustant-react-mcp
 # The language server needs the JavaScript tsserver shipped with TypeScript 6.
 RUN set -eu ;\
-    npm install -g typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.15 mongodb-mcp-server@1.9.0 ;\
+    npm install -g typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.15 mongodb-mcp-server@1.14.0 ;\
     npm pack --pack-destination /tmp /tmp/openserverless-mcp ;\
     npm install -g /tmp/openserverless-mcp-*.tgz ;\
     npm pack --pack-destination /tmp /tmp/trustant-react-mcp ;\

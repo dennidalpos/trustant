@@ -21,10 +21,10 @@
 # Pi CLI and core — exact upstream release. setup.sh verifies the four package
 # integrities recorded in pi.integrity before installing them as one lockstep
 # runtime. Trustant-specific stream protection lives in the managed extension.
-@earendil-works/pi-ai@1.6.0
-@earendil-works/pi-tui@1.6.0
-@earendil-works/pi-agent-core@1.6.0
-@earendil-works/pi-coding-agent@1.6.0
+@earendil-works/pi-ai@1.8.0
+@earendil-works/pi-tui@1.8.0
+@earendil-works/pi-agent-core@1.8.0
+@earendil-works/pi-coding-agent@1.8.0
 
 # Pi extensions — setup.sh registers these with `pi install`; a plain global
 # npm installation would put their files on disk without activating them.

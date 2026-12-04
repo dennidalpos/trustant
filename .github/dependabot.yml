@@ -9,7 +9,20 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/acp"
+      - "/acp/pi-acp"
+      - "/mcp"
+      - "/react-mcp"
+      - "/oplugins/admin/usage/usagechecker"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "bun"
+    directories:
+      - "/oplugins/env/secrets"
+      - "/oplugins/ide/deploy"
+      - "/oplugins/util/upload"
     schedule:
       interval: "weekly"
   - package-ecosystem: "pip"

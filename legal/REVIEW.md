@@ -84,7 +84,7 @@ SBOM is asserted by this review. The following remain unresolved:
 - Exact Ubuntu package versions, inherited base-image components and indirect
   apt dependencies. DEPS's Ubuntu expressions are declarations, not verified
   replacements for the installed `/usr/share/doc/<package>/copyright` files.
-- Floating Node.js, uv, ops, global npm and Python-tool versions and their
+- Floating Node.js, ops, global npm and Python-tool versions and their
   transitive dependency trees. Inspect both Linux architectures and the actual
   artifacts retained in every final image layer.
 - Extra libraries in downloaded binaries, including Ollama's shared libraries

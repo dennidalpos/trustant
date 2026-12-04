@@ -6,7 +6,7 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 |---|---|---|
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
 | Node | `ubuntu-24.04`, `macos-15-intel` (arm64 macOS runners were not being assigned) | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
-| Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.14.0 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
+| Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.15.1 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 
 Not in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote); run it locally. ShellCheck runs only in the Environments workflow below and in `npm run lint`.
 

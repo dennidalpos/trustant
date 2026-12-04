@@ -472,7 +472,7 @@ ollama                                   0.40.18                             MIT
 ops (Trustant OpenServerless CLI build)  0.9.0-incubating+26i15n55-snapshot  Apache-2.0                https://github.com/trustable-ai/openserverless-cli
 ProtonMail go-crypto (ops dependency)    1.1.6                               BSD-3-Clause              https://github.com/ProtonMail/go-crypto
 sha1cd (ops dependency)                  0.7.0                               Apache-2.0                https://github.com/pjbgf/sha1cd
-uv (/usr/bin/uv)                         latest                              Apache-2.0 OR MIT         https://github.com/astral-sh/uv
+uv (/usr/bin/uv)                         0.13.12                             Apache-2.0 OR MIT         https://github.com/astral-sh/uv
 
 
 11. OPS PREREQUISITES (oplugins/prereq.yml)
@@ -516,13 +516,13 @@ tree, with its license files, is installed under the global node_modules.
 NAME                                         VERSION  LICENSE             HOMEPAGE
 ----                                         -------  -------             --------
 @agentclientprotocol/codex-acp               2.12.0   Apache-2.0          https://github.com/agentclientprotocol/codex-acp
-@earendil-works/pi-agent-core                1.6.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-ai                        1.6.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-coding-agent              1.6.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-tui                       1.6.0    MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-agent-core                1.8.0    MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-ai                        1.8.0    MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-coding-agent              1.8.0    MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-tui                       1.8.0    MIT                 https://github.com/earendil-works/pi
 @openai/codex                                0.171.0  Apache-2.0          https://github.com/openai/codex
 cli-table (transitive, no license metadata)  0.3.11   MIT                 https://github.com/Automattic/cli-table
-mongodb-mcp-server                           1.9.0    Apache-2.0          https://github.com/mongodb-js/mongodb-mcp-server
+mongodb-mcp-server                           1.14.0   Apache-2.0          https://github.com/mongodb-js/mongodb-mcp-server
 pi-mcp-adapter                               7.0.1    MIT                 https://www.npmjs.com/package/pi-mcp-adapter
 pi-web-access                                0.48.0   MIT                 https://www.npmjs.com/package/pi-web-access
 tsx                                          4.23.15  MIT                 https://github.com/privatenumber/tsx
@@ -659,10 +659,10 @@ NAME                                  VERSION  LICENSE                          
 ----                                  -------  -------                                 --------
 @playwright/test (e2e tests)          1.65.1   Apache-2.0                              https://github.com/microsoft/playwright
 @types/node (TruACP)                  24.19.2  MIT                                     https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
-air                                   latest   GPL-3.0-only                            https://github.com/air-verse/air
+air                                   1.67.4   GPL-3.0-only                            https://github.com/air-verse/air
 Biome                                 2.6.8    MIT OR Apache-2.0                       https://biomejs.dev
 ffmpeg (screenshot.sh)                distro   LGPL-2.1-or-later AND GPL-2.0-or-later  https://ffmpeg.org
-g (Go version manager)                latest   MIT                                     https://github.com/voidint/g
+g (Go version manager)                1.8.0    MIT                                     https://github.com/voidint/g
 Hadolint                              2.15.1   GPL-3.0-only                            https://github.com/hadolint/hadolint
 k3s                                   via ops  Apache-2.0                              https://github.com/k3s-io/k3s
 kubefwd                               1.25.18  Apache-2.0                              https://github.com/txn2/kubefwd

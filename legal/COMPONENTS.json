@@ -596,10 +596,10 @@
     {
       "section": "binary",
       "name": "uv (/usr/bin/uv)",
-      "version": "latest",
+      "version": "0.13.12",
       "license": "Apache-2.0 OR MIT",
       "homepage": "https://github.com/astral-sh/uv",
-      "source": "url:https://raw.githubusercontent.com/astral-sh/uv/main/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/main/LICENSE-APACHE",
+      "source": "url:https://raw.githubusercontent.com/astral-sh/uv/0.13.12/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/0.13.12/LICENSE-APACHE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -638,7 +638,7 @@
     {
       "section": "dev",
       "name": "air",
-      "version": "latest",
+      "version": "1.67.4",
       "license": "GPL-3.0-only",
       "homepage": "https://github.com/air-verse/air",
       "source": "-",
@@ -671,7 +671,7 @@
     {
       "section": "dev",
       "name": "g (Go version manager)",
-      "version": "latest",
+      "version": "1.8.0",
       "license": "MIT",
       "homepage": "https://github.com/voidint/g",
       "source": "-",
@@ -5623,64 +5623,64 @@
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-agent-core",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.6.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
         {
           "file": "LICENSE",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7"
         }
       ]
     },
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-ai",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.6.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
         {
           "file": "LICENSE",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7"
         }
       ]
     },
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-coding-agent",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.6.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
         {
           "file": "LICENSE",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7"
         }
       ]
     },
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-tui",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.6.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
         {
           "file": "LICENSE",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7"
         }
       ]
     },
@@ -5723,10 +5723,10 @@
     {
       "section": "npmglobal",
       "name": "mongodb-mcp-server",
-      "version": "1.9.0",
+      "version": "1.14.0",
       "license": "Apache-2.0",
       "homepage": "https://github.com/mongodb-js/mongodb-mcp-server",
-      "source": "npm:mongodb-mcp-server@1.9.0",
+      "source": "npm:mongodb-mcp-server@1.14.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [

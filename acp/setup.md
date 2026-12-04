@@ -98,7 +98,7 @@ nothing is written to Pi's trust store) only for a folder inside the workbench
 declared by the host manifest. Any other folder stays `undecided`, follows Pi's
 normal policy and keeps blocking project MCP servers.
 
-Upstream Pi AI 1.6.0 treats any failed turn mentioning 429 as transient, and
+Upstream Pi AI 1.8.0 treats any failed turn mentioning 429 as transient, and
 Pi restarts it up to `settings.retry.maxRetries` times. Ollama Cloud uses HTTP
 429 with "session usage limit" when the session quota is exhausted
 (trustant/trustant#206), so `setup.sh` adds that wording to the non-retryable
@@ -121,10 +121,10 @@ hardcoded in `setup.sh`.** Each line is a literal npm install spec,
 @openai/codex@0.171.0
 @agentclientprotocol/codex-acp@2.12.0
 ...
-@earendil-works/pi-ai@1.6.0
-@earendil-works/pi-tui@1.6.0
-@earendil-works/pi-agent-core@1.6.0
-@earendil-works/pi-coding-agent@1.6.0
+@earendil-works/pi-ai@1.8.0
+@earendil-works/pi-tui@1.8.0
+@earendil-works/pi-agent-core@1.8.0
+@earendil-works/pi-coding-agent@1.8.0
 ```
 
 `setup.sh` reads the file, passes CLI/ACP specs to `npm install -g`, and registers

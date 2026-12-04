@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -283,7 +284,7 @@ func TestSetupInstallsCheckedOutOpenServerlessMCP(t *testing.T) {
 	if !strings.Contains(setup, `secret-unbind`) {
 		t.Fatal("setup.sh must verify a Trustant-only MCP registration")
 	}
-	if !strings.Contains(setup, `mongodb-mcp-server@1.9.0`) {
+	if !strings.Contains(setup, `mongodb-mcp-server@1.14.0`) {
 		t.Fatal("setup.sh must install the MongoDB MCP version compatible with the pinned parser")
 	}
 	// WHY: the browser MCP and its Playwright/Chromium runtime were removed.
@@ -1138,5 +1139,33 @@ release 1.1.0; ensure
 `)
 	if want := "download\n1.0.0\n1.0.0\ndownload\n1.1.0\n"; err != nil || out != want {
 		t.Fatalf("got %q (%v), want %q", out, err, want)
+	}
+}
+
+// The image and the development setup must install the same verified uv.
+func TestUVInstallerIsPinnedAndShared(t *testing.T) {
+	read := func(path string) string {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(content)
+	}
+	setup, dockerfile := read("setup.sh"), read("image/Dockerfile")
+	find := func(name, text, pattern string) string {
+		match := regexp.MustCompile(pattern).FindStringSubmatch(text)
+		if match == nil {
+			t.Fatalf("%s: no match for %s", name, pattern)
+		}
+		return match[1]
+	}
+	if a, b := find("setup.sh", setup, `UV_VERSION="([0-9.]+)"`), find("Dockerfile", dockerfile, `uv_version=([0-9.]+)`); a != b {
+		t.Errorf("uv version differs: setup.sh %s, Dockerfile %s", a, b)
+	}
+	if a, b := find("setup.sh", setup, `UV_INSTALLER_SHA256="([0-9a-f]{64})"`), find("Dockerfile", dockerfile, `uv_sha256=([0-9a-f]{64})`); a != b {
+		t.Errorf("uv installer hash differs: setup.sh %s, Dockerfile %s", a, b)
+	}
+	if strings.Contains(setup, "air-verse/air@latest") {
+		t.Error("setup.sh must pin air")
 	}
 }

@@ -234,8 +234,15 @@ add_to_path "$HOME/.ops/linux-${ARCH}/bin"
 
 if ! command -v uv &>/dev/null; then
   warn "uv not found, installing for the local user..."
-  curl -LsSf https://astral.sh/uv/install.sh \
-    | env UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1 sh \
+  # WHY pinned: the versioned installer downloads that release and checks the
+  # SHA-256 of the archive. Keep it in step with image/Dockerfile.
+  UV_VERSION="0.13.12"
+  UV_INSTALLER_SHA256="7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
+  uv_installer=$(curl -fsSL --proto '=https' --proto-redir '=https' "https://astral.sh/uv/${UV_VERSION}/install.sh") \
+    || fail "could not download the uv ${UV_VERSION} installer"
+  [[ "$(printf '%s\n' "$uv_installer" | sha256sum | cut -d' ' -f1)" == "$UV_INSTALLER_SHA256" ]] \
+    || fail "uv installer checksum mismatch (expected $UV_INSTALLER_SHA256)"
+  env UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1 sh <<< "$uv_installer" \
     || fail "uv install failed"
   add_to_path "$HOME/.local/bin"
 fi
@@ -295,7 +302,7 @@ add_to_path "$GO_BIN"
 echo "--- Checking air ---"
 if ! command -v air &>/dev/null; then
   warn "air not found, installing..."
-  go install github.com/air-verse/air@latest || fail "go install air failed"
+  go install github.com/air-verse/air@v1.67.4 || fail "go install air failed"
 fi
 command -v air &>/dev/null || fail "air installation failed"
 ok "air is available"
@@ -733,7 +740,7 @@ OPENSERVERLESS_MCP_PACK_DIR=$(mktemp -d)
   || fail "packing local openserverless-mcp failed"
 OPENSERVERLESS_MCP_PACKAGE=$(find "$OPENSERVERLESS_MCP_PACK_DIR" -maxdepth 1 -name 'openserverless-mcp-*.tgz' -print -quit)
 [[ -n "$OPENSERVERLESS_MCP_PACKAGE" ]] || fail "local openserverless-mcp package was not created"
-( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.15 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@1.9.0 ) \
+( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.15 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@1.14.0 ) \
   || fail "npm install of openserverless-mcp/mongodb-mcp-server failed"
 rm -rf "$OPENSERVERLESS_MCP_PACK_DIR"
 grep -qF 'secret-unbind' "$NPM_GLOBAL_PREFIX/lib/node_modules/openserverless-mcp/src/index.ts" \

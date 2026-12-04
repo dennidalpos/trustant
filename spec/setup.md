@@ -125,7 +125,12 @@ wrong reason.
 3. Add to the path ~/.ops/linux-<arch>/bin (<arch> from dpkg --print-architecture:
 arm64/amd64) and check uv is in path. If uv is missing, install it for the user:
 
-curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1 sh
+curl -fsSL https://astral.sh/uv/0.13.12/install.sh, run with UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1
+
+The script is downloaded in full and run only if its SHA-256 is
+`7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5`; it installs uv
+0.13.12 and checks the SHA-256 of the archive. `image/Dockerfile` installs the
+same version: update version and hash in both files together.
 
 4. if g is not in the path, install it — even when another `go` (apt,
 /usr/local/go) is already on the path; g's toolchain is prepended so it wins:
@@ -143,7 +148,7 @@ Repeated setup runs must not reinstall `g` or report it missing merely because
 a non-interactive Lima/WSL shell did not inherit its environment.
 
 add the Go install bin dir to the PATH (GOBIN if set, else `go env GOPATH`/bin),
-then install air (go install github.com/air-verse/air@latest)
+then install air (go install github.com/air-verse/air@v1.67.4)
 
 then install license-eye, the Apache skywalking-eyes license-header tool, at a
 pinned version (go install
@@ -356,7 +361,7 @@ the mongodb server using npm (global, under the selected user-owned npm prefix):
 ```
 pack_dir=$(mktemp -d)
 (cd mcp && npm pack --pack-destination "$pack_dir")
-npm install -g tsx@4.23.15 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@1.9.0
+npm install -g tsx@4.23.15 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@1.14.0
 ```
 
 Do not install OpenServerless MCP directly from GitHub in development: that
@@ -364,12 +369,13 @@ would overwrite Trustant's checked-out protocol-error, secret, and connector
 fixes whenever `run.sh` recreates the environment. Verify that the installed
 source contains the local `secret-unbind` registration.
 
-Pin MongoDB MCP to `1.9.0`: it is the last upstream release whose direct Zod
-dependency (`^3.25.76`) satisfies the `@mongosh/arg-parser` peer contract.
-Newer `1.10.0` through `1.13.0` releases require Zod 4 while the parser still
-declares Zod 3 and therefore produce an invalid npm peer tree.
-MongoDB MCP 3.3.0 starts on Node 24 but requires a `connectionId` for database
-tool calls that used the configured connection implicitly in 1.9.0.
+Pin MongoDB MCP to `1.14.0`. Its Zod 4 dependency satisfies the
+`@mongosh/arg-parser` peer contract (Zod `^4.6.7`), so the npm tree is valid,
+while `1.9.0` and its Zod 3 now produce an invalid one. It keeps the 1.9.0 tools
+and their implicit use of the configured connection; MongoDB MCP 3.x requires a
+`connectionId` for database tool calls. Every published release still brings
+`basic-ftp` 5.x through `pac-proxy-agent` (npm advisories); that code runs only
+for a proxy auto-configuration file served over FTP, which Trustant never sets.
 
 The VM development packages also include `python3-pytest` and
 `python3-dotenv`, matching generated application tests without requiring the

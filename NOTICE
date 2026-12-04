@@ -16399,7 +16399,7 @@ sha1cd (ops dependency) 0.7.0 (Apache-2.0)
   |    See the License for the specific language governing permissions and
   |    limitations under the License.
 
-uv (/usr/bin/uv) latest (Apache-2.0 OR MIT)
+uv (/usr/bin/uv) 0.13.12 (Apache-2.0 OR MIT)
   Copyright (c) 2025 Astral Software Inc.
 
   LICENSE FILE: LICENSE-APACHE
@@ -17858,13 +17858,13 @@ yq 4.54.3 (MIT)
   |
   |    END OF TERMS AND CONDITIONS
 
-@earendil-works/pi-agent-core 1.6.0 (MIT)
-  Copyright (c) 2025 Mario Zechner
+@earendil-works/pi-agent-core 1.8.0 (MIT)
+  Copyright (c) 2026 Earendil Inc.
 
   LICENSE FILE: LICENSE
   | MIT License
   |
-  | Copyright (c) 2025 Mario Zechner
+  | Copyright (c) 2026 Earendil Inc.
   |
   | Permission is hereby granted, free of charge, to any person obtaining a copy
   | of this software and associated documentation files (the "Software"), to deal
@@ -17884,13 +17884,13 @@ yq 4.54.3 (MIT)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   | SOFTWARE.
 
-@earendil-works/pi-ai 1.6.0 (MIT)
-  Copyright (c) 2025 Mario Zechner
+@earendil-works/pi-ai 1.8.0 (MIT)
+  Copyright (c) 2026 Earendil Inc.
 
   LICENSE FILE: LICENSE
   | MIT License
   |
-  | Copyright (c) 2025 Mario Zechner
+  | Copyright (c) 2026 Earendil Inc.
   |
   | Permission is hereby granted, free of charge, to any person obtaining a copy
   | of this software and associated documentation files (the "Software"), to deal
@@ -17910,13 +17910,13 @@ yq 4.54.3 (MIT)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   | SOFTWARE.
 
-@earendil-works/pi-coding-agent 1.6.0 (MIT)
-  Copyright (c) 2025 Mario Zechner
+@earendil-works/pi-coding-agent 1.8.0 (MIT)
+  Copyright (c) 2026 Earendil Inc.
 
   LICENSE FILE: LICENSE
   | MIT License
   |
-  | Copyright (c) 2025 Mario Zechner
+  | Copyright (c) 2026 Earendil Inc.
   |
   | Permission is hereby granted, free of charge, to any person obtaining a copy
   | of this software and associated documentation files (the "Software"), to deal
@@ -17936,13 +17936,13 @@ yq 4.54.3 (MIT)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   | SOFTWARE.
 
-@earendil-works/pi-tui 1.6.0 (MIT)
-  Copyright (c) 2025 Mario Zechner
+@earendil-works/pi-tui 1.8.0 (MIT)
+  Copyright (c) 2026 Earendil Inc.
 
   LICENSE FILE: LICENSE
   | MIT License
   |
-  | Copyright (c) 2025 Mario Zechner
+  | Copyright (c) 2026 Earendil Inc.
   |
   | Permission is hereby granted, free of charge, to any person obtaining a copy
   | of this software and associated documentation files (the "Software"), to deal
@@ -18202,7 +18202,7 @@ cli-table (transitive, no license metadata) 0.3.11 (MIT)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   | SOFTWARE.
 
-mongodb-mcp-server 1.9.0 (Apache-2.0)
+mongodb-mcp-server 1.14.0 (Apache-2.0)
 
   LICENSE FILE: LICENSE
   |                                  Apache License
