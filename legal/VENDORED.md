@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 99 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 102 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (99)
+### Added (102)
 
 - `.env.example`
 - `.gitattributes`
@@ -103,6 +103,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/notebook-session-store.test.ts`
 - `test/notebook-ui.test.ts`
 - `test/notebook.test.ts`
+- `test/permission-queue.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/pi-config.test.ts`
 - `test/pi-thinking.test.ts`
@@ -112,6 +113,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/request-guard.test.ts`
 - `test/session-config.test.ts`
 - `test/session-delete-route.test.ts`
+- `test/session-store.test.ts`
 - `test/setup-script.test.ts`
 - `test/shell-composer.test.ts`
 - `test/shell-executor.test.ts`
@@ -134,6 +136,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `web/main.tsx`
 - `web/min-width-bridge.ts`
 - `web/model-options.ts`
+- `web/permission-queue.ts`
 - `web/prompt-history.ts`
 - `web/session-config.ts`
 - `web/shell-command.ts`
@@ -290,7 +293,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/svkozak/pi-acp
 - Baseline revision: `9e857dcc05a057404eb1537e5f31e5aef88a5863`
 - License: MIT, Copyright (c) 2025 Sergii Kozak
-- Files: 52 unmodified, 17 modified, 9 added, 2 removed upstream files
+- Files: 52 unmodified, 17 modified, 11 added, 2 removed upstream files
 
 ### Modified (17)
 
@@ -312,7 +315,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `test/unit/session-restore.test.ts`
 - `test/unit/startup-info-env.test.ts`
 
-### Added (9)
+### Added (11)
 
 - `.gitattributes`
 - `TRUSTANT_FORK.md`
@@ -321,8 +324,10 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `src/pi-rpc/launch-config.ts`
 - `test/component/session-context-usage.test.ts`
 - `test/component/session-delete.test.ts`
+- `test/component/session-turn-end.test.ts`
 - `test/component/session-watchdog.test.ts`
 - `test/unit/launch-config.test.ts`
+- `test/unit/read-json-lines.test.ts`
 
 ### Removed (2)
 
@@ -431,7 +436,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 62 unmodified, 53 modified, 16 added, 62 removed
+- Files: 62 unmodified, 53 modified, 19 added, 62 removed
 
 #### Modified (53)
 
@@ -489,7 +494,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (16)
+#### Added (19)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
@@ -498,13 +503,16 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/helpers/private-runtime-files.ts`
 - `test/modal.test.ts`
 - `test/notebook-bootstrap.test.ts`
+- `test/permission-queue.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/provider-stream.integration.ts`
 - `test/request-guard.test.ts`
+- `test/session-store.test.ts`
 - `test/turn-diagnostics.test.ts`
 - `test/turn-progress.test.ts`
 - `web/Modal.tsx`
 - `web/ToolOutputDisclosure.tsx`
+- `web/permission-queue.ts`
 - `web/turn-diagnostics.ts`
 - `web/turn-progress.ts`
 
@@ -577,11 +585,12 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/pi-acp, nested gitlink before vendoring
 - Commit: `4e526e5f64eaec647d78c919ba9dc071197c2517`
-- Files: 62 unmodified, 13 modified, 3 added, 3 removed
+- Files: 61 unmodified, 14 modified, 5 added, 3 removed
 
-#### Modified (13)
+#### Modified (14)
 
 - `README.md`
+- `TRUSTANT_FORK.md`
 - `package-lock.json`
 - `package.json`
 - `src/acp/agent.ts`
@@ -595,11 +604,13 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/unit/launch-config.test.ts`
 - `test/unit/session-restore.test.ts`
 
-#### Added (3)
+#### Added (5)
 
 - `src/acp/sdk-compat.ts`
 - `test/component/session-context-usage.test.ts`
+- `test/component/session-turn-end.test.ts`
 - `test/component/session-watchdog.test.ts`
+- `test/unit/read-json-lines.test.ts`
 
 #### Removed (3)
 
