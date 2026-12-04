@@ -57,6 +57,62 @@ func TestRestoreClientHost(t *testing.T) {
 	}
 }
 
+// With local authentication the login and CSRF origin check must accept the
+// browser's name behind a rewriting proxy, and only there.
+func TestSameRequestOriginBehindRewritingProxy(t *testing.T) {
+	const client = "trustant.localhost:8911"
+	for _, tc := range []struct {
+		name, host, origin, proxyHost string
+		want                          bool
+	}{
+		{"proxied", "trustant.miniops.me", "http://" + client, client, true},
+		{"no proxy header", "trustant.miniops.me", "http://" + client, "", false},
+		{"other port", "trustant.miniops.me", "http://trustant.localhost:9999", client, false},
+		{"other site", "trustant.miniops.me", "http://evil.example", client, false},
+		{"other scheme", "trustant.miniops.me", "https://" + client, client, false},
+		{"direct request", "trustant.example.test", "http://" + client, client, false},
+		{"direct same origin", client, "http://" + client, "", true},
+	} {
+		r := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
+		r.Host = tc.host
+		r.Header.Set("Origin", tc.origin)
+		if tc.proxyHost != "" {
+			r.Header.Set(clientHostHeader, tc.proxyHost)
+		}
+		var got bool
+		restoreClientHost(http.HandlerFunc(func(_ http.ResponseWriter, seen *http.Request) {
+			got = sameRequestOrigin(seen)
+		})).ServeHTTP(httptest.NewRecorder(), r)
+		if got != tc.want {
+			t.Errorf("%s: sameRequestOrigin = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// The host cookie of a gated frame depends on the browser's name: behind a
+// rewriting proxy a *.localhost client must still count as loopback.
+func TestLoopbackHostnameBehindRewritingProxy(t *testing.T) {
+	for _, tc := range []struct {
+		host, forwarded string
+		want            bool
+	}{
+		{"truacp.miniops.me", "truacp.localhost:8911", true},
+		{"truacp.miniops.me", "truacp.10.0.0.5.nip.io:8911", false},
+		{"truacp.miniops.me", "", false},
+		{"truacp.localhost:8910", "", true},
+		{"truacp.example.test", "truacp.localhost", false},
+	} {
+		r := httptest.NewRequest(http.MethodGet, hostAuthPath, nil)
+		r.Host = tc.host
+		if tc.forwarded != "" {
+			r.Header.Set("X-Forwarded-Host", tc.forwarded)
+		}
+		if got := isLoopbackHostname(r); got != tc.want {
+			t.Errorf("host %s forwarded %q: isLoopbackHostname = %v, want %v", tc.host, tc.forwarded, got, tc.want)
+		}
+	}
+}
+
 func TestRewritingProxiesSendClientHost(t *testing.T) {
 	for _, name := range []string{"start.sh", "scripts/proxy.sh"} {
 		content, err := os.ReadFile(name)

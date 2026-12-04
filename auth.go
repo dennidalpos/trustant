@@ -311,10 +311,19 @@ func sameRequestOrigin(r *http.Request) bool {
 	if r.TLS != nil || strings.EqualFold(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]), "https") {
 		expectedScheme = "https"
 	}
-	expectedHost := strings.ToLower(r.Host)
+	// Behind a host-rewriting proxy Host is not the name the browser used: it
+	// is in X-Forwarded-Host, trusted under the same condition as
+	// forwardedClientHost (crosssite.go), here with its port.
+	forwarded := ""
+	if forwardedClientHost(r) != "" {
+		forwarded = strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
+	}
 	check := func(raw string) bool {
 		u, err := url.Parse(raw)
-		return err == nil && strings.EqualFold(u.Scheme, expectedScheme) && strings.EqualFold(u.Host, expectedHost)
+		if err != nil || u.Host == "" || !strings.EqualFold(u.Scheme, expectedScheme) {
+			return false
+		}
+		return strings.EqualFold(u.Host, r.Host) || strings.EqualFold(u.Host, forwarded)
 	}
 	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
 		return check(origin)

@@ -651,21 +651,24 @@
         // With local authentication on, the assistant host needs its own
         // host-only session: trade the Trustant login for a one-time token and
         // let the host redeem it (spec/authentication.md). With authentication
-        // off the endpoint answers 404 and the frame loads the plain URL.
+        // off there is no token to ask for and the frame loads the plain URL.
         // The preview host vite.<domain> is gated the same way. Once redeemed,
         // the host cookie lets later reloads and route changes load plain URLs.
         async function openGatedFrame(frameId, host, base, next, fragment) {
             const frame = document.getElementById(frameId);
             try {
-                const response = await fetch('/api/auth/host-token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ host })
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    frame.src = `${base}${data.path}?token=${encodeURIComponent(data.token)}&next=${encodeURIComponent(next)}${fragment}`;
-                    return;
+                const session = await window.TrustantAuth.loadSession(false);
+                if (session.enabled) {
+                    const response = await fetch('/api/auth/host-token', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ host })
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        frame.src = `${base}${data.path}?token=${encodeURIComponent(data.token)}&next=${encodeURIComponent(next)}${fragment}`;
+                        return;
+                    }
                 }
             } catch (error) {
                 // fall through to the plain URL

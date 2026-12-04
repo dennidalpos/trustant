@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 // app.html loads the assistant (truacp) and preview (vite) frames through
 // openGatedFrame: with local authentication on it trades the login for a
-// one-time host token; with authentication off the endpoint answers 404 and the
+// one-time host token; with authentication off it asks for no token and the
 // frame loads the plain URL (spec/authentication.md).
 const origin = "http://trustant.example.test";
 const truacp = "http://truacp.example.test";
@@ -36,7 +36,7 @@ const fileTypes = {
   ".ico": "image/x-icon",
 };
 
-async function openApp(page, hostToken) {
+async function openApp(page, hostToken, enabled = true) {
   const requested = [];
   await page.context().addCookies([
     { name: "NAME", value: "demo", url: origin },
@@ -51,7 +51,7 @@ async function openApp(page, hostToken) {
     }
     if (url.origin !== origin) return route.abort();
     if (url.pathname === "/api/auth/session") {
-      return route.fulfill({ json: { enabled: true, csrf: "csrf-demo", username: "admin" } });
+      return route.fulfill({ json: { enabled, csrf: "csrf-demo", username: "admin" } });
     }
     if (url.pathname === "/api/auth/host-token") {
       const body = route.request().postDataJSON();
@@ -88,10 +88,20 @@ test("each gated frame redeems its own one-time token", async ({ page }) => {
   await expect.poll(() => requested.length).toBeGreaterThanOrEqual(2);
 });
 
-test("without authentication the frames load the plain URLs", async ({ page }) => {
-  await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }));
+test("without authentication the frames load the plain URLs and ask no token", async ({ page }) => {
+  const asked = [];
+  await openApp(page, (route, host) => {
+    asked.push(host);
+    return route.fulfill({ status: 404, body: "not found" });
+  }, false);
   await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/`);
   const right = await page.locator("#rightFrame").getAttribute("src");
   expect(right.startsWith(`${vite}/`)).toBe(true);
   expect(right).not.toContain("token=");
+  expect(asked).toEqual([]);
+});
+
+test("a refused token still loads the plain URLs", async ({ page }) => {
+  await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }));
+  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/`);
 });

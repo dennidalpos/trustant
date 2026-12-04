@@ -153,7 +153,8 @@ hosts (`gatedHost`). With authentication disabled nothing changes.
 Flow:
 
 1. The signed-in UI (`web/app.html`) calls `POST /api/auth/host-token` with
-   `{"host":"truacp"}` or `{"host":"vite"}`. The call needs the session and the
+   `{"host":"truacp"}` or `{"host":"vite"}`, only when `/api/auth/session`
+   reports authentication enabled. The call needs the session and the
    CSRF header. Only gated labels are accepted (`truacp`, `vite`, a registered
    application name); any other host is a 400. The token is random, valid for
    one minute, single use, and bound to the session and to that host (at most
@@ -191,7 +192,8 @@ The cookie is host-only (no `Domain`), `HttpOnly`, and its signature covers the
 host label. The assistant is an iframe of the trustant host, and a `Strict`
 cookie is dropped in that frame when the two hosts are different sites (for
 example `*.localhost`, or a public-suffix domain such as nip.io). So over HTTPS,
-or on `localhost` and `*.localhost` (secure contexts for browsers), the cookie is
+or on `localhost` and `*.localhost` (secure contexts for browsers; behind a
+host-rewriting proxy the forwarded name counts), the cookie is
 `Secure; SameSite=None; Partitioned` (CHIPS): it is stored and sent only inside
 this embedding, never to other sites. Over plain HTTP on any other name it stays
 `SameSite=Strict`, which works only when both hosts share a registrable domain;
@@ -262,6 +264,11 @@ Authentication endpoints:
 - `POST /api/auth/login` accepts `{ "username": "...", "password": "..." }`;
 - `GET /api/auth/session` returns the username, expiry and CSRF token;
 - `POST /api/auth/logout` invalidates the server session and clears cookies.
+
+Behind a host-rewriting proxy ([17-proxy.md](17-proxy.md)) "same origin" also
+covers the name and port in the first `X-Forwarded-Host`, trusted only when
+`Host` is under `miniops.me`; `sameRequestOrigin` applies this to the login and
+to every CSRF check.
 
 Login requires a same-origin `Origin` header and is rate limited by the
 transport peer address. Forwarded client-address headers are ignored unless

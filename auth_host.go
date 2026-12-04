@@ -353,10 +353,14 @@ func (a *authManager) setHostCookie(w http.ResponseWriter, r *http.Request, labe
 	return cookie.SameSite
 }
 
-// isLoopbackHostname reports whether the request host is localhost or a
-// *.localhost name, which browsers treat as a secure context.
+// isLoopbackHostname reports whether the browser's name for the host is
+// localhost or a *.localhost name, which browsers treat as a secure context.
+// Behind a host-rewriting proxy that name is the forwarded one.
 func isLoopbackHostname(r *http.Request) bool {
-	hostname, _, _ := parseHostname(r)
+	hostname := forwardedClientHost(r)
+	if hostname == "" {
+		hostname, _, _ = parseHostname(r)
+	}
 	hostname = strings.ToLower(hostname)
 	return hostname == "localhost" || strings.HasSuffix(hostname, ".localhost")
 }
