@@ -1776,7 +1776,7 @@ No file differs from the baseline: the directory is identical to the original gi
 |---|---|---|---|
 | `.licenserc.yaml` | modified | +2/-3 | Comment wording: the directory is no longer a submodule. |
 | `CONTRIBUTING.md` | modified | +3/-3 | Wording: the directory is no longer a submodule. |
-| `opsroot.json` | modified | +2/-2 | (auto) changed by the vendoring commit itself (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository): standalone-repository file dropped or replaced by the root equivalent |
+| `opsroot.json` | modified | +2/-2 | Deploy image: ghcr.io/dennidalpos/trustant with the current release tag and version v1.1.4 instead of the upstream v1.0.2 image (#204). Every release build updates it. |
 | `trustant/ingress.md` | modified | +3/-3 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
 | `trustant/nginx.yaml` | modified | +2/-2 | Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md. |
 | `trustant/opsfile.yml` | modified | +27/-12 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207). |
@@ -1943,7 +1943,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 526 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 528 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2083,7 +2083,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +444/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 21 more |
+| `legal/upstream_compare.py` | A | +445/-0 |  | 3bac9ad4 2026-12-05 Legal: give the reason of the opsroot.json change<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 22 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
