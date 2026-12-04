@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -28,7 +29,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1921,40 +1924,271 @@ func handleLaunchDelete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// findDevelPids finds PIDs in the process group that are ops ide devel or vite related
-func findDevelPids(pgid int) ([]int, error) {
-	// List all PIDs in the process group
-	pgrepCmd := exec.Command("pgrep", "-g", strconv.Itoa(pgid))
-	output, err := pgrepCmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("pgrep failed: %w", err)
-	}
-
-	var develPids []int
-	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
-	for _, line := range lines {
-		pid, err := strconv.Atoi(strings.TrimSpace(line))
-		if err != nil || pid <= 0 || pid == pgid {
-			continue
-		}
-
-		// Check command line for this PID
-		psCmd := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "args=")
-		psOutput, err := psCmd.Output()
-		if err != nil {
-			continue
-		}
-		cmdLine := string(psOutput)
-
-		// Match ops ide devel, vite, or node processes on port 5173
-		if strings.Contains(cmdLine, "ops ide devel") ||
-			strings.Contains(cmdLine, "vite") ||
-			strings.Contains(cmdLine, "5173") {
-			develPids = append(develPids, pid)
-		}
-	}
-	return develPids, nil
+// groupProcess is one running member of a process group.
+type groupProcess struct {
+	pid, ppid int
+	args      string
 }
+
+// groupProcesses lists the running processes of group pgid. Zombies are left
+// out: they run nothing and only wait to be reaped.
+func groupProcesses(pgid int) ([]groupProcess, error) {
+	output, err := exec.Command("ps", "-A", "-o", "pid=", "-o", "ppid=", "-o", "pgid=", "-o", "stat=", "-o", "args=").Output()
+	if err != nil {
+		return nil, fmt.Errorf("ps failed: %w", err)
+	}
+	var processes []groupProcess
+	for _, line := range strings.Split(string(output), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 5 || fields[2] != strconv.Itoa(pgid) || strings.HasPrefix(fields[3], "Z") {
+			continue
+		}
+		pid, pidErr := strconv.Atoi(fields[0])
+		ppid, ppidErr := strconv.Atoi(fields[1])
+		if pidErr != nil || ppidErr != nil || pid <= 0 {
+			continue
+		}
+		processes = append(processes, groupProcess{pid: pid, ppid: ppid, args: strings.Join(fields[4:], " ")})
+	}
+	return processes, nil
+}
+
+// findDevelPids finds the processes of `ops ide devel` in the process group: the
+// command, the bun watcher it runs, the preview server and everything they
+// started, such as a deploy in progress. The group leader is TruACP, never one
+// of them.
+func findDevelPids(pgid int) ([]int, error) {
+	processes, err := groupProcesses(pgid)
+	if err != nil {
+		return nil, err
+	}
+	devel := make(map[int]bool)
+	for _, p := range processes {
+		if p.pid != pgid && (strings.Contains(p.args, "ops ide devel") ||
+			strings.Contains(p.args, "ide/deploy/index.js") ||
+			strings.Contains(p.args, "vite") ||
+			strings.Contains(p.args, "5173")) {
+			devel[p.pid] = true
+		}
+	}
+	for grown := true; grown; {
+		grown = false
+		for _, p := range processes {
+			if p.pid != pgid && !devel[p.pid] && devel[p.ppid] {
+				devel[p.pid] = true
+				grown = true
+			}
+		}
+	}
+	var pids []int
+	for _, p := range processes {
+		if devel[p.pid] {
+			pids = append(pids, p.pid)
+		}
+	}
+	return pids, nil
+}
+
+// stopDevelWatcher stops the `ops ide devel` processes of the group and leaves
+// TruACP running. It reports whether there were any, and fails when one of them
+// outlives SIGKILL.
+func stopDevelWatcher(pgid int) (bool, error) {
+	stopped := false
+	// A watcher can start a child between the listing and the signal, so look
+	// again until nothing is left.
+	for attempt := 0; attempt < 3; attempt++ {
+		pids, err := findDevelPids(pgid)
+		if err != nil {
+			return stopped, err
+		}
+		if len(pids) == 0 {
+			return stopped, nil
+		}
+		stopped = true
+		signalDevelPids(pids, pgid, syscall.SIGTERM)
+		if !waitDevelPids(pids, pgid, 5*time.Second) {
+			signalDevelPids(pids, pgid, syscall.SIGKILL)
+			if !waitDevelPids(pids, pgid, 2*time.Second) {
+				return stopped, errors.New("ops ide devel did not stop")
+			}
+		}
+	}
+	if pids, err := findDevelPids(pgid); err != nil || len(pids) > 0 {
+		return stopped, errors.New("ops ide devel keeps starting new processes")
+	}
+	return stopped, nil
+}
+
+func signalDevelPids(pids []int, pgid int, sig syscall.Signal) {
+	for _, pid := range pids {
+		if processInGroup(pid, pgid) {
+			_ = killProcess(pid, sig)
+		}
+	}
+}
+
+// waitDevelPids reports whether every pid left the group within timeout.
+func waitDevelPids(pids []int, pgid int, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for {
+		processes, err := groupProcesses(pgid)
+		alive := err != nil
+		for _, p := range processes {
+			alive = alive || slices.Contains(pids, p.pid)
+		}
+		if !alive {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+// restartDevelWatcher starts `ops ide devel` again in the process group of a
+// running TruACP. Without fast it first deploys every action. It fails when the
+// command cannot start or exits within half a second.
+func restartDevelWatcher(app, workbenchPath string, pgid int, fast bool) error {
+	watcherLogPath, err := opsDevelLogPath(app)
+	if err != nil {
+		return fmt.Errorf("failed to resolve ops ide devel log: %w", err)
+	}
+	develLog, err := openRotatingRuntimeLog(watcherLogPath)
+	if err != nil {
+		return fmt.Errorf("failed to open ops ide devel log: %w", err)
+	}
+	develCmd := opsDevelCommand(workbenchPath, fast)
+	fmt.Fprintf(develLog, "[trustant] restarting managed watcher (%s) at %s\n", strings.Join(develCmd.Args, " "), time.Now().Format(time.RFC3339))
+	develOutput := io.MultiWriter(os.Stdout, develLog)
+	develCmd.Stdout = develOutput
+	develCmd.Stderr = develOutput
+	develCmd.Env = appServiceRuntimeEnv(os.Environ())
+	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
+
+	if err := develCmd.Start(); err != nil {
+		fmt.Fprintf(develLog, "[trustant] watcher failed to restart: %s\n", err)
+		develLog.Close()
+		return fmt.Errorf("failed to start ops ide devel: %w", err)
+	}
+
+	develExited := make(chan error, 1)
+	go func() {
+		waitErr := develCmd.Wait()
+		fmt.Fprintf(develLog, "[trustant] watcher exited at %s: %v\n", time.Now().Format(time.RFC3339), waitErr)
+		develLog.Close()
+		develExited <- waitErr
+	}()
+
+	select {
+	case err := <-develExited:
+		if err != nil {
+			return fmt.Errorf("ops ide devel exited with error: %w", err)
+		}
+		return errors.New("ops ide devel exited unexpectedly")
+	case <-time.After(500 * time.Millisecond):
+		return nil
+	}
+}
+
+// develChangeMargin covers edits the watcher had not finished deploying when it
+// was stopped: building a Python or Node action can take this long.
+const develChangeMargin = time.Minute
+
+// pauseDevelWatcher stops the watcher and preview of the app open in Edit, so
+// that no file saved while `ops` is logged in to production is deployed there.
+//
+// The returned function logs the app back in to development, starts the watcher
+// again and returns a message for the user when either fails. It must be called
+// even when nothing was running, because the login has to be restored anyway.
+// Callers must hold the runtime lifecycle lock until it returns.
+func pauseDevelWatcher(previewPort int) (resume func() string, err error) {
+	restoreLogin := func() string {
+		if err := restoreCurrentDevelopmentLogin(); err != nil {
+			return "The app open in Edit is not logged in to development: " + err.Error()
+		}
+		return ""
+	}
+	current, currentErr := readCurrentApp()
+	pgid, pgidErr := readPgid()
+	if currentErr != nil || pgidErr != nil || !namePattern.MatchString(current) {
+		return restoreLogin, nil
+	}
+	workbenchPath, err := canonicalWorkbenchPath(current)
+	if err != nil {
+		return nil, err
+	}
+	pausedAt := time.Now()
+	stopped, err := stopDevelWatcher(pgid)
+	if err != nil {
+		return nil, fmt.Errorf("could not stop the preview of %s: %w. Open the app, run Utils > Redeploy and retry", current, err)
+	}
+	if !stopped {
+		return restoreLogin, nil
+	}
+	log.Printf("Publish: stopped the watcher of %s", current)
+	return func() string {
+		failed := func(reason string) string {
+			log.Printf("Publish: the watcher of %s was not restarted: %s", current, reason)
+			return fmt.Sprintf("The preview of %s did not restart: %s. Open the app and run Utils > Redeploy.", current, reason)
+		}
+		// Never start a watcher on a session that is not the development one.
+		if err := restoreCurrentDevelopmentLogin(); err != nil {
+			return failed(err.Error())
+		}
+		if !managedRuntimeOwnsGroup(current, workbenchPath, pgid) {
+			return failed("the assistant is no longer running")
+		}
+		if err := waitForPortFree(previewPort, scaledTimeout(30*time.Second)); err != nil {
+			return failed(err.Error())
+		}
+		// --fast skips the initial deploy, which would lose what was saved
+		// while nothing was watching.
+		fast := !packagesChangedSince(workbenchPath, pausedAt.Add(-develChangeMargin))
+		if err := restartDevelWatcher(current, workbenchPath, pgid, fast); err != nil {
+			return failed(err.Error())
+		}
+		if err := waitForPort(previewPort, scaledTimeout(120*time.Second)); err != nil {
+			return failed(err.Error())
+		}
+		log.Printf("Publish: restarted the watcher of %s (fast=%t)", current, fast)
+		return ""
+	}, nil
+}
+
+// packagesChangedSince reports whether an action source changed after since. It
+// skips what the watcher skips: archives, temporary files and dependencies. A
+// tree that cannot be read counts as changed.
+func packagesChangedSince(workbenchPath string, since time.Time) bool {
+	changed := false
+	err := filepath.WalkDir(filepath.Join(workbenchPath, "packages"), func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			switch entry.Name() {
+			case "virtualenv", "node_modules", "__pycache__":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasSuffix(path, ".zip") || watcherTempFile.MatchString(path) {
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if info.ModTime().After(since) {
+			changed = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return changed || (err != nil && !os.IsNotExist(err))
+}
+
+var watcherTempFile = regexp.MustCompile(`\.tmp\d*$`)
 
 // opsDevelCommand builds the managed `ops ide devel` watcher command. The
 // workbench is set as the working directory instead of being interpolated into
@@ -2136,34 +2370,10 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 1: Terminate ops ide devel
 	send("status", "Terminating ops ide devel...")
-	log.Printf("Redeploy: finding devel PIDs in process group %d...", pgid)
-	develPids, _ := findDevelPids(pgid)
-
-	if len(develPids) > 0 {
-		for _, pid := range develPids {
-			if processInGroup(pid, pgid) {
-				killProcess(pid, syscall.SIGTERM)
-			}
-		}
-		deadline := time.Now().Add(5 * time.Second)
-		for time.Now().Before(deadline) {
-			allDead := true
-			for _, pid := range develPids {
-				if processInGroup(pid, pgid) {
-					allDead = false
-					break
-				}
-			}
-			if allDead {
-				break
-			}
-			time.Sleep(250 * time.Millisecond)
-		}
-		for _, pid := range develPids {
-			if processInGroup(pid, pgid) {
-				killProcess(pid, syscall.SIGKILL)
-			}
-		}
+	log.Printf("Redeploy: stopping ops ide devel in process group %d...", pgid)
+	if _, err := stopDevelWatcher(pgid); err != nil {
+		send("error", err.Error())
+		return
 	}
 
 	// Step 2: Wait for port free
@@ -2202,48 +2412,9 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 5: Start ops ide devel --fast
 	send("status", "Starting dev server (ops ide devel --fast)...")
-	watcherLogPath, err := opsDevelLogPath(req.Name)
-	if err != nil {
-		send("error", fmt.Sprintf("Failed to resolve ops ide devel log: %s", err))
+	if err := restartDevelWatcher(req.Name, workbenchPath, pgid, true); err != nil {
+		send("error", err.Error())
 		return
-	}
-	develLog, err := openRotatingRuntimeLog(watcherLogPath)
-	if err != nil {
-		send("error", fmt.Sprintf("Failed to open ops ide devel log: %s", err))
-		return
-	}
-	fmt.Fprintf(develLog, "[trustant] restarting managed watcher with --fast at %s\n", time.Now().Format(time.RFC3339))
-	develCmd := opsDevelCommand(workbenchPath, true)
-	develOutput := io.MultiWriter(os.Stdout, develLog)
-	develCmd.Stdout = develOutput
-	develCmd.Stderr = develOutput
-	develCmd.Env = appServiceRuntimeEnv(os.Environ())
-	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
-
-	if err := develCmd.Start(); err != nil {
-		fmt.Fprintf(develLog, "[trustant] watcher failed to restart: %s\n", err)
-		develLog.Close()
-		send("error", fmt.Sprintf("Failed to start ops ide devel: %s", err))
-		return
-	}
-
-	develExited := make(chan error, 1)
-	go func() {
-		waitErr := develCmd.Wait()
-		fmt.Fprintf(develLog, "[trustant] watcher exited at %s: %v\n", time.Now().Format(time.RFC3339), waitErr)
-		develLog.Close()
-		develExited <- waitErr
-	}()
-
-	select {
-	case err := <-develExited:
-		errMsg := "ops ide devel exited unexpectedly"
-		if err != nil {
-			errMsg = fmt.Sprintf("ops ide devel exited with error: %s", err)
-		}
-		send("error", errMsg)
-		return
-	case <-time.After(500 * time.Millisecond):
 	}
 
 	// Step 6: Wait for dev server to respond

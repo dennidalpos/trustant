@@ -18,6 +18,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -253,6 +254,10 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 // handlePublishRemote handles POST /api/publish/remote
 // Deploys to a production OpenServerless environment
 func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
+	servePublishRemote(w, r, opsdevelPort)
+}
+
+func servePublishRemote(w http.ResponseWriter, r *http.Request, previewPort int) {
 	if !requireValidLicense(w) {
 		return
 	}
@@ -408,22 +413,49 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Run ops ide login --mode=production
+	// The production login replaces the one global ops session. The watcher of
+	// the app open in Edit deploys with that session, so it must not run until
+	// development is logged in again.
 	reportProgress(w, 5, "Connecting to Trustant Serverless...")
-	log.Printf("Running ops ide login --mode=production for %s...", req.Name)
-	// The login below replaces the one global ops session: give it back to the
-	// app open in Edit, or its next Commit would deploy to production.
-	defer restoreCurrentDevelopmentLogin()
-	removeOpsConfig()
-	loginCmd := exec.Command("ops", "ide", "login", "--mode=production")
-	loginCmd.Dir = workbenchPath
-	if err := runStreamingCommand(w, &output, loginCmd); err != nil {
-		log.Printf("ops ide login --mode=production failed: %s, output: %s", err, output.String())
+	resumeDevelopment, err := pauseDevelWatcher(previewPort)
+	if err != nil {
+		log.Printf("Publish of %s stopped before the production login: %s", req.Name, err)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  "Login failed: " + err.Error(),
+			"error":  "Nothing was published: " + err.Error(),
 			"output": strings.TrimSpace(output.String()),
 		})
 		return
+	}
+	publishErr := deployProduction(w, &output, req.Name, workbenchPath, prod["OPS_APIHOST"])
+	reportProgress(w, publishRemoteProgressTotal, "Returning to development...")
+	warning := resumeDevelopment()
+	if warning != "" {
+		warning = "\n\n" + warning
+	}
+
+	if publishErr != nil {
+		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, output.String())
+		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
+			"error":  publishErr.Error() + warning,
+			"output": strings.TrimSpace(output.String()),
+		})
+		return
+	}
+	writePublishJSON(w, http.StatusOK, map[string]string{
+		"message": "Published successfully" + warning,
+		"output":  strings.TrimSpace(output.String()),
+	})
+}
+
+// deployProduction logs in to the production host of app and deploys its
+// workbench there. It leaves the production session open.
+func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenchPath, apihost string) error {
+	log.Printf("Running ops ide login --mode=production for %s...", app)
+	removeOpsConfig()
+	loginCmd := exec.Command("ops", "ide", "login", "--mode=production")
+	loginCmd.Dir = workbenchPath
+	if err := runStreamingCommand(w, output, loginCmd); err != nil {
+		return fmt.Errorf("Login failed: %w", err)
 	}
 
 	// The production login just wrote this cluster's service bindings. Resolve
@@ -432,26 +464,16 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	// resolved: a production login is a real operation against a real cluster,
 	// and sweeping every producer would log into clusters the user never asked
 	// to touch. Non-fatal — the deploy of this app does not depend on it.
-	if _, err := resolveProductionShared(req.Name, prod["OPS_APIHOST"]); err != nil {
-		log.Printf("Warning: failed to resolve production shared values for %s: %s", req.Name, err)
+	if _, err := resolveProductionShared(app, apihost); err != nil {
+		log.Printf("Warning: failed to resolve production shared values for %s: %s", app, err)
 	}
 
-	// Run ops ide deploy
 	reportProgress(w, 6, "Deploying application...")
-	log.Printf("Running ops ide deploy --mode=production for %s...", req.Name)
+	log.Printf("Running ops ide deploy --mode=production for %s...", app)
 	deployCmd := exec.Command("ops", "ide", "deploy", "--mode=production")
 	deployCmd.Dir = workbenchPath
-	if err := runStreamingCommand(w, &output, deployCmd); err != nil {
-		log.Printf("ops ide deploy failed: %s, output: %s", err, output.String())
-		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  "Deploy failed: " + err.Error(),
-			"output": strings.TrimSpace(output.String()),
-		})
-		return
+	if err := runStreamingCommand(w, output, deployCmd); err != nil {
+		return fmt.Errorf("Deploy failed: %w", err)
 	}
-
-	writePublishJSON(w, http.StatusOK, map[string]string{
-		"message": "Published successfully",
-		"output":  strings.TrimSpace(output.String()),
-	})
+	return nil
 }

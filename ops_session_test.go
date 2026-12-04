@@ -60,7 +60,13 @@ case "$1 $2" in
     printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
     echo "login $user@$host" >> "$OPS_LOG"
     ;;
+  "ide devel")
+    echo "start $*" >> "$OPS_LOG"
+    # Not exec: the real command stays the parent of its bun watcher.
+    "$TEST_NODE" "$TEST_WATCHER"
+    ;;
   *)
+    [ "$2" != deploy ] || [ -z "${DEPLOY_HOOK:-}" ] || sh -c "$DEPLOY_HOOK"
     session=$(sed -n 's/.*"username":"\([^"]*\)","apihost":"\([^"]*\)".*/\1@\2/p' "$config" 2>/dev/null || true)
     echo "${session:-none} $*" >> "$OPS_LOG"
     ;;

@@ -1083,11 +1083,14 @@ TruACP among the managed-runtime controls (see
 
 Find and terminate only the `ops ide devel` child process (not the entire process group — truacp must keep running):
 
-- Run `pgrep -g <pgid>` to list all PIDs in the process group
-- Skip the group leader and check the remaining command lines (via `ps -p <pid> -o args=`) for `ops ide devel`, `vite`, or `5173`
+- List the running processes of the group with one `ps`, leaving out zombies
+- Skip the group leader and match the remaining command lines for `ops ide devel`, its bun watcher (`ide/deploy/index.js`), `vite`, or `5173`; include every descendant of a match, such as a deploy in progress
 - Check that each matched process still belongs to the recorded group before signaling it
 - Send SIGTERM to the matched devel PIDs, then wait up to 5 seconds for them to exit
 - If they don't exit, send SIGKILL to the matched PIDs
+- List the group again, because the watcher can start a process in between; if one outlives SIGKILL, send `event: error` and return
+
+`POST /api/publish/remote` uses the same stop and start ([6-publish.md](6-publish.md#the-app-open-in-edit)).
 
 Stream: `event: status` / `data: Terminating ops ide devel...`
 

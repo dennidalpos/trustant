@@ -65,7 +65,8 @@ configure that service for the app in production as well.
    configured and you need an app user there, use **Create App on** followed by the host name in
    the same dialog. Supply the deployment's environment values and resolve any
    imports requested for that production host.
-4. Click **Publish** and wait for **Published successfully**. Open the
+4. Click **Publish** and wait for **Published successfully**. The preview of the
+   application open in **Edit** stops meanwhile and restarts at the end. Open the
    production URL from the target environment and test the app's main flow,
    including any services or model calls it makes. A successful assistant model
    test checks the Trustant workspace. The production URL check verifies the

@@ -375,14 +375,16 @@ func ensureDevelopmentLogin(app string) error {
 // after a publish or a login as another app. Without an open app there is
 // nothing to restore: every later deploy logs in for itself.
 // Callers must hold the runtime lifecycle lock.
-func restoreCurrentDevelopmentLogin() {
+func restoreCurrentDevelopmentLogin() error {
 	current, err := readCurrentApp()
 	if err != nil || !namePattern.MatchString(current) {
-		return
+		return nil
 	}
 	if err := ensureDevelopmentLogin(current); err != nil {
 		log.Printf("Warning: failed to restore the ops login of %s: %s", current, err)
+		return err
 	}
+	return nil
 }
 
 // refreshSharedFrom logs in as one producing app and resolves its .env.shared
