@@ -1728,7 +1728,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `CONTRIBUTING.md` | modified | +3/-3 | Wording: the directory is no longer a submodule. |
 | `trustant/ingress.md` | modified | +3/-3 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
 | `trustant/nginx.yaml` | modified | +2/-2 | Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md. |
-| `trustant/opsfile.yml` | modified | +21/-11 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207). |
+| `trustant/opsfile.yml` | modified | +27/-12 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207). |
 | `trustant/sts.yaml` | modified | +0/-6 | Security: the trustant-svc Service exposes only 8910; ports 4096 (TruACP) and 5173 (Vite) are no longer reachable from other pods and are served through the Trustant server, which checks the host session. |
 | `trustant/traefik.yaml` | modified | +2/-2 | Security: same change as nginx.yaml for the Traefik ingress: truacp-ing and vite-ing backend port 8910 instead of 4096 and 5173. |
 
@@ -1798,7 +1798,7 @@ No file differs from the baseline: the directory is identical to the original gi
 #### `trustant/opsfile.yml`
 
 ```diff
-@@ -133,15 +133,20 @@ tasks:
+@@ -133,15 +133,24 @@ tasks:
      cmds:
 -    #- cat $KUBECONFIG
 -    - >
@@ -1808,36 +1808,43 @@ No file differs from the baseline: the directory is identical to the original gi
 -      > _kubeconfig
 -    #- cat _kubeconfig
      - kubectl -n openserverless delete secret kube-secret 2>/dev/null || true
-+    # These are cluster-admin credentials: the temporary file is private before it
-+    # is written and removed afterwards, and the value never goes on a command
-+    # line, where every local user could read it. The secret holds base64 text,
-+    # which image/start.sh decodes. _kubeconfig is what earlier versions left.
++    # These are cluster-admin credentials: the temporary files are private before
++    # they are written and removed afterwards, and the value never goes on a
++    # command line, where every local user could read it. The secret holds base64
++    # text, which image/start.sh decodes. kubectl encodes it, because base64 in the
++    # ops shell is `ops -base64`, which only takes its input as an argument.
++    # _kubeconfig is also what earlier versions left.
      - |
 -      export K64=$(ops -base64 -e "$(cat _kubeconfig)")
 -      if test -n "$K64"
 -      then kubectl -n openserverless create secret generic kube-secret --from-literal=kubeconfig="$K64"
 +      rm -f _kubeconfig _kubeconfig.b64
-+      touch _kubeconfig.b64
-+      chmod 600 _kubeconfig.b64
++      touch _kubeconfig _kubeconfig.b64
++      chmod 600 _kubeconfig _kubeconfig.b64
 +      cat "$KUBECONFIG" \
-+      | replace -s 'server: .*$' --stdin --regex -r 'server: https://kubernetes.default.svc.cluster.local' \
-+      | base64 | tr -d '\n' > _kubeconfig.b64
++      | replace -s 'server: .*$' --stdin --regex -r 'server: https://kubernetes.default.svc.cluster.local' > _kubeconfig
 +      RC=0
-+      if test -s _kubeconfig.b64
-+      then kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 || RC=$?
++      if test -s _kubeconfig
++      then
++        kubectl create secret generic kube-secret --dry-run=client --from-file=kubeconfig=_kubeconfig \
++          -o jsonpath='{.data.kubeconfig}' > _kubeconfig.b64 \
++        && kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 || RC=$?
        fi
-+      rm -f _kubeconfig.b64
++      rm -f _kubeconfig _kubeconfig.b64
 +      exit $RC
 
-@@ -265,3 +270,8 @@ tasks:
-       OWNER="$(stat -c '%u:%g' /home/trustant/workspace 2>/dev/null || stat -f '%u:%g' /home/trustant/workspace 2>/dev/null || true)"
+@@ -264,4 +273,10 @@ tasks:
+       test -d /home/trustant/workspace || die "Missing /home/trustant/workspace"
+-      OWNER="$(stat -c '%u:%g' /home/trustant/workspace 2>/dev/null || stat -f '%u:%g' /home/trustant/workspace 2>/dev/null || true)"
 -      test "${OWNER}" = "1000:1000" || die "Unexpected /home/trustant/workspace ownership: ${OWNER:-unknown}, expected 1000:1000"
-+      # The same user the sts task runs the pod as.
-+      EXPECTED="769:769"
++      OWNER="$(stat -c '%u' /home/trustant/workspace 2>/dev/null || stat -f '%u' /home/trustant/workspace 2>/dev/null || true)"
++      # The user the sts task runs the pod as. The group is not checked: the pod
++      # gives the workspace the trustant group of the image, not of this host.
++      EXPECTED="769"
 +      if id -u trustant >/dev/null 2>&1; then
-+        EXPECTED="$(id -u trustant):$(id -g trustant)"
++        EXPECTED="$(id -u trustant)"
 +      fi
-+      test "${OWNER}" = "${EXPECTED}" || die "Unexpected /home/trustant/workspace ownership: ${OWNER:-unknown}, expected ${EXPECTED}"
++      test "${OWNER}" = "${EXPECTED}" || die "Unexpected /home/trustant/workspace owner: ${OWNER:-unknown}, expected uid ${EXPECTED}"
        kubectl -n openserverless get pod/trustant-0 >/dev/null 2>&1 || die "Missing pod openserverless/trustant-0"
 ```
 
@@ -1871,7 +1878,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 515 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 517 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1908,7 +1915,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +329/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 37 more |
+| `CHANGELOG.md` | A | +331/-0 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 38 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +69/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 12 more |
 | `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
@@ -1953,7 +1960,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |
 | `demo/shop/README.md` | A | +50/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
-| `devel_watcher_test.go` | A | +319/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions |
+| `devel_watcher_test.go` | A | +322/-0 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions |
 | `dockerfile_test.go` | M | +34/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +38/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>2a863657 2026-11-27 Document AI provider setup and production publishing<br>... and 3 more |
 | `docs/ci-environments.md` | A | +40/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>... and 4 more |
@@ -1996,7 +2003,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +797/-186 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 20 more |
+| `launch.go` | M | +804/-186 | **yes** | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 21 more |
 | `launch_bootstrap_test.go` | A | +131/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 4 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
@@ -2010,7 +2017,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +56/-23 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +444/-0 |  | 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 19 more |
+| `legal/upstream_compare.py` | A | +444/-0 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 20 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +27/-36 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -2083,14 +2090,14 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +40/-5 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
-| `spec/18-shared.md` | M | +59/-10 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
+| `spec/18-shared.md` | M | +59/-10 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 3 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +46/-13 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 3 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +217/-53 |  | 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 14 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
-| `spec/4-launch.md` | M | +156/-61 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 20 more |
+| `spec/4-launch.md` | M | +158/-62 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 21 more |
 | `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
 | `spec/6-publish.md` | M | +25/-3 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 5 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
@@ -2125,7 +2132,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +5/-8 |  | 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `start.sh` | M | +187/-173 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 12 more |
-| `start_script_test.go` | M | +302/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>fa191264 2026-12-03 Format start_script_test.go<br>... and 3 more |
+| `start_script_test.go` | M | +309/-0 | **yes** | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 4 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
