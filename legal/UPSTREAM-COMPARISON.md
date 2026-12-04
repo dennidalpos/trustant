@@ -1871,7 +1871,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 513 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 515 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1908,7 +1908,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +325/-0 |  | 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 36 more |
+| `CHANGELOG.md` | A | +329/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 37 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +69/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 12 more |
 | `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
@@ -1953,6 +1953,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `demo/shop/PROMPTS.md` | A | +113/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts<br>... and 1 more |
 | `demo/shop/README.md` | A | +50/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>d6686113 2026-11-29 Add the two-app shop demo prompts (vetrinadb and vetrina) |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
+| `devel_watcher_test.go` | A | +319/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions |
 | `dockerfile_test.go` | M | +34/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +38/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>2a863657 2026-11-27 Document AI provider setup and production publishing<br>... and 3 more |
 | `docs/ci-environments.md` | A | +40/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>389538cf 2026-12-02 Run the macOS Node job on macos-15-intel<br>... and 4 more |
@@ -1963,14 +1964,14 @@ No file differs from the baseline: the directory is identical to the original gi
 | `docs/setup-macos.md` | A | +115/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>87a8f0ce 2026-11-26 Docs: OLLAMA_EXTERNAL, rilevamento host Ollama e rimozione degli e2e OpenCode<br>... and 2 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +184/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
+| `docs/use-cases.md` | A | +184/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 6 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +196/-28 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
 | `envsafe.go` | A | +50/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
 | `files.go` | M | +4/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `files_test.go` | M | +56/-0 | **yes** | 47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
-| `git.go` | M | +298/-59 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 3 more |
+| `git.go` | M | +328/-78 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 4 more |
 | `git_pull_test.go` | M | +33/-5 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
 | `git_save_test.go` | M | +135/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 1 more |
 | `github.go` | M | +14/-11 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
@@ -1995,7 +1996,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +699/-184 | **yes** | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 19 more |
+| `launch.go` | M | +797/-186 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 20 more |
 | `launch_bootstrap_test.go` | A | +131/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 4 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
@@ -2030,7 +2031,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
 | `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +0/-0 |  |  |
 | `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +31/-2 |  |  |
-| `ops_session_test.go` | A | +369/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
+| `ops_session_test.go` | A | +381/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 1 more |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1280/-26 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>67db7e2f 2026-11-20 Refresh npm dependencies and fix WSL startup<br>... and 1 more |
 | `package.json` | M | +14/-8 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>54d19b0f 2026-12-03 CI: run the applist-labels and tailwind-css Node tests<br>... and 7 more |
@@ -2046,13 +2047,12 @@ No file differs from the baseline: the directory is identical to the original gi
 | `proxy.sh => scripts/proxy.sh` | ? | +2/-0 |  |  |
 | `proxy_test.go` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `prune_test.go` | M | +280/-2 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 2 more |
-| `publish.go` | M | +92/-87 | **yes** | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
+| `publish.go` | M | +86/-87 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 2 more |
 | `publish.sh` | M | +36/-25 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
-| `publish_watcher_test.go` | A | +206/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +279/-89 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation<br>... and 10 more |
+| `repo.go` | M | +279/-90 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 11 more |
 | `run.sh` | M | +172/-41 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 8 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
@@ -2068,7 +2068,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +180/-40 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 27 more |
 | `setup_test.go` | M | +391/-55 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>a3f42748 2026-12-04 Ignore the Windows PATH during setup under WSL<br>... and 13 more |
-| `shared.go` | M | +124/-74 | **yes** | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 5 more |
+| `shared.go` | M | +154/-75 | **yes** | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 6 more |
 | `shared_test.go` | M | +2/-2 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
@@ -2083,16 +2083,16 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +40/-5 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
-| `spec/18-shared.md` | M | +29/-10 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
+| `spec/18-shared.md` | M | +59/-10 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +46/-13 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>57b72cb8 2026-12-02 Document the Lovable import: spec/21-lovable.md, applist, repo and launch specs, changelog, upstream record<br>... and 3 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +217/-53 |  | 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 14 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
-| `spec/4-launch.md` | M | +152/-60 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 19 more |
-| `spec/5-git.md` | M | +47/-12 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 2 more |
-| `spec/6-publish.md` | M | +35/-3 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 4 more |
+| `spec/4-launch.md` | M | +156/-61 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 20 more |
+| `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
+| `spec/6-publish.md` | M | +25/-3 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 5 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
 | `spec/8-e2e.md` | M | +8/-445 |  | 93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 5 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
