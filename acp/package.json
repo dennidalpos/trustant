@@ -13,6 +13,7 @@
 		"start": "node esbuild.web.mjs production && tsx server/index.ts",
 		"build:server": "node esbuild.server.mjs",
 		"build": "npm run build:web && npm run build:server",
+		"pretest": "npm run build:web",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"format": "prettier --write \"src/**/*.{ts,tsx}\"",
