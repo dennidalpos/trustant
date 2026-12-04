@@ -1,9 +1,16 @@
 # Changelog
 
 All notable changes to Trustant are listed here. The latest release tag is
-`trustant_v1.1.4_26.331.1141`; entries below it are not released yet.
+`trustant_v1.1.4_26.338.2345`.
 
 ## Unreleased
+
+### Fixed
+
+- A regular deploy installs the v1.1.4 image of this repository. Before,
+  `opsroot.json` named the old v1.0.2 image.
+
+## trustant_v1.1.4_26.338.2345
 
 ### Security
 
