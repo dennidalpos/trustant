@@ -1770,12 +1770,13 @@ No file differs from the baseline: the directory is identical to the original gi
 - Origin: https://github.com/trustant/oplugins-truinst
 - Baseline vendored by the fork: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e` (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository)
 - Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; n/a (offline)
-- Files changed since the baseline: 7; every other file is identical to the baseline.
+- Files changed since the baseline: 8; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
 | `.licenserc.yaml` | modified | +2/-3 | Comment wording: the directory is no longer a submodule. |
 | `CONTRIBUTING.md` | modified | +3/-3 | Wording: the directory is no longer a submodule. |
+| `opsroot.json` | modified | +2/-2 | (auto) changed by the vendoring commit itself (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository): standalone-repository file dropped or replaced by the root equivalent |
 | `trustant/ingress.md` | modified | +3/-3 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
 | `trustant/nginx.yaml` | modified | +2/-2 | Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md. |
 | `trustant/opsfile.yml` | modified | +27/-12 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207). |
@@ -1812,6 +1813,20 @@ No file differs from the baseline: the directory is identical to the original gi
 -License headers in this repository are enforced from *this* directory:
 +License headers in this directory are enforced from *this* directory:
 
+```
+
+#### `opsroot.json`
+
+```diff
+@@ -4,6 +4,6 @@
+     "images": {
+-      "trustant": "ghcr.io/trustant/trustant:trustant_v1.0.2_26.311.1928"
++      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.338.2345"
+     },
+     "version": {
+-      "trustant": "v1.0.2"
++      "trustant": "v1.1.4"
+     }
 ```
 
 #### `trustant/ingress.md`
@@ -1928,7 +1943,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 524 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 526 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1965,7 +1980,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +354/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 40 more |
+| `CHANGELOG.md` | A | +361/-0 |  | 78e38aaa 2026-12-05 Point opsroot.json to the v1.1.4 image of this repository<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 41 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +133/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 20 more |
@@ -2064,7 +2079,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 11 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +634/-0 |  | 13b52a99 2026-12-04 Build the TruACP web bundle before its tests<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 41 more |
+| `legal/VENDORED.md` | A | +635/-0 |  | 78e38aaa 2026-12-05 Point opsroot.json to the v1.1.4 image of this repository<br>13b52a99 2026-12-04 Build the TruACP web bundle before its tests<br>... and 42 more |
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
