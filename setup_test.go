@@ -55,6 +55,28 @@ func runStartupFixture(t *testing.T, script string) (string, error) {
 	return string(output), err
 }
 
+func TestSetupIgnoresWindowsPathEntries(t *testing.T) {
+	raw, err := os.ReadFile("setup.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	begin := strings.Index(source, "linux_only_path() {")
+	end := strings.Index(source, "\nRC_FILES=")
+	if begin < 0 || end <= begin {
+		t.Fatal("setup.sh is missing the Windows PATH filter")
+	}
+	out, err := runStartupFixture(t, "warn() { :; }\nWSL_DISTRO_NAME=fixture\n"+
+		"PATH='/usr/bin:/mnt/c/Program Files/nodejs:/mnt/data/bin:/mnt/d:/bin'\n"+
+		source[begin:end]+"\nprintf '%s' \"$PATH\"\n")
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if want := "/usr/bin:/mnt/data/bin:/bin"; out != want {
+		t.Fatalf("PATH = %q, want %q", out, want)
+	}
+}
+
 func TestSetupOpsInstallerFixture(t *testing.T) {
 	raw, err := os.ReadFile("setup.sh")
 	if err != nil {

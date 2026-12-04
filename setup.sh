@@ -65,6 +65,28 @@ case "${ID:-}" in
      esac ;;
 esac
 
+# A WSL distribution appends the Windows PATH by default. A Windows npm, node or
+# go found there would provision the Windows host instead of this distribution
+# (npm config set rewrites the user's %USERPROFILE%\.npmrc). start.ps1 disables
+# the interop PATH; drop it here for distributions prepared otherwise.
+linux_only_path() {
+  local entry kept=""
+  local -a entries
+  IFS=: read -ra entries <<<"$1"
+  for entry in "${entries[@]}"; do
+    [[ "$entry" =~ ^/mnt/[a-z](/|$) ]] && continue
+    kept="${kept:+$kept:}$entry"
+  done
+  printf '%s' "$kept"
+}
+if [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
+  LINUX_PATH="$(linux_only_path "$PATH")"
+  if [[ "$LINUX_PATH" != "$PATH" ]]; then
+    warn "ignoring the Windows PATH entries (/mnt/<drive>) during setup"
+    export PATH="$LINUX_PATH"
+  fi
+fi
+
 RC_FILES=("$HOME/.bashrc")
 
 # Snapshot the shell's PATH before add_to_path mutates it, so the ~/.local/bin

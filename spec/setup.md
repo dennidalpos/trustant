@@ -30,6 +30,11 @@ local-k3s target, but service forwarding must be supplied explicitly with the
 same pinned `kubefwd` used by `trudev`; repository setup must not rewrite the
 Windows or Linux resolver configuration.
 
+Under WSL, `setup.sh` removes the `/mnt/<drive>` entries from its own `PATH`
+and warns. A distribution that appends the Windows `PATH` (the WSL default,
+which `start.ps1` disables) would otherwise provision the Windows `npm`, `node`
+and `go`, rewriting the Windows user's npm configuration.
+
 Runtime tools are installed for the local user. npm global packages use the
 setup-owned user prefix (default `~/.npm-global`), while uv tools, wrappers, and
 the TruACP launcher remain under `~/.local/bin` and
