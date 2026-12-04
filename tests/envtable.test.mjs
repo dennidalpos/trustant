@@ -64,6 +64,27 @@ test('quotes cannot close the value attribute', async () => {
     assert.ok(tbody.innerHTML.includes('value="&quot;x&quot; onfocus=&#39;y&#39; &lt;b&gt;&amp;"'));
 });
 
+// The list was measured on ops 0.9.0: .env, then the parameters of an action.
+test('values that ops would alter are flagged', async () => {
+    const altered = ['ab$Xcd', 'a"b', 'a #b', "'quoted'", 'a{{b}}', 'a\\\\b', 'a\\', ' a'];
+    const intact = ['', 'plain', "a'b", 'a#b', 'a b', 'a\\b', 'a`b', 'p%21&x=1;y', 'postgres://u:p@h:5432/db?a=b'];
+    for (const value of [...altered, ...intact]) {
+        const { tbody } = await table({ vars: [{ name: 'A', dev_value: value, prod_value: '' }] });
+        const [, warning] = tbody.innerHTML.match(/<p id="[^"]*dev_value-warning"[^>]*>([^<]*)</);
+        assert.equal(warning !== '', altered.includes(value), JSON.stringify(value));
+    }
+});
+
+test('editing a value updates its warning', async () => {
+    const { env, tbody } = await table({ vars: [{ name: 'A', dev_value: 'ok', prod_value: '' }] });
+    const warning = { textContent: '' };
+    tbody.querySelectorAll = (selector) => (selector === '#envTable-0-prod_value-warning' ? [warning] : []);
+    env.update(0, 'prod_value', 'a$B');
+    assert.match(warning.textContent, /altered/);
+    env.update(0, 'prod_value', 'ab');
+    assert.equal(warning.textContent, '');
+});
+
 test('rows are posted with the values they were loaded with', async () => {
     const { env, posts } = await table({ vars: [importRow()] });
     env.update(0, 'prod_value', 'typed');

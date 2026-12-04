@@ -1224,3 +1224,25 @@ behavior while restyling.
 - **Add Variable** adds an empty row, **Add from shared** adds names from the
   shared variables. Both change only the in-memory table until **Commit**. There
   is no import from a local `.env` file on this page.
+
+### Values that `ops` alters
+
+A value passes through two parsers before an action receives it, and neither
+reports a change:
+
+1. `ops` reads `.env` and `.env.<mode>`, which hold `NAME=value` without quotes. It
+   expands `$NAME` and `{{...}}`, cuts the value at ` #`, and removes outer quotes
+   and blanks.
+2. `ide/deploy/deploy.js` of the `ops` tasks inserts the values into the
+   `--param NAME "$NAME"` line and then splits that line like a shell, so `$`, `"`,
+   `\\` and a final `\` are interpreted again.
+
+The copy in `oplugins/` splits the line first, which fixes the second step, but
+`ops` runs the tasks of `trustable-ai/openserverless-task`
+([setup.md](setup.md)), so this takes effect only when they include the change.
+The first step is unchanged.
+
+Until then the shared table (`web/js/envtable.js`) shows a warning under every
+editable value that contains `$`, `"`, `{{`, ` #`, a double backslash or a final one, or that
+begins with `'` or has blanks at its ends. It never blocks saving: the value may
+be used only by the browser build or by a local process.

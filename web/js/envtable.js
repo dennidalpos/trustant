@@ -99,6 +99,18 @@
         return !v.readonly && !(v.dev_value || '').trim();
     }
 
+    // Values `ops` does not hand over unchanged. It expands `$` and `{{`, drops
+    // quotes and cuts at ` #` when it reads .env, then parses quotes and
+    // backslashes again when it builds the parameters of an action
+    // (spec/2a-config.md). Such a value arrives truncated and nothing reports it.
+    function alteredWarning(value) {
+        const text = String(value || '');
+        return /["$]|\\\\|\\$|\s#|^'|\{\{/.test(text) || text !== text.trim() ? ALTERED_WARNING : '';
+    }
+
+    const ALTERED_WARNING = 'Actions may receive this value altered: ops interprets $, quotes, \\, {{ and " #". ' +
+        'Prefer letters, digits, - and _ .';
+
     // Records the values as the server knows them. Posted with the row, they tell
     // the server which cells the user edited: the binding of an untouched import
     // is kept even if its shared value changed meanwhile.
@@ -161,6 +173,9 @@
             const flag = this.highlightMissing && isMissing(v);
             const devClass = flag ? 'nu-input w-full px-2 py-1 text-xs border-red-500' : 'nu-input w-full px-2 py-1 text-xs';
 
+            const warningId = (field) => `${id}-${i}-${field}-warning`;
+            const warning = (field) => `<p id="${warningId(field)}" aria-live="polite" class="text-xs text-[color:var(--nu-signal-text)]">${escapeHtml(alteredWarning(v[field]))}</p>`;
+
             const nameField = (this.readOnly || v.readonly || v.fixed)
                 ? `<span class="nu-code text-xs">${escapeHtml(v.name)}</span>`
                 : `<input type="text" value="${escapeHtml(v.name)}" onchange="${id}.update(${i}, 'name', this.value)"
@@ -183,7 +198,7 @@
                 devField = `<span class="text-xs text-[color:var(--nu-muted)]">${escapeHtml(v.dev_value)}</span>`;
             } else {
                 devField = `<input type="text" value="${escapeHtml(v.dev_value)}" onchange="${id}.update(${i}, 'dev_value', this.value)"
-                    class="${devClass}">`;
+                    aria-describedby="${warningId('dev_value')}" class="${devClass}">${warning('dev_value')}`;
             }
 
             // Same pull-down for production, fed by the production host's pool.
@@ -201,7 +216,7 @@
                 prodField = `<span class="text-xs text-[color:var(--nu-muted)]">${escapeHtml(v.prod_value)}</span>`;
             } else {
                 prodField = `<input type="text" value="${escapeHtml(v.prod_value)}" onchange="${id}.update(${i}, 'prod_value', this.value)"
-                    class="nu-input w-full px-2 py-1 text-xs">`;
+                    aria-describedby="${warningId('prod_value')}" class="nu-input w-full px-2 py-1 text-xs">${warning('prod_value')}`;
             }
 
             const removeBtn = (this.readOnly || v.readonly || v.fixed)
@@ -231,6 +246,10 @@
         if (field === 'name') {
             delete this.vars[index].dev_loaded;
             delete this.vars[index].prod_loaded;
+        }
+        if (field === 'dev_value' || field === 'prod_value') {
+            this.tbody.querySelectorAll(`#${this.instanceId()}-${index}-${field}-warning`)
+                .forEach((el) => { el.textContent = alteredWarning(value); });
         }
         // Re-render only when the flag state could change, so typing in a value
         // does not steal focus from the input being edited.

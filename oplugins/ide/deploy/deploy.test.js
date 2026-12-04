@@ -1,0 +1,94 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+// Added by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { parse } from "shell-quote";
+import { deployAction } from "./deploy.js";
+import { commandArgs } from "./env_utils.js";
+
+const SECRETS = [
+  "plain", "ab$Xcd", "a${HOME}b", "a$$b", "p$", "$1", 'a"b', '"quoted"', "a'b", "a\\b", "a\\\\b", "a\\",
+  "a b", "a #b", "a;b&c|d", "a*b", "a(b)", "a`id`b", '{"k":"v $HOME"}', "è€",
+];
+
+describe("command arguments", () => {
+  test("pass a quoted value unchanged", () => {
+    for (const K of SECRETS) {
+      expect(commandArgs('ops x --param K "$K" --param L "${K}" -z', parse, { K }))
+        .toEqual(["ops", "x", "--param", "K", K, "--param", "L", K, "-z"]);
+    }
+  });
+
+  test("split an unquoted value only at blanks", () => {
+    expect(commandArgs("ops $K end", parse, { K: ' --web "a" $HOME ' })).toEqual(["ops", "--web", '"a"', "$HOME", "end"]);
+    expect(commandArgs('ops $K "$K" end', parse, { K: "" })).toEqual(["ops", "", "end"]);
+    expect(commandArgs("ops a$K/b", parse, { K: "x$y" })).toEqual(["ops", "ax$y/b"]);
+  });
+
+  test("keep the syntax of the command line", () => {
+    const env = { K: "v$X" };
+    expect(commandArgs(`ops '$K' "it's $K" "{\\"k\\":\\"$K\\"}" \${M:-256}`, parse, env))
+      .toEqual(["ops", "$K", "it's v$X", '{"k":"v$X"}', "256"]);
+  });
+});
+
+describe("deployAction", () => {
+  const saved = { ...process.env };
+  const cwd = process.cwd();
+  let dir;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "deploy-test-"));
+    mkdirSync(join(dir, "packages/api"), { recursive: true });
+    writeFileSync(join(dir, "packages/api/hello.py"), '#--param K "$K"\n');
+    writeFileSync(join(dir, "ops"), '#!/bin/sh\nprintf "%s\\n" "$@" >> "$OPS_ARGS"\n[ "$1" != action ] || exit 3\n');
+    chmodSync(join(dir, "ops"), 0o755);
+    Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, OPS_PWD: dir, OPS_ARGS: join(dir, "args"), K: 'ab$Xcd"e' });
+    process.chdir(dir);
+  });
+
+  afterAll(() => {
+    process.chdir(cwd);
+    for (const name of ["PATH", "OPS_PWD", "OPS_ARGS", "K"]) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    rmSync(dir, { recursive: true });
+  });
+
+  test("gives ops the whole secret and keeps it out of the log", async () => {
+    const lines = [];
+    const log = console.log;
+    console.log = (...args) => lines.push(args.join(" "));
+    try {
+      await deployAction("packages/api/hello.py");
+    } finally {
+      console.log = log;
+    }
+    expect(readFileSync(join(dir, "args"), "utf8"))
+      .toBe('package\nupdate\napi\naction\nupdate\napi/hello\npackages/api/hello.py\n--param\nK\nab$Xcd"e\n');
+    expect(lines.join("\n")).toContain("command failed (3)");
+    expect(lines.join("\n")).not.toContain("ab$Xcd");
+  });
+});

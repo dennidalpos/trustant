@@ -49,6 +49,13 @@ All notable changes to Trustant are listed here. The latest release tag is
 - **Deploy target:** Commit, Revert, Redeploy, Undeploy and Git Pull > Deploy
   always act on the development environment of their own application. Before,
   they used the last `ops` login, which after a publish was production.
+- **Publish** stops the watcher and preview of the application open in Edit before
+  it logs in to production, and restarts them at the end. Before, a file saved
+  meanwhile could be deployed to production, and the watcher stayed stopped after
+  the publish.
+- The variables editor warns about values that `ops` passes to actions altered,
+  such as passwords containing `$` or `"`. The copy of the `ops` deploy task in
+  `oplugins/` passes them unchanged; the installed `ops` still uses the upstream one.
 - **Commits made by the assistant or in a terminal** are saved by Commit even
   when the files have no changes, and count as work to save when going back.
   `GET /api/git/status` reports them as `ahead`.

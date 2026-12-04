@@ -87,6 +87,8 @@ REASONS = {
     "oplugins/admin/opsfile.yml": "Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user. Includes the Apache 4(b) modification notice.",
     "oplugins/admin/ingress/opsfile.yml": "Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice.",
     "oplugins/debug/runtime/invoke.py": "Code quality: `!= None` becomes `is not None`; bare `except:` becomes `except Exception:` (a bare except also swallows KeyboardInterrupt and SystemExit); a comment clarifies payload handling.",
+    "oplugins/ide/deploy/deploy.js": "Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). Plus the Apache 4(b) modification notice.",
+    "oplugins/ide/deploy/env_utils.js": "New commandArgs: the command line is split before the values are inserted. expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice.",
     "oplugins/ide/deploy/package.json": "Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217).",
     "oplugins/ide/deploy/bun.lock": "Lockfile regenerated for the glob 14.0.2 update (commit 64a17b2) and the 14.0.6 security update (bun 1.3.14).",
     "oplugins/prereq.yml": "Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header.",

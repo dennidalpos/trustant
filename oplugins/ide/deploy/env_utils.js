@@ -15,19 +15,38 @@
  * KIND, either express or implied.  See the License for the
  * specific language governing permissions and limitations
  * under the License.
+ *
+ * Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
  */
 
-export function expandEnv(str, env = process.env) {
+/**
+ * Expand the variables of a command line.
+ * `mark` receives every value taken from the environment, and whether it stands
+ * inside double quotes, and returns the text to insert.
+ */
+export function expandEnv(str, env = process.env, mark = (value) => value) {
   // Stato per sapere se siamo dentro apici singoli
   let inSingleQuotes = false;
+  let inDoubleQuotes = false;
   let result = "";
   let i = 0;
 
   while (i < str.length) {
     const ch = str[i];
 
+    // An escaped double quote neither opens nor closes a string
+    if (ch === "\\" && str[i + 1] === '"' && !inSingleQuotes) {
+      result += '\\"';
+      i += 2;
+      continue;
+    }
+
+    if (ch === '"' && !inSingleQuotes) {
+      inDoubleQuotes = !inDoubleQuotes;
+    }
+
     // Toggle apici singoli (niente espansione all'interno)
-    if (ch === "'") {
+    if (ch === "'" && !inDoubleQuotes) {
       inSingleQuotes = !inSingleQuotes;
       result += ch;
       i++;
@@ -50,11 +69,13 @@ export function expandEnv(str, env = process.env) {
         if (match) {
           const [, name, op, def] = match;
           let val = env[name];
+          let fromEnv = true;
           if ((op === ":-" && (!val || val === "")) || (op === ":=" && (!val || val === ""))) {
             val = def ?? "";
+            fromEnv = false;
             if (op === ":=") env[name] = val; // assegna
           }
-          result += val ?? "";
+          result += fromEnv ? mark(val ?? "", inDoubleQuotes) : val;
         } else {
           result += "${" + expr + "}";
         }
@@ -69,7 +90,7 @@ export function expandEnv(str, env = process.env) {
           else if (name === "?") val = "0"; // Cannot determine actual exit code without execution context
           else if (name === "#") val = "0";
           else if (name === "!") val = "";
-          else val = env[name] ?? "";
+          else val = mark(env[name] ?? "", inDoubleQuotes);
           result += val;
           i += 1 + name.length;
         } else {
@@ -83,4 +104,27 @@ export function expandEnv(str, env = process.env) {
     }
   }
   return result;
+}
+
+/**
+ * Split a command line into arguments as a shell does: first the words and the
+ * quotes, then the values. Parsing the expanded text instead would read `$`,
+ * quotes and `#` inside a secret as syntax and pass it on truncated.
+ * @param cmd the command line
+ * @param parse the `parse` function of shell-quote
+ * @param env where the variables come from
+ * @returns {string[]}
+ */
+export function commandArgs(cmd, parse, env = process.env) {
+  const values = [];
+  const placeholder = (value) => `\uE000${values.push(value) - 1}\uE001`;
+  const marked = expandEnv(cmd, env, (value, quoted) =>
+    quoted
+      ? placeholder(value)
+      // Outside quotes a value is split at blanks, and an empty one vanishes
+      : value.replace(/\S+/g, placeholder)
+  );
+  return parse(marked)
+    .filter((arg) => typeof arg === "string")
+    .map((arg) => arg.replace(/\uE000(\d+)\uE001/g, (_, index) => values[index]));
 }

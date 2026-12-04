@@ -8,6 +8,7 @@ were modified by the Trustant project:
 - `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user.
 - `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 - `debug/runtime/invoke.py`: payload handling and exception clean-up.
+- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
 - `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 - `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
 - `setup/kubernetes/DEBUG.txt`: documentation change.

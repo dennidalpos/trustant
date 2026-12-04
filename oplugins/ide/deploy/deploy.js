@@ -14,9 +14,11 @@
 // KIND, either express or implied.  See the License for the
 // specific language governing permissions and limitations
 // under the License.
+//
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
 
 import fs from "fs/promises";
-import { expandEnv } from "./env_utils";
+import { commandArgs } from "./env_utils";
 const { parse } = await import("shell-quote");
 
 const MAINS = ["__main__.py", "index.js", "index.php", "main.go"];
@@ -32,8 +34,7 @@ export function setDryRun(b) {
 
 async function exec(cmd) {
   console.log("$", cmd);
-  cmd = expandEnv(cmd);
-  const cmdArgs = parse(cmd).filter((arg) => typeof arg === "string");
+  const cmdArgs = commandArgs(cmd, parse);
 
   const proc = Bun.spawn(cmdArgs, {
     shell: true,
@@ -43,6 +44,7 @@ async function exec(cmd) {
   });
   const code = await proc.exited;
   if (code !== 0) {
+    // cmd still holds the variable names: the values are secrets
     throw new Error(`command failed (${code}): ${cmd}`);
   }
 }

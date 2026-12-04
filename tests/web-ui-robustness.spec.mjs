@@ -446,7 +446,8 @@ test("Back asks for the current status and treats unsaved commits as work", asyn
   // Files written after the last poll.
   status = { clean: false, changed: 3, added: 0, deleted: 0, ahead: 0 };
   await page.locator("#backBtn").click();
-  await expect(page.locator("#unsavedTitle")).toHaveText("Uncommitted Changes");
+  // The title is in the page before the dialog opens, so wait for the dialog.
+  await expect(page.getByRole("dialog", { name: "Uncommitted Changes" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   status = null;
@@ -582,4 +583,22 @@ test("registration answers count only from the registration frame", async ({ pag
     cancelRegister();
     return done;
   })).toBe(false);
+});
+
+test("the variables editor warns about a value ops would alter", async ({ page }) => {
+  const errors = await open(page, "/appconfig.html?app=demo", (url) =>
+    url.pathname === "/api/appconfig/demo"
+      ? { json: { vars: [{ name: "PW", dev_value: "ab$Xcd", prod_value: "plain" }] } }
+      : null,
+  );
+  const [dev, prod] = [1, 2].map((i) => page.locator("tbody input").nth(i));
+  await expect(dev).toHaveAccessibleDescription(/may receive this value altered/);
+  await expect(prod).toHaveAccessibleDescription("");
+  await dev.fill("abcd");
+  await prod.fill('a"b');
+  await prod.press("Tab");
+  await expect(dev).toHaveAccessibleDescription("");
+  await expect(prod).toHaveAccessibleDescription(/may receive this value altered/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  expect(errors).toEqual([]);
 });
