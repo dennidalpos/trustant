@@ -36,31 +36,24 @@ import (
 	"time"
 )
 
-// appPasswordAlphabet is deliberately alphanumeric: the value is passed to
-// `ops admin adduser` on a command line and stored in trustant.json, so
-// shell-significant characters would only create quoting hazards.
+// appPasswordAlphabet is deliberately alphanumeric: the value passes through
+// the shell of `ops admin adduser`, so shell-significant characters would only
+// create quoting hazards.
 const appPasswordAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 const appPasswordLength = 20
 
-// generateAppPassword returns a random password for a newly created
-// OpenServerless user. The browser no longer supplies one — see spec/2-repo.md.
 // addOpsUser creates an OpenServerless user with every service enabled. The
 // password travels in OPS_ADMIN_PASSWORD so it is not visible in the process
-// list. An ops whose adduser still requires the positional password rejects
-// that form with its usage text; only then is the legacy argv form tried, so
-// hosts that have not picked up the updated plugin keep working.
+// list. The tasks in oplugins/ read it (OPS_ROOT, see ops_command.go).
 func addOpsUser(name, email, password string) ([]byte, error) {
 	cmd := exec.Command("ops", "admin", "adduser", name, email, "--all")
 	cmd.Env = append(os.Environ(), "OPS_ADMIN_PASSWORD="+password)
-	output, err := cmd.CombinedOutput()
-	if err == nil || !strings.Contains(string(output), "Usage:") {
-		return output, err
-	}
-	log.Printf("ops admin adduser does not accept OPS_ADMIN_PASSWORD; retrying with the legacy positional password")
-	return exec.Command("ops", "admin", "adduser", name, email, password, "--all").CombinedOutput()
+	return cmd.CombinedOutput()
 }
 
+// generateAppPassword returns a random password for a newly created
+// OpenServerless user. The browser no longer supplies one — see spec/2-repo.md.
 func generateAppPassword() (string, error) {
 	limit := big.NewInt(int64(len(appPasswordAlphabet)))
 	out := make([]byte, appPasswordLength)

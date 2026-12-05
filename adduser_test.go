@@ -38,32 +38,13 @@ func TestAddOpsUserKeepsPasswordOutOfArgv(t *testing.T) {
 	}
 }
 
-func TestAddOpsUserFallsBackForOldOps(t *testing.T) {
-	// An older ops requires the positional password and answers with usage.
-	logPath := installFakeOps(t, `
-if [ "$#" -lt 6 ]; then
-  echo "Usage:"
-  echo "  admin adduser <username> <email> <password> [--all]"
-  exit 1
-fi
-exit 0
-`)
-	if out, err := addOpsUser("demoapp1", "demoapp1@example.com", "s3cret-pw"); err != nil {
-		t.Fatalf("addOpsUser: %v %s", err, out)
-	}
-	calls := readCalls(t, logPath)
-	if len(calls) != 2 || calls[1] != "admin adduser demoapp1 demoapp1@example.com s3cret-pw --all|" {
-		t.Fatalf("expected an env attempt then a legacy retry, got %q", calls)
-	}
-}
-
-func TestAddOpsUserDoesNotRetryOtherFailures(t *testing.T) {
-	logPath := installFakeOps(t, "echo boom\nexit 3\n")
+func TestAddOpsUserNeverRetriesWithThePasswordInArgv(t *testing.T) {
+	logPath := installFakeOps(t, "echo Usage:\nexit 1\n")
 	out, err := addOpsUser("demoapp1", "demoapp1@example.com", "s3cret-pw")
-	if err == nil || !strings.Contains(string(out), "boom") {
+	if err == nil || !strings.Contains(string(out), "Usage:") {
 		t.Fatalf("expected the original failure, got err=%v out=%q", err, out)
 	}
-	if calls := readCalls(t, logPath); len(calls) != 1 {
-		t.Fatalf("a non-usage failure must not retry: %q", calls)
+	if calls := readCalls(t, logPath); len(calls) != 1 || strings.Contains(strings.Split(calls[0], "|")[0], "s3cret-pw") {
+		t.Fatalf("unexpected calls: %q", calls)
 	}
 }

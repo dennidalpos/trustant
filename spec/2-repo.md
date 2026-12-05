@@ -70,12 +70,12 @@ If it is not an error, the user exists then use the returned value as `<local-pa
 
 If it is an error:
 - generate a random 20-character alphanumeric `<local-password>` with
-  `crypto/rand`. The alphabet is deliberately alphanumeric: the value is passed
-  on a command line and stored in `trustant.json`, so shell-significant
-  characters would only create quoting hazards.
+  `crypto/rand`. The alphabet is deliberately alphanumeric: the value passes
+  through the shell of `ops admin adduser`, so shell-significant characters would
+  only create quoting hazards.
 - create the user with
 
-`ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`; an older `ops` that still requires the positional password is retried once with `<local-password>` as an argument)
+`ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
 
 Return error if fails, otherwise return a warning that a user with this name
 already existed and its existing local password was reused.
