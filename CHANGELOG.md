@@ -5,6 +5,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Security
+
+- Deleting an application also deletes its actions, packages, triggers and
+  rules. Before, they stayed stored, and a new application with the same name
+  got them back with their parameters.
+
 ## trustant_v1.1.4_26.339.1843
 
 ### Fixed

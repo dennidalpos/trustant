@@ -178,7 +178,9 @@ operation. It returns 404 when the bare repository is absent.
 1. If this app is active, verify the live TruACP group belongs to its workbench,
    stop it and clear its runtime markers. Runtime cleanup errors return 409.
 2. Check for the local OpenServerless user. Run `ops admin deleteuser <name>`
-   if the user exists. Retry failed checks or commands up to twice within the
+   if the user exists. The task first deletes the rules, triggers, actions and
+   packages of the namespace with the user's key, and fails if any remain, so a
+   new app with the same name never gets them back. Retry failed checks or commands up to twice within the
    same request, rechecking user existence before each deletion. Ingress and
    user deletion tolerate resources that are already absent. If cleanup still
    cannot be confirmed, return 502 and retain the application data for retry.

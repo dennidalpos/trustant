@@ -5,7 +5,7 @@ This directory is a vendored copy of https://github.com/trustable-ai/openserverl
 LICENSE and NOTICE are unchanged. As required by Apache-2.0 section 4(b), these files
 were modified by the Trustant project:
 
-- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user.
+- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user, and empties the namespace (rules, triggers, actions, packages) before the user is deleted, so a new user with the same name does not get them back.
 - `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 - `debug/runtime/invoke.py`: payload handling and exception clean-up.
 - `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.

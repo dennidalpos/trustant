@@ -39,7 +39,7 @@ Usage:
 ## Commands
 ```
   admin adduser       create a new user in OpenServerless with the username, email and password provided; the password may be given in the OPS_ADMIN_PASSWORD environment variable instead of the command line, which keeps it out of the process list
-  admin deleteuser    delete a user from the OpenServerless installation via the username provided
+  admin deleteuser    delete a user from the OpenServerless installation via the username provided; its rules, triggers, actions and packages are deleted first, so a new user with the same name starts with an empty namespace
   admin listuser      list all the secrets of an user (default list all the users)
   admin sso unbind    remove SSO binding while preserving the OpenServerless namespace
   admin compact       create a one shot job which executes couchdb compact against all available dbs

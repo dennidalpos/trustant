@@ -55,6 +55,53 @@ tasks:
           exit 1
         fi
         {{.DRY}} ops admin ingress undeploy U="{{._username_}}"
+      # Trustant: empty the namespace before its user goes. Deleting wsku leaves
+      # the rules, triggers, actions and packages stored for the namespace, and a
+      # new user with the same name gets them back, parameters included. It uses
+      # the user's own key, from a private file, never a command line.
+      - |
+        AUTH="$(kubectl -n openserverless get wsku/{{._username_}} --ignore-not-found -o jsonpath='{.spec.auth}')"
+        test -n "$AUTH" || exit 0
+        if test -n "{{.DRY}}"
+        then
+          {{.DRY}} empty the namespace {{._username_}}
+          exit 0
+        fi
+        APIHOST="$(kubectl -n openserverless get cm/config -o jsonpath='{.metadata.annotations.apihost}')"
+        test -n "$APIHOST" || die "cannot find the API host to empty the namespace {{._username_}}"
+        PROPS="$(mktemp)"
+        chmod 600 "$PROPS"
+        printf 'APIHOST=%s\nAUTH=%s\n' "$APIHOST" "$AUTH" > "$PROPS"
+        export WSK_CONFIG_FILE="$PROPS"
+        if ! $OPS -wsk action list --limit 1 >/dev/null 2>&1
+        then
+          rm -f "$PROPS"
+          die "cannot reach the namespace {{._username_}} at $APIHOST to empty it"
+        fi
+        entities() {
+          $OPS -wsk "$1" list --limit 200 2>/dev/null | awk 'NR>1 {print $1}' | sed 's|^/{{._username_}}/||'
+        }
+        for I in 1 2 3 4 5 6 7 8 9 10
+        do
+          LEFT=""
+          for KIND in rule trigger action package
+          do
+            for NAME in $(entities $KIND)
+            do
+              LEFT="yes"
+              $OPS -wsk $KIND delete "$NAME" >/dev/null 2>&1 || true
+            done
+          done
+          test -n "$LEFT" || break
+        done
+        REMAINING=""
+        for KIND in rule trigger action package
+        do
+          REMAINING="$REMAINING$(entities $KIND | sed "s|^|$KIND |" | tr '\n' ' ')"
+        done
+        rm -f "$PROPS"
+        test -z "$REMAINING" || die "cannot empty the namespace {{._username_}}, still there: $REMAINING"
+        echo "Namespace {{._username_}} emptied"
       - |
         {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}} --ignore-not-found=true
         {{.DRY}}  $OPS -config -r {{._username_}}
