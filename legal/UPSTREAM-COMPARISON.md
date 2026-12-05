@@ -1736,7 +1736,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `opsroot.json` | modified | +2/-2 | Deploy image: ghcr.io/dennidalpos/trustant with the current release tag and version v1.1.4 instead of the upstream v1.0.2 image (#204). Every release build updates it. |
 | `trustant/ingress.md` | modified | +3/-3 | Security: the instruction that generates the ingresses sends truacp.miniops.me and vite.miniops.me to port 8910 (the Trustant server, which proxies to TruACP on 4096 and Vite on 5173 and checks the host session when local authentication is on) instead of exposing them on 4096 and 5173 directly. Previously kept as patches/oplugins-truinst-truacp-ingress.patch (applied by patches/apply.sh); now committed in the file itself. |
 | `trustant/nginx.yaml` | modified | +2/-2 | Security: the truacp-ing and vite-ing ingress backend port is 8910 instead of 4096 and 5173, so truacp.$DOMAIN and vite.$DOMAIN go through the Trustant host session gate (middleware.go, hostGate). Matches ingress.md. |
-| `trustant/opsfile.yml` | modified | +27/-12 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207), checks the ingress controller the ingress task used and accepts an Ollama outside k3s that answers the runtime; deploy waits until Trustant answers in the pod; undeploy no longer removes Tika, which deploy does not create (#212). |
+| `trustant/opsfile.yml` | modified | +54/-15 | Security: the kubeconfig secret is created from mode-600 temporary files that are removed afterwards, not from the command line. doctor expects the workspace to belong to the real trustant uid (#202, #207), checks the ingress controller the ingress task used and accepts an Ollama outside k3s that answers the runtime; deploy waits until Trustant answers in the pod; undeploy no longer removes Tika, which deploy does not create (#212). |
 | `trustant/sts.yaml` | modified | +0/-6 | Security: the trustant-svc Service exposes only 8910; ports 4096 (TruACP) and 5173 (Vite) are no longer reachable from other pods and are served through the Trustant server, which checks the host session. |
 | `trustant/traefik.yaml` | modified | +2/-2 | Security: same change as nginx.yaml for the Traefik ingress: truacp-ing and vite-ing backend port 8910 instead of 4096 and 5173. |
 
@@ -1855,7 +1855,30 @@ No file differs from the baseline: the directory is identical to the original gi
 +      rm -f _kubeconfig _kubeconfig.b64
 +      exit $RC
 
-@@ -264,4 +273,10 @@ tasks:
+@@ -228,2 +237,13 @@ tasks:
+       - ops setup kubernetes wait OBJECT=po/trustant-0 COND=true
++      # The pod is ready minutes before its start script launches the services:
++      # wait until Trustant answers, so doctor finds them running.
++      - |
++        for _ in $(seq 1 180); do
++          CODE="$(kubectl -n openserverless exec trustant-0 -c trustant -- curl -s -o /dev/null -m 5 -w '%{http_code}' http://localhost:8910/ 2>/dev/null || true)"
++          case "${CODE}" in
++            ""|000) sleep 5 ;;
++            *) echo "Trustant answers in trustant-0."; exit 0 ;;
++          esac
++        done
++        die "Trustant did not answer on port 8910 of trustant-0 within 15 minutes"
+       - echo "Trustant image deployed:"
+@@ -241,2 +261,4 @@ tasks:
+       # predates the trustant rename.
++      # Tika is not listed: deploy does not create it (the installer runs the
++      # tika task), so redeploy would remove it for good.
+       - >
+@@ -248,3 +270,2 @@ tasks:
+         ing/trustable-ing ing/opencode-ing
+-        sts/tika svc/tika cm/tika-config
+
+@@ -264,4 +285,10 @@ tasks:
        test -d /home/trustant/workspace || die "Missing /home/trustant/workspace"
 -      OWNER="$(stat -c '%u:%g' /home/trustant/workspace 2>/dev/null || stat -f '%u:%g' /home/trustant/workspace 2>/dev/null || true)"
 -      test "${OWNER}" = "1000:1000" || die "Unexpected /home/trustant/workspace ownership: ${OWNER:-unknown}, expected 1000:1000"
@@ -1868,6 +1891,25 @@ No file differs from the baseline: the directory is identical to the original gi
 +      fi
 +      test "${OWNER}" = "${EXPECTED}" || die "Unexpected /home/trustant/workspace owner: ${OWNER:-unknown}, expected uid ${EXPECTED}"
        kubectl -n openserverless get pod/trustant-0 >/dev/null 2>&1 || die "Missing pod openserverless/trustant-0"
+@@ -269,4 +296,16 @@ tasks:
+       kubectl -n openserverless get ing/trustant-ing ing/truacp-ing ing/vite-ing >/dev/null 2>&1 || die "Missing Trustant ingresses"
+-      kubectl -n ingress-nginx get deploy/default-nginx svc/default-nginx ing/default-nginx-catchall >/dev/null 2>&1 || die "Missing OpenServerless proxy/catch-all"
+-      kubectl -n openserverless get svc/ollama >/dev/null 2>&1 || die "Missing Ollama k3s service"
++      # The controller the ingress task wrote the ingresses for.
++      case "{{.INGRESS}}" in
++        traefik)
++          kubectl -n kube-system get svc/traefik >/dev/null 2>&1 || die "Missing Traefik ingress controller" ;;
++        *)
++          kubectl -n ingress-nginx get deploy/default-nginx svc/default-nginx ing/default-nginx-catchall >/dev/null 2>&1 || die "Missing OpenServerless proxy/catch-all" ;;
++      esac
++      # Without the k3s service the runtime uses the OLLAMA_ENDPOINT of its .env,
++      # by default the Ollama that supervisord starts in the pod.
++      if ! kubectl -n openserverless get svc/ollama >/dev/null 2>&1; then
++        kubectl -n openserverless exec trustant-0 -c trustant -- sh -c \
++          'E="$(grep -m1 "^OLLAMA_ENDPOINT=" /home/trustant/.env | cut -d= -f2-)"; curl -fsS -m 10 "${E:-http://localhost:11434}/api/version"' >/dev/null 2>&1 \
++          || die "Ollama does not answer: no k3s service openserverless/ollama and no reply at the OLLAMA_ENDPOINT of the runtime"
++      fi
+       if test -f /etc/systemd/system/k3s.service.d/blockports.conf && grep -q -- '--dports 80,443' /etc/systemd/system/k3s.service.d/blockports.conf; then
 ```
 
 #### `trustant/sts.yaml`
@@ -1900,7 +1942,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 535 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 537 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1937,7 +1979,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +382/-0 |  | 49675a53 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.0403 image<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 43 more |
+| `CHANGELOG.md` | A | +392/-0 |  | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>49675a53 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.0403 image<br>... and 44 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
@@ -2041,7 +2083,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +446/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>3bac9ad4 2026-12-05 Legal: give the reason of the opsroot.json change<br>... and 23 more |
+| `legal/upstream_compare.py` | A | +446/-0 |  | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 24 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2135,7 +2177,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/authentication.md` | M | +290/-6 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 18 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/build.md` | M | +99/-68 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 11 more |
+| `spec/build.md` | M | +109/-69 |  | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 12 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/install.md` | M | +14/-4 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>5420481e 2026-12-03 Let TRUSTANT_URL choose the repository install clones<br>... and 2 more |
 | `spec/issue98-action-workflow-e2e.svg` | D | +0/-50 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -2160,7 +2202,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +10/-13 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `start.sh` | M | +213/-200 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 13 more |
-| `start_script_test.go` | M | +431/-7 | **yes** | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 5 more |
+| `start_script_test.go` | M | +485/-7 | **yes** | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
