@@ -1054,20 +1054,21 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
-- Files changed since the baseline: 16; every other file is identical to the baseline.
+- Files changed since the baseline: 17; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +19/-0 | (auto) 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app; ... and 1 more |
+| `TRUSTANT-CHANGES.md` | added | +20/-0 | (auto) 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; ... and 2 more |
 | `admin/docopts.md` | modified | +3/-2 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list. Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
 | `admin/opsfile.yml` | modified | +10/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user. Includes the Apache 4(b) modification notice. |
 | `debug/runtime/invoke.py` | modified | +3/-2 | Code quality: `!= None` becomes `is not None`; bare `except:` becomes `except Exception:` (a bare except also swallows KeyboardInterrupt and SystemExit); a comment clarifies payload handling. |
 | `ide/deploy/bun.lock` | modified | +7/-27 | Lockfile regenerated for the glob 14.0.2 update (commit 64a17b2) and the 14.0.6 security update (bun 1.3.14). |
-| `ide/deploy/deploy.js` | modified | +5/-3 | Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). Plus the Apache 4(b) modification notice. |
-| `ide/deploy/deploy.test.js` | added | +122/-0 | (auto) 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task |
+| `ide/deploy/deploy.js` | modified | +35/-34 | Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). A failed package update no longer leaves the action marked as deploying (#219), and each deployed action is recorded for undeploy (#220). Plus the Apache 4(b) modification notice. |
+| `ide/deploy/deploy.test.js` | added | +181/-0 | (auto) 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task |
 | `ide/deploy/env_utils.js` | modified | +74/-4 | New commandArgs: the command line is split before the values are inserted, and the strings of `--param` are passed as JSON (#209). expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/package.json` | modified | +1/-1 | Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217). |
+| `ide/deploy/syncDeployInfo.js` | modified | +36/-0 | New addActionToDeployInfo: every deployed action, also those deployed by the watcher, is recorded in .ops/deployment.json so undeploy removes it (#220). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/watch.js` | modified | +25/-8 | The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/watch.test.js` | modified | +19/-1 | Tests for the add events and the files that are not actions (#217). Plus the Apache 4(b) modification notice. |
 | `ide/opsfile.yml` | modified | +6/-5 | `login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). Plus the Apache 4(b) modification notice. |
@@ -1081,7 +1082,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustable-ai/openserverless-task
@@ -1093,6 +1094,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +- `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 +- `debug/runtime/invoke.py`: payload handling and exception clean-up.
 +- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
++- `ide/deploy/deploy.js`, `ide/deploy/syncDeployInfo.js`: an action whose `ops package update` failed is deployed again at the next save, and every deployed action is recorded in `.ops/deployment.json`, so `ide undeploy` also removes the actions deployed by the watcher. `ide/deploy/deploy.test.js` covers both.
 +- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. `ide/deploy/watch.test.js` covers it.
 +- `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
 +- `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
@@ -1188,7 +1190,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 #### `ide/deploy/deploy.js`
 
 ```diff
-@@ -16,5 +16,7 @@
+@@ -16,5 +16,8 @@
  // under the License.
 +//
 +// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
@@ -1196,20 +1198,96 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
  import fs from "fs/promises";
 -import { expandEnv } from "./env_utils";
 +import { commandArgs } from "./env_utils";
++import { addActionToDeployInfo } from "./syncDeployInfo.js";
  const { parse } = await import("shell-quote");
-@@ -34,4 +36,3 @@ async function exec(cmd) {
+@@ -34,4 +37,3 @@ async function exec(cmd) {
    console.log("$", cmd);
 -  cmd = expandEnv(cmd);
 -  const cmdArgs = parse(cmd).filter((arg) => typeof arg === "string");
 +  const cmdArgs = commandArgs(cmd, parse);
 
-@@ -45,2 +46,3 @@ async function exec(cmd) {
+@@ -45,2 +47,3 @@ async function exec(cmd) {
    if (code !== 0) {
 +    // cmd still holds the variable names: the values are secrets
      throw new Error(`command failed (${code}): ${cmd}`);
+@@ -94,6 +97,2 @@ export async function buildAction(pkg, action) {
+ export async function deployAction(artifact) {
+-  let pkg = "",
+-    name = "",
+-    typ = "";
+-
+   if (activeDeployments.has(artifact)) {
+@@ -103,2 +102,8 @@ export async function deployAction(artifact) {
+
++  const sp = artifact.split("/");
++  const spData = sp[sp.length - 1].split(".");
++  const name = spData[0];
++  const typ = spData[1];
++  const pkg = sp[1];
++
+   activeDeployments.set(artifact, true);
+@@ -109,35 +114,31 @@ export async function deployAction(artifact) {
+
++  // WHY: an error of `ops package update` used to leave the artifact marked
++  // active, so every later save of it only went to the queue and the action
++  // was never deployed again until the watcher restarted.
+   try {
+-    const sp = artifact.split("/");
+-    const spData = sp[sp.length - 1].split(".");
+-    name = spData[0];
+-    typ = spData[1];
+-    pkg = sp[1];
+-  } catch(error) {
+-
+-    console.log("❌ cannot deploy", artifact, "Error:", error.message);
+-    return;
+-  }
+-
+-  await deployPackage(pkg);
++    await deployPackage(pkg);
+
+-  let toInspect;
+-  if (typ === "zip") {
+-    const base = artifact.slice(0, -4);
+-    toInspect = MAINS.map((m) => `${base}/${m}`);
+-  } else {
+-    toInspect = [artifact];
+-  }
++    let toInspect;
++    if (typ === "zip") {
++      const base = artifact.slice(0, -4);
++      toInspect = MAINS.map((m) => `${base}/${m}`);
++    } else {
++      toInspect = [artifact];
++    }
+
+-  const args = (await extractArgs(toInspect)).join(" ");
+-  const actionName = `${pkg}/${name}`;
++    const args = (await extractArgs(toInspect)).join(" ");
++    const actionName = `${pkg}/${name}`;
+
+-  try {
+-    await exec(`ops action update ${actionName} ${artifact} ${args}`);
+-  } catch(error) {
+-    console.log("❌ cannot deploy", artifact, "Error:", error.message);
++    try {
++      await exec(`ops action update ${actionName} ${artifact} ${args}`);
++      // Undeploy removes what .ops/deployment.json lists: record the actions
++      // deployed by the watcher or one by one, not only those of a scan.
++      addActionToDeployInfo(pkg, name);
++    } catch(error) {
++      console.log("❌ cannot deploy", artifact, "Error:", error.message);
++    }
++  } finally {
++    activeDeployments.delete(artifact);
+   }
+
+-  activeDeployments.delete(artifact);
+-
+   if (queue.length > 0) {
 ```
 
-`ide/deploy/deploy.test.js`: 124 diff lines, not reproduced (`git diff vendor/oplugins-baseline^{tree} HEAD:oplugins -- ide/deploy/deploy.test.js`).
+`ide/deploy/deploy.test.js`: 183 diff lines, not reproduced (`git diff vendor/oplugins-baseline^{tree} HEAD:oplugins -- ide/deploy/deploy.test.js`).
 
 #### `ide/deploy/env_utils.js`
 
@@ -1325,6 +1403,53 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -    "glob": "=12.0.0",
 +    "glob": "=14.0.6",
      "shell-quote": "^1.8.3",
+```
+
+#### `ide/deploy/syncDeployInfo.js`
+
+```diff
+@@ -17,2 +17,4 @@
+
++// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
++
+ import {existsSync, mkdirSync, writeFileSync, readFileSync} from "fs";
+@@ -70,2 +72,36 @@ export function syncDeployInfo(packages, deployments) {
+
++/**
++ * Adds one deployed action, and its package, to the deployment information,
++ * so that undeploy removes it too. Deploying the same action again changes
++ * nothing. A failure is logged and never fails the deploy.
++ *
++ * @param {string} pkg - The package name.
++ * @param {string} action - The action name inside the package.
++ * @return {boolean} - True if the information is saved.
++ */
++export function addActionToDeployInfo(pkg, action) {
++    try {
++        let deploymentInfo = { packages: [], packageActions: {} };
++        if (existsSync('.ops/deployment.json')) {
++            deploymentInfo = JSON.parse(readFileSync('.ops/deployment.json', 'utf8'));
++        } else if (!existsSync('.ops')) {
++            mkdirSync('.ops', { recursive: true });
++        }
++        const packages = Array.isArray(deploymentInfo.packages) ? deploymentInfo.packages : [];
++        const packageActions = deploymentInfo.packageActions || {};
++        const actions = Array.isArray(packageActions[pkg]) ? packageActions[pkg] : [];
++        if (packages.includes(pkg) && actions.includes(action)) {
++            return true;
++        }
++        if (!packages.includes(pkg)) packages.push(pkg);
++        if (!actions.includes(action)) actions.push(action);
++        packageActions[pkg] = actions;
++        writeFileSync('.ops/deployment.json', JSON.stringify({ ...deploymentInfo, packages, packageActions }, null, 2));
++        return true;
++    } catch (error) {
++        console.error(`Error recording ${pkg}/${action} in the deployment information:`, error);
++        return false;
++    }
++}
++
+ /**
 ```
 
 #### `ide/deploy/watch.js`
@@ -2024,7 +2149,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 541 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 543 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2061,7 +2186,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +397/-0 |  | 652a28fd 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.1542 image<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 46 more |
+| `CHANGELOG.md` | A | +404/-0 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>652a28fd 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.1542 image<br>... and 47 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
@@ -2161,11 +2286,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 11 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +638/-0 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 44 more |
+| `legal/VENDORED.md` | A | +639/-0 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 45 more |
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +448/-0 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>... and 25 more |
+| `legal/upstream_compare.py` | A | +449/-0 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 26 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2249,7 +2374,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +244/-61 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
-| `spec/4-launch.md` | M | +158/-62 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 22 more |
+| `spec/4-launch.md` | M | +161/-63 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 23 more |
 | `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
 | `spec/6-publish.md` | M | +25/-3 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 5 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
