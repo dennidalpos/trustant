@@ -1058,10 +1058,10 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +20/-0 | (auto) 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; ... and 2 more |
-| `admin/docopts.md` | modified | +3/-2 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list. Plus the Apache 4(b) modification notice. |
+| `TRUSTANT-CHANGES.md` | added | +20/-0 | (auto) c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user; 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; ... and 3 more |
+| `admin/docopts.md` | modified | +4/-3 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list; `admin deleteuser` empties the namespace first (#221). Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
-| `admin/opsfile.yml` | modified | +10/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user. Includes the Apache 4(b) modification notice. |
+| `admin/opsfile.yml` | modified | +57/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user, and empties the namespace with the user's own key before deleting it (#221). Includes the Apache 4(b) modification notice. |
 | `debug/runtime/invoke.py` | modified | +3/-2 | Code quality: `!= None` becomes `is not None`; bare `except:` becomes `except Exception:` (a bare except also swallows KeyboardInterrupt and SystemExit); a comment clarifies payload handling. |
 | `ide/deploy/bun.lock` | modified | +7/-27 | Lockfile regenerated for the glob 14.0.2 update (commit 64a17b2) and the 14.0.6 security update (bun 1.3.14). |
 | `ide/deploy/deploy.js` | modified | +35/-34 | Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). A failed package update no longer leaves the action marked as deploying (#219), and each deployed action is recorded for undeploy (#220). Plus the Apache 4(b) modification notice. |
@@ -1090,7 +1090,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +LICENSE and NOTICE are unchanged. As required by Apache-2.0 section 4(b), these files
 +were modified by the Trustant project:
 +
-+- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user.
++- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user, and empties the namespace (rules, triggers, actions, packages) before the user is deleted, so a new user with the same name does not get them back.
 +- `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 +- `debug/runtime/invoke.py`: payload handling and exception clean-up.
 +- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
@@ -1116,11 +1116,13 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -  admin adduser <username> <email> <password> [--all] [--redis] [--mongodb] [--seaweedfs] [--postgres] [--milvus] [--storagequota=<quota>|auto]
 +  admin adduser <username> <email> [<password>] [--all] [--redis] [--mongodb] [--seaweedfs] [--postgres] [--milvus] [--storagequota=<quota>|auto]
    admin deleteuser <username> [--confirm-namespace-delete]
-@@ -39,3 +40,3 @@ Usage:
+@@ -39,4 +40,4 @@ Usage:
  ```
 -  admin adduser       create a new user in OpenServerless with the username, email and password provided
+-  admin deleteuser    delete a user from the OpenServerless installation via the username provided
 +  admin adduser       create a new user in OpenServerless with the username, email and password provided; the password may be given in the OPS_ADMIN_PASSWORD environment variable instead of the command line, which keeps it out of the process list
-   admin deleteuser    delete a user from the OpenServerless installation via the username provided
++  admin deleteuser    delete a user from the OpenServerless installation via the username provided; its rules, triggers, actions and packages are deleted first, so a new user with the same name starts with an empty namespace
+   admin listuser      list all the secrets of an user (default list all the users)
 ```
 
 #### `admin/ingress/opsfile.yml`
@@ -1143,12 +1145,60 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 @@ -1 +1,2 @@
 +# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
  # Licensed to the Apache Software Foundation (ASF) under one
-@@ -57,3 +58,3 @@ tasks:
+@@ -56,4 +57,51 @@ tasks:
+         {{.DRY}} ops admin ingress undeploy U="{{._username_}}"
++      # Trustant: empty the namespace before its user goes. Deleting wsku leaves
++      # the rules, triggers, actions and packages stored for the namespace, and a
++      # new user with the same name gets them back, parameters included. It uses
++      # the user's own key, from a private file, never a command line.
        - |
 -        {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}}
++        AUTH="$(kubectl -n openserverless get wsku/{{._username_}} --ignore-not-found -o jsonpath='{.spec.auth}')"
++        test -n "$AUTH" || exit 0
++        if test -n "{{.DRY}}"
++        then
++          {{.DRY}} empty the namespace {{._username_}}
++          exit 0
++        fi
++        APIHOST="$(kubectl -n openserverless get cm/config -o jsonpath='{.metadata.annotations.apihost}')"
++        test -n "$APIHOST" || die "cannot find the API host to empty the namespace {{._username_}}"
++        PROPS="$(mktemp)"
++        chmod 600 "$PROPS"
++        printf 'APIHOST=%s\nAUTH=%s\n' "$APIHOST" "$AUTH" > "$PROPS"
++        export WSK_CONFIG_FILE="$PROPS"
++        if ! $OPS -wsk action list --limit 1 >/dev/null 2>&1
++        then
++          rm -f "$PROPS"
++          die "cannot reach the namespace {{._username_}} at $APIHOST to empty it"
++        fi
++        entities() {
++          $OPS -wsk "$1" list --limit 200 2>/dev/null | awk 'NR>1 {print $1}' | sed 's|^/{{._username_}}/||'
++        }
++        for I in 1 2 3 4 5 6 7 8 9 10
++        do
++          LEFT=""
++          for KIND in rule trigger action package
++          do
++            for NAME in $(entities $KIND)
++            do
++              LEFT="yes"
++              $OPS -wsk $KIND delete "$NAME" >/dev/null 2>&1 || true
++            done
++          done
++          test -n "$LEFT" || break
++        done
++        REMAINING=""
++        for KIND in rule trigger action package
++        do
++          REMAINING="$REMAINING$(entities $KIND | sed "s|^|$KIND |" | tr '\n' ' ')"
++        done
++        rm -f "$PROPS"
++        test -z "$REMAINING" || die "cannot empty the namespace {{._username_}}, still there: $REMAINING"
++        echo "Namespace {{._username_}} emptied"
++      - |
 +        {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}} --ignore-not-found=true
          {{.DRY}}  $OPS -config -r {{._username_}}
-@@ -66,3 +67,9 @@ tasks:
+@@ -66,3 +114,9 @@ tasks:
          export EMAIL={{._email_}}
 -        export PASSWORD={{._password_}}
 +        # OPS_ADMIN_PASSWORD keeps the password out of the process list;
@@ -1159,7 +1209,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +        fi
 +        unset OPS_ADMIN_PASSWORD
          export SECRET_USER_AUTH="$($OPS -random -u):$($OPS -random --str 64)"
-@@ -202,2 +209,2 @@ tasks:
+@@ -202,2 +256,2 @@ tasks:
          fi
 -        bun usage/usage.js $FLAG
 \ No newline at end of file
@@ -2149,7 +2199,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 545 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 547 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2186,7 +2236,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +406/-0 |  | 3fb0f4ad 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.1843 image<br>17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>... and 48 more |
+| `CHANGELOG.md` | A | +412/-0 |  | c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>3fb0f4ad 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.1843 image<br>... and 49 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
@@ -2290,7 +2340,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +449/-0 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 26 more |
+| `legal/upstream_compare.py` | A | +449/-0 |  | c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>... and 27 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2369,7 +2419,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
 | `spec/18-shared.md` | M | +61/-10 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 4 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
-| `spec/2-repo.md` | M | +49/-16 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 4 more |
+| `spec/2-repo.md` | M | +51/-16 |  | c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 5 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +244/-61 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
