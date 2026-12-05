@@ -1,9 +1,11 @@
 # Changelog
 
 All notable changes to Trustant are listed here. The latest release tag is
-`trustant_v1.1.4_26.338.2345`.
+`trustant_v1.1.4_26.339.0403`.
 
 ## Unreleased
+
+## trustant_v1.1.4_26.339.0403
 
 ### Security
 
@@ -26,7 +28,6 @@ All notable changes to Trustant are listed here. The latest release tag is
   launched: `ops` failed on it.
 - Numbers that would be rewritten, such as `1.10` or a long identifier, reach the
   actions as text; other numbers, booleans and JSON objects keep their type.
-
 - A regular deploy installs the v1.1.4 image of this repository. Before,
   `opsroot.json` named the old v1.0.2 image.
 
