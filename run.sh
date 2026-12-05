@@ -167,6 +167,11 @@ if [[ -z "$NPM_GLOBAL_PREFIX" || "$NPM_GLOBAL_PREFIX" != /* ]]; then
 fi
 export NPM_CONFIG_PREFIX="$NPM_GLOBAL_PREFIX"
 export PATH="$HOME/.local/bin:$NPM_GLOBAL_PREFIX/bin:$PATH"
+
+# `ops` runs the tasks of this repository, in the app workbenches too, and not
+# the copy it downloaded into ~/.ops. WHY only here and not in setup.sh: with
+# OPS_ROOT set, ops never downloads its tools (bun, kubectl...).
+export OPS_ROOT="$PWD/oplugins"
 for runtime_command in pi pi-acp; do
     command -v "$runtime_command" &>/dev/null \
         || { echo "$runtime_command is missing from the configured npm prefix $NPM_GLOBAL_PREFIX — run ./setup.sh first" >&2; exit 1; }

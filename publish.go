@@ -446,8 +446,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenchPath, apihost string) error {
 	log.Printf("Running ops ide login --mode=production for %s...", app)
 	removeOpsConfig()
-	loginCmd := exec.Command("ops", "ide", "login", "--mode=production")
-	loginCmd.Dir = workbenchPath
+	loginCmd := opsIDECommand(workbenchPath, "login", "--mode=production")
 	if err := runStreamingCommand(w, output, loginCmd); err != nil {
 		return fmt.Errorf("Login failed: %w", err)
 	}
@@ -464,8 +463,7 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 
 	reportProgress(w, 6, "Deploying application...")
 	log.Printf("Running ops ide deploy --mode=production for %s...", app)
-	deployCmd := exec.Command("ops", "ide", "deploy", "--mode=production")
-	deployCmd.Dir = workbenchPath
+	deployCmd := opsIDECommand(workbenchPath, "deploy", "--mode=production")
 	if err := runStreamingCommand(w, output, deployCmd); err != nil {
 		return fmt.Errorf("Deploy failed: %w", err)
 	}

@@ -1228,24 +1228,40 @@ behavior while restyling.
   shared variables. Both change only the in-memory table until **Commit**. There
   is no import from a local `.env` file on this page.
 
-### Values that `ops` alters
+### Exact values in `ops`
 
-A value passes through two parsers before an action receives it, and neither
-reports a change:
+`.env` and `.env.<mode>` hold `NAME=value` without quotes. No way of writing a
+value there is read alike by `ops`, Vite, Bun, Node and Python: `ops`, for
+example, expands `$NAME` and `{{...}}`, cuts the value at ` #`, removes outer
+quotes and blanks, and fails on an unfinished `{{` or on text after a closing
+quote. All of them leave a variable that is already set alone.
 
-1. `ops` reads `.env` and `.env.<mode>`, which hold `NAME=value` without quotes. It
-   expands `$NAME` and `{{...}}`, cuts the value at ` #`, and removes outer quotes
-   and blanks.
-2. `ide/deploy/deploy.js` of the `ops` tasks inserts the values into the
-   `--param NAME "$NAME"` line and then splits that line like a shell, so `$`, `"`,
-   `\\` and a final `\` are interpreted again.
+So the files stay as they are, and every `ops ide` command Trustant starts also
+receives the values of the app in its environment (`opsIDECommand` in
+`ops_command.go`), taken from the config and not parsed back from the files:
 
-The copy in `oplugins/` splits the line first, which fixes the second step, but
-`ops` runs the tasks of `trustable-ai/openserverless-task`
-([setup.md](setup.md)), so this takes effect only when they include the change.
-The first step is unchanged.
+- `TRUSTANT_ENV_PASSED` tells the tasks in `oplugins/ide/opsfile.yml` not to read
+  `.env` and `.env.<mode>`, which `ops` would otherwise parse, and possibly fail on,
+  without using them. An edit of those files by hand has no effect: the variables
+  editor is the place to change a value.
+- The order is the one of `ops`: with `--mode=production` the production values,
+  then the development ones. A name that the app sets in `packages/.env` is left
+  to that file, except in `login` and `devel`, where `.env` comes first.
+- The value of the app, also one in `packages/.env`, replaces one the server
+  inherited, so a `GITHUB_TOKEN` of the server never reaches the action of an app
+  that defines its own.
+- `PATH`, `HOME`, `MONGODB_URI` and the variables that select the tasks or the
+  state of `ops` (`OPS_ROOT`, `OPS_REPO`, `OPS_BRANCH`...) are never taken from the
+  app: its `OPS_REPO` is the app repository, not the one of the tasks.
 
-Until then the shared table (`web/js/envtable.js`) shows a warning under every
-editable value that contains `$`, `"`, `{{`, ` #`, a double backslash or a final one, or that
-begins with `'` or has blanks at its ends. It never blocks saving: the value may
-be used only by the browser build or by a local process.
+`ide/deploy/deploy.js` in `oplugins/` then inserts the values after splitting the
+`--param NAME "$NAME"` line, and passes a string as JSON, because `ops` would put it
+between double quotes without escaping it. A value that is a JSON object, array,
+boolean or plain number still arrives with that type; a number that would be
+rewritten (`1.10`, a long identifier) arrives as a string. `OPS_ROOT` makes `ops` run
+that copy ([start.md](start.md)).
+
+Limit: `ops ide deploy` typed in a terminal reads only the files, so there a value
+with `$`, `{{`, ` #`, outer quotes or outer blanks can still arrive altered, or stop
+the command. Use the buttons of the app page, or the redeploy tool of the assistant. The same holds
+for values written by hand in `packages/.env`.

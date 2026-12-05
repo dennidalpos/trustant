@@ -296,12 +296,11 @@ func opsLoginForApp(app string, production bool) error {
 		return fmt.Errorf("generate env for %s: %w", app, err)
 	}
 	removeOpsConfig()
-	args := []string{"ide", "login"}
+	args := []string{"login"}
 	if production {
 		args = append(args, "--mode=production")
 	}
-	cmd := exec.Command("ops", args...)
-	cmd.Dir = workbenchPath
+	cmd := opsIDECommand(workbenchPath, args...)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("ops ide login for %s: %s", app, strings.TrimSpace(string(output)))
 	}

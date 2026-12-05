@@ -3127,13 +3127,9 @@ func isEnvDistFixedKey(name string) bool {
 }
 
 // generateAppEnvFiles writes .env and .env.production for an app in its
-// workbench directory, filling any declared-but-empty variable from the shared
-// pool (see shared.go).
+// workbench directory.
 func generateAppEnvFiles(appName string) error {
-	if !isSafePathSegment(appName) {
-		return fmt.Errorf("invalid app name %q", appName)
-	}
-	cfg, err := loadTrustantConfig()
+	devVars, prodVars, err := appEnvValues(appName)
 	if err != nil {
 		return err
 	}
@@ -3150,6 +3146,39 @@ func generateAppEnvFiles(appName string) error {
 		return nil
 	}
 
+	order := []string{"OPS_USER", "OPS_PASSWORD", "OPS_APIHOST", "OPS_REPO", "OPS_SKILLS"}
+
+	envPath := filepath.Join(workbenchPath, ".env")
+	if err := writeEnvFile(envPath, devVars, order); err != nil {
+		return fmt.Errorf("failed to write .env: %w", err)
+	}
+
+	if len(prodVars) > 0 {
+		prodPath := filepath.Join(workbenchPath, ".env.production")
+		if err := writeEnvFile(prodPath, prodVars, order); err != nil {
+			return fmt.Errorf("failed to write .env.production: %w", err)
+		}
+	}
+
+	// .env.dist is NOT written here. It is a source file, owned by the Import tab
+	// of the Share dialog (spec/19-import.md): it declares which pool variables
+	// fill this app's variables, and regenerating it from the config would erase
+	// the user's patterns on every launch. The two files are disjoint — .env holds
+	// what has a value, .env.dist what is still to be imported.
+
+	return nil
+}
+
+// appEnvValues returns the development and production variables of an app,
+// filling any declared-but-empty one from the shared pool (see shared.go).
+func appEnvValues(appName string) (devVars, prodVars map[string]string, err error) {
+	if !isSafePathSegment(appName) {
+		return nil, nil, fmt.Errorf("invalid app name %q", appName)
+	}
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return nil, nil, err
+	}
 	appCfg := cfg.Apps[appName]
 	if appCfg == nil {
 		appCfg = &AppConfig{
@@ -3159,7 +3188,7 @@ func generateAppEnvFiles(appName string) error {
 	}
 
 	// Build development env
-	devVars := make(map[string]string)
+	devVars = make(map[string]string)
 	devVars["OPS_USER"] = appName
 	devVars["OPS_PASSWORD"] = appCfg.Password
 	devVars["OPS_APIHOST"] = developmentAPIHost()
@@ -3213,7 +3242,7 @@ func generateAppEnvFiles(appName string) error {
 	}
 
 	// Build production env
-	prodVars := make(map[string]string)
+	prodVars = make(map[string]string)
 	// Production values come from the pool of the app's OWN target host: the
 	// same name on another cluster is a different secret.
 	prodHost := appCfg.Production["OPS_APIHOST"]
@@ -3251,27 +3280,7 @@ func generateAppEnvFiles(appName string) error {
 		}
 	}
 
-	order := []string{"OPS_USER", "OPS_PASSWORD", "OPS_APIHOST", "OPS_REPO", "OPS_SKILLS"}
-
-	envPath := filepath.Join(workbenchPath, ".env")
-	if err := writeEnvFile(envPath, devVars, order); err != nil {
-		return fmt.Errorf("failed to write .env: %w", err)
-	}
-
-	if len(prodVars) > 0 {
-		prodPath := filepath.Join(workbenchPath, ".env.production")
-		if err := writeEnvFile(prodPath, prodVars, order); err != nil {
-			return fmt.Errorf("failed to write .env.production: %w", err)
-		}
-	}
-
-	// .env.dist is NOT written here. It is a source file, owned by the Import tab
-	// of the Share dialog (spec/19-import.md): it declares which pool variables
-	// fill this app's variables, and regenerating it from the config would erase
-	// the user's patterns on every launch. The two files are disjoint — .env holds
-	// what has a value, .env.dist what is still to be imported.
-
-	return nil
+	return devVars, prodVars, nil
 }
 
 // regenerateAllAppEnvFiles regenerates .env files for all apps that have a workbench

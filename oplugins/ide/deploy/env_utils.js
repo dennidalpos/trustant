@@ -106,6 +106,25 @@ export function expandEnv(str, env = process.env, mark = (value) => value) {
   return result;
 }
 
+const PARAM_FLAGS = ["--param", "-p", "--annotation", "-a"];
+
+/**
+ * `ops action update --param NAME VALUE` puts VALUE between double quotes without
+ * escaping it, unless it is valid JSON, which it inserts as it is. So a string is
+ * passed as JSON. Objects, numbers and booleans keep their type, but a number that
+ * would be written in another way (1.10, 1e5, more than 15 digits) stays a string.
+ */
+function paramValue(value) {
+  let json;
+  try {
+    json = JSON.parse(value);
+  } catch {
+    return JSON.stringify(value);
+  }
+  const exact = typeof json === "number" ? String(json) === value : typeof json !== "string";
+  return exact ? value : JSON.stringify(value);
+}
+
 /**
  * Split a command line into arguments as a shell does: first the words and the
  * quotes, then the values. Parsing the expanded text instead would read `$`,
@@ -124,7 +143,14 @@ export function commandArgs(cmd, parse, env = process.env) {
       // Outside quotes a value is split at blanks, and an empty one vanishes
       : value.replace(/\S+/g, placeholder)
   );
-  return parse(marked)
-    .filter((arg) => typeof arg === "string")
-    .map((arg) => arg.replace(/\uE000(\d+)\uE001/g, (_, index) => values[index]));
+  const words = parse(marked).filter((arg) => typeof arg === "string");
+  const args = words.map((arg) => arg.replace(/\uE000(\d+)\uE001/g, (_, index) => values[index]));
+  for (let i = 0; i + 2 < args.length; i++) {
+    if (PARAM_FLAGS.includes(args[i])) {
+      i += 2;
+      // A value written in the source is left to its author
+      if (args[i] !== words[i]) args[i] = paramValue(args[i]);
+    }
+  }
+  return args;
 }

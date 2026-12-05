@@ -35,9 +35,37 @@ const SECRETS = [
 describe("command arguments", () => {
   test("pass a quoted value unchanged", () => {
     for (const K of SECRETS) {
-      expect(commandArgs('ops x --param K "$K" --param L "${K}" -z', parse, { K }))
-        .toEqual(["ops", "x", "--param", "K", K, "--param", "L", K, "-z"]);
+      expect(commandArgs('ops x --k "$K" "${K}" -z', parse, { K })).toEqual(["ops", "x", "--k", K, K, "-z"]);
     }
+  });
+
+  // What `ops` does with a parameter: getFormattedJSON of openwhisk-cli.
+  const received = (value) => {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return JSON.parse(`"${value}"`);
+    }
+  };
+
+  test("give an action the exact value", () => {
+    for (const K of [...SECRETS, "", " a ", "a\tb", "1.10", "1e5", "12345678901234567890", "007"]) {
+      for (const flag of ["--param", "-p", "--annotation", "-a"]) {
+        const args = commandArgs(`ops x ${flag} K "$K" ${flag} L "\${K}" -z`, parse, { K });
+        expect([args[2], args[3], args[5], args[6], args[8]]).toEqual([flag, "K", flag, "L", "-z"]);
+        for (const value of [args[4], args[7]]) {
+          expect(received(value)).toEqual(K.startsWith("{") ? JSON.parse(K) : K);
+        }
+      }
+    }
+  });
+
+  test("keep the type of JSON values and the literals of the source", () => {
+    for (const K of ["123", "-1.5", "true", "null", '["a"]', '{"a":{"b":1}}']) {
+      expect(commandArgs('ops x --param K "$K"', parse, { K })[4]).toBe(K);
+    }
+    expect(commandArgs(`ops x --param K '"5"' --param H "http://$H/x"`, parse, { H: "h" }))
+      .toEqual(["ops", "x", "--param", "K", '"5"', "--param", "H", '"http://h/x"']);
   });
 
   test("split an unquoted value only at blanks", () => {
@@ -87,7 +115,7 @@ describe("deployAction", () => {
       console.log = log;
     }
     expect(readFileSync(join(dir, "args"), "utf8"))
-      .toBe('package\nupdate\napi\naction\nupdate\napi/hello\npackages/api/hello.py\n--param\nK\nab$Xcd"e\n');
+      .toBe('package\nupdate\napi\naction\nupdate\napi/hello\npackages/api/hello.py\n--param\nK\n"ab$Xcd\\"e"\n');
     expect(lines.join("\n")).toContain("command failed (3)");
     expect(lines.join("\n")).not.toContain("ab$Xcd");
   });

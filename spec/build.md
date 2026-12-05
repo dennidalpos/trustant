@@ -112,6 +112,8 @@ TruACP runtime artifacts:
 `pi-acp-package.tgz`, `extensions/trustant-runtime.ts`, and
 `extensions/requirements.txt`. The host builds the TruACP bundle and installs
 dependencies, tests, builds, and packs the adapter from `acp/pi-acp/`.
+It also stages the tracked files of `oplugins/`, the `ops` tasks that the image
+runs (`OPS_ROOT`, see [start.md](start.md)).
 The complete sources and `node_modules` must never enter the Docker build context
 or an image layer. The staged runtime identities and content hashes are logged
 for provenance; because they are part of the build context, any runtime or

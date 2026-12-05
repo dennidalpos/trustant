@@ -38,7 +38,8 @@ bundled.
 | `skills` | Apache-2.0 | https://github.com/trustable-ai/skills |
 
 `oplugins-truinst` is AGPL-3.0-or-later like this project and keeps its own LICENSE and NOTICE (Copyright 2025-2026 Nuvolaris Inc). The Apache-2.0 components (`mcp`, `oplugins`, `skills`) are vendored in this repository (formerly gitlinks; per-file changes in [legal/VENDORED.md](legal/VENDORED.md)) and keep their own LICENSE and
-NOTICE files and carry no AGPL headers.
+NOTICE files and carry no AGPL headers. The container image includes `oplugins` with
+those two files in `/home/trustant/oplugins`.
 
 For vendored sources, upstream attribution is in [acp/UPSTREAM.md](acp/UPSTREAM.md)
 and `acp/NOTICE`, and per-file changes are tracked in

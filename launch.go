@@ -330,8 +330,7 @@ func runOpsIDELogin(dir, user string, onWait func()) ([]byte, error) {
 		// ops ide login merges into the global ~/.ops/config.json: clear it before
 		// every attempt, the retry included, so no stale service block survives.
 		removeOpsConfig()
-		loginCmd := exec.Command("ops", "ide", "login")
-		loginCmd.Dir = dir
+		loginCmd := opsIDECommand(dir, "login")
 		output, err := loginCmd.CombinedOutput()
 		if err == nil {
 			if path == "" {
@@ -1527,8 +1526,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	reportLaunchProgress(w, 4, "Cleaning previous build...")
 	// Run ops ide clean
 	log.Printf("Running ops ide clean for %s...", app)
-	cleanCmd := exec.Command("ops", "ide", "clean")
-	cleanCmd.Dir = workbenchPath
+	cleanCmd := opsIDECommand(workbenchPath, "clean")
 	if output, err := cleanCmd.CombinedOutput(); err != nil {
 		log.Printf("ops ide clean for %s failed: %s, output: %s", app, err, string(output))
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide clean failed: %s", string(output))})
@@ -1539,9 +1537,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	reportLaunchProgress(w, 5, "Deploying application...")
 	// Run ops ide deploy
 	log.Printf("Running ops ide deploy for %s...", app)
-	deployCmd := exec.Command("ops", "ide", "deploy")
-	deployCmd.Dir = workbenchPath
-	deployCmd.Env = appServiceRuntimeEnv(os.Environ())
+	deployCmd := opsIDECommand(workbenchPath, "deploy")
 	if output, err := deployCmd.CombinedOutput(); err != nil {
 		log.Printf("ops ide deploy for %s failed: %s, output: %s", app, err, string(output))
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide deploy failed: %s", string(output))})
@@ -1671,7 +1667,13 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	truacpCmd.Stdout = os.Stdout
 	truacpCmd.Stderr = os.Stderr
 	truacpCmd.Env = appServiceRuntimeEnv(os.Environ())
-	appEnv := parseEnvFile(filepath.Join(workbenchPath, ".env"))
+	// Not parsed back from .env: that would trim blanks around a value.
+	appEnv, _, err := appEnvValues(app)
+	if err != nil {
+		log.Printf("Reading the variables of %s failed: %s", app, err)
+		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("failed to read the app variables: %s", err)})
+		return
+	}
 	for key, value := range appEnv {
 		// Service bindings are reconstructed from the post-login ops config by
 		// appServiceRuntimeEnv; accepting duplicates from .env could select stale
@@ -1787,7 +1789,6 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	develOutput := io.MultiWriter(os.Stdout, develLog)
 	develCmd.Stdout = develOutput
 	develCmd.Stderr = develOutput
-	develCmd.Env = appServiceRuntimeEnv(os.Environ())
 	// Join the same process group as truacp.
 	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
 
@@ -2066,7 +2067,6 @@ func restartDevelWatcher(app, workbenchPath string, pgid int, fast bool) error {
 	develOutput := io.MultiWriter(os.Stdout, develLog)
 	develCmd.Stdout = develOutput
 	develCmd.Stderr = develOutput
-	develCmd.Env = appServiceRuntimeEnv(os.Environ())
 	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
 
 	if err := develCmd.Start(); err != nil {
@@ -2271,17 +2271,12 @@ func packagesChangedSince(workbenchPath string, since time.Time) bool {
 
 var watcherTempFile = regexp.MustCompile(`\.tmp\d*$`)
 
-// opsDevelCommand builds the managed `ops ide devel` watcher command. The
-// workbench is set as the working directory instead of being interpolated into
-// a `sh -c "cd ..."` string, so no path character can reach a shell.
+// opsDevelCommand builds the managed `ops ide devel` watcher command.
 func opsDevelCommand(workbenchPath string, fast bool) *exec.Cmd {
-	args := []string{"ide", "devel"}
 	if fast {
-		args = append(args, "--fast")
+		return opsIDECommand(workbenchPath, "devel", "--fast")
 	}
-	cmd := exec.Command("ops", args...)
-	cmd.Dir = workbenchPath
-	return cmd
+	return opsIDECommand(workbenchPath, "devel")
 }
 
 // waitForHTTP waits for an HTTP server to respond to HEAD requests
@@ -2471,9 +2466,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 		return
 	}
 	log.Printf("Redeploy: running ops ide deploy for %s...", req.Name)
-	deployCmd := exec.Command("ops", "ide", "deploy")
-	deployCmd.Dir = workbenchPath
-	deployCmd.Env = appServiceRuntimeEnv(os.Environ())
+	deployCmd := opsIDECommand(workbenchPath, "deploy")
 	if deployOutput, err := deployCmd.CombinedOutput(); err != nil {
 		send("error", fmt.Sprintf("ops ide deploy failed: %s\n%s", err, string(deployOutput)))
 		return
@@ -2585,8 +2578,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	}
 
 	log.Printf("Running ops ide %s for %s...", subcommand, req.Name)
-	cmd := exec.Command("ops", "ide", subcommand)
-	cmd.Dir = workbenchPath
+	cmd := opsIDECommand(workbenchPath, subcommand)
 	out, runErr := cmd.CombinedOutput()
 	output := strings.TrimSpace(string(out))
 	warning := watcher.resume()

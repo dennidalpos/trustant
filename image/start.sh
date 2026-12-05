@@ -89,7 +89,7 @@ echo "Changing permissions to workspace in background, lock: $INIT_LOCK"
   rm -f "$INIT_LOCK"
 ) &
 echo "Showing ops -info:"
-sudo -u trustant bash -c "source ~/.bashrc && ~/.local/bin/ops -info"
+sudo --preserve-env=OPS_ROOT -u trustant bash -c "source ~/.bashrc && ~/.local/bin/ops -info"
 
 
 # start supervisor

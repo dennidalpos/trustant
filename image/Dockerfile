@@ -4,10 +4,11 @@ ARG OLLAMA_SHA_ARM64=63f01dae3b65641866991e75e2aecb7aed8a4041f4c2c3c7d92862c5a47
 ARG MCP_S3_VERSION=1.3.0
 ARG MCP_S3_SHA_AMD64=3e23549332ae1a8d0637836c673cd6bbeac5796822b9b961bc5c7dc01e1b3ab8
 ARG MCP_S3_SHA_ARM64=ac16bfa878998dcf24079aabe801e6c4f1299abc3a4ddcbed1da98010ea87683
-# NOTE: there is deliberately no OPS_REPO/OPS_BRANCH here. `ops` resolves its
-# task source from the binary (the Trustant fork embeds
-# trustable-ai/openserverless-task). Both variables still override that default,
-# so declaring them is how an image ends up on the wrong fork. See spec/start.md.
+# NOTE: there is deliberately no OPS_REPO/OPS_BRANCH here. `ops` takes the source
+# of the tasks it downloads during this build from the binary (the Trustant fork
+# embeds trustable-ai/openserverless-task). Both variables still override that
+# default, so declaring them is how an image ends up on the wrong fork. At run
+# time OPS_ROOT selects the tasks of this repository. See spec/start.md.
 # WHY: VM setup reads these exact values too, so image and development installs
 # cannot drift back to the upstream Milvus MCP or a floating branch.
 ARG MILVUS_MCP_REPO=https://github.com/trustable-ai/mcp-server-milvus.git
@@ -237,6 +238,14 @@ RUN set -eu ;\
     echo "export PATH=\"/home/trustant/.local/bin:/home/trustant/.ops/linux-${TARGETARCH}/bin:/usr/local/bin:/usr/bin:/bin\"" >>$HOME/.bashrc
 
 RUN bash -ic "source $HOME/.bashrc ;  ops -t ; ops -info"
+
+# The tasks of this repository replace the downloaded ones. WHY after the step
+# above: with OPS_ROOT set, ops does not download its tools (bun, kubectl...).
+# The directory stays writable: `ide prereq` installs its packages there. The
+# line in .bashrc is for SSH logins, which do not inherit ENV.
+COPY --chown=trustant:trustant oplugins /home/trustant/oplugins
+RUN echo 'export OPS_ROOT="/home/trustant/oplugins"' >>$HOME/.bashrc
+ENV OPS_ROOT=/home/trustant/oplugins
 
 # TruACP serves the coding UI on :4096 and starts pi-acp/Pi. image.sh builds the
 # self-contained JavaScript bundle and pi-acp package before Docker runs and

@@ -32,11 +32,12 @@ BUILDX_PREFIX=""
 MCP_CONTEXT_DIR="openserverless-mcp"
 REACT_CONTEXT_DIR="trustant-react-mcp"
 TRUACP_ARTIFACT_DIR="truacp-runtime"
+OPLUGINS_CONTEXT_DIR="oplugins"
 
 cleanup() {
     # WHY: every staged local MCP must be ephemeral build context. Leaving the
     # React source behind can make a later image build hash stale local files.
-    rm -rf "$MCP_CONTEXT_DIR" "$REACT_CONTEXT_DIR" "$TRUACP_ARTIFACT_DIR"
+    rm -rf "$MCP_CONTEXT_DIR" "$REACT_CONTEXT_DIR" "$TRUACP_ARTIFACT_DIR" "$OPLUGINS_CONTEXT_DIR"
 }
 trap cleanup EXIT
 
@@ -185,6 +186,18 @@ mkdir -p "$REACT_CONTEXT_DIR"
 tar -C ../react-mcp --exclude=node_modules --exclude='*.log' -cf - . | tar -x -C "$REACT_CONTEXT_DIR"
 REACT_HASH="$(find "$REACT_CONTEXT_DIR" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
 echo "Using trustant-react-mcp source hash: $REACT_HASH"
+
+# The ops tasks. WHY tracked files only: running the tasks leaves node_modules,
+# lock hashes and generated manifests, which can hold credentials, in oplugins/.
+rm -rf "$OPLUGINS_CONTEXT_DIR"
+mkdir -p "$OPLUGINS_CONTEXT_DIR"
+git -C ../oplugins ls-files -z | tar -C ../oplugins --null -T - -cf - | tar -x -C "$OPLUGINS_CONTEXT_DIR"
+if [ ! -f "$OPLUGINS_CONTEXT_DIR/opsroot.json" ]; then
+    echo "Error: ../oplugins was not staged." >&2
+    exit 1
+fi
+OPLUGINS_HASH="$(find "$OPLUGINS_CONTEXT_DIR" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
+echo "Using vendored ops tasks source hash: $OPLUGINS_HASH"
 
 # Build the whole Dockerfile in one pass.
 # WHY: this used to be split at a separator into a hash-tagged base image plus a

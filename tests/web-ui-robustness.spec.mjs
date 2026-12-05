@@ -584,21 +584,3 @@ test("registration answers count only from the registration frame", async ({ pag
     return done;
   })).toBe(false);
 });
-
-test("the variables editor warns about a value ops would alter", async ({ page }) => {
-  const errors = await open(page, "/appconfig.html?app=demo", (url) =>
-    url.pathname === "/api/appconfig/demo"
-      ? { json: { vars: [{ name: "PW", dev_value: "ab$Xcd", prod_value: "plain" }] } }
-      : null,
-  );
-  const [dev, prod] = [1, 2].map((i) => page.locator("tbody input").nth(i));
-  await expect(dev).toHaveAccessibleDescription(/may receive this value altered/);
-  await expect(prod).toHaveAccessibleDescription("");
-  await dev.fill("abcd");
-  await prod.fill('a"b');
-  await prod.press("Tab");
-  await expect(dev).toHaveAccessibleDescription("");
-  await expect(prod).toHaveAccessibleDescription(/may receive this value altered/);
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  expect(errors).toEqual([]);
-});

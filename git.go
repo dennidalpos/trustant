@@ -510,8 +510,7 @@ func ensureProductionRemoteStreaming(stream http.ResponseWriter, workspacePath, 
 }
 
 func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
-	cleanCmd := exec.Command("ops", "ide", "clean")
-	cleanCmd.Dir = workbenchPath
+	cleanCmd := opsIDECommand(workbenchPath, "clean")
 	cleanOutput, cleanErr := cleanCmd.CombinedOutput()
 	if output != nil && len(cleanOutput) > 0 {
 		fmt.Fprintf(output, "$ ops ide clean\n%s", string(cleanOutput))
@@ -523,8 +522,7 @@ func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
 		return fmt.Errorf("ops ide clean failed: %w", cleanErr)
 	}
 
-	deployCmd := exec.Command("ops", "ide", "deploy")
-	deployCmd.Dir = workbenchPath
+	deployCmd := opsIDECommand(workbenchPath, "deploy")
 	deployOutput, deployErr := deployCmd.CombinedOutput()
 	if output != nil && len(deployOutput) > 0 {
 		fmt.Fprintf(output, "$ ops ide deploy\n%s", string(deployOutput))
@@ -970,8 +968,7 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 	}
 	deployErr := ""
 	for _, subcommand := range []string{"clean", "deploy"} {
-		cmd := exec.Command("ops", "ide", subcommand)
-		cmd.Dir = workbenchPath
+		cmd := opsIDECommand(workbenchPath, subcommand)
 		if output, err := cmd.CombinedOutput(); err != nil {
 			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, string(output))
 			deployErr = fmt.Sprintf("ops ide %s failed: %s", subcommand, output)
@@ -1097,8 +1094,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Run ops ide clean after revert
-		opsCleanCmd := exec.Command("ops", "ide", "clean")
-		opsCleanCmd.Dir = workbenchPath
+		opsCleanCmd := opsIDECommand(workbenchPath, "clean")
 		if opsCleanOutput, opsCleanErr := opsCleanCmd.CombinedOutput(); opsCleanErr != nil {
 			log.Printf("Warning: ops ide clean failed: %s, output: %s", opsCleanErr, string(opsCleanOutput))
 		} else {
@@ -1106,12 +1102,10 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Run ops ide deploy after revert
-		opsDeployCmd := exec.Command("ops", "ide", "deploy")
-		opsDeployCmd.Dir = workbenchPath
 		if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
 			log.Printf("Warning: deploy after revert skipped: %s", loginErr)
 			output = append(output, []byte("\nReverted, but not deployed: "+loginErr.Error()+"\n")...)
-		} else if opsDeployOutput, opsDeployErr := opsDeployCmd.CombinedOutput(); opsDeployErr != nil {
+		} else if opsDeployOutput, opsDeployErr := opsIDECommand(workbenchPath, "deploy").CombinedOutput(); opsDeployErr != nil {
 			log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
 		} else {
 			output = append(output, opsDeployOutput...)

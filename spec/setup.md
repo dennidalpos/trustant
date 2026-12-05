@@ -122,6 +122,9 @@ found set in the environment at all — that is the exact misconfiguration this
 guards, and it would otherwise make the assertion above pass or fail for the
 wrong reason.
 
+The downloaded tasks only serve the installation; the server runs the copy in
+`oplugins/` ([start.md](start.md)).
+
 3. Add to the path ~/.ops/linux-<arch>/bin (<arch> from dpkg --print-architecture:
 arm64/amd64) and check uv is in path. If uv is missing, install it for the user:
 

@@ -1,3 +1,4 @@
+# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -137,8 +138,8 @@ tasks:
     silent: true
     desc: login in you OpenServerless host
     dotenv:
-      - "{{.OPS_PWD}}/.env.{{.__mode}}"
-      - "{{.OPS_PWD}}/.env"
+      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env.{{.__mode}}{{end}}"
+      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
     cmds:
       - echo "{{.OPS_PWD}}/.env"  "{{.OPS_PWD}}/.env.{{.__mode}}"
       - |
@@ -252,9 +253,9 @@ tasks:
     interactive: true
     desc: deploy a project or a single action (with _action_=<dir-or-file>)
     dotenv:
-      - "{{.OPS_PWD}}/.env.{{.__mode}}"
+      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env.{{.__mode}}{{end}}"
       - "{{.OPS_PWD}}/packages/.env"
-      - "{{.OPS_PWD}}/.env"
+      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
     cmds:
       - task: prereq
       - |
@@ -346,7 +347,7 @@ tasks:
     silent: true
     desc: start interactive development mode files
     dotenv:
-      - "{{.OPS_PWD}}/.env"
+      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
       - "{{.OPS_PWD}}/packages/.env"
     cmds:
       - task: prereq

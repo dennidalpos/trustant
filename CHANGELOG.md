@@ -5,7 +5,27 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Security
+
+- The password of a new application user is never passed on a command line: the
+  retry for older `ops` tasks is gone.
+- An application that defines a variable the server also has, such as
+  `GITHUB_TOKEN`, always receives its own value.
+
+### Changed
+
+- `ops` runs the tasks in `oplugins/` of this repository, in development and in
+  the image, instead of the copy it downloads (`OPS_ROOT`).
+
 ### Fixed
+
+- Variables containing `$`, quotes, `{{`, ` #`, backslashes or outer blanks reach
+  the actions unchanged when Trustant launches, redeploys or publishes an app, and
+  the editor no longer warns about them. `ops ide deploy` typed in a terminal can
+  still alter them or fail. An app with a value such as `'it's'` or `a{{b` can be
+  launched: `ops` failed on it.
+- Numbers that would be rewritten, such as `1.10` or a long identifier, reach the
+  actions as text; other numbers, booleans and JSON objects keep their type.
 
 - A regular deploy installs the v1.1.4 image of this repository. Before,
   `opsroot.json` named the old v1.0.2 image.

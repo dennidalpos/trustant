@@ -409,6 +409,15 @@ that check runs rather than being discovered missing by it. Idempotent: skip whe
 in `image/Dockerfile`, `image/env`, `/etc/environment` or a user shell.
 `setup.sh` fails when either is exported.
 
+That source only serves the installation: the download of the tasks brings the
+tools `ops` needs (bun, kubectl...) into `~/.ops`. At run time `OPS_ROOT` points to
+`oplugins/` of this repository, so every `ops` command of the server, also in an
+app workbench, runs the tasks vendored here, and they are updated with the
+repository and not with `ops -update`. `run.sh` exports it for the development
+server and its terminals; the image contains the tracked files of `oplugins/` in
+`/home/trustant/oplugins` and sets it there. Do not set it during the installation:
+with `OPS_ROOT` set, `ops` downloads neither tasks nor tools.
+
 ## Host-rewrite proxy catch-all
 
 After `setup.sh` completes, on every finish path, `start.sh` runs the repository's

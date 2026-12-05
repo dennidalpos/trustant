@@ -4,6 +4,7 @@ image/LICENSE
 image/NOTICE
 image/DEPS
 image/opencode.md
+image/oplugins/
 workspace
 workbench
 tmp/
