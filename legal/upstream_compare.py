@@ -90,6 +90,8 @@ REASONS = {
     "oplugins/ide/deploy/deploy.js": "Secrets containing $, quotes or backslashes reach the actions unchanged, and a failed command prints the variable names instead of the values (#205). Plus the Apache 4(b) modification notice.",
     "oplugins/ide/deploy/env_utils.js": "New commandArgs: the command line is split before the values are inserted, and the strings of `--param` are passed as JSON (#209). expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice.",
     "oplugins/ide/opsfile.yml": "`login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). Plus the Apache 4(b) modification notice.",
+    "oplugins/ide/deploy/watch.js": "The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). Plus the Apache 4(b) modification notice.",
+    "oplugins/ide/deploy/watch.test.js": "Tests for the add events and the files that are not actions (#217). Plus the Apache 4(b) modification notice.",
     "oplugins/ide/deploy/package.json": "Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217).",
     "oplugins/ide/deploy/bun.lock": "Lockfile regenerated for the glob 14.0.2 update (commit 64a17b2) and the 14.0.6 security update (bun 1.3.14).",
     "oplugins/prereq.yml": "Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header.",

@@ -7,6 +7,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The watcher of the app in Edit deploys an action or a package created while
+  it runs; before, a new file was deployed only after a later save or a
+  Redeploy.
 - `ops truinst trustant doctor` checks the ingress controller the deployment
   used (Traefik or nginx), and accepts an Ollama outside k3s when the runtime
   gets an answer from it.

@@ -332,7 +332,9 @@ after a publish, after `/api/shared/tree` and `POST /api/shared/<app>`, after th
 ### The watcher of the app in Edit
 
 The `ops ide devel` watcher of the app open in Edit deploys every saved file with
-that same session, and `ops ide clean`, `deploy` and `undeploy` of any app
+that same session, including a file created while it runs (a new action, or the
+first one of a new package; files outside a package and dotfiles beside the
+actions are skipped), and `ops ide clean`, `deploy` and `undeploy` of any app
 terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`). So the
 operations that run `ops` while an app is in Edit take charge of it
 (`pausedWatcher` in [launch.go](../launch.go)), under the lifecycle lock:

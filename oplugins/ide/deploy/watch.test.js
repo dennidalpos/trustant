@@ -17,8 +17,10 @@
  * under the License.
  */
 
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+
 import { describe, expect, test } from "bun:test";
-import { watcherOptions } from "./watch.js";
+import { shouldDeploy, watcherOptions } from "./watch.js";
 
 describe("development watcher", () => {
   test("waits for generated wrappers to finish multi-write updates", () => {
@@ -26,5 +28,21 @@ describe("development watcher", () => {
       stabilityThreshold: 500,
       pollInterval: 100,
     });
+  });
+
+  test("deploys files created while devel runs, not only changed ones", () => {
+    expect(shouldDeploy("add", "packages/probe/hello.js")).toBe(true);
+    expect(shouldDeploy("add", "packages/probe/multi/__main__.py")).toBe(true);
+    expect(shouldDeploy("change", "packages/probe/hello.js")).toBe(true);
+  });
+
+  test("ignores events and files that are not actions", () => {
+    expect(shouldDeploy("unlink", "packages/probe/hello.js")).toBe(false);
+    expect(shouldDeploy("addDir", "packages/probe")).toBe(false);
+    expect(shouldDeploy("add", "packages/.gitkeep")).toBe(false);
+    expect(shouldDeploy("add", "packages/probe/.gitkeep")).toBe(false);
+    expect(shouldDeploy("add", "packages/probe/hello.zip")).toBe(false);
+    expect(shouldDeploy("add", "packages/probe/multi/node_modules/x/index.js")).toBe(false);
+    expect(shouldDeploy("add", "")).toBe(false);
   });
 });

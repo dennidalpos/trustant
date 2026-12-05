@@ -15,6 +15,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+
 const SKIPDIR = ["virtualenv", "node_modules", "__pycache__"];
 
 import {watch} from 'chokidar';
@@ -53,6 +55,28 @@ export function shouldIgnoreFile(path) {
 }
 
 /**
+ * Tells whether a watcher event on `src` (a path relative to the
+ * application root) should deploy it. A file created while devel runs
+ * (`add`, a new action or a new package) is deployed like a changed one.
+ * Files that are not inside a package, and dotfiles beside the actions
+ * (such as `.gitkeep`), are not actions.
+ * @param changeType
+ * @param src
+ * @returns {boolean}
+ */
+export function shouldDeploy(changeType, src) {
+  if (changeType !== 'change' && changeType !== 'add') return false;
+  if (!src || src.endsWith('/')) return false;
+  const parts = src.split('/');
+  if (parts.length < 3) return false;
+  if (parts.length === 3 && parts[2].startsWith('.')) return false;
+  for (const dir of parts.slice(0, -1)) {
+    if (SKIPDIR.includes(dir)) return false;
+  }
+  return !shouldIgnoreFile(src);
+}
+
+/**
  * This function will receive fs watcher events and
  * decide if the file should be deployed
  *
@@ -66,14 +90,7 @@ export async function checkAndDeploy(changeType, path) {
   const curDirLen = process.cwd().length + 1;
   const src = path.slice(curDirLen);
 
-  if (changeType !== 'change') return;
-  if (src.endsWith('/')) return;
-  if (!src) return;
-  for (const dir of src.split('/').slice(0, -1)) {
-    if (SKIPDIR.includes(dir)) return;
-  }
-  // this should not even happen
-  if (shouldIgnoreFile(src)) return;
+  if (!shouldDeploy(changeType, src)) return;
 
   console.log(`(checkAndDeploy -> deploy) > ${changeType} ${path}`);
   await deploy(src);

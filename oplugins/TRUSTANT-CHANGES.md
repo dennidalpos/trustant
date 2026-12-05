@@ -9,6 +9,7 @@ were modified by the Trustant project:
 - `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 - `debug/runtime/invoke.py`: payload handling and exception clean-up.
 - `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
+- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. `ide/deploy/watch.test.js` covers it.
 - `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
 - `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 - `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
