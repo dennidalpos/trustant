@@ -2035,7 +2035,7 @@ No file differs from the baseline: the directory is identical to the original gi
 @@ -4,6 +4,6 @@
      "images": {
 -      "trustant": "ghcr.io/trustant/trustant:trustant_v1.0.2_26.311.1928"
-+      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.339.1843"
++      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.339.2115"
      },
      "version": {
 -      "trustant": "v1.0.2"
@@ -2199,7 +2199,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 547 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 549 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2236,7 +2236,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +412/-0 |  | c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>3fb0f4ad 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.1843 image<br>... and 49 more |
+| `CHANGELOG.md` | A | +414/-0 |  | 2fcec9c9 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.2115 image<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 50 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
