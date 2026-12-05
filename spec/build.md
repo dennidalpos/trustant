@@ -61,7 +61,16 @@ it is imported with `save ... | sudo -n k3s ctr images import -`.
 
 Deployment is always `ops truinst trustant redeploy`, which is `undeploy` +
 `deploy`; `deploy` reads the image from `opsroot.json`. The StatefulSet is
-never patched directly with `kubectl set image`.
+never patched directly with `kubectl set image`. `deploy` returns once Trustant
+answers on port 8910 of `trustant-0` (at most 15 minutes): the pod is ready
+minutes before its start script launches the services. `undeploy` removes only
+what `deploy` creates; Tika belongs to the installer, which runs the `tika` task.
+
+`ops truinst trustant doctor` checks the runtime: the workspace owner, the pod,
+the service, the ingresses, the ingress controller the `ingress` task wrote them
+for (Traefik, or nginx with the installer's catch-all), Ollama (the k3s service
+`openserverless/ollama`, or else an answer at the `OLLAMA_ENDPOINT` of the
+runtime) and the absence of the k3s HTTP/HTTPS block.
 
 `--no-deploy` stops after the image build, leaving the tag, `_build.txt` and the
 `opsroot.json` update in place.

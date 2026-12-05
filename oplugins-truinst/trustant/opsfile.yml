@@ -235,6 +235,17 @@ tasks:
       - task: ingress
       - task: sts
       - ops setup kubernetes wait OBJECT=po/trustant-0 COND=true
+      # The pod is ready minutes before its start script launches the services:
+      # wait until Trustant answers, so doctor finds them running.
+      - |
+        for _ in $(seq 1 180); do
+          CODE="$(kubectl -n openserverless exec trustant-0 -c trustant -- curl -s -o /dev/null -m 5 -w '%{http_code}' http://localhost:8910/ 2>/dev/null || true)"
+          case "${CODE}" in
+            ""|000) sleep 5 ;;
+            *) echo "Trustant answers in trustant-0."; exit 0 ;;
+          esac
+        done
+        die "Trustant did not answer on port 8910 of trustant-0 within 15 minutes"
       - echo "Trustant image deployed:"
       - kubectl -n openserverless get po trustant-0 -o jsonpath='{.spec.containers[?(@.name=="trustant")].image}'
 
@@ -248,6 +259,8 @@ tasks:
       # orphaning them; the task is ignore_error, so deleting names that are
       # already gone is a no-op. Drop that line once no deployed cluster
       # predates the trustant rename.
+      # Tika is not listed: deploy does not create it (the installer runs the
+      # tika task), so redeploy would remove it for good.
       - >
         kubectl -n openserverless delete
         sts/trustant svc/trustant-svc cm/nginx-proxy-config
@@ -255,7 +268,6 @@ tasks:
         secret/kube-secret svc/trustant-ssh
         sts/trustable svc/trustable-svc svc/trustable-ssh
         ing/trustable-ing ing/opencode-ing
-        sts/tika svc/tika cm/tika-config
 
 
   redeploy:
@@ -282,8 +294,20 @@ tasks:
       kubectl -n openserverless get pod/trustant-0 >/dev/null 2>&1 || die "Missing pod openserverless/trustant-0"
       kubectl -n openserverless get svc/trustant-svc >/dev/null 2>&1 || die "Missing service openserverless/trustant-svc"
       kubectl -n openserverless get ing/trustant-ing ing/truacp-ing ing/vite-ing >/dev/null 2>&1 || die "Missing Trustant ingresses"
-      kubectl -n ingress-nginx get deploy/default-nginx svc/default-nginx ing/default-nginx-catchall >/dev/null 2>&1 || die "Missing OpenServerless proxy/catch-all"
-      kubectl -n openserverless get svc/ollama >/dev/null 2>&1 || die "Missing Ollama k3s service"
+      # The controller the ingress task wrote the ingresses for.
+      case "{{.INGRESS}}" in
+        traefik)
+          kubectl -n kube-system get svc/traefik >/dev/null 2>&1 || die "Missing Traefik ingress controller" ;;
+        *)
+          kubectl -n ingress-nginx get deploy/default-nginx svc/default-nginx ing/default-nginx-catchall >/dev/null 2>&1 || die "Missing OpenServerless proxy/catch-all" ;;
+      esac
+      # Without the k3s service the runtime uses the OLLAMA_ENDPOINT of its .env,
+      # by default the Ollama that supervisord starts in the pod.
+      if ! kubectl -n openserverless get svc/ollama >/dev/null 2>&1; then
+        kubectl -n openserverless exec trustant-0 -c trustant -- sh -c \
+          'E="$(grep -m1 "^OLLAMA_ENDPOINT=" /home/trustant/.env | cut -d= -f2-)"; curl -fsS -m 10 "${E:-http://localhost:11434}/api/version"' >/dev/null 2>&1 \
+          || die "Ollama does not answer: no k3s service openserverless/ollama and no reply at the OLLAMA_ENDPOINT of the runtime"
+      fi
       if test -f /etc/systemd/system/k3s.service.d/blockports.conf && grep -q -- '--dports 80,443' /etc/systemd/system/k3s.service.d/blockports.conf; then
         die "k3s external HTTP/HTTPS block is still active in blockports.conf"
       fi

@@ -5,6 +5,16 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Fixed
+
+- `ops truinst trustant doctor` checks the ingress controller the deployment
+  used (Traefik or nginx), and accepts an Ollama outside k3s when the runtime
+  gets an answer from it.
+- `ops truinst trustant undeploy`, and so `redeploy`, no longer removes Tika,
+  which `deploy` does not create.
+- `ops truinst trustant deploy` returns once Trustant answers in the pod, so
+  `doctor` run right after it no longer fails.
+
 ## trustant_v1.1.4_26.339.0403
 
 ### Security

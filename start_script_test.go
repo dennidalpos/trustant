@@ -18,6 +18,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -706,6 +707,59 @@ func TestDoctorAcceptsTheTrustantOwner(t *testing.T) {
 		out, _ := runStartupFixture(t, "id() { "+tc.id+"; }\nstat() { [ \"$2\" = %u ] && echo "+tc.owner+" || echo "+tc.owner+":1001; }\ndie() { echo \"DIE $*\"; exit 1; }\n"+block+"echo OK\n")
 		if strings.Contains(out, "OK") != tc.ok {
 			t.Errorf("id %q owner %s: got %q", tc.id, tc.owner, out)
+		}
+	}
+}
+
+// deploy returns once Trustant answers in the pod, whatever the status code.
+func TestDeployWaitsForTrustant(t *testing.T) {
+	block := scriptBlock(t, "oplugins-truinst/trustant/opsfile.yml", "        for _ in $(seq 1 180); do", "      - echo \"Trustant image deployed:\"")
+	for _, tc := range []struct {
+		codes, want string
+	}{
+		{"000 000 302", "Trustant answers"},
+		{"000 401", "Trustant answers"},
+		{"", "DIE Trustant did not answer"},
+	} {
+		// The fake kubectl prints the next code of CODES, then 000 for ever.
+		codes := filepath.Join(t.TempDir(), "codes")
+		fixture := "printf '%s\\n' " + tc.codes + " > '" + codes + "'\n" +
+			"kubectl() { c=\"$(head -1 '" + codes + "')\"; sed -i 1d '" + codes + "'; printf '%s' \"${c:-000}\"; }\n" +
+			"sleep() { :; }\ndie() { echo \"DIE $*\"; exit 1; }\n" + block
+		if out, _ := runStartupFixture(t, fixture); !strings.Contains(out, tc.want) {
+			t.Errorf("codes %q: got %q, want %q", tc.codes, out, tc.want)
+		}
+	}
+	tasks, err := os.ReadFile("oplugins-truinst/trustant/opsfile.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, undeploy, _ := strings.Cut(string(tasks), "\n  undeploy:"); strings.Contains(strings.SplitN(undeploy, "\n  redeploy:", 2)[0], "/tika") {
+		t.Error("undeploy removes tika, which deploy does not create")
+	}
+}
+
+// doctor checks the ingress controller the ingress task used, and accepts an
+// Ollama outside k3s when the runtime gets an answer from it.
+func TestDoctorFollowsTheIngressAndOllama(t *testing.T) {
+	block := scriptBlock(t, "oplugins-truinst/trustant/opsfile.yml", "      # The controller the ingress task", "      if test -f /etc/systemd")
+	for _, tc := range []struct {
+		ingress, present, want string
+	}{
+		{"traefik", "svc/traefik svc/ollama", "OK"},
+		{"traefik", "svc/traefik exec", "OK"},
+		{"traefik", "svc/traefik", "DIE Ollama does not answer"},
+		{"traefik", "svc/ollama deploy/default-nginx", "DIE Missing Traefik"},
+		{"nginx", "deploy/default-nginx exec", "OK"},
+		{"nginx", "svc/traefik svc/ollama", "DIE Missing OpenServerless proxy"},
+	} {
+		// The fake kubectl succeeds when the object it is asked for is present.
+		fixture := "PRESENT='" + tc.present + "'\n" +
+			"kubectl() { for a in \"$@\"; do case \" $PRESENT \" in *\" $a \"*) return 0 ;; esac; done; return 1; }\n" +
+			"die() { echo \"DIE $*\"; exit 1; }\n" +
+			strings.ReplaceAll(block, "{{.INGRESS}}", tc.ingress) + "echo OK\n"
+		if out, _ := runStartupFixture(t, fixture); !strings.HasPrefix(strings.TrimSpace(out), tc.want) {
+			t.Errorf("%s with %q: got %q, want %q", tc.ingress, tc.present, out, tc.want)
 		}
 	}
 }
