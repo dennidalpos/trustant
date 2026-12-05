@@ -1054,11 +1054,11 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
-- Files changed since the baseline: 14; every other file is identical to the baseline.
+- Files changed since the baseline: 16; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +18/-0 | (auto) 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
+| `TRUSTANT-CHANGES.md` | added | +19/-0 | (auto) 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task; 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app; ... and 1 more |
 | `admin/docopts.md` | modified | +3/-2 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list. Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
 | `admin/opsfile.yml` | modified | +10/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user. Includes the Apache 4(b) modification notice. |
@@ -1068,6 +1068,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `ide/deploy/deploy.test.js` | added | +122/-0 | (auto) 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository; 11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task |
 | `ide/deploy/env_utils.js` | modified | +74/-4 | New commandArgs: the command line is split before the values are inserted, and the strings of `--param` are passed as JSON (#209). expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/package.json` | modified | +1/-1 | Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217). |
+| `ide/deploy/watch.js` | modified | +25/-8 | The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). Plus the Apache 4(b) modification notice. |
+| `ide/deploy/watch.test.js` | modified | +19/-1 | Tests for the add events and the files that are not actions (#217). Plus the Apache 4(b) modification notice. |
 | `ide/opsfile.yml` | modified | +6/-5 | `login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). Plus the Apache 4(b) modification notice. |
 | `prereq.yml` | modified | +66/-14 | Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header. |
 | `setup/kubernetes/DEBUG.txt` | modified | +44/-43 | Only the Apache 4(b) modification notice in the first line; the whole file shows as changed because its line endings differ from the baseline (CRLF/LF). |
@@ -1079,7 +1081,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,19 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustable-ai/openserverless-task
@@ -1091,6 +1093,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +- `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 +- `debug/runtime/invoke.py`: payload handling and exception clean-up.
 +- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
++- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. `ide/deploy/watch.test.js` covers it.
 +- `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
 +- `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 +- `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
@@ -1322,6 +1325,85 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -    "glob": "=12.0.0",
 +    "glob": "=14.0.6",
      "shell-quote": "^1.8.3",
+```
+
+#### `ide/deploy/watch.js`
+
+```diff
+@@ -17,2 +17,4 @@
+
++// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
++
+ const SKIPDIR = ["virtualenv", "node_modules", "__pycache__"];
+@@ -54,2 +56,24 @@ export function shouldIgnoreFile(path) {
+
++/**
++ * Tells whether a watcher event on `src` (a path relative to the
++ * application root) should deploy it. A file created while devel runs
++ * (`add`, a new action or a new package) is deployed like a changed one.
++ * Files that are not inside a package, and dotfiles beside the actions
++ * (such as `.gitkeep`), are not actions.
++ * @param changeType
++ * @param src
++ * @returns {boolean}
++ */
++export function shouldDeploy(changeType, src) {
++  if (changeType !== 'change' && changeType !== 'add') return false;
++  if (!src || src.endsWith('/')) return false;
++  const parts = src.split('/');
++  if (parts.length < 3) return false;
++  if (parts.length === 3 && parts[2].startsWith('.')) return false;
++  for (const dir of parts.slice(0, -1)) {
++    if (SKIPDIR.includes(dir)) return false;
++  }
++  return !shouldIgnoreFile(src);
++}
++
+ /**
+@@ -68,10 +92,3 @@ export async function checkAndDeploy(changeType, path) {
+
+-  if (changeType !== 'change') return;
+-  if (src.endsWith('/')) return;
+-  if (!src) return;
+-  for (const dir of src.split('/').slice(0, -1)) {
+-    if (SKIPDIR.includes(dir)) return;
+-  }
+-  // this should not even happen
+-  if (shouldIgnoreFile(src)) return;
++  if (!shouldDeploy(changeType, src)) return;
+
+```
+
+#### `ide/deploy/watch.test.js`
+
+```diff
+@@ -19,4 +19,6 @@
+
++// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
++
+ import { describe, expect, test } from "bun:test";
+-import { watcherOptions } from "./watch.js";
++import { shouldDeploy, watcherOptions } from "./watch.js";
+
+@@ -29,2 +31,18 @@ describe("development watcher", () => {
+   });
++
++  test("deploys files created while devel runs, not only changed ones", () => {
++    expect(shouldDeploy("add", "packages/probe/hello.js")).toBe(true);
++    expect(shouldDeploy("add", "packages/probe/multi/__main__.py")).toBe(true);
++    expect(shouldDeploy("change", "packages/probe/hello.js")).toBe(true);
++  });
++
++  test("ignores events and files that are not actions", () => {
++    expect(shouldDeploy("unlink", "packages/probe/hello.js")).toBe(false);
++    expect(shouldDeploy("addDir", "packages/probe")).toBe(false);
++    expect(shouldDeploy("add", "packages/.gitkeep")).toBe(false);
++    expect(shouldDeploy("add", "packages/probe/.gitkeep")).toBe(false);
++    expect(shouldDeploy("add", "packages/probe/hello.zip")).toBe(false);
++    expect(shouldDeploy("add", "packages/probe/multi/node_modules/x/index.js")).toBe(false);
++    expect(shouldDeploy("add", "")).toBe(false);
++  });
+ });
 ```
 
 #### `ide/opsfile.yml`
@@ -1942,7 +2024,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 537 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 539 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -1979,7 +2061,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +392/-0 |  | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>49675a53 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.0403 image<br>... and 44 more |
+| `CHANGELOG.md` | A | +395/-0 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>... and 45 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
@@ -2079,11 +2161,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 11 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +636/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>78e38aaa 2026-12-05 Point opsroot.json to the v1.1.4 image of this repository<br>... and 43 more |
+| `legal/VENDORED.md` | A | +638/-0 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 44 more |
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +446/-0 |  | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 24 more |
+| `legal/upstream_compare.py` | A | +448/-0 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>... and 25 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2160,7 +2242,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
-| `spec/18-shared.md` | M | +59/-10 |  | 0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 3 more |
+| `spec/18-shared.md` | M | +61/-10 |  | 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 4 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +49/-16 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 4 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
