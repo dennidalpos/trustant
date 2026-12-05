@@ -5,6 +5,13 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Fixed
+
+- Undeploy also removes the actions that the watcher of the app in Edit
+  deployed, such as an action created after the app was launched.
+- An action whose package could not be updated is deployed again at its next
+  save; before, it was not deployed until a Redeploy.
+
 ## trustant_v1.1.4_26.339.1542
 
 ### Fixed

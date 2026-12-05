@@ -1157,7 +1157,9 @@ Stream: `event: error` / `data: <error message>`
 # POST /api/undeploy
 
 Runs `ops ide undeploy` in `<workbenchdir>/<name>` to remove the application's
-deployed actions and packages from OpenServerless. Triggered by the **Undeploy**
+deployed actions and packages from OpenServerless. It removes what
+`.ops/deployment.json` of the workbench lists: a full deploy writes it, and every
+action deployed afterwards, by the watcher or one by one, is added to it. Triggered by the **Undeploy**
 button on the application list (see [1-applist.md](1-applist.md)).
 
 Request body: `{"name": "<app>"}`.

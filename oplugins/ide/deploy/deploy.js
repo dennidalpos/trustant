@@ -19,6 +19,7 @@
 
 import fs from "fs/promises";
 import { commandArgs } from "./env_utils";
+import { addActionToDeployInfo } from "./syncDeployInfo.js";
 const { parse } = await import("shell-quote");
 
 const MAINS = ["__main__.py", "index.js", "index.php", "main.go"];
@@ -94,14 +95,16 @@ export async function buildAction(pkg, action) {
 }
 
 export async function deployAction(artifact) {
-  let pkg = "",
-    name = "",
-    typ = "";
-
   if (activeDeployments.has(artifact)) {
     queue.push(artifact);
     return;
   }
+
+  const sp = artifact.split("/");
+  const spData = sp[sp.length - 1].split(".");
+  const name = spData[0];
+  const typ = spData[1];
+  const pkg = sp[1];
 
   activeDeployments.set(artifact, true);
   const indexInQueue = queue.indexOf(artifact);
@@ -109,38 +112,34 @@ export async function deployAction(artifact) {
     console.log(`⚙️ Deploying ${artifact} (from queue: ${indexInQueue})`);
   }
 
+  // WHY: an error of `ops package update` used to leave the artifact marked
+  // active, so every later save of it only went to the queue and the action
+  // was never deployed again until the watcher restarted.
   try {
-    const sp = artifact.split("/");
-    const spData = sp[sp.length - 1].split(".");
-    name = spData[0];
-    typ = spData[1];
-    pkg = sp[1];
-  } catch(error) {
+    await deployPackage(pkg);
 
-    console.log("❌ cannot deploy", artifact, "Error:", error.message);
-    return;
+    let toInspect;
+    if (typ === "zip") {
+      const base = artifact.slice(0, -4);
+      toInspect = MAINS.map((m) => `${base}/${m}`);
+    } else {
+      toInspect = [artifact];
+    }
+
+    const args = (await extractArgs(toInspect)).join(" ");
+    const actionName = `${pkg}/${name}`;
+
+    try {
+      await exec(`ops action update ${actionName} ${artifact} ${args}`);
+      // Undeploy removes what .ops/deployment.json lists: record the actions
+      // deployed by the watcher or one by one, not only those of a scan.
+      addActionToDeployInfo(pkg, name);
+    } catch(error) {
+      console.log("❌ cannot deploy", artifact, "Error:", error.message);
+    }
+  } finally {
+    activeDeployments.delete(artifact);
   }
-
-  await deployPackage(pkg);
-
-  let toInspect;
-  if (typ === "zip") {
-    const base = artifact.slice(0, -4);
-    toInspect = MAINS.map((m) => `${base}/${m}`);
-  } else {
-    toInspect = [artifact];
-  }
-
-  const args = (await extractArgs(toInspect)).join(" ");
-  const actionName = `${pkg}/${name}`;
-
-  try {
-    await exec(`ops action update ${actionName} ${artifact} ${args}`);
-  } catch(error) {
-    console.log("❌ cannot deploy", artifact, "Error:", error.message);
-  }
-
-  activeDeployments.delete(artifact);
 
   if (queue.length > 0) {
     const nextArtifact = queue.shift();

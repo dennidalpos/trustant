@@ -120,3 +120,62 @@ describe("deployAction", () => {
     expect(lines.join("\n")).not.toContain("ab$Xcd");
   });
 });
+
+describe("deployAction state", () => {
+  const saved = { ...process.env };
+  const cwd = process.cwd();
+  let dir;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "deploy-state-"));
+    mkdirSync(join(dir, "packages/web"), { recursive: true });
+    writeFileSync(join(dir, "packages/web/hello.js"), "function main() { return {} }\n");
+    writeFileSync(join(dir, "packages/web/other.js"), "function main() { return {} }\n");
+    // ops fails `package update` while the file FAIL exists.
+    writeFileSync(join(dir, "ops"), '#!/bin/sh\nprintf "%s\n" "$*" >> "$OPS_ARGS"\nif [ "$1" = package ] && [ -e "$OPS_PWD/FAIL" ]; then exit 4; fi\nexit 0\n');
+    chmodSync(join(dir, "ops"), 0o755);
+    Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, OPS_PWD: dir, OPS_ARGS: join(dir, "args") });
+    process.chdir(dir);
+  });
+
+  afterAll(() => {
+    process.chdir(cwd);
+    for (const name of ["PATH", "OPS_PWD", "OPS_ARGS"]) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    rmSync(dir, { recursive: true });
+  });
+
+  const quiet = async (fn) => {
+    const log = console.log;
+    console.log = () => {};
+    try {
+      return await fn();
+    } finally {
+      console.log = log;
+    }
+  };
+
+  test("a failed package update does not block the next deploy of the action", async () => {
+    writeFileSync(join(dir, "FAIL"), "");
+    await expect(quiet(() => deployAction("packages/web/hello.js"))).rejects.toThrow("command failed (4)");
+    rmSync(join(dir, "FAIL"));
+    writeFileSync(join(dir, "args"), "");
+    await quiet(() => deployAction("packages/web/hello.js"));
+    expect(readFileSync(join(dir, "args"), "utf8")).toBe(
+      "package update web\naction update web/hello packages/web/hello.js\n");
+  });
+
+  test("records each deployed action once for undeploy, keeping the others", async () => {
+    mkdirSync(join(dir, ".ops"), { recursive: true });
+    writeFileSync(join(dir, ".ops/deployment.json"), JSON.stringify({ packages: ["api"], packageActions: { api: ["x"] } }));
+    await quiet(() => deployAction("packages/web/hello.js"));
+    await quiet(() => deployAction("packages/web/other.js"));
+    await quiet(() => deployAction("packages/web/hello.js"));
+    expect(JSON.parse(readFileSync(join(dir, ".ops/deployment.json"), "utf8"))).toEqual({
+      packages: ["api", "web"],
+      packageActions: { api: ["x"], web: ["hello", "other"] },
+    });
+  });
+});

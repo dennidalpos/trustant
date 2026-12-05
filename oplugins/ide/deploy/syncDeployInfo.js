@@ -15,6 +15,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
+
 import {existsSync, mkdirSync, writeFileSync, readFileSync} from "fs";
 
 /**
@@ -66,6 +68,40 @@ export function syncDeployInfo(packages, deployments) {
 
     writeFileSync('.ops/deployment.json', JSON.stringify(deploymentInfo, null, 2));
     console.log("> Saved deployment information to .ops/deployment.json");
+}
+
+/**
+ * Adds one deployed action, and its package, to the deployment information,
+ * so that undeploy removes it too. Deploying the same action again changes
+ * nothing. A failure is logged and never fails the deploy.
+ *
+ * @param {string} pkg - The package name.
+ * @param {string} action - The action name inside the package.
+ * @return {boolean} - True if the information is saved.
+ */
+export function addActionToDeployInfo(pkg, action) {
+    try {
+        let deploymentInfo = { packages: [], packageActions: {} };
+        if (existsSync('.ops/deployment.json')) {
+            deploymentInfo = JSON.parse(readFileSync('.ops/deployment.json', 'utf8'));
+        } else if (!existsSync('.ops')) {
+            mkdirSync('.ops', { recursive: true });
+        }
+        const packages = Array.isArray(deploymentInfo.packages) ? deploymentInfo.packages : [];
+        const packageActions = deploymentInfo.packageActions || {};
+        const actions = Array.isArray(packageActions[pkg]) ? packageActions[pkg] : [];
+        if (packages.includes(pkg) && actions.includes(action)) {
+            return true;
+        }
+        if (!packages.includes(pkg)) packages.push(pkg);
+        if (!actions.includes(action)) actions.push(action);
+        packageActions[pkg] = actions;
+        writeFileSync('.ops/deployment.json', JSON.stringify({ ...deploymentInfo, packages, packageActions }, null, 2));
+        return true;
+    } catch (error) {
+        console.error(`Error recording ${pkg}/${action} in the deployment information:`, error);
+        return false;
+    }
 }
 
 /**
