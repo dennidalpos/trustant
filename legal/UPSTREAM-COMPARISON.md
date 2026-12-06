@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 565 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 567 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2415,8 +2415,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +195/-49 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 29 more |
 | `setup_test.go` | M | +421/-56 | **yes** | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 14 more |
-| `shared.go` | M | +156/-78 | **yes** | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 7 more |
-| `shared_test.go` | M | +42/-2 | **yes** | fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
+| `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
+| `shared_test.go` | M | +82/-2 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 1 more |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +23/-17 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 2 more |
@@ -2430,7 +2430,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
-| `spec/18-shared.md` | M | +80/-10 |  | fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 6 more |
+| `spec/18-shared.md` | M | +83/-11 |  | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 7 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +70/-22 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 6 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
