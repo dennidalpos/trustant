@@ -367,6 +367,18 @@ pack_dir=$(mktemp -d)
 npm install -g tsx@4.23.15 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@1.14.0
 ```
 
+npm 11 prints `npm warn install-scripts N packages have install scripts not yet
+covered by allowScripts` for these global installs and for the pi toolchain
+(esbuild under tsx; kerberos, mongodb-client-encryption and ssh2 under
+mongodb-mcp-server; protobufjs under pi-ai). It is a notice, not a block: with
+the default `strict-allow-scripts=false` the scripts still run, and the native
+bindings (`kerberos.node`, `mongocrypt.node`) and esbuild's platform binary are
+installed and load. Setup sets no `allow-scripts` list and must not set
+`strict-allow-scripts` or `--ignore-scripts`, which would leave those bindings
+missing. The `npm warn using --force` line comes from the deliberate `--force`
+of the pi toolchain install. Verified on the development VM on 2026-12-06 with
+npm 11.19.1 (#236).
+
 Do not install OpenServerless MCP directly from GitHub in development: that
 would overwrite Trustant's checked-out protocol-error, secret, and connector
 fixes whenever `run.sh` recreates the environment. Verify that the installed
