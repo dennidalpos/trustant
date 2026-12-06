@@ -54,6 +54,8 @@ async function openDirtyWorkbench(page, save, isClean = () => false) {
       calls.push("launch-delete");
       return route.fulfill({ json: {} });
     }
+    // The editor covers itself when no app runs (#239): answer with the open app.
+    if (path === "/api/active-app") return route.fulfill({ json: { current: "demo" } });
     if (path.startsWith("/api/")) return route.fulfill({ json: {} });
     if (path === "/applist.html") return route.fulfill({ contentType: "text/html", body: "applist" });
     const contentType = fileTypes[extname(path)];

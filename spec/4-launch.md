@@ -42,6 +42,15 @@ every 5 seconds and on becoming visible; a tab whose app differs from `current`
 by a blocking notice with a link back to the app list, so it can no longer
 drive the other app under its own labels.
 
+An empty `current` means no app runs at all: the server restarted, another tab
+stopped the app, the app was deleted, or the editor was opened from a bookmark
+with the `NAME` cookie of an earlier launch. The tab checks once on load too
+and covers the page with "No application is running: <app> is not open in the
+workbench. Open it again from the app list." and the same link, instead of
+leaving empty assistant and preview frames. Unlike the other-app notice it is
+lifted as soon as `current` names this app again, because a relaunch of the
+same app clears `current` until the new runtime is ready (#239).
+
 After acquiring the lock, a duplicate launch of the same application returns
 the existing 4096/5173 response without redeploying when all of the following
 are true:

@@ -62,6 +62,8 @@ async function open(page, path, api, cookies = []) {
       const answer = await api(url, route.request());
       if (answer) return route.fulfill(answer).catch(() => {});
       if (url.pathname === "/api/configuration") return route.fulfill({ json: configured });
+      // The editor covers itself when no app runs (#239): answer with the open app.
+      if (url.pathname === "/api/active-app") return route.fulfill({ json: { current: "demo" } });
       if (url.pathname.startsWith("/api/git/status/")) {
         return route.fulfill({ json: { clean: true, changed: 0, added: 0, deleted: 0 } });
       }

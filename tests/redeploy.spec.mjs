@@ -51,6 +51,8 @@ async function openApp(page, redeploy) {
     if (url.pathname === "/api/configuration") {
       return route.fulfill({ json: { provider: "private" } });
     }
+    // The editor covers itself when no app runs (#239): answer with the open app.
+    if (url.pathname === "/api/active-app") return route.fulfill({ json: { current: "demo" } });
     if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
     const contentType = fileTypes[extname(url.pathname)];
     if (!contentType) return route.fulfill({ status: 404 });
