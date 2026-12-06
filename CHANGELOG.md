@@ -5,6 +5,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Fixed
+
+- Saving the variables of the app open in Edit redeploys its actions with the
+  new values. Before, the preview showed them at once, but the actions kept the
+  previous values until a Redeploy.
+
 ## trustant_v1.1.4_26.339.2115
 
 ### Security

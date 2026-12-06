@@ -299,6 +299,72 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 	}
 }
 
+// The watcher gets the app variables when it starts, and the tasks then skip
+// .env: a value saved for the app in Edit must restart it, with a full deploy so
+// the actions already deployed get the value too. Nothing else is restarted.
+func TestSavingVariablesRedeploysTheWatcherOfTheAppInEdit(t *testing.T) {
+	appConfig := func(app string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) { handlePostAppConfig(w, r, app, "") }
+	}
+	imports := func(app string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) { handleImportsSave(w, r, app) }
+	}
+	const full = "start ide devel GREETING=new\n"
+	for _, test := range []struct {
+		name     string
+		env      string
+		handler  http.HandlerFunc
+		body     string
+		wantLog  string
+		restarts bool
+	}{
+		{name: "development value", handler: appConfig("editapp"), body: `{"vars":[{"name":"GREETING","dev_value":"new"}]}`, wantLog: full, restarts: true},
+		{name: "import answered", handler: imports("editapp"), body: `{"bindings":[{"name":"IMPORTED","pattern":""}],"values":{"IMPORTED":"new"}}`, env: "IMPORTED", wantLog: "start ide devel IMPORTED=new\n", restarts: true},
+		{name: "production value only", handler: appConfig("editapp"), body: `{"vars":[{"name":"GREETING","dev_value":"old"},{"name":"TARGET","prod_value":"p"}]}`},
+		{name: "another app", handler: appConfig("demoapp"), body: `{"vars":[{"name":"GREETING","dev_value":"new"}]}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opsLog := installFakeOpsSession(t)
+			makeWorkbench(t, "demoapp")
+			makeWorkbench(t, "editapp")
+			if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+				cfg.ensureApp("editapp").Development = map[string]string{"GREETING": "old"}
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			setDevelopmentSession(t, "editapp")
+			if test.env == "" {
+				test.env = "GREETING"
+			}
+			t.Setenv("TEST_ENV_NAME", test.env)
+			port, pgid, _ := startFakeEditRuntime(t, "editapp")
+			before := fakeWatcherPid(t)
+			if err := os.Remove(opsLog); err != nil {
+				t.Fatal(err)
+			}
+
+			rec := postJSON(test.handler, test.body)
+			if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "warning") {
+				t.Fatalf("HTTP %d: %s", rec.Code, rec.Body)
+			}
+			if log := readOpsLog(t, opsLog); log != test.wantLog {
+				t.Errorf("ops commands:\n%swant:\n%s", log, test.wantLog)
+			}
+			if group, err := getpgid(pgid); err != nil || group != pgid {
+				t.Error("TruACP was stopped")
+			}
+			after := fakeWatcherPid(t)
+			if pid, err := strconv.Atoi(after); err != nil || !processInGroup(pid, pgid) || (after != before) != test.restarts {
+				t.Errorf("watcher pid %q, before %q", after, before)
+			}
+			if err := waitForPort(port, 10*time.Second); err != nil {
+				t.Errorf("preview: %s", err)
+			}
+		})
+	}
+}
+
 func TestPackagesChangedSinceIgnoresGeneratedFiles(t *testing.T) {
 	root := t.TempDir()
 	since := time.Now().Add(-time.Minute)

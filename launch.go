@@ -2108,6 +2108,8 @@ type pausedWatcher struct {
 	since                         time.Time
 	// neverDeploy restarts the watcher without a full deploy, whatever changed.
 	neverDeploy bool
+	// alwaysDeploy restarts the watcher with a full deploy, whatever changed.
+	alwaysDeploy bool
 	// waitReady makes resume wait until the preview answers.
 	waitReady bool
 }
@@ -2211,7 +2213,7 @@ func (p *pausedWatcher) restart() error {
 	}
 	// --fast skips the initial deploy, which would lose what was saved while
 	// nothing was watching.
-	fast := p.neverDeploy || !packagesChangedSince(p.workbenchPath, p.since)
+	fast := !p.alwaysDeploy && (p.neverDeploy || !packagesChangedSince(p.workbenchPath, p.since))
 	if err := restartDevelWatcher(p.app, p.workbenchPath, p.pgid, fast); err != nil {
 		return err
 	}
@@ -2222,6 +2224,42 @@ func (p *pausedWatcher) restart() error {
 	}
 	log.Printf("%s: restarted the watcher of %s (fast=%t)", p.operation, p.app, fast)
 	return nil
+}
+
+// redeployWithNewVariables restarts the watcher of app with a full deploy when
+// app is open in Edit and its watcher runs. Call it after the variables of app
+// were saved and its .env files rewritten.
+//
+// WHY: the watcher gets the variables of the app in its environment when it
+// starts (opsIDECommand) and the tasks then skip .env, so a saved value reached
+// the actions only at the next Redeploy, while Vite already showed it. The full
+// deploy gives every deployed action the new value at once, not only the next
+// file saved. Another app, or one whose watcher is not running, picks the values
+// up at its next start.
+//
+// It returns a message for the user when the restart fails. Callers must not
+// hold the runtime lifecycle lock.
+func redeployWithNewVariables(app string) string {
+	if current, err := readCurrentApp(); err != nil || current != app {
+		return ""
+	}
+	operation := "variables " + app
+	unlock := lockRuntimeLifecycle(operation)
+	defer unlock()
+	watcher, err := editWatcher(operation)
+	if err != nil {
+		log.Printf("%s: cannot inspect the watcher: %s", operation, err)
+		return fmt.Sprintf("Saved, but the preview of %s was not redeployed: %s. Run Utils > Redeploy.", app, err)
+	}
+	// The app in Edit may have changed while the lock was awaited.
+	if watcher.app != app || !watcher.running {
+		return ""
+	}
+	watcher.alwaysDeploy = true
+	if warning := watcher.resume(); warning != "" {
+		return "Saved, but the actions still have the previous values. " + warning
+	}
+	return ""
 }
 
 // withWarning appends the outcome of resume to a message for the user.

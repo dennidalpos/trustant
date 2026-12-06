@@ -71,7 +71,8 @@ case "$1 $2" in
     echo "login $user@$host" >> "$OPS_LOG"
     ;;
   "ide devel")
-    echo "start $*" >> "$OPS_LOG"
+    # TEST_ENV_NAME names a variable whose value the watcher starts with.
+    echo "start $*${TEST_ENV_NAME:+ $TEST_ENV_NAME=$(printenv "$TEST_ENV_NAME" || true)}" >> "$OPS_LOG"
     # Not exec: the real command stays the parent of its bun watcher.
     "$TEST_NODE" "$TEST_WATCHER"
     ;;

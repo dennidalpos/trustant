@@ -660,6 +660,11 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleImportsGet(w http.ResponseWriter, app string, includeSuggestions bool) {
+	writeImports(w, app, includeSuggestions, "")
+}
+
+// writeImports answers with the imports of app, and warning when it is not empty.
+func writeImports(w http.ResponseWriter, app string, includeSuggestions bool, warning string) {
 	resolutions, err := resolveImports(app)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, err.Error())
@@ -690,13 +695,17 @@ func handleImportsGet(w http.ResponseWriter, app string, includeSuggestions bool
 		resolutions = []ImportResolution{}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, map[string]interface{}{
+	result := map[string]interface{}{
 		"app":         app,
 		"bindings":    bindings,
 		"resolutions": resolutions,
 		"pool":        poolNames,
-	})
+	}
+	if warning != "" {
+		result["warning"] = warning
+	}
+	w.Header().Set("Content-Type", "application/json")
+	writeJSON(w, result)
 }
 
 type importSuggestions struct {
@@ -888,6 +897,7 @@ func handleImportsSave(w http.ResponseWriter, r *http.Request, app string) {
 		}
 	}
 
+	warning := ""
 	if len(req.Choices) > 0 || len(req.Values) > 0 {
 		if err := applyImportChoices(app, req.Choices, req.Values, false, ""); err != nil {
 			writeJSONError(w, http.StatusBadRequest, err.Error())
@@ -898,9 +908,10 @@ func handleImportsSave(w http.ResponseWriter, r *http.Request, app string) {
 		if err := generateAppEnvFiles(app); err != nil {
 			log.Printf("Warning: failed to regenerate env files for %s: %s", app, err)
 		}
+		warning = redeployWithNewVariables(app)
 	}
 
-	handleImportsGet(w, app, false)
+	writeImports(w, app, false, warning)
 }
 
 // saveImportBindings validates and writes .env.dist. Validation is total: one

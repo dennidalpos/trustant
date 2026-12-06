@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -3474,7 +3475,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	}
 
 	base, baseErr := loadBaseConfig()
-	var productionCleared bool
+	var productionCleared, developmentChanged bool
 	var validationError string
 	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
 		// An imported row arrives carrying the value its pool entry resolved to, not
@@ -3570,6 +3571,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 
 		app := wsCfg.ensureApp(name)
 		productionCleared = len(app.Production) > 0 && len(prodVars) == 0
+		developmentChanged = !maps.Equal(app.Development, devVars)
 		app.Development = devVars
 		app.Production = prodVars
 		return nil
@@ -3596,8 +3598,15 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 		log.Printf("Warning: failed to regenerate .env for %s: %s", name, err)
 	}
 
+	result := map[string]string{"status": "saved"}
+	// The watcher deploys with the development values only.
+	if developmentChanged {
+		if warning := redeployWithNewVariables(name); warning != "" {
+			result["warning"] = warning
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "saved"})
+	json.NewEncoder(w).Encode(result)
 }
 
 // Predefined environment variables. These live on their own endpoint rather

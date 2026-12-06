@@ -122,7 +122,7 @@
         async function saveAppConfig() {
             try {
                 await envTable.save();
-                alert('Configuration saved');
+                alert(envTable.warning ? 'Configuration saved\n\n' + envTable.warning : 'Configuration saved');
             } catch (e) {
                 alert('Failed to save: ' + e.message);
             }

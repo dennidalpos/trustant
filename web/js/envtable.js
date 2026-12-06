@@ -413,6 +413,10 @@
         if (!resp.ok) {
             throw new Error(await resp.text());
         }
+        // Set when the app is open in Edit and its watcher could not be
+        // redeployed with the new values (spec/18-shared.md).
+        const saved = await resp.json().catch(() => ({}));
+        this.warning = typeof saved.warning === 'string' ? saved.warning : '';
         posted.forEach(([v, dev, prod]) => markLoaded(v, dev, prod));
         this.savedSnapshot = JSON.stringify(this.vars);
         return this.missingNames();
@@ -434,6 +438,7 @@
             return;
         }
         const data = await resp.json().catch(() => ({}));
+        if (data.warning) alert(data.warning);
         const res = (data.resolutions || []).find((r) => r.name === v.name);
         v.source = source;
         if (res && res.value !== undefined) {

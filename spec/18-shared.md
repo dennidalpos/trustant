@@ -347,6 +347,17 @@ operations that run `ops` while an app is in Edit take charge of it
 | Clean of another app | stopped before, restarted at the end |
 | Clean of the app itself | stopped before, stay down until Redeploy ([4-launch.md](4-launch.md#post-apiclean)) |
 | Share of the app itself | untouched: its login keeps the session and terminates nothing |
+| Saving development values of the app itself (`POST /api/appconfig/<name>`, or answers posted to `POST /api/imports/<name>`) | restarted with the full deploy |
+| Saving the variables of another app, or only production values | untouched: the next start reads them |
+
+The watcher receives the development variables of the app in its environment
+when it starts (`opsIDECommand` in [ops_command.go](../ops_command.go)), and the
+tasks then skip `.env`. A value saved while it runs therefore reaches the actions
+only through a new watcher, while Vite already reloads `.env`. The full deploy
+gives the actions already deployed the new value at once, not only the next file
+saved (`redeployWithNewVariables` in [launch.go](../launch.go)). A failure leaves
+the values saved and returns a `warning` with the advice to run
+**Utils > Redeploy**, which the app configuration page and the import popups show.
 
 If the watcher cannot be stopped before a login as another app, the operation
 fails before that login. The restart uses `ops ide devel --fast`, which deploys

@@ -684,6 +684,7 @@
                 return false;
             }
             this.close();
+            if (data.warning) alert(data.warning);
             if (this.onResolved) this.onResolved(this.appName);
             return true;
         } catch (err) {
