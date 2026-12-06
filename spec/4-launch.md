@@ -1132,8 +1132,15 @@ Stream: `event: status` / `data: Waiting for dev server to be ready...`
 The preview's bind address comes from the application's own Vite configuration.
 After the dev server listens (and when a healthy runtime is reused), launch asks
 `lsof` for the listeners of 5173 (`vite_exposure.go`); when one is not bound to
-loopback the launch response carries `warning`, which the application list shows
-before opening the app. Best effort: without `lsof` nothing is reported.
+loopback the launch response carries `warning`. Best effort: without `lsof`
+nothing is reported.
+
+The application list does not show `warning` itself: it stores it with the app
+name in `sessionStorage` (`trustant.launchWarning`) and opens the editor, which
+reads it once and shows it as a dismissible banner above the panes, keeping its
+line breaks. A launch without `warning` clears the key, and the editor ignores a
+warning stored for another app. A native `alert()` held the navigation until it
+was answered and blocked automated browsers.
 
 The published starters (`trustable-ai/*`) ship `host: "0.0.0.0"`. When an app is
 created from one, `POST /api/repo` rewrites that value (or `host: true`) in

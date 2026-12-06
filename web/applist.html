@@ -3261,6 +3261,10 @@
             }
         }
 
+        // Hands the launch response's warning to app.html, which shows it as a
+        // banner. Keep the key in step with app.html.
+        const LAUNCH_WARNING_KEY = 'trustant.launchWarning';
+
         async function launchApp(name) {
             showLaunchModal(name);
 
@@ -3303,7 +3307,18 @@
                     return;
                 }
 
-                if (data.warning) alert(data.warning);
+                // The editor shows the warning as a banner (spec/4-launch.md).
+                // A native dialog here would hold the navigation until someone
+                // answers it, and it blocks automated browsers outright.
+                try {
+                    if (data.warning) {
+                        sessionStorage.setItem(LAUNCH_WARNING_KEY, JSON.stringify({ app: name, warning: data.warning }));
+                    } else {
+                        sessionStorage.removeItem(LAUNCH_WARNING_KEY);
+                    }
+                } catch (_) {
+                    // Storage refused (private mode, quota): open the editor anyway.
+                }
 
                 document.cookie = `LEFT=${encodeURIComponent(leftURL)};path=/`;
                 document.cookie = `RIGHT=${encodeURIComponent(rightURL)};path=/`;

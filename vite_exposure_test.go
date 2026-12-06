@@ -15,7 +15,11 @@
 
 package main
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestExposedListeners(t *testing.T) {
 	for output, want := range map[string]bool{
@@ -30,5 +34,47 @@ func TestExposedListeners(t *testing.T) {
 		if got := exposedListeners(output); got != want {
 			t.Errorf("exposedListeners(%q) = %v, want %v", output, got, want)
 		}
+	}
+}
+
+// The launch warning must reach the editor as a banner, not as a native alert
+// that holds the navigation and blocks automated browsers.
+func TestLaunchWarningIsABannerInTheEditor(t *testing.T) {
+	list, err := os.ReadFile("web/applist.html")
+	if err != nil {
+		t.Fatalf("read applist.html: %s", err)
+	}
+	launch := string(list)
+	launch = launch[strings.Index(launch, "async function launchApp(name)"):]
+	launch = launch[:strings.Index(launch, "function configureApp(name)")]
+	if strings.Contains(launch, "alert(") {
+		t.Error("launchApp shows the warning with alert() again")
+	}
+	if !strings.Contains(launch, "sessionStorage.setItem(LAUNCH_WARNING_KEY, JSON.stringify({ app: name, warning: data.warning }))") {
+		t.Error("launchApp no longer hands the warning to the editor")
+	}
+	if !strings.Contains(launch, "sessionStorage.removeItem(LAUNCH_WARNING_KEY)") {
+		t.Error("a launch without a warning no longer clears an old one")
+	}
+
+	editor, err := os.ReadFile("web/app.html")
+	if err != nil {
+		t.Fatalf("read app.html: %s", err)
+	}
+	page := string(editor)
+	for _, want := range []string{
+		"const LAUNCH_WARNING_KEY = 'trustant.launchWarning';",
+		`id="launchWarning"`,
+		`id="launchWarningText"`,
+		"stored.app !== appName",
+		"sessionStorage.removeItem(LAUNCH_WARNING_KEY)",
+		"showLaunchWarning();",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("app.html no longer contains %q", want)
+		}
+	}
+	if !strings.Contains(string(list), "const LAUNCH_WARNING_KEY = 'trustant.launchWarning';") {
+		t.Error("applist.html and app.html no longer share the storage key")
 	}
 }

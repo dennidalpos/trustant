@@ -226,6 +226,13 @@
 
     <!-- Body: iframe row (resizable horizontally) above an optional terminal pane -->
     <main id="workbenchBody" class="h-[90%] flex flex-col">
+        <!-- The launch response's warning (spec/4-launch.md), handed over by
+             applist.html. A banner, not an alert: it must not hold the page. -->
+        <div id="launchWarning" role="status" class="hidden nu-banner shrink-0 items-start gap-3 px-3 py-2 text-sm">
+            <p id="launchWarningText" class="flex-1 whitespace-pre-wrap"></p>
+            <button id="launchWarningClose" type="button" onclick="dismissLaunchWarning()" title="Dismiss this warning" aria-label="Dismiss warning"
+                class="nu-btn nu-btn-secondary shrink-0">Dismiss</button>
+        </div>
         <div id="iframeContainer" class="flex-1 flex min-h-0">
             <iframe id="leftFrame" title="AI assistant" class="h-full border-r border-[color:var(--nu-rule)]"></iframe>
             <div id="divider" class="w-1.5 bg-[color:var(--nu-rule)] hover:bg-[color:var(--nu-brand)] cursor-col-resize flex-shrink-0 transition-colors"></div>
@@ -645,6 +652,31 @@
 
         // Set route label
         document.getElementById('routeLabel').textContent = currentRoute;
+
+        // The launch warning applist.html stored for this app, if any. It is
+        // read once, so a reload or a later launch without a warning does not
+        // show it again; Dismiss only hides it.
+        const LAUNCH_WARNING_KEY = 'trustant.launchWarning';
+        function showLaunchWarning() {
+            let stored = null;
+            try {
+                stored = JSON.parse(sessionStorage.getItem(LAUNCH_WARNING_KEY) || 'null');
+                sessionStorage.removeItem(LAUNCH_WARNING_KEY);
+            } catch (_) {
+                return;
+            }
+            if (!stored || stored.app !== appName || !stored.warning) return;
+            document.getElementById('launchWarningText').textContent = stored.warning;
+            const banner = document.getElementById('launchWarning');
+            banner.classList.remove('hidden');
+            banner.classList.add('flex');
+        }
+        function dismissLaunchWarning() {
+            const banner = document.getElementById('launchWarning');
+            banner.classList.add('hidden');
+            banner.classList.remove('flex');
+        }
+        showLaunchWarning();
 
         // TruACP owns its cwd and ACP sessions. The public hostname is
         // truacp.<domain>, but the iframe always loads the
