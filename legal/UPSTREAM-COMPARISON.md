@@ -2199,7 +2199,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 551 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 553 commits upstream lacks, upstream has 34 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2236,7 +2236,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +420/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>2fcec9c9 2026-12-05 Point opsroot.json to the trustant_v1.1.4_26.339.2115 image<br>... and 51 more |
+| `CHANGELOG.md` | A | +427/-0 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 52 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
@@ -2267,7 +2267,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
-| `configure.go` | M | +760/-372 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 21 more |
+| `configure.go` | M | +767/-374 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 22 more |
 | `configure_test.go` | M | +514/-69 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 11 more |
 | `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +141/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
@@ -2379,13 +2379,14 @@ No file differs from the baseline: the directory is identical to the original gi
 | `provision_test.go` | M | +5/-5 | **yes** | d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42) |
 | `proxy.sh => scripts/proxy.sh` | ? | +15/-7 |  |  |
 | `proxy_test.go` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
-| `prune_test.go` | M | +280/-2 | **yes** | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app<br>... and 2 more |
+| `prune_test.go` | M | +284/-4 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>439e0f85 2026-12-01 Build and vet the Go package on Windows<br>... and 3 more |
 | `publish.go` | M | +86/-89 | **yes** | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 3 more |
 | `publish.sh` | M | +36/-25 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +282/-93 | **yes** | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 13 more |
+| `repo.go` | M | +335/-93 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 14 more |
+| `repo_user_test.go` | A | +154/-0 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
 | `run.sh` | M | +177/-41 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 9 more |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
@@ -2407,7 +2408,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +23/-17 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 2 more |
-| `spec/1-applist.md` | M | +119/-58 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 15 more |
+| `spec/1-applist.md` | M | +127/-58 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
 | `spec/1-index.md` | M | +37/-13 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 6 more |
 | `spec/11-files.md` | M | +3/-2 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `spec/12-terminal.md` | M | +49/-36 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 2 more |
@@ -2419,7 +2420,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
 | `spec/18-shared.md` | M | +72/-10 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 5 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
-| `spec/2-repo.md` | M | +51/-16 |  | c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 5 more |
+| `spec/2-repo.md` | M | +70/-22 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 6 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +244/-61 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
@@ -2512,7 +2513,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/app.html` | M | +533/-216 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>... and 18 more |
 | `web/appconfig.html` | M | +3/-2 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
-| `web/applist.html` | M | +474/-160 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 21 more |
+| `web/applist.html` | M | +510/-162 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 22 more |
 | `web/configure.html` | M | +383/-154 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 18 more |
 | `web/debug.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/index.html` | M | +135/-105 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 11 more |
