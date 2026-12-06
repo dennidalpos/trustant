@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 573 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 575 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2511,7 +2511,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/tailwind-css.test.mjs` | A | +25/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
-| `tests/web-modules.test.mjs` | A | +283/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
+| `tests/web-modules.test.mjs` | A | +290/-0 |  | 77351b32 2026-12-06 Strip comments until stable in the no-alert test (CodeQL js/incomplete-multi-character-sanitization)<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 1 more |
 | `tests/web-ui-robustness.spec.mjs` | A | +586/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 1 more |
 | `timeouts.go` | A | +57/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +46/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
