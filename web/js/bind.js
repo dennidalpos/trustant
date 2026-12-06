@@ -31,6 +31,14 @@
 (function (global) {
     'use strict';
 
+    // Outcome or warning of a change, as a line in the page (js/page-notice.js)
+    // rather than alert(), which holds the page and blocks automated browsers
+    // (#235). Without the module the message goes to the console.
+    function pageNotice(message, kind) {
+        if (typeof global.showPageNotice === 'function') global.showPageNotice(message, kind);
+        else if (typeof console !== 'undefined') console.warn(message);
+    }
+
     function escapeHTML(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -684,7 +692,7 @@
                 return false;
             }
             this.close();
-            if (data.warning) alert(data.warning);
+            if (data.warning) pageNotice(data.warning, 'warning');
             if (this.onResolved) this.onResolved(this.appName);
             return true;
         } catch (err) {

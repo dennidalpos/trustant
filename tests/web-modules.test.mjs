@@ -173,3 +173,111 @@ test('dialogs mounted by scripts use the scrim that modal-a11y.js watches', () =
         assert.match(read(page), /<script src="js\/modal-a11y\.js" defer>/, page);
     }
 });
+
+// ---- page-notice.js: outcomes in the page instead of alert() (#235)
+
+const PAGES = ['app.html', 'appconfig.html', 'applist.html', 'configure.html', 'index.html'];
+const withoutComments = (source) => source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+
+test('pages and their modules report outcomes without alert()', () => {
+    const modules = ['js/bind.js', 'js/envtable.js', 'js/github-account.js', 'js/shared.js'];
+    for (const path of [...PAGES, ...modules]) {
+        assert.doesNotMatch(withoutComments(read(path)), /(^|[^.\w])alert\(/m, path);
+    }
+    for (const page of PAGES) {
+        assert.match(read(page), /<script src="js\/page-notice\.js"><\/script>/, page);
+    }
+});
+
+function fakeDocument() {
+    const byId = new Map();
+    const make = (tag) => {
+        const classes = new Set();
+        const node = {
+            tag, id: '', textContent: '', dataset: {}, attributes: {}, children: [], listeners: {},
+            classList: {
+                add: (...c) => c.forEach((x) => classes.add(x)),
+                remove: (...c) => c.forEach((x) => classes.delete(x)),
+                toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
+                contains: (c) => classes.has(c),
+            },
+            set className(value) { classes.clear(); value.split(/\s+/).filter(Boolean).forEach((c) => classes.add(c)); },
+            setAttribute(name, value) { this.attributes[name] = value; },
+            addEventListener(type, fn) { this.listeners[type] = fn; },
+            append(...nodes) { nodes.forEach((n) => this.appendChild(n)); },
+            appendChild(n) { this.children.push(n); const walk = (x) => { if (x.id) byId.set(x.id, x); x.children.forEach(walk); }; walk(n); },
+        };
+        return node;
+    };
+    const body = make('body');
+    const document = {
+        body, readyState: 'complete', modalOpen: false,
+        createElement: make,
+        getElementById: (id) => byId.get(id) || null,
+        querySelector: () => (document.modalOpen ? {} : null),
+        addEventListener() {},
+    };
+    return document;
+}
+
+function loadPageNotice(document, stored = {}) {
+    const store = { ...stored };
+    const sessionStorage = {
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => { store[k] = String(v); },
+        removeItem: (k) => { delete store[k]; },
+    };
+    const window = {};
+    vm.runInNewContext(read('js/page-notice.js'), { window, document, sessionStorage, JSON, String });
+    return { window, store };
+}
+
+test('page notice creates a floating, dismissible line and replaces it', () => {
+    const document = fakeDocument();
+    const { window } = loadPageNotice(document);
+    window.showPageNotice('Failed to save: boom', 'error');
+    const box = document.getElementById('pageNotice');
+    assert.equal(document.getElementById('pageNoticeText').textContent, 'Failed to save: boom');
+    assert.ok(box.classList.contains('nu-page-notice-floating'));
+    assert.ok(box.classList.contains('nu-feedback-error'));
+    assert.equal(box.attributes.role, 'alert');
+
+    window.showPageNotice('Configuration saved');
+    assert.equal(document.getElementById('pageNoticeText').textContent, 'Configuration saved');
+    assert.ok(box.classList.contains('nu-feedback-success'));
+    assert.ok(!box.classList.contains('nu-feedback-error'));
+    assert.equal(box.attributes.role, 'status');
+
+    document.getElementById('pageNoticeClose').listeners.click();
+    assert.ok(box.classList.contains('hidden'));
+});
+
+test('an in-flow page notice floats only while a modal is open', () => {
+    const document = fakeDocument();
+    const inflow = document.createElement('div');
+    inflow.id = 'pageNotice';
+    const text = document.createElement('p');
+    text.id = 'pageNoticeText';
+    inflow.appendChild(text);
+    document.body.appendChild(inflow);
+    const { window } = loadPageNotice(document);
+
+    window.showPageNotice('Shared', 'success');
+    assert.ok(!inflow.classList.contains('nu-page-notice-floating'));
+    document.modalOpen = true;
+    window.showPageNotice('Failed to change the shared variable', 'error');
+    assert.ok(inflow.classList.contains('nu-page-notice-floating'));
+});
+
+test('a notice kept across navigation is shown once on the next page', () => {
+    const first = loadPageNotice(fakeDocument());
+    first.window.showPageNoticeAfterNavigation('Connected. 3 models found', 'success');
+
+    const document = fakeDocument();
+    const next = loadPageNotice(document, first.store);
+    assert.equal(document.getElementById('pageNoticeText').textContent, 'Connected. 3 models found');
+    assert.deepEqual(next.store, {});
+});

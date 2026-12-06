@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
+    <script src="js/page-notice.js"></script>
     <script src="js/ollama-local.js"></script>
     <script src="js/ollama-instances.js"></script>
     <script src="js/github-account.js"></script>
@@ -437,6 +438,7 @@
                     <p class="mt-1 text-xs text-[color:var(--nu-muted)]">Leave empty to use the default.</p>
                 </div>
             </div>
+            <p id="addModelError" role="alert" class="hidden mt-3 text-sm text-[color:var(--nu-danger)]"></p>
             <div class="flex gap-3 mt-4">
                 <button onclick="hideAddModelModal()"
                     class="nu-btn nu-btn-secondary flex-1">
@@ -1001,17 +1003,17 @@
             try {
                 const resp = await fetch('/api/status');
                 if (!resp.ok) {
-                    alert('Failed to refresh models: ' + (await resp.text()));
+                    showPageNotice('Failed to refresh models: ' + (await resp.text()), 'error');
                     return;
                 }
                 const status = await resp.json();
                 if (status && status.error) {
-                    alert('Failed to refresh models: ' + status.error);
+                    showPageNotice('Failed to refresh models: ' + status.error, 'error');
                     return;
                 }
                 const sec = status && status[config.provider];
                 if (!sec || !sec.models) {
-                    alert('Status response has no models for provider: ' + config.provider);
+                    showPageNotice('Status response has no models for provider: ' + config.provider, 'error');
                     return;
                 }
                 config.models = sec.models;
@@ -1023,7 +1025,7 @@
                 renderModels();
                 renderPiSelect();
             } catch (e) {
-                alert('Error refreshing models: ' + e.message);
+                showPageNotice('Error refreshing models: ' + e.message, 'error');
             } finally {
                 btn.disabled = false;
                 btn.textContent = orig;
@@ -1096,7 +1098,7 @@
             }
             const n = parseSizeInput(value);
             if (Number.isNaN(n)) {
-                alert('Invalid size (use e.g. 256K or 262144)');
+                showPageNotice('Invalid size (use e.g. 256K or 262144)', 'error');
                 if (input) {
                     input.value = field === 'maxToken'
                         ? formatSize(effectiveContext(config.models[name]))
@@ -1273,6 +1275,7 @@
 
         function showAddModelModal() {
             document.getElementById('newModelName').value = '';
+            setAddModelError('');
             // Prefilled rather than blank, so the value that will be applied is
             // visible and can be edited instead of guessed at.
             document.getElementById('newModelContext').value = formatSize(DEFAULT_CONTEXT);
@@ -1287,22 +1290,31 @@
             document.getElementById('addModelModal').classList.remove('flex');
         }
 
+        // Validation of the Add Model dialog is reported inside it, next to
+        // the buttons, not with alert() (#235). field is the input to focus.
+        function setAddModelError(message, field) {
+            const el = document.getElementById('addModelError');
+            el.textContent = message;
+            el.classList.toggle('hidden', !message);
+            if (field) document.getElementById(field).focus();
+        }
+
         function addModel() {
             const name = document.getElementById('newModelName').value.trim();
             if (!name) {
-                alert('Model name is required');
+                setAddModelError('Model name is required', 'newModelName');
                 return;
             }
             // Only the name is mandatory: an empty size box means "use the
             // default", which is what the table's inputs mean too.
             const ctx = parseSizeInput(document.getElementById('newModelContext').value);
             if (Number.isNaN(ctx)) {
-                alert('Invalid context size (use e.g. 256K or 262144)');
+                setAddModelError('Invalid context size (use e.g. 256K or 262144)', 'newModelContext');
                 return;
             }
             const out = parseSizeInput(document.getElementById('newModelMaxOutput').value);
             if (Number.isNaN(out)) {
-                alert('Invalid max output (use e.g. 8192)');
+                setAddModelError('Invalid max output (use e.g. 8192)', 'newModelMaxOutput');
                 return;
             }
             if (!config.models) config.models = {};
@@ -1877,7 +1889,7 @@
         async function saveAndConfigure() {
             const err = validatePiDefault() || validateOllamaHost() || validateNotebookConfiguration();
             if (err) {
-                alert(err);
+                showPageNotice(err, 'error');
                 return;
             }
             const cfg = buildConfig();

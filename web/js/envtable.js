@@ -28,6 +28,14 @@
 (function (global) {
     'use strict';
 
+    // Outcome or warning of a change, as a line in the page (js/page-notice.js)
+    // rather than alert(), which holds the page and blocks automated browsers
+    // (#235). Without the module the message goes to the console.
+    function pageNotice(message, kind) {
+        if (typeof global.showPageNotice === 'function') global.showPageNotice(message, kind);
+        else if (typeof console !== 'undefined') console.warn(message);
+    }
+
     // Quotes included: the result is also used inside value="..." attributes.
     function escapeHtml(text) {
         return String(text === undefined || text === null ? '' : text).replace(/[&<>"']/g, (c) => ({
@@ -434,11 +442,11 @@
         });
         if (!resp.ok) {
             const data = await resp.json().catch(() => ({}));
-            alert(data.error || 'Failed to change the shared variable');
+            pageNotice(data.error || 'Failed to change the shared variable', 'error');
             return;
         }
         const data = await resp.json().catch(() => ({}));
-        if (data.warning) alert(data.warning);
+        if (data.warning) pageNotice(data.warning, 'warning');
         const res = (data.resolutions || []).find((r) => r.name === v.name);
         v.source = source;
         if (res && res.value !== undefined) {
@@ -485,7 +493,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) {
-            alert(data.error || 'Failed to change the shared variable');
+            pageNotice(data.error || 'Failed to change the shared variable', 'error');
             return;
         }
         const res = (data.resolutions || []).find((r) => r.name === v.name);

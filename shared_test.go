@@ -772,10 +772,20 @@ func TestSharePickerReportsOnThePageNotWithAlert(t *testing.T) {
 		"resolved into Shared Variables.`, 'success')",
 		`id="pageNotice"`,
 		`id="pageNoticeText"`,
-		"function hidePageNotice()",
+		`<script src="js/page-notice.js"></script>`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("applist.html no longer contains %q", want)
+		}
+	}
+	// showPageNotice and hidePageNotice come from the shared module (#235).
+	notice, err := os.ReadFile("web/js/page-notice.js")
+	if err != nil {
+		t.Fatalf("read page-notice.js: %s", err)
+	}
+	for _, want := range []string{"function showPageNotice(", "function hidePageNotice(", "window.hidePageNotice = hidePageNotice"} {
+		if !strings.Contains(string(notice), want) {
+			t.Errorf("page-notice.js no longer contains %q", want)
 		}
 	}
 

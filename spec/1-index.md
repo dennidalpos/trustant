@@ -238,8 +238,10 @@ persisted:
    requires a non-empty value to consider the provider configured — see
    [pi.md](pi.md)), and the `models` / empty `pi.default` above. The legacy
    `opencode` / `model_version` / `env` fields are dropped as in the other flows.
-5. Alert *"Connected. N models found — select the default model to finish the
-   setup."*, then navigate to `configure.html?setup=1`.
+5. Keep the notice *"Connected. N models found — select the default model to
+   finish the setup."* for the next page (`showPageNoticeAfterNavigation`, see
+   [1-applist.md](1-applist.md)) and navigate to `configure.html?setup=1`,
+   which shows it on load.
 
 ### No default model is chosen
 

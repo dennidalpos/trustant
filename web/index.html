@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
+    <script src="js/page-notice.js"></script>
     <script src="js/ollama-local.js"></script>
     <link rel="stylesheet" href="trustant-ui.css">
 </head>
@@ -251,7 +252,7 @@
         async function selectOllamaInternal() {
             const catalogError = catalogSelectionError('Ollama', bootStatus && bootStatus.ollama);
             if (catalogError) {
-                alert(catalogError);
+                showPageNotice(catalogError, 'error');
                 showProviderModal();
                 return;
             }
@@ -277,13 +278,13 @@
             hideProviderModal();
             const url = (currentConfig && currentConfig.register_url) || '';
             if (!url) {
-                alert('The AIP_REGISTER_URL environment variable is not set.');
+                showPageNotice('The AIP_REGISTER_URL environment variable is not set.', 'error');
                 showProviderModal();
                 return;
             }
             const catalogError = catalogSelectionError('Trustant', bootStatus && bootStatus.trustant);
             if (catalogError) {
-                alert(catalogError);
+                showPageNotice(catalogError, 'error');
                 showProviderModal();
                 return;
             }
@@ -421,21 +422,21 @@
                     body: JSON.stringify(cfg)
                 });
                 if (!resp.ok) {
-                    alert('Failed to save configuration: ' + (await resp.text()));
+                    showPageNotice('Failed to save configuration: ' + (await resp.text()), 'error');
                     showProviderModal();
                     return;
                 }
             } catch (e) {
-                alert('Failed to save configuration: ' + e.message);
+                showPageNotice('Failed to save configuration: ' + e.message, 'error');
                 showProviderModal();
                 return;
             }
             // The splash Configuration flow does not run on this turn: without
             // a pi.default there is nothing to probe. Setup completes on the
             // configure screen.
-            alert('Connected. ' + models.length + ' model'
+            showPageNoticeAfterNavigation('Connected. ' + models.length + ' model'
                 + (models.length === 1 ? '' : 's')
-                + ' found — select the default model to finish the setup.');
+                + ' found — select the default model to finish the setup.', 'success');
             window.location.href = 'configure.html?setup=1';
         }
 
@@ -482,7 +483,7 @@
             }
 
             if (!bootStatus || !bootStatus.trustant || !bootStatus.trustant.models) {
-                alert('Status response is not available. Cannot configure Trustant.');
+                showPageNotice('Status response is not available. Cannot configure Trustant.', 'error');
                 hideRegisterOverlay();
                 showProviderModal();
                 return;
@@ -536,13 +537,13 @@
                     body: JSON.stringify(cfg)
                 });
                 if (!resp.ok) {
-                    alert('Failed to save configuration: ' + (await resp.text()));
+                    showPageNotice('Failed to save configuration: ' + (await resp.text()), 'error');
                     showProviderModal();
                     return;
                 }
                 saveResult = await resp.json();
             } catch (e) {
-                alert('Failed to save configuration: ' + e.message);
+                showPageNotice('Failed to save configuration: ' + e.message, 'error');
                 showProviderModal();
                 return;
             }

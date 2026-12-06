@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
+    <script src="js/page-notice.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/bind.js"></script>
     <script src="js/shared.js"></script>
@@ -499,6 +500,7 @@
                             aria-describedby="gitPushRepoFormat"
                             class="nu-input w-full px-3 py-2">
                         <p id="gitPushRepoFormat" class="mt-1 text-xs text-[color:var(--nu-muted)]">Format: org/repo</p>
+                        <p id="gitPushRepoError" role="alert" class="hidden mt-1 text-sm text-[color:var(--nu-danger)]"></p>
                     </div>
                     <!-- Connecting a GitHub account is the primary way to
                          authenticate a push: the backend then pushes over HTTPS
@@ -1925,6 +1927,7 @@
             document.getElementById('gitPushModal').classList.add('hidden');
             document.getElementById('gitPushModal').classList.remove('flex');
             document.getElementById('gitPushRepo').value = '';
+            setGitPushRepoError('');
             // Leave no poll running behind a closed modal.
             if (window.gitPushGithubForm) window.gitPushGithubForm.stopPolling();
             gitPushApp = null;
@@ -1979,13 +1982,26 @@
             }
         }
 
+        // A wrong repository is reported under the field, inside the dialog,
+        // not with alert() (#235).
+        function setGitPushRepoError(message) {
+            const el = document.getElementById('gitPushRepoError');
+            el.textContent = message;
+            el.classList.toggle('hidden', !message);
+            const input = document.getElementById('gitPushRepo');
+            if (message) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+        }
+
         async function confirmGitPush() {
             if (!gitPushApp) return;
             const repo = document.getElementById('gitPushRepo').value.trim();
             if (!repo || !/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
-                alert('Please enter a valid repository in org/repo format');
+                setGitPushRepoError('Please enter a valid repository in org/repo format');
+                document.getElementById('gitPushRepo').focus();
                 return;
             }
+            setGitPushRepoError('');
 
             document.getElementById('gitPushForm').classList.add('hidden');
             resetPublishProgress('gitPush', 'Pushing to production...');
@@ -3133,20 +3149,6 @@
 
         // The page-level outcome line (spec/18-shared.md). kind is success,
         // warning or error and picks the nu-feedback colour.
-        const PAGE_NOTICE_KINDS = ['success', 'warning', 'error'];
-        function showPageNotice(message, kind) {
-            const box = document.getElementById('pageNotice');
-            box.classList.remove(...PAGE_NOTICE_KINDS.map((k) => 'nu-feedback-' + k));
-            box.classList.add('nu-feedback-' + (PAGE_NOTICE_KINDS.includes(kind) ? kind : 'success'));
-            document.getElementById('pageNoticeText').textContent = message;
-            box.classList.remove('hidden');
-            box.classList.add('flex');
-        }
-        function hidePageNotice() {
-            const box = document.getElementById('pageNotice');
-            box.classList.add('hidden');
-            box.classList.remove('flex');
-        }
 
         function openSharedPicker(name) {
             sharedPicker.open(name);

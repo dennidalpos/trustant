@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
+    <script src="js/page-notice.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/bind.js"></script>
     <script src="js/shared.js"></script>
@@ -111,7 +112,7 @@
             try {
                 await envTable.load();
             } catch (e) {
-                alert('Failed to load config: ' + e.message);
+                showPageNotice('Failed to load config: ' + e.message, 'error');
             }
         }
 
@@ -122,9 +123,10 @@
         async function saveAppConfig() {
             try {
                 await envTable.save();
-                alert(envTable.warning ? 'Configuration saved\n\n' + envTable.warning : 'Configuration saved');
+                if (envTable.warning) showPageNotice('Configuration saved\n\n' + envTable.warning, 'warning');
+                else showPageNotice('Configuration saved', 'success');
             } catch (e) {
-                alert('Failed to save: ' + e.message);
+                showPageNotice('Failed to save: ' + e.message, 'error');
             }
         }
 

@@ -225,6 +225,34 @@ confirming button is not a saturated solid-red button. Result text and command
 output use JetBrains Mono inside the feedback block; ordinary dialog copy stays
 in Work Sans.
 
+### Page notices instead of native dialogs
+
+The outcome or warning of an action is never a native `alert()`: it holds the
+page until someone answers and blocks automated browsers (Claude in Chrome,
+Playwright). Every page (`index.html`, `configure.html`, `applist.html`,
+`app.html`, `appconfig.html`) loads `web/js/page-notice.js`, which provides:
+
+- `showPageNotice(message, kind)`: a dismissible `#pageNotice` line,
+  `kind` `success` (default), `info`, `warning` or `error` choosing the
+  `nu-feedback-*` colour. Errors and warnings carry `role="alert"`, outcomes
+  `role="status"`. The message is text, never HTML; a new notice replaces the
+  previous one. The app list places its `#pageNotice` in the flow above the
+  Applications panel; other pages get one created fixed at the top of the
+  viewport, above modal scrims, and an in-flow notice floats while a modal is
+  open so the scrim never hides it.
+- `showPageNoticeAfterNavigation(message, kind)`: the same notice shown once on
+  the next page of the tab (sessionStorage `trustant.pageNotice`), for an
+  outcome reported right before `window.location` changes.
+
+`js/bind.js` and `js/envtable.js` report through the same function (console
+only where the module is absent). Validation inside an open dialog is shown in
+the dialog, under the field or above its buttons (`#gitPushRepoError`,
+`#addModelError`). Native `confirm()` stays for decisions the user must take
+before anything happens (unsaved changes on close, removals, disconnecting the
+GitHub account, installing skills from a source outside the allow-list, an
+https endpoint without API key), and `beforeunload` keeps the browser's own
+"Leave site?" prompt (#235).
+
 ## Publishing gate
 
 The Git Push and Publish buttons are always rendered and always call their respective backend APIs. Git Push needs no license. For Publish the backend verifies the installed license (see [6-publish.md](6-publish.md) and [14-license.md](14-license.md)) and returns HTTP 402 with `{"error": "License required: ..."}`, or `{"error": "Host not licensed: ..."}` when publishing to an apihost the license does not cover. `isLicenseError` recognizes both prefixes and `showLicenseModal` offers to paste a license; any other error is surfaced verbatim in the existing result modal.

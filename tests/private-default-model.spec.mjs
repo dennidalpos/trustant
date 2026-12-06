@@ -67,10 +67,13 @@ test('opening without a default shows an empty choice and blocks saving', async 
   await expect(select.locator('option:checked')).toHaveText(/Select the default model/);
   await expect(select.locator('option')).toHaveCount(models.length + 1);
 
+  // Reported in the page, not with a native dialog that holds it (#235).
   let dialog = '';
-  page.once('dialog', d => { dialog = d.message(); d.dismiss(); });
+  page.on('dialog', d => { dialog = d.message(); d.dismiss(); });
   await page.locator('#saveBtn').click();
-  await expect.poll(() => dialog).toBe('Please select the default model before saving.');
+  await expect(page.locator('#pageNoticeText')).toHaveText('Please select the default model before saving.');
+  await expect(page.locator('#pageNotice')).toHaveAttribute('role', 'alert');
+  expect(dialog).toBe('');
   expect(posted).toHaveLength(0);
 });
 

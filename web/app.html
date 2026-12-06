@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="tailwind.css">
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
+    <script src="js/page-notice.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/marked.min.js"></script>
     <script src="js/sanitize-html.js"></script>
@@ -618,7 +619,7 @@
 
         function openDebugWindow() {
             if (!appName) {
-                alert('No application is open.');
+                showPageNotice('No application is open.', 'warning');
                 return;
             }
             const url = 'debug.html?app=' + encodeURIComponent(appName);
@@ -2307,7 +2308,7 @@
 
         function showTopupOverlay() {
             if (!topupURL) {
-                alert('Top-up unavailable: register URL not configured.');
+                showPageNotice('Top-up unavailable: register URL not configured.', 'warning');
                 return;
             }
             document.getElementById('topupIframe').src = topupURL;
