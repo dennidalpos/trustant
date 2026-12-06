@@ -10,19 +10,19 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `e7d98ed` | directory | `9786f79` | n/a (offline) |
-| `mcp` | `baf1400` | directory | `baf1400` | n/a (offline) |
-| `oplugins` | `455258e` | directory | `27b281e` | n/a (offline) |
-| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | n/a (offline) |
-| `skills` | `56d349b` | directory | `56d349b` | n/a (offline) |
+| `acp` | `e7d98ed` | directory | `9786f79` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
+| `mcp` | `baf1400` | directory | `baf1400` | same commit |
+| `oplugins` | `455258e` | directory | `27b281e` | baseline is 0 commit(s) behind and 47 commit(s) ahead of it |
+| `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
+| `skills` | `56d349b` | directory | `56d349b` | same commit |
 
 `acp/pi-acp` has no gitlink of its own in the original repository: it is nested inside `acp`.
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (11 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (13 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
+Summary: equivalent 3, not applicable 10, partly ported 1, ported 9, untriaged 12.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -49,12 +49,24 @@ Summary: equivalent 3, not applicable 10, partly ported 1, ported 9.
 | `2786836e` | 2026-11-27 | setup.sh: read the Go version from main/go.mod (#250) | not applicable | setup.sh reads the Go version from main/go.mod (#250 restructure). |
 | `d69711d3` | 2026-11-27 | Fix review findings on the main/ move (#250) | ported | Only the prep.sh temp-file cleanup (trap; 2026-12-02); the other review fixes belong to the main/ move. |
 | `ebfce114` | 2026-11-27 | Move the e2e package.json to tests/ (#250) | not applicable | Moves the e2e package.json to tests/ (#250 restructure); the fork keeps it at the root. |
+| `05fc568f` | 2026-12-04 | MCP server: headless mcpapp, per-action deploy, frontend as MCP App (#266) | untriaged |  |
+| `d4e3408e` | 2026-12-04 | app view: declare CSP resourceDomains data:/blob: (#266) | untriaged |  |
+| `34fcd616` | 2026-12-04 | MCP server: current app chosen in an apps view, publishing view (#268) | untriaged |  |
+| `b2c70804` | 2026-12-04 | MCP server: fixes from the review of #266 and #268 (#268) | untriaged |  |
+| `8c6d19f4` | 2026-12-04 | MCP proxy: give the app's servers their own runtime manifest (#268) | untriaged |  |
+| `1c8c04fc` | 2026-12-04 | MCP server: there is always a current app, mcpapp by default (#268) | untriaged |  |
+| `5250383a` | 2026-12-04 | MCP apps view: mark apps whose name is no longer valid (#268) | untriaged |  |
+| `627f07c4` | 2026-12-04 | MCP deploy: build zips are not actions (#268) | untriaged |  |
+| `ca2d4265` | 2026-12-04 | MCP proxy: hide the app's dev-server MCP (agentireact) (#268) | untriaged |  |
+| `1f58de9f` | 2026-12-04 | MCP proxy: connect with the initialize handshake, no server/discover probe (#268) | untriaged |  |
+| `863ed2b0` | 2026-12-04 | MCP App shim: keep the app's navigation inside the frame (#268) | untriaged |  |
+| `1c0eeb30` | 2026-12-04 | air: rebuild when an embedded file at the top of main/ changes (#268) | untriaged |  |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; n/a (offline)
+- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 148; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1053,7 +1065,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; n/a (offline)
+- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; baseline is 0 commit(s) behind and 47 commit(s) ahead of it
 - Files changed since the baseline: 17; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1767,7 +1779,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/skills
 - Baseline vendored by the fork: `56d349b6174e53707723ed839c252995122dc46d` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; n/a (offline)
+- Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; same commit
 - Files changed since the baseline: 0; every other file is identical to the baseline.
 
 No file differs from the baseline: the directory is identical to the original gitlink commit.
@@ -1776,7 +1788,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/openserverless-mcp
 - Baseline vendored by the fork: `baf14007f9106cfd63b1396fd5d374f7dd9b7537` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; n/a (offline)
+- Gitlink in the original repository: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`; same commit
 - Files changed since the baseline: 9; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1983,7 +1995,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 - Origin: https://github.com/trustant/oplugins-truinst
 - Baseline vendored by the fork: `b65d58d49a3a83740f5d8ac895ea622a8559ee7e` (vendored 2026-11-28, Trustant-owned AGPL-3.0-or-later release repository)
-- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; n/a (offline)
+- Gitlink in the original repository: `c871b3dc1ca28d674d6bf20066b92cff89ef8051`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 8; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -2199,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 553 commits upstream lacks, upstream has 34 the fork lacks.
+- Merge base `b901510`; the fork has 555 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2267,7 +2279,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
-| `configure.go` | M | +767/-374 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 22 more |
+| `configure.go` | M | +772/-374 | **yes** | 2ba554de 2026-12-06 Check the app name before building its workbench path (CodeQL alert 40)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 23 more |
 | `configure_test.go` | M | +514/-69 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 11 more |
 | `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +141/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
