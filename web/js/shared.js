@@ -328,6 +328,7 @@
     SharedPicker.prototype.save = async function () {
         if (!this.canSave()) return;
         const opening = this.opening;
+        const app = this.appName;
         if (this.activeTab === 'import') {
             if (await this.importEditor.save() && opening === this.opening) {
                 this.close();
@@ -361,7 +362,13 @@
             if (typeof this.onSaved === 'function') this.onSaved(data);
         } catch (err) {
             if (opening === this.opening) this.showError('Failed to save: ' + err.message);
-            else alert('Failed to save the shared variables: ' + err.message);
+            // The dialog moved on to another app: report on the page instead,
+            // never with a native dialog that would hold it.
+            else if (typeof window.showPageNotice === 'function') {
+                window.showPageNotice(`${app}: failed to save the shared variables: ${err.message}`, 'error');
+            } else {
+                console.error('Failed to save the shared variables:', err);
+            }
         }
     };
 

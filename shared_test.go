@@ -752,3 +752,43 @@ func TestEnvTableReadOnlySuppressesMutation(t *testing.T) {
 		t.Fatalf("addFromShared is what the env editor's Add from shared button calls")
 	}
 }
+
+// The Share picker's outcome must reach the app list as a page line, never as a
+// native alert that holds the page and blocks automated browsers (#232).
+func TestSharePickerReportsOnThePageNotWithAlert(t *testing.T) {
+	list, err := os.ReadFile("web/applist.html")
+	if err != nil {
+		t.Fatalf("read applist.html: %s", err)
+	}
+	page := string(list)
+	onSaved := page[strings.Index(page, "sharedPicker.onSaved = (data) => {"):]
+	onSaved = onSaved[:strings.Index(onSaved, "function openSharedPicker(name)")]
+	if strings.Contains(onSaved, "alert(") {
+		t.Error("the Share picker reports its outcome with alert() again")
+	}
+	for _, want := range []string{
+		"showPageNotice(`${data.app}: ${data.warning}`, 'warning')",
+		"resolved into Shared Variables.`, 'success')",
+		`id="pageNotice"`,
+		`id="pageNoticeText"`,
+		"function hidePageNotice()",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("applist.html no longer contains %q", want)
+		}
+	}
+
+	script, err := os.ReadFile("web/js/shared.js")
+	if err != nil {
+		t.Fatalf("read shared.js: %s", err)
+	}
+	save := string(script)
+	save = save[strings.Index(save, "SharedPicker.prototype.save = async function () {"):]
+	save = save[:strings.Index(save, "SharedPicker.prototype.globalName")]
+	if strings.Contains(save, "alert(") {
+		t.Error("a save that fails after the dialog moved on uses alert() again")
+	}
+	if !strings.Contains(save, "window.showPageNotice(`${app}: failed to save the shared variables: ${err.message}`, 'error')") {
+		t.Error("a late save failure no longer reports on the page, for the app it was for")
+	}
+}

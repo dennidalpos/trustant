@@ -415,6 +415,14 @@ The picker is a two-column modal: the config tree on the left (objects expand,
 only leaves are selectable, values masked), the chosen variables on the right as
 stacked rows — path above, editable name below.
 
+**An Export save closes the dialog and reports on the app list**, in a
+dismissible line above the Applications panel (`showPageNotice`): "<app>: N
+variables shared, M resolved into Shared Variables." on success, the response's
+`warning` (saved, but not resolved) in the warning colour. A save that fails
+after the dialog has moved on to another app reports there too, in the error
+colour, naming the app it was for. None of these is a native `alert()`: it held
+the page until answered and blocked automated browsers.
+
 **Add from shared**, with Production selected, lists only the pool of the app's
 own production host (`prod_host` of `GET /api/appconfig/<app>`), grouped by
 producing app. Without a production host, or without values on it, it says so

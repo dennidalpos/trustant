@@ -73,6 +73,13 @@
 
     <main id="mainContent" class="nu-shell-full px-3 md:px-5 py-6 md:py-8">
         <div id="statusMessage" class="hidden nu-feedback nu-feedback-info px-4 py-2 mb-4 text-sm text-center"></div>
+        <!-- Outcome of an action whose dialog has closed (the Share picker).
+             A banner, not an alert: it must not hold the page. -->
+        <div id="pageNotice" role="status" aria-live="polite" class="hidden nu-feedback items-start gap-3 px-4 py-2 mb-4 text-sm">
+            <p id="pageNoticeText" class="flex-1 whitespace-pre-wrap"></p>
+            <button id="pageNoticeClose" type="button" onclick="hidePageNotice()" title="Dismiss this message" aria-label="Dismiss message"
+                class="nu-btn nu-btn-secondary shrink-0">Dismiss</button>
+        </div>
 
         <div id="appSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div class="nu-card p-4">
@@ -3117,12 +3124,29 @@
         SharedPicker.mount('sharedPicker', { appName: '' });
         sharedPicker.onSaved = (data) => {
             if (data && data.warning) {
-                alert(data.warning);
+                showPageNotice(`${data.app}: ${data.warning}`, 'warning');
                 return;
             }
             const count = data && data.resolved ? data.resolved : 0;
-            alert(`${data.app}: ${data.declared} variable${data.declared === 1 ? '' : 's'} shared, ${count} resolved into Shared Variables.`);
+            showPageNotice(`${data.app}: ${data.declared} variable${data.declared === 1 ? '' : 's'} shared, ${count} resolved into Shared Variables.`, 'success');
         };
+
+        // The page-level outcome line (spec/18-shared.md). kind is success,
+        // warning or error and picks the nu-feedback colour.
+        const PAGE_NOTICE_KINDS = ['success', 'warning', 'error'];
+        function showPageNotice(message, kind) {
+            const box = document.getElementById('pageNotice');
+            box.classList.remove(...PAGE_NOTICE_KINDS.map((k) => 'nu-feedback-' + k));
+            box.classList.add('nu-feedback-' + (PAGE_NOTICE_KINDS.includes(kind) ? kind : 'success'));
+            document.getElementById('pageNoticeText').textContent = message;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+        }
+        function hidePageNotice() {
+            const box = document.getElementById('pageNotice');
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+        }
 
         function openSharedPicker(name) {
             sharedPicker.open(name);
