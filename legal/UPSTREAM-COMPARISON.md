@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 559 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 561 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2381,7 +2381,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `package-lock.json` | M | +1280/-26 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>67db7e2f 2026-11-20 Refresh npm dependencies and fix WSL startup<br>... and 1 more |
 | `package.json` | M | +14/-8 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>54d19b0f 2026-12-03 CI: run the applist-labels and tailwind-css Node tests<br>... and 7 more |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
-| `predefined_env_test.go` | M | +54/-41 | **yes** | e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `predefined_env_test.go` | M | +71/-41 | **yes** | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `preflight.go` | M | +23/-27 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 1 more |
 | `preflight_test.go` | M | +23/-0 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `prep.sh` | D | +0/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>... and 2 more |
@@ -2435,7 +2435,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/2-repo.md` | M | +70/-22 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 6 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
-| `spec/2a-config.md` | M | +244/-61 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
+| `spec/2a-config.md` | M | +247/-62 |  | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 17 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
 | `spec/4-launch.md` | M | +161/-63 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 23 more |
 | `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
@@ -2526,7 +2526,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/app.html` | M | +533/-216 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>... and 18 more |
 | `web/appconfig.html` | M | +3/-2 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
 | `web/applist.html` | M | +510/-162 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 22 more |
-| `web/configure.html` | M | +383/-154 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 18 more |
+| `web/configure.html` | M | +394/-154 | **yes** | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 19 more |
 | `web/debug.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/index.html` | M | +135/-105 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 11 more |
 | `web/js/bind.js` | M | +231/-12 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 3 more |
