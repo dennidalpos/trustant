@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 567 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 571 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2382,8 +2382,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `package.json` | M | +14/-8 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>54d19b0f 2026-12-03 CI: run the applist-labels and tailwind-css Node tests<br>... and 7 more |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
 | `predefined_env_test.go` | M | +71/-41 | **yes** | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
-| `preflight.go` | M | +23/-27 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati<br>... and 1 more |
-| `preflight_test.go` | M | +23/-0 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
+| `preflight.go` | M | +42/-39 | **yes** | 04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 2 more |
+| `preflight_test.go` | M | +69/-0 | **yes** | 04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `prep.sh` | D | +0/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>... and 2 more |
 | `proc_unix.go` | A | +136/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `proc_windows.go` | A | +52/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>439e0f85 2026-12-01 Build and vet the Go package on Windows |
@@ -2416,12 +2416,12 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup.sh` | M | +195/-49 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 29 more |
 | `setup_test.go` | M | +421/-56 | **yes** | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 14 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
-| `shared_test.go` | M | +82/-2 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 1 more |
+| `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
-| `spec/0-preflight.md` | M | +23/-17 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 2 more |
-| `spec/1-applist.md` | M | +127/-58 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 16 more |
-| `spec/1-index.md` | M | +37/-13 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 6 more |
+| `spec/0-preflight.md` | M | +24/-18 |  | 04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 3 more |
+| `spec/1-applist.md` | M | +155/-58 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 17 more |
+| `spec/1-index.md` | M | +41/-15 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 7 more |
 | `spec/11-files.md` | M | +3/-2 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
 | `spec/12-terminal.md` | M | +49/-36 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check<br>... and 2 more |
 | `spec/13-gitignore.md` | M | +4/-1 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
@@ -2461,7 +2461,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +39/-21 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
-| `spec/setup.md` | M | +94/-49 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 13 more |
+| `spec/setup.md` | M | +106/-49 |  | 41648af6 2026-12-06 Spec: npm's allowScripts notice in setup is not a block (#236)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 14 more |
 | `spec/start.md` | M | +136/-106 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 17 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
@@ -2506,12 +2506,12 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/notebook-workflow.md` | M | +1/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint |
 | `tests/ollama-instances.test.mjs` | A | +280/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 3 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
-| `tests/private-default-model.spec.mjs` | A | +93/-0 |  | 0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
+| `tests/private-default-model.spec.mjs` | A | +96/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
 | `tests/redeploy.spec.mjs` | A | +125/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `tests/tailwind-css.test.mjs` | A | +25/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
-| `tests/web-modules.test.mjs` | A | +175/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
+| `tests/web-modules.test.mjs` | A | +283/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `tests/web-ui-robustness.spec.mjs` | A | +586/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 1 more |
 | `timeouts.go` | A | +57/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +46/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
@@ -2523,18 +2523,19 @@ No file differs from the baseline: the directory is identical to the original gi
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +80/-0 |  | 21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +565/-216 | **yes** | 21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 19 more |
-| `web/appconfig.html` | M | +3/-2 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
-| `web/applist.html` | M | +551/-164 | **yes** | fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>... and 24 more |
-| `web/configure.html` | M | +394/-154 | **yes** | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 19 more |
+| `web/app.html` | M | +568/-218 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>... and 20 more |
+| `web/appconfig.html` | M | +7/-4 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
+| `web/applist.html` | M | +554/-165 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 25 more |
+| `web/configure.html` | M | +415/-163 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>... and 20 more |
 | `web/debug.html` | M | +1/-1 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/index.html` | M | +135/-105 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 11 more |
-| `web/js/bind.js` | M | +231/-12 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 3 more |
-| `web/js/envtable.js` | M | +58/-4 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 2 more |
+| `web/index.html` | M | +146/-115 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 12 more |
+| `web/js/bind.js` | M | +239/-12 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 4 more |
+| `web/js/envtable.js` | M | +68/-6 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
 | `web/js/github-account.js` | M | +9/-4 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/ollama-instances.js` | A | +367/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 4 more |
 | `web/js/ollama-local.js` | A | +131/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
+| `web/js/page-notice.js` | A | +114/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235) |
 | `web/js/sanitize-html.js` | A | +111/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/shared.js` | M | +104/-38 | **yes** | fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/toolbar-collapse.js` | M | +1/-1 | **yes** | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
@@ -2542,6 +2543,6 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/login.html` | M | +3/-2 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
 | `web/tailwind.css` | A | +2/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/tailwind.js` | D | +0/-8 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/trustant-ui.css` | M | +261/-14 | **yes** | bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>... and 10 more |
+| `web/trustant-ui.css` | M | +274/-14 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 11 more |
 | `web/wa-trustant.jpeg` | D | +-/-- | **yes** | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `workbench_symlink_test.go` | A | +70/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench |
