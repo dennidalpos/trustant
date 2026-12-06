@@ -242,6 +242,9 @@ type Application struct {
 	ApiHost string `json:"apihost,omitempty"`
 	OpsUser string `json:"opsuser,omitempty"`
 	OpsRepo string `json:"opsrepo,omitempty"`
+	// User is AppConfig.OpenServerlessUser: the delete dialog says what happens
+	// to the OpenServerless user, or asks when it is empty.
+	User string `json:"user,omitempty"`
 }
 
 func developmentApplicationURL(appName string) string {
@@ -310,11 +313,12 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		}
 
 		// Read production config from workspace config
-		var apihost, opsuser, opsrepo string
+		var apihost, opsuser, opsrepo, user string
 		if cfgErr == nil && cfg.Apps != nil && cfg.Apps[name] != nil {
 			apihost = cfg.Apps[name].Production["OPS_APIHOST"]
 			opsuser = cfg.Apps[name].Production["OPS_USER"]
 			opsrepo = cfg.Apps[name].Production["OPS_REPO"]
+			user = cfg.Apps[name].OpenServerlessUser
 		}
 
 		apps = append(apps, Application{
@@ -323,6 +327,7 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 			ApiHost: apihost,
 			OpsUser: opsuser,
 			OpsRepo: opsrepo,
+			User:    user,
 		})
 	}
 
@@ -642,7 +647,10 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		if wsCfg.Apps == nil {
 			wsCfg.Apps = make(map[string]*AppConfig)
 		}
-		wsCfg.Apps[req.Name] = &AppConfig{Password: localPassword, Templates: appTemplates}
+		wsCfg.Apps[req.Name] = &AppConfig{Password: localPassword, Templates: appTemplates, OpenServerlessUser: userCreated}
+		if userExisted {
+			wsCfg.Apps[req.Name].OpenServerlessUser = userAdopted
+		}
 		if lovable {
 			wsCfg.Apps[req.Name].Source = "lovable"
 			wsCfg.Apps[req.Name].Bootstrap = lovableBootstrapNotebook
@@ -691,7 +699,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		result["github_account"] = githubStatus.Login
 	}
 	if userExisted {
-		result["warning"] = "A user with this name already existed. Its existing local password was reused."
+		result["warning"] = "A user with this name already existed. Its existing local password was reused. Deleting this app will keep that user."
 	}
 	if lovableSummary != nil {
 		result["source"] = "lovable"
@@ -705,9 +713,28 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// Values of AppConfig.OpenServerlessUser.
+const (
+	userCreated = "created"
+	userAdopted = "adopted"
+)
+
+// appUserOwnership returns how app got its OpenServerless user, or "" when that
+// was not recorded (an app created before it was, or an unreadable config).
+func appUserOwnership(app string) string {
+	cfg, err := loadWorkspaceConfig()
+	if err != nil || cfg.Apps[app] == nil {
+		return ""
+	}
+	return cfg.Apps[app].OpenServerlessUser
+}
+
 func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name string `json:"name"`
+		// DeleteUser answers, for an app whose user ownership was not recorded,
+		// whether its OpenServerless user goes too. Ignored otherwise.
+		DeleteUser *bool `json:"delete_user"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
@@ -743,13 +770,34 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Delete %s: %s: %v", req.Name, message, err)
 		http.Error(w, message, status)
 	}
+
+	// WHY: an app adopts an OpenServerless user that already has its name, and
+	// deleting the user empties its namespace for good (ops admin deleteuser).
+	// Only a user Trustant created goes with the app.
+	deleteUser := false
+	switch appUserOwnership(req.Name) {
+	case userCreated:
+		deleteUser = true
+	case userAdopted:
+	default:
+		if req.DeleteUser == nil {
+			http.Error(w, fmt.Sprintf("Choose whether to delete the OpenServerless user %s with its actions, or keep it.", req.Name), http.StatusConflict)
+			return
+		}
+		deleteUser = *req.DeleteUser
+	}
+
 	if err := stopRuntimeForDeletion(req.Name); err != nil {
 		fail(http.StatusConflict, "Runtime cleanup could not be completed. Local application data is available for retry.", err)
 		return
 	}
-	if err := deleteOpenServerlessUser(r.Context(), req.Name); err != nil {
-		fail(http.StatusBadGateway, "OpenServerless user cleanup failed. Local application data is available for retry.", err)
-		return
+	if deleteUser {
+		if err := deleteOpenServerlessUser(r.Context(), req.Name); err != nil {
+			fail(http.StatusBadGateway, "OpenServerless user cleanup failed. Local application data is available for retry.", err)
+			return
+		}
+	} else {
+		log.Printf("Delete %s: keeping its OpenServerless user", req.Name)
 	}
 
 	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
@@ -784,6 +832,11 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !deleteUser {
+		writeJSON(w, map[string]string{"message": fmt.Sprintf(
+			"Application deleted. The OpenServerless user %s was kept, with its actions and data.", req.Name)})
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

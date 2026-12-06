@@ -50,7 +50,6 @@ where `<templates>` and `<source>` are optional. The only `<source>` value is
   source with the same rules as `notebook.repository` ([2a-config.md](2a-config.md)).
   Validate it **before** creating any user or clone, so a bad value cannot leave
   partial state behind.
--  list the users, executing `ops admin listuser | awk 'NR>1{print $1} that returns the users, one per line and check the names does not exists
 - check the folder `<WorkspaceDir>/workspace/<name>` does not exist
 
 Return a descriptive error if it fails.
@@ -58,7 +57,9 @@ Return a descriptive error if it fails.
 ## Create or retrieve the password
 
 The password is never supplied by the browser. It is either reused from an
-existing OpenServerless user or generated here.
+existing OpenServerless user or generated here. An existing user with the name is
+not an error: the app adopts it (for example to rebuild an app whose user
+survived), and deleting the app later keeps it (see `DELETE /api/repo`).
 
 Verify if the user exists trying to retrieve the password with:
 
@@ -77,8 +78,8 @@ If it is an error:
 
 `ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
 
-Return error if fails, otherwise return a warning that a user with this name
-already existed and its existing local password was reused.
+Return error if fails. When the user existed, return a warning that its existing
+local password was reused and that deleting the app will keep that user.
 
 ## Store the starter templates
 
@@ -114,7 +115,7 @@ files are never returned in API errors or logs.
 
 Return error if fails.
 
-Store the password and initial app config in `<WorkspaceDir>/trustant.json` under `apps.<name>` with empty `development` and `production` maps.
+Store the password and initial app config in `<WorkspaceDir>/trustant.json` under `apps.<name>` with empty `development` and `production` maps, and `openserverless_user`: `"created"` when the user was created above, `"adopted"` when it already existed. `GET /api/repo` returns it as `user` for each app.
 
 ## Report the variables the cloned repo cannot resolve
 
@@ -169,15 +170,26 @@ With `source: "lovable"` ([21-lovable.md](21-lovable.md)):
 
 # DELETE /api/repo
 `{
-  "name: <name>
+  "name": <name>,
+  "delete_user": true | false
 }`
 
 The handler holds the same lifecycle lock as launch and stop for the whole
 operation. It returns 404 when the bare repository is absent.
 
+Deleting the user empties its namespace for good, so the user goes with the app
+only when Trustant created it, as `apps.<name>.openserverless_user` records:
+
+- `"created"`: the user is deleted (step 2);
+- `"adopted"`: the user existed before the app and is kept, with its actions and
+  data;
+- not recorded (an app created before it was, or a configuration that cannot be
+  read): `delete_user` decides. Without it the request returns 409 and changes
+  nothing. `delete_user` is ignored in the other two cases.
+
 1. If this app is active, verify the live TruACP group belongs to its workbench,
    stop it and clear its runtime markers. Runtime cleanup errors return 409.
-2. Check for the local OpenServerless user. Run `ops admin deleteuser <name>`
+2. When the user goes with the app, check for the local OpenServerless user. Run `ops admin deleteuser <name>`
    if the user exists. The task first deletes the rules, triggers, actions and
    packages of the namespace with the user's key, and fails if any remain, so a
    new app with the same name never gets them back. Retry failed checks or commands up to twice within the
@@ -186,7 +198,8 @@ operation. It returns 404 when the bare repository is absent.
    cannot be confirmed, return 502 and retain the application data for retry.
 3. Remove the workbench, then remove the app settings and its shared variables
    from the workspace configuration in one update.
-4. Remove the bare repository last and return 204.
+4. Remove the bare repository last and return 204, or 200 with a `message` that
+   says the OpenServerless user was kept.
 
 A local cleanup failure returns 500 with the failed step and any completed
 cleanup. The bare repository stays listed until earlier steps finish. Retry

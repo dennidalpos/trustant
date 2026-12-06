@@ -393,7 +393,17 @@
                 </svg>
             </div>
             <h3 class="text-lg font-medium mb-3">Confirm Delete</h3>
-            <p id="deleteMessage" class="text-[color:var(--nu-muted)] mb-6">Are you sure you want to delete "<span id="deleteAppName" class="font-medium text-[color:var(--nu-ink)]"></span>"?</p>
+            <div id="deleteMessage" class="mb-6">
+                <p class="text-[color:var(--nu-muted)] mb-4">Are you sure you want to delete "<span id="deleteAppName" class="font-medium text-[color:var(--nu-ink)]"></span>"?</p>
+                <!-- What happens to the OpenServerless user: see spec/1-applist.md -->
+                <p id="deleteUserNote" class="text-sm text-left text-[color:var(--nu-muted)]"></p>
+                <div id="deleteUserChoice" class="hidden">
+                    <label class="flex items-start gap-2 text-sm text-left">
+                        <input type="checkbox" id="deleteUserCheckbox" class="mt-1" checked>
+                        <span>Also delete the OpenServerless user <span id="deleteUserName" class="nu-code"></span> with all its actions, packages, triggers and rules. Untick it if the user existed before this app.</span>
+                    </label>
+                </div>
+            </div>
             <div id="deleteConfirmButtons" class="flex gap-3">
                 <button onclick="hideDeleteModal()"
                     class="nu-btn nu-btn-secondary flex-1">
@@ -1717,9 +1727,27 @@
             document.getElementById('undeployResult').classList.remove('hidden');
         }
 
+        // How the app got its OpenServerless user: "created", "adopted" or ""
+        // when it was not recorded (apps created before it was).
+        function appUserOwnership(name) {
+            const app = (allApps || []).find(a => appNameOf(a) === String(name).toLowerCase());
+            return (app && typeof app.user === 'string') ? app.user : '';
+        }
+
         function showDeleteModal(name) {
             appToDelete = name;
             document.getElementById('deleteAppName').textContent = name;
+            const ownership = appUserOwnership(name);
+            const note = document.getElementById('deleteUserNote');
+            note.textContent = ownership === 'created'
+                ? 'Its OpenServerless user is deleted too, with all its actions and data.'
+                : ownership === 'adopted'
+                    ? 'Its OpenServerless user existed before this app and is kept, with its actions and data.'
+                    : '';
+            note.classList.toggle('hidden', !note.textContent);
+            document.getElementById('deleteUserName').textContent = name;
+            document.getElementById('deleteUserCheckbox').checked = true;
+            document.getElementById('deleteUserChoice').classList.toggle('hidden', ownership !== '');
             document.getElementById('deleteSpinner').classList.add('hidden');
             document.getElementById('deleteMessage').classList.remove('hidden');
             document.getElementById('deleteConfirmButtons').classList.remove('hidden');
@@ -2948,17 +2976,23 @@
             document.getElementById('deleteMessage').classList.add('hidden');
             document.getElementById('deleteConfirmButtons').classList.add('hidden');
 
+            const request = { name: appToDelete };
+            if (appUserOwnership(appToDelete) === '') {
+                request.delete_user = document.getElementById('deleteUserCheckbox').checked;
+            }
             try {
                 const response = await fetch('/api/repo', {
                     method: 'DELETE',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: appToDelete })
+                    body: JSON.stringify(request)
                 });
 
                 document.getElementById('deleteSpinner').classList.add('hidden');
 
                 if (response.ok) {
-                    document.getElementById('deleteResultText').textContent = 'Application deleted successfully';
+                    // 200 with a message when the OpenServerless user was kept.
+                    const data = response.status === 200 ? await response.json().catch(() => ({})) : {};
+                    document.getElementById('deleteResultText').textContent = data.message || 'Application deleted successfully';
                     document.getElementById('deleteResultText').className = feedbackClass('success');
                 } else {
                     const error = await response.text();

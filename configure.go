@@ -79,9 +79,14 @@ type AppConfig struct {
 	Source string `json:"source,omitempty"`
 	// Bootstrap names a template.md the next launch auto-runs once in TruACP;
 	// launch clears it after starting TruACP (spec/4-launch.md).
-	Bootstrap   string            `json:"bootstrap,omitempty"`
-	Development map[string]string `json:"development"`
-	Production  map[string]string `json:"production"`
+	Bootstrap string `json:"bootstrap,omitempty"`
+	// OpenServerlessUser records whether Trustant created the OpenServerless user
+	// of the app (userCreated) or found it already there (userAdopted). Deleting
+	// the app removes only a user it created. Empty for apps created before it
+	// was recorded: deletion then asks. See spec/2-repo.md.
+	OpenServerlessUser string            `json:"openserverless_user,omitempty"`
+	Development        map[string]string `json:"development"`
+	Production         map[string]string `json:"production"`
 }
 
 // GitConfig holds git user configuration

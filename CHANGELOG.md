@@ -5,6 +5,13 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Security
+
+- Deleting an application deletes its OpenServerless user, with its actions
+  and data, only when Trustant created that user. A user that already existed
+  when the application was created is kept. For applications created before
+  this was recorded, the Delete dialog asks.
+
 ### Fixed
 
 - Saving the variables of the app open in Edit redeploys its actions with the

@@ -346,7 +346,7 @@ func TestDeleteRepoPreservesOtherRuntimeAndCanRetryPartialFailures(t *testing.T)
 		}
 	}
 	if err := saveWorkspaceConfig(&trustantConfig{
-		Apps: map[string]*AppConfig{active: {Password: "active-password"}, inactive: {Password: "inactive-password"}},
+		Apps: map[string]*AppConfig{active: {Password: "active-password", OpenServerlessUser: userCreated}, inactive: {Password: "inactive-password", OpenServerlessUser: userCreated}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -385,10 +385,12 @@ func TestDeleteRepoPreservesOtherRuntimeAndCanRetryPartialFailures(t *testing.T)
 		t.Fatal(err)
 	}
 
+	// delete_user answers the dialog for the step below where the configuration,
+	// and so the ownership of the user, cannot be read.
 	deleteApp := func(app string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		handleRepo(rec, httptest.NewRequest(http.MethodDelete, "/api/repo",
-			strings.NewReader(`{"name":"`+app+`"}`)))
+			strings.NewReader(`{"name":"`+app+`","delete_user":true}`)))
 		return rec
 	}
 	writeMarker := func(path, value string) {
@@ -503,7 +505,7 @@ func TestDeleteRepoPrunesWhatTheAppShared(t *testing.T) {
 	}
 	saveWorkspaceConfig(&trustantConfig{
 		Apps: map[string]*AppConfig{
-			"appsuite": {Password: "p"},
+			"appsuite": {Password: "p", OpenServerlessUser: userCreated},
 			"billing":  {Password: "p"},
 		},
 		PredefinedEnv: map[string]string{
@@ -566,7 +568,7 @@ func TestDeleteRepoRemovesTheRuntimeLogDirectory(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", "logdeleted"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	saveWorkspaceConfig(&trustantConfig{Apps: map[string]*AppConfig{"logdeleted": {Password: "p"}, "logkept": {Password: "p"}}})
+	saveWorkspaceConfig(&trustantConfig{Apps: map[string]*AppConfig{"logdeleted": {Password: "p", OpenServerlessUser: userCreated}, "logkept": {Password: "p"}}})
 
 	rec := httptest.NewRecorder()
 	handleDeleteRepo(rec, httptest.NewRequest("DELETE", "/api/repo", strings.NewReader(`{"name":"logdeleted"}`)))
@@ -593,7 +595,7 @@ func TestRecreatingADeletedAppDoesNotInheritItsSecrets(t *testing.T) {
 		t.Fatalf("mkdir bare repo: %s", err)
 	}
 	saveWorkspaceConfig(&trustantConfig{
-		Apps:          map[string]*AppConfig{"appsuite": {Password: "p"}},
+		Apps:          map[string]*AppConfig{"appsuite": {Password: "p", OpenServerlessUser: userCreated}},
 		PredefinedEnv: map[string]string{"APPSUITE__DB": "the old app's database"},
 	})
 

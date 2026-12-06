@@ -157,6 +157,14 @@ Escape closes it and returns focus to its trigger. Selecting **Undeploy** or
 continues to show the full set of actions directly. Delete keeps its pale red
 treatment.
 
+The Delete confirmation says what happens to the app's OpenServerless user,
+from the `user` field of `GET /api/repo` ([2-repo.md](2-repo.md#delete-apirepo)):
+`created`, the user is deleted too, with all its actions and data; `adopted`, it
+existed before the app and is kept. When the field is missing, the dialog shows
+a checkbox, ticked by default, to delete the user with its actions, packages,
+triggers and rules, and sends the answer as `delete_user`. When the user was kept
+the result shows the server's message.
+
 List actions align with the **Actions** heading on desktop and wrap as a group
 on narrow screens. The Development/Production badge aligns with the centered
 **Status** heading.
