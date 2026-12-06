@@ -177,10 +177,17 @@ test('dialogs mounted by scripts use the scrim that modal-a11y.js watches', () =
 // ---- page-notice.js: outcomes in the page instead of alert() (#235)
 
 const PAGES = ['app.html', 'appconfig.html', 'applist.html', 'configure.html', 'index.html'];
-const withoutComments = (source) => source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+// Strips comments so a note mentioning alert() is not taken for a call. Not a
+// sanitizer: the loop only keeps a comment rebuilt by a removal from staying.
+const withoutComments = (source) => {
+    let text = source;
+    let previous;
+    do {
+        previous = text;
+        text = text.replace(/\/\*[^]*?\*\//g, '').replace(/<!--[^]*?-->/g, '');
+    } while (text !== previous);
+    return text.replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+};
 
 test('pages and their modules report outcomes without alert()', () => {
     const modules = ['js/bind.js', 'js/envtable.js', 'js/github-account.js', 'js/shared.js'];
