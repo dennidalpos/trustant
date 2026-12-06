@@ -806,7 +806,9 @@ Because a dropped row and a deliberate clear are indistinguishable in the
 response, a **count of 0 is never reported as success**. It renders as a neutral
 "Nothing to save: no variables with a name." — a half-typed name is a legitimate
 transient state on an auto-saving card, not an error. Only a non-zero count
-renders as "Saved N variables."
+renders as "Saved N variables." The one exception is a **Remove** that posted an
+empty set (`fromModel` with no rows left): nothing could have been dropped, so it
+renders as success, "Removed. No shared variables left."
 
 ### Preservation
 

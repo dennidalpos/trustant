@@ -656,6 +656,23 @@ func TestConfigurePageCanStillClearTheLastVariable(t *testing.T) {
 	if !strings.Contains(body, "fromModel: true") {
 		t.Errorf("Remove no longer saves fromModel, so clearing the last variable is swallowed:\n%s", body)
 	}
+
+	// Removing the last variable is saved, so the page must say so rather than
+	// "Nothing to save" (#230). Only an empty model save gets that message: a
+	// DOM save with blank names still reports a zero count as nothing saved.
+	persist := code[strings.Index(code, "async function persistPredefinedEnv(options)"):]
+	persist = persist[:strings.Index(persist, "window.addEventListener('beforeunload'")]
+	if !strings.Contains(persist, "const sentEmpty = opts.fromModel && predefinedEnvVars.length === 0;") {
+		t.Error("the save no longer records whether Remove posted an empty set")
+	}
+	removed := strings.Index(persist, "if (data.count === 0 && sentEmpty)")
+	nothing := strings.Index(persist, "'Nothing to save: no variables with a name.'")
+	if removed < 0 || nothing < 0 || removed > nothing {
+		t.Error("an emptied palette is no longer confirmed as removed before the zero-count fallback")
+	}
+	if !strings.Contains(persist, "'Removed. No shared variables left.', 'ok'") {
+		t.Error("removing the last variable no longer reports the removal as saved")
+	}
 }
 
 // .env.default is a LOCAL TESTING affordance and must never be baked into the

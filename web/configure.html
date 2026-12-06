@@ -1829,6 +1829,9 @@
                 if (rows.length === 0) return;
                 predefinedEnvVars = rows;
             }
+            // Only a model save can post an empty set (the DOM path returns
+            // above), and the model is empty only when Remove took the last row.
+            const sentEmpty = opts.fromModel && predefinedEnvVars.length === 0;
             setPredefinedEnvStatus('Saving…', 'info');
             try {
                 const resp = await fetch('/api/predefined-env', {
@@ -1847,6 +1850,14 @@
                 // dress it as success — green "Saved 0 variables" is exactly how
                 // this bug hid. A half-typed name is legitimately blank, though,
                 // so say so plainly rather than as an error.
+                //
+                // The one zero count that is the user's own doing is a Remove
+                // that posted an empty set: nothing could have been dropped, so
+                // confirm the removal instead of saying there was nothing to do.
+                if (data.count === 0 && sentEmpty) {
+                    setPredefinedEnvStatus('Removed. No shared variables left.', 'ok');
+                    return;
+                }
                 if (data.count === 0) {
                     setPredefinedEnvStatus('Nothing to save: no variables with a name.', 'info');
                     return;
