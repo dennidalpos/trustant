@@ -17,6 +17,7 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -790,5 +791,44 @@ func TestSharePickerReportsOnThePageNotWithAlert(t *testing.T) {
 	}
 	if !strings.Contains(save, "window.showPageNotice(`${app}: failed to save the shared variables: ${err.message}`, 'error')") {
 		t.Error("a late save failure no longer reports on the page, for the app it was for")
+	}
+}
+
+// An Export saved empty removes .env.shared. With no file and none tracked
+// there is nothing to commit and no git add to fail (#233); a tracked file
+// that was removed must still have its deletion committed.
+func TestCommitSharedEnvHandlesAMissingFile(t *testing.T) {
+	var logs strings.Builder
+	log.SetOutput(&logs)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	dir := gitignoreTestRepo(t)
+	writeTestFile(t, filepath.Join(dir, "README.md"), "app\n")
+	gitRun(t, dir, "add", "README.md")
+	gitRun(t, dir, "commit", "-q", "-m", "init")
+
+	commitSharedEnv(dir)
+	if strings.Contains(logs.String(), "failed to stage") {
+		t.Errorf("an absent, untracked .env.shared is still staged: %s", logs.String())
+	}
+	if got := strings.TrimSpace(gitRun(t, dir, "rev-list", "--count", "HEAD")); got != "1" {
+		t.Errorf("commits = %s, want 1: nothing should have been committed", got)
+	}
+
+	writeTestFile(t, filepath.Join(dir, sharedEnvFileName), "APP__URL=.postgres.url\n")
+	commitSharedEnv(dir)
+	if got := gitRun(t, dir, "ls-files", "--", sharedEnvFileName); strings.TrimSpace(got) != sharedEnvFileName {
+		t.Fatalf("a written .env.shared was not committed: %q", got)
+	}
+
+	if err := os.Remove(filepath.Join(dir, sharedEnvFileName)); err != nil {
+		t.Fatalf("remove .env.shared: %s", err)
+	}
+	commitSharedEnv(dir)
+	if got := gitRun(t, dir, "ls-files", "--", sharedEnvFileName); strings.TrimSpace(got) != "" {
+		t.Errorf("the removal of a tracked .env.shared was not committed: %q", got)
+	}
+	if strings.Contains(logs.String(), "Warning:") {
+		t.Errorf("unexpected warnings: %s", logs.String())
 	}
 }

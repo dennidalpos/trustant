@@ -392,7 +392,9 @@ ignored.
 
 `.env.shared` is committed by `commitSharedEnv`, mirroring `commitEnvDist`:
 scoped pathspec so the user's other dirty files are untouched, no-op when
-nothing is staged, never pushes.
+nothing is staged, never pushes. An Export saved empty removes the file: if the
+repository tracked it, the deletion is committed; if it never did, there is
+nothing to stage and no `git add` is run.
 
 ### The tree is not redacted
 

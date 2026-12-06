@@ -834,6 +834,18 @@ func commitSharedEnv(workbenchPath string) {
 	}
 	ensureGitIdentity(workbenchPath)
 
+	// An app that shares nothing has no file (saveSharedEnv removes it). If the
+	// repository never tracked one either, there is nothing to record, and
+	// `git add` on the missing path would only fail. A tracked file that was
+	// removed falls through: `git add` stages its deletion.
+	if _, err := os.Stat(filepath.Join(workbenchPath, sharedEnvFileName)); os.IsNotExist(err) {
+		lsCmd := exec.Command("git", "ls-files", "--", sharedEnvFileName)
+		lsCmd.Dir = workbenchPath
+		if output, err := lsCmd.Output(); err == nil && strings.TrimSpace(string(output)) == "" {
+			return
+		}
+	}
+
 	addCmd := exec.Command("git", "add", "--", sharedEnvFileName)
 	addCmd.Dir = workbenchPath
 	if output, err := addCmd.CombinedOutput(); err != nil {
