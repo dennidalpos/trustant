@@ -185,7 +185,7 @@ The splash gate that consumes this is specced in [1-index.md](1-index.md).
 
 # cleanup
 
-- if there is a file pgid in WorkspaceDir, read it and terminate the process group and remove the file
+- if there is a file pgid in WorkbenchDir, read it as launch does (the group on the first line, the boot marker on the second, see [4-launch.md](4-launch.md)), terminate the process group and remove the file; a group recorded before the last restart is only removed, never signalled, and a file without a valid number is removed with a warning
 
 - use `lsof -nP -tiTCP:<port> -sTCP:LISTEN` to find the processes listening on ports 8910, 4096 and 5173 and kill them; clients connected to those ports are left alone
 

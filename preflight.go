@@ -18,6 +18,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -300,31 +301,37 @@ func migrateToLayeredConfig() error {
 	return nil
 }
 
-// cleanupPgidFile reads and terminates process group from WorkbenchDir/pgid file
-func cleanupPgidFile() error {
-	pgidPath := filepath.Join(WorkbenchDir, "pgid")
+// terminateProcessGroup sends SIGTERM to a leftover process group; a variable
+// so tests can observe the call without signalling real processes.
+var terminateProcessGroup = func(pgid int) error {
+	return exec.Command("kill", "--", fmt.Sprintf("-%d", pgid)).Run()
+}
 
-	data, err := os.ReadFile(pgidPath)
+// cleanupPgidFile reads and terminates process group from WorkbenchDir/pgid file.
+// It reads the file as launch does (readPgid): the group on the first line and
+// the boot marker on the second, so a group recorded before the last restart is
+// only removed, never signalled.
+func cleanupPgidFile() error {
+	pgidPath := getPgidFile()
+
+	pgid, err := readPgid()
 	if err != nil {
 		if os.IsNotExist(err) {
 			log.Println("  - No leftover process group file found")
 			return nil
 		}
+		var numErr *strconv.NumError
+		if errors.As(err, &numErr) {
+			log.Printf("  - Warning: invalid PGID value in file: %s", numErr.Num)
+			os.Remove(pgidPath)
+			return nil
+		}
 		return fmt.Errorf("failed to read pgid file: %w", err)
-	}
-
-	pgidStr := strings.TrimSpace(string(data))
-	pgid, err := strconv.Atoi(pgidStr)
-	if err != nil {
-		log.Printf("  - Warning: invalid PGID value in file: %s", pgidStr)
-		os.Remove(pgidPath)
-		return nil
 	}
 
 	log.Printf("  - Found leftover process group %d, terminating...", pgid)
 
-	cmd := exec.Command("kill", "--", fmt.Sprintf("-%d", pgid))
-	if err := cmd.Run(); err != nil {
+	if err := terminateProcessGroup(pgid); err != nil {
 		log.Printf("  - Warning: failed to kill process group %d: %v", pgid, err)
 	} else {
 		log.Printf("  - Terminated process group %d", pgid)

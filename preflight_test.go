@@ -92,3 +92,49 @@ func TestKillProcessOnPortSelectsListenersOnly(t *testing.T) {
 		t.Fatalf("lsof arguments = %q (%v), want listeners only", args, err)
 	}
 }
+
+// The pgid file launch writes has the group on the first line and the boot
+// marker on the second; preflight must read it the same way and terminate the
+// group, or a server restart leaves the previous app's processes running (#234).
+func TestCleanupPgidFileReadsTheBootMarkerFormat(t *testing.T) {
+	isolateSharedWorkspace(t)
+	originalMarker, originalTerminate := bootMarker, terminateProcessGroup
+	t.Cleanup(func() { bootMarker, terminateProcessGroup = originalMarker, originalTerminate })
+	bootMarker = func() string { return "this boot" }
+	var terminated []int
+	terminateProcessGroup = func(pgid int) error {
+		terminated = append(terminated, pgid)
+		return nil
+	}
+
+	cases := []struct {
+		name    string
+		content string
+		want    []int
+	}{
+		{"same boot", "4242\nthis boot", []int{4242}},
+		{"before a restart", "4242\nanother boot", nil},
+		{"without a marker", "4242\n", []int{4242}},
+		{"garbage", "not a number\nthis boot", nil},
+	}
+	for _, tc := range cases {
+		terminated = nil
+		if err := os.WriteFile(getPgidFile(), []byte(tc.content), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := cleanupPgidFile(); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if len(terminated) != len(tc.want) || (len(tc.want) == 1 && terminated[0] != tc.want[0]) {
+			t.Errorf("%s: terminated %v, want %v", tc.name, terminated, tc.want)
+		}
+		if _, err := os.Stat(getPgidFile()); !os.IsNotExist(err) {
+			t.Errorf("%s: pgid file still there: %v", tc.name, err)
+		}
+	}
+
+	terminated = nil
+	if err := cleanupPgidFile(); err != nil || terminated != nil {
+		t.Fatalf("no file: %v, terminated %v", err, terminated)
+	}
+}
