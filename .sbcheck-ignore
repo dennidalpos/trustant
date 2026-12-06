@@ -111,3 +111,12 @@ d8a410bcc0b8fba7 service-user path /home/trustable/workspace in the former oplug
 d5e1fe6b48d74b62 service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
 a71b45f524441fde service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
 c91d8ce970211b25 service-user path /home/trustable/workspace in the former oplugins-truinst history (baseline tag, not a personal path)
+
+# Reviewed on 2026-12-06 (sb 1.0.0 flags lines pushed before)
+3c4b8e8035e7e232 reason text of this file naming the vendored container user home, not a personal path
+cf658d7683059e3a reason text of this file naming the former container user home, not a personal path
+b9d0e0ebc20da703 upstream local-development MinIO default in a file the original repository deleted, quoted by the upstream comparison report
+319a2eedd18c172c vendored oplugins upload bundle: s3 access key variable assignment, no value
+6d0cc34bdf705a96 vendored oplugins upload bundle: s3 secret key variable assignment, no value
+7191d2876c9ab84b vendored oplugins upload source: s3 access key variable assignment, no value
+761872f1129b1361 vendored oplugins upload source: s3 secret key variable assignment, no value
