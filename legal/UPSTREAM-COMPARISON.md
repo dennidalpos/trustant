@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 571 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 573 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2506,7 +2506,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/notebook-workflow.md` | M | +1/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint |
 | `tests/ollama-instances.test.mjs` | A | +280/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 3 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
-| `tests/private-default-model.spec.mjs` | A | +96/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>0fb0ad01 2026-11-28 Require an explicit default model after Private AI discovery |
+| `tests/private-default-model.spec.mjs` | A | +135/-0 |  | e6da59c6 2026-12-06 Test the Add Model dialog error and the page notice over a dialog in a browser (#235)<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 1 more |
 | `tests/redeploy.spec.mjs` | A | +125/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `tests/tailwind-css.test.mjs` | A | +25/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
