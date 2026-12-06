@@ -94,3 +94,42 @@ test('an already configured default is preserved', async ({ page }) => {
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0].pi.default).toBe('qwen-c');
 });
+
+// Add Model validation stays inside the dialog, and a page notice raised while
+// a dialog is open is drawn above its scrim, never as a native dialog (#235).
+test('add model reports in the dialog and page notices float above it', async ({ page }) => {
+  await openConfigure(page, 'qwen-a');
+  let dialog = '';
+  page.on('dialog', d => { dialog = d.message(); d.dismiss(); });
+
+  await page.locator('#addModelBtn').click();
+  await expect(page.locator('#addModelModal')).toBeVisible();
+  await page.locator('#addModelModal button', { hasText: 'Add' }).click();
+  await expect(page.locator('#addModelError')).toHaveText('Model name is required');
+  await expect(page.locator('#newModelName')).toBeFocused();
+
+  await page.evaluate(() => window.showPageNotice('Failed to refresh models: boom', 'error'));
+  const notice = page.locator('#pageNotice');
+  await expect(notice).toBeVisible();
+  const onTop = await notice.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(onTop).toBe(true);
+  await page.locator('#pageNoticeClose').click();
+  await expect(notice).toBeHidden();
+
+  await page.locator('#addModelModal button', { hasText: 'Cancel' }).click();
+  await page.locator('#addModelBtn').click();
+  await expect(page.locator('#addModelError')).toBeHidden();
+  expect(dialog).toBe('');
+});
+
+test('a notice kept by the previous page is shown once on load', async ({ page }) => {
+  await openConfigure(page, 'qwen-a');
+  await page.evaluate(() => window.showPageNoticeAfterNavigation('Connected. 3 models found', 'success'));
+  await page.reload();
+  await expect(page.locator('#pageNoticeText')).toHaveText('Connected. 3 models found');
+  await page.reload();
+  await expect(page.locator('#pageNotice')).toBeHidden();
+});
