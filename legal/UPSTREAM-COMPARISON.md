@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 557 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 559 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2279,7 +2279,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
-| `configure.go` | M | +772/-374 | **yes** | 2ba554de 2026-12-06 Check the app name before building its workbench path (CodeQL alert 40)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 23 more |
+| `configure.go` | M | +774/-374 | **yes** | b8bbc802 2026-12-06 Guard the workbench path with filepath.IsLocal, which CodeQL recognizes (alert 40)<br>2ba554de 2026-12-06 Check the app name before building its workbench path (CodeQL alert 40)<br>... and 24 more |
 | `configure_test.go` | M | +514/-69 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 11 more |
 | `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +141/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
