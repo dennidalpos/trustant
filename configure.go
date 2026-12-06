@@ -3135,6 +3135,11 @@ func isEnvDistFixedKey(name string) bool {
 // generateAppEnvFiles writes .env and .env.production for an app in its
 // workbench directory.
 func generateAppEnvFiles(appName string) error {
+	// appEnvValues refuses such a name too; checked here as well so the path
+	// below is visibly built from a single, safe path segment (CodeQL alert 40).
+	if !isSafePathSegment(appName) {
+		return fmt.Errorf("invalid app name %q", appName)
+	}
 	devVars, prodVars, err := appEnvValues(appName)
 	if err != nil {
 		return err
