@@ -2047,7 +2047,7 @@ No file differs from the baseline: the directory is identical to the original gi
 @@ -4,6 +4,6 @@
      "images": {
 -      "trustant": "ghcr.io/trustant/trustant:trustant_v1.0.2_26.311.1928"
-+      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.339.2115"
++      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.340.1154"
      },
      "version": {
 -      "trustant": "v1.0.2"
@@ -2211,7 +2211,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 555 commits upstream lacks, upstream has 48 the fork lacks.
+- Merge base `b901510`; the fork has 557 commits upstream lacks, upstream has 48 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2248,7 +2248,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +113/-0 |  | 16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>8a571cf7 2026-11-28 Review the public CLA contact in the vendored oplugins-truinst CONTRIBUTING.md<br>... and 3 more |
 | `AGENTS.md` | M | +43/-145 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>fd761548 2026-12-02 Track the original repository's commits that the fork lacks<br>... and 36 more |
-| `CHANGELOG.md` | A | +427/-0 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 52 more |
+| `CHANGELOG.md` | A | +429/-0 |  | c34577fe 2026-12-06 Point opsroot.json to the trustant_v1.1.4_26.340.1154 image<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 53 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 21 more |
