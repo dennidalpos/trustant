@@ -1,9 +1,11 @@
 # Changelog
 
 All notable changes to Trustant are listed here. The latest release tag is
-`trustant_v1.1.4_26.339.2115`.
+`trustant_v1.1.4_26.340.1154`.
 
 ## Unreleased
+
+## trustant_v1.1.4_26.340.1154
 
 ### Security
 

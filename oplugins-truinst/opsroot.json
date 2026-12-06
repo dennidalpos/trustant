@@ -2,7 +2,7 @@
   "version": "0.1.0",
   "config": {
     "images": {
-      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.339.2115"
+      "trustant": "ghcr.io/dennidalpos/trustant:trustant_v1.1.4_26.340.1154"
     },
     "version": {
       "trustant": "v1.1.4"
