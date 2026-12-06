@@ -1,9 +1,28 @@
 # Changelog
 
 All notable changes to Trustant are listed here. The latest release tag is
-`trustant_v1.1.4_26.340.1154`.
+`trustant_v1.1.4_26.340.2256`.
 
 ## Unreleased
+
+## trustant_v1.1.4_26.340.2256
+
+### Changed
+
+- Outcomes, warnings and errors appear as a notice in the page instead of a
+  browser alert, across the UI: the launch warning shows as a banner in the
+  editor and the Share picker reports its outcome on the application list.
+- The editor tab shows "No application is running" when no app runs, instead
+  of an empty editor, and lifts the notice when the app is launched again.
+
+### Fixed
+
+- Starting Trustant terminates the processes left by the previous application
+  run; before, preflight could not read the process-group file and left them
+  running.
+- Removing the last shared variable reports that no shared variables are left,
+  instead of "Nothing to save".
+- An empty Export no longer logs a failure to stage `.env.shared`.
 
 ## trustant_v1.1.4_26.340.1154
 
