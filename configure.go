@@ -3136,8 +3136,10 @@ func isEnvDistFixedKey(name string) bool {
 // workbench directory.
 func generateAppEnvFiles(appName string) error {
 	// appEnvValues refuses such a name too; checked here as well so the path
-	// below is visibly built from a single, safe path segment (CodeQL alert 40).
-	if !isSafePathSegment(appName) {
+	// below is visibly built from a single, safe path segment. filepath.IsLocal
+	// adds nothing to isSafePathSegment, but CodeQL only recognizes it inline as
+	// a path-injection guard (alert 40).
+	if !isSafePathSegment(appName) || !filepath.IsLocal(appName) {
 		return fmt.Errorf("invalid app name %q", appName)
 	}
 	devVars, prodVars, err := appEnvValues(appName)
