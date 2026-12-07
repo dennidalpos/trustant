@@ -115,8 +115,8 @@ test('request and discoverModels resolve instead of throwing', async () => {
     assert.match(bad.data.error, /500/);
     const down = await lib.discoverModels(() => Promise.reject(new Error('refused')), 'a');
     assert.deepEqual(plain(down), { error: 'refused' });
-    const ok = await lib.discoverModels(() => Promise.resolve({ ok: true, status: 200, json: async () => ({ models: ['a', 'b'] }) }), 'a');
-    assert.deepEqual(plain(ok), { models: ['a', 'b'] });
+    const ok = await lib.discoverModels(() => Promise.resolve({ ok: true, status: 200, json: async () => ({ models: ['a', 'b'], limits: { a: { maxToken: 131072 } } }) }), 'a');
+    assert.deepEqual(plain(ok), { models: ['a', 'b'], limits: { a: { maxToken: 131072 } } });
 });
 
 test('shows the default when nothing is active', async () => {
@@ -137,7 +137,7 @@ test('the switch activates an instance, reads its models and reports it', async 
 
     ui.toggle.checked = true;
     await ui.toggle.listeners.change();
-    assert.deepEqual(plain(seen.at(-1)), ['a', { models: ['m1', 'm2'] }]);
+    assert.deepEqual(plain(seen.at(-1)), ['a', { models: ['m1', 'm2'], limits: {} }]);
     assert.equal(ui.toggle.checked, true);
     assert.match(ui.hint.textContent, /Using Lab/);
     assert.match(ui.status.textContent, /Found 2 models/);
@@ -200,7 +200,7 @@ test('Refresh models re-reads the selected instance and updates the page when it
     await ui.control.refresh();
     await ui.testBtn.listeners.click();
     assert.match(ui.status.textContent, /Found 1 model on Lab/);
-    assert.deepEqual(plain(seen.at(-1)), { models: ['x'] });
+    assert.deepEqual(plain(seen.at(-1)), { models: ['x'], limits: {} });
 });
 
 test('offers the detected host Ollama and saves it without switching it on', async () => {

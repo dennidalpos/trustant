@@ -2863,11 +2863,20 @@ func TestConfigurePageSkipsHostCheckForActiveOllamaInstance(t *testing.T) {
 // Ollama are left to /api/discover-models.
 func TestMergeLocalOllamaModels(t *testing.T) {
 	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/tags" {
+		switch r.URL.Path {
+		case "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"glm-5.3:cloud"},{"name":"deepseek-r1:7b"},{"name":"qwen3:latest"},{"name":"phi4:latest"}]}`)
+		case "/api/show":
+			var req struct{ Model string }
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			if req.Model != "deepseek-r1:7b" {
+				http.NotFound(w, r)
+				return
+			}
+			fmt.Fprint(w, `{"model_info":{"general.architecture":"qwen2","qwen2.context_length":131072}}`)
+		default:
 			http.NotFound(w, r)
-			return
 		}
-		fmt.Fprint(w, `{"models":[{"name":"glm-5.3:cloud"},{"name":"deepseek-r1:7b"},{"name":"qwen3:latest"}]}`)
 	}))
 	defer ollama.Close()
 	original := OllamaEndpoint
@@ -2883,11 +2892,14 @@ func TestMergeLocalOllamaModels(t *testing.T) {
 		},
 	}
 	mergeLocalOllamaModels(cfg)
-	if len(cfg.Models) != 3 {
-		t.Fatalf("want 3 models, got %v", cfg.Models)
+	if len(cfg.Models) != 4 {
+		t.Fatalf("want 4 models, got %v", cfg.Models)
 	}
-	if m := cfg.Models["deepseek-r1:7b"]; m == nil || m.MaxToken != piDefaultContextWindow || m.MaxOutput != piDefaultMaxOutput {
-		t.Fatalf("deepseek-r1:7b not merged with the Pi defaults: %+v", m)
+	if m := cfg.Models["deepseek-r1:7b"]; m == nil || m.MaxToken != 131072 || m.MaxOutput != 0 || m.LimitsSource["maxToken"] != "provider" {
+		t.Fatalf("deepseek-r1:7b not merged with its /api/show context: %+v", m)
+	}
+	if m := cfg.Models["phi4:latest"]; m == nil || m.MaxToken != 0 || m.MaxOutput != 0 || m.LimitsSource != nil {
+		t.Fatalf("a model without a reported size must be stored without limits (Pi defaults apply): %+v", m)
 	}
 	if cfg.Models["glm-5.3:cloud"].MaxInput != 200000 {
 		t.Fatalf("catalog limits were overwritten")
@@ -3041,5 +3053,90 @@ func TestLateProbeDoesNotOverwriteNewerConfiguration(t *testing.T) {
 	settings, err := os.ReadFile(filepath.Join(agentDir, "settings.json"))
 	if err != nil || !strings.Contains(string(settings), "fast") || strings.Contains(string(settings), "slow") {
 		t.Fatalf("Pi settings = %s (%v), want the second selection", settings, err)
+	}
+}
+
+func TestDiscoveredModelLimits(t *testing.T) {
+	cases := []struct {
+		name        string
+		item        string
+		ctx, maxOut int
+	}{
+		{"id only", `{"id":"glm-5.3","object":"model"}`, 0, 0},
+		{"OpenRouter", `{"id":"a","context_length":200000,"top_provider":{"context_length":163840,"max_completion_tokens":65536}}`, 200000, 65536},
+		{"vLLM", `{"id":"a","max_model_len":32768}`, 32768, 0},
+		{"Groq", `{"id":"a","context_window":131072,"max_completion_tokens":32768}`, 131072, 32768},
+		{"Mistral", `{"id":"a","max_context_length":128000}`, 128000, 0},
+		{"Gemini-like", `{"id":"a","inputTokenLimit":1048576,"outputTokenLimit":65536}`, 1048576, 65536},
+		{"numeric string", `{"id":"a","context_length":"262144"}`, 262144, 0},
+		{"invalid values", `{"id":"a","context_length":-1,"max_model_len":1.5,"context_window":99999999999,"max_output_tokens":"lots"}`, 0, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var item map[string]any
+			if err := json.Unmarshal([]byte(tc.item), &item); err != nil {
+				t.Fatal(err)
+			}
+			ctx, maxOut := discoveredModelLimits(item)
+			if ctx != tc.ctx || maxOut != tc.maxOut {
+				t.Fatalf("discoveredModelLimits(%s) = %d, %d; want %d, %d", tc.item, ctx, maxOut, tc.ctx, tc.maxOut)
+			}
+		})
+	}
+}
+
+func TestDiscoverModelsReturnsProviderLimits(t *testing.T) {
+	origWorkspace := WorkspaceDir
+	WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+
+	discover := func(baseURL string) map[string]any {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		handleDiscoverModels(rec, httptest.NewRequest(http.MethodPost, "/api/discover-models",
+			strings.NewReader(`{"base_url":"`+baseURL+`","api_key":"dummy"}`)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("discover %s: %d %s", baseURL, rec.Code, rec.Body)
+		}
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `{"data":[{"id":"big","context_length":262144,"max_output_tokens":65536},{"id":"plain"}]}`)
+	}))
+	defer gateway.Close()
+	out := discover(gateway.URL + "/v1")
+	if got := fmt.Sprint(out["models"]); got != "[big plain]" {
+		t.Fatalf("models = %s", got)
+	}
+	limits, _ := out["limits"].(map[string]any)
+	if fmt.Sprint(limits["big"]) != "map[maxOutput:65536 maxToken:262144]" || limits["plain"] != nil {
+		t.Fatalf("limits = %v", limits)
+	}
+
+	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/models":
+			fmt.Fprint(w, `{"data":[{"id":"llama3.2:3b"}]}`)
+		case "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"llama3.2:3b"}]}`)
+		case "/api/show":
+			fmt.Fprint(w, `{"model_info":{"general.architecture":"llama","llama.context_length":131072}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer ollama.Close()
+	limits, _ = discover(ollama.URL + "/v1")["limits"].(map[string]any)
+	if fmt.Sprint(limits["llama3.2:3b"]) != "map[maxToken:131072]" {
+		t.Fatalf("Ollama limits = %v", limits)
 	}
 }

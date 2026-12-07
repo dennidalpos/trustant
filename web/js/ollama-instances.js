@@ -51,7 +51,10 @@
             if (!resp.ok || !data || data.error) {
                 return { error: (data && data.error) || ('HTTP ' + resp.status) };
             }
-            return { models: Array.isArray(data.models) ? data.models : [] };
+            return {
+                models: Array.isArray(data.models) ? data.models : [],
+                limits: data.limits && typeof data.limits === 'object' ? data.limits : {},
+            };
         } catch (e) {
             return { error: e.message };
         }

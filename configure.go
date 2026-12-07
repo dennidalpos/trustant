@@ -64,6 +64,11 @@ type ModelLimits struct {
 	// recommended 20B minimum. It lifts only that size rule: embedding, vision,
 	// audio and catalog-disabled models stay blocked because they cannot work.
 	AllowSmall bool `json:"allowSmall,omitempty"`
+	// LimitsSource records where maxToken/maxOutput came from ("provider" or
+	// "user"), so a model refresh can replace a provider value without
+	// overwriting one the user typed. Absent means the default applies. Pi
+	// never reads it.
+	LimitsSource map[string]string `json:"limitsSource,omitempty"`
 }
 
 // AppConfig holds per-app configuration within trustant.json
@@ -1061,6 +1066,150 @@ func ollamaModelNames(root string, client *http.Client) ([]string, error) {
 	return names, nil
 }
 
+// maxSensibleTokenLimit bounds the sizes read from a provider: a larger value
+// is treated as noise, not as a context window or an output budget.
+const maxSensibleTokenLimit = 10_000_000
+
+// discoveredContextFields and discoveredOutputFields are the places where
+// OpenAI-compatible model lists put a model's limits, in order of preference:
+// OpenRouter and Together (context_length, top_provider), vLLM and SGLang
+// (max_model_len), Groq (context_window, max_completion_tokens), Mistral
+// (max_context_length), LiteLLM-style (max_input_tokens, max_output_tokens),
+// Gemini-style (inputTokenLimit, outputTokenLimit) and DeepInfra (metadata).
+var (
+	discoveredContextFields = [][]string{
+		{"context_length"}, {"max_model_len"}, {"context_window"},
+		{"max_context_length"}, {"max_input_tokens"}, {"inputTokenLimit"},
+		{"top_provider", "context_length"}, {"metadata", "context_length"},
+	}
+	discoveredOutputFields = [][]string{
+		{"max_output_tokens"}, {"max_completion_tokens"}, {"outputTokenLimit"},
+		{"top_provider", "max_completion_tokens"},
+	}
+)
+
+// tokenLimitValue accepts a positive whole number (JSON number or numeric
+// string) up to maxSensibleTokenLimit and returns 0 for anything else.
+func tokenLimitValue(v any) int {
+	var n float64
+	switch x := v.(type) {
+	case float64:
+		n = x
+	case json.Number:
+		f, err := x.Float64()
+		if err != nil {
+			return 0
+		}
+		n = f
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
+		if err != nil {
+			return 0
+		}
+		n = f
+	default:
+		return 0
+	}
+	if n <= 0 || n > maxSensibleTokenLimit || n != float64(int64(n)) {
+		return 0
+	}
+	return int(n)
+}
+
+func firstTokenLimit(item map[string]any, fields [][]string) int {
+	for _, path := range fields {
+		var cur any = item
+		for _, key := range path {
+			m, ok := cur.(map[string]any)
+			if !ok {
+				cur = nil
+				break
+			}
+			cur = m[key]
+		}
+		if n := tokenLimitValue(cur); n > 0 {
+			return n
+		}
+	}
+	return 0
+}
+
+// discoveredModelLimits reads the context window and output budget a provider
+// reports for one entry of its model list. Zero means "not reported".
+func discoveredModelLimits(item map[string]any) (maxToken, maxOutput int) {
+	return firstTokenLimit(item, discoveredContextFields), firstTokenLimit(item, discoveredOutputFields)
+}
+
+// ollamaContextLength asks Ollama for a model's trained context window
+// (POST <root>/api/show, model_info["<architecture>.context_length"]).
+func ollamaContextLength(root, model, apiKey string, client *http.Client) int {
+	tagsURL, err := ollamaTagsURL(root)
+	if err != nil {
+		return 0
+	}
+	showURL := strings.TrimSuffix(tagsURL, "/api/tags") + "/api/show"
+	payload, _ := json.Marshal(map[string]string{"model": model})
+	req, err := http.NewRequest(http.MethodPost, showURL, bytes.NewReader(payload))
+	if err != nil {
+		return 0
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if apiKey != "" && apiKey != "dummy" {
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0
+	}
+	var show struct {
+		ModelInfo map[string]any `json:"model_info"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&show); err != nil {
+		return 0
+	}
+	if arch, ok := show.ModelInfo["general.architecture"].(string); ok && arch != "" {
+		if n := tokenLimitValue(show.ModelInfo[arch+".context_length"]); n > 0 {
+			return n
+		}
+	}
+	for key, value := range show.ModelInfo {
+		if strings.HasSuffix(key, ".context_length") {
+			if n := tokenLimitValue(value); n > 0 {
+				return n
+			}
+		}
+	}
+	return 0
+}
+
+// ollamaContextLengths runs ollamaContextLength for several models, four at a
+// time, and returns only the models that reported a size.
+func ollamaContextLengths(root string, names []string, apiKey string, client *http.Client) map[string]int {
+	out := make(map[string]int)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for _, name := range names {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(name string) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			if n := ollamaContextLength(root, name, apiKey, client); n > 0 {
+				mu.Lock()
+				out[name] = n
+				mu.Unlock()
+			}
+		}(name)
+	}
+	wg.Wait()
+	return out
+}
+
 // mergeLocalOllamaModels adds every model installed on the built-in Ollama
 // (GET <OLLAMA_ENDPOINT>/api/tags) to cfg.Models, so a model pulled by hand is
 // offered next to the status.ollama catalog. Catalog entries keep their limits;
@@ -1085,15 +1234,30 @@ func mergeLocalOllamaModels(cfg *trustantConfig) {
 	for name := range cfg.Models {
 		have[normalizeOllamaModelName(name)] = true
 	}
+	var added []string
 	for _, name := range names {
 		if have[normalizeOllamaModelName(name)] {
 			continue
 		}
-		if cfg.Models == nil {
-			cfg.Models = map[string]*ModelLimits{}
-		}
-		cfg.Models[name] = &ModelLimits{MaxToken: piDefaultContextWindow, MaxOutput: piDefaultMaxOutput}
+		added = append(added, name)
 		have[normalizeOllamaModelName(name)] = true
+	}
+	if len(added) == 0 {
+		return
+	}
+	// The trained context window comes from /api/show; a model that reports
+	// none stays without limits and buildPiModels applies the Pi defaults.
+	sizes := ollamaContextLengths(root, added, "", &http.Client{Timeout: 3 * time.Second})
+	if cfg.Models == nil {
+		cfg.Models = map[string]*ModelLimits{}
+	}
+	for _, name := range added {
+		entry := &ModelLimits{}
+		if n := sizes[name]; n > 0 {
+			entry.MaxToken = n
+			entry.LimitsSource = map[string]string{"maxToken": "provider"}
+		}
+		cfg.Models[name] = entry
 	}
 }
 
@@ -2840,11 +3004,11 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// OpenAI-compatible shape: {"object": "list", "data": [{"id": "...", ...}, ...]}
+	// OpenAI-compatible shape: {"object": "list", "data": [{"id": "...", ...}, ...]}.
+	// Each entry is decoded whole so the limits some providers add next to the
+	// id (context_length, max_model_len, ...) reach the model table.
 	var parsedBody struct {
-		Data []struct {
-			ID string `json:"id"`
-		} `json:"data"`
+		Data []map[string]any `json:"data"`
 	}
 	if err := json.Unmarshal(body, &parsedBody); err != nil {
 		log.Printf("discover-models: parse error: %s; body: %s", err, strings.TrimSpace(string(body)))
@@ -2853,14 +3017,40 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	names := make([]string, 0, len(parsedBody.Data))
+	limits := map[string]map[string]int{}
 	for _, m := range parsedBody.Data {
-		if id := strings.TrimSpace(m.ID); id != "" {
-			names = append(names, id)
+		id, _ := m["id"].(string)
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		names = append(names, id)
+		maxToken, maxOutput := discoveredModelLimits(m)
+		if maxToken > 0 || maxOutput > 0 {
+			entry := map[string]int{}
+			if maxToken > 0 {
+				entry["maxToken"] = maxToken
+			}
+			if maxOutput > 0 {
+				entry["maxOutput"] = maxOutput
+			}
+			limits[id] = entry
 		}
 	}
 	sort.Strings(names)
-	log.Printf("discover-models: %s returned %d models", target, len(names))
-	json.NewEncoder(w).Encode(map[string]interface{}{"models": names})
+	// Ollama's /v1/models carries no sizes; when the endpoint is an Ollama
+	// (its /api/tags answers), read each model's trained context from /api/show.
+	if len(limits) == 0 && len(names) > 0 && strings.HasSuffix(baseURL, "/v1") {
+		root := strings.TrimSuffix(baseURL, "/v1")
+		probe := &http.Client{Timeout: 5 * time.Second}
+		if _, err := ollamaModelNames(root, probe); err == nil {
+			for name, n := range ollamaContextLengths(root, names, apiKey, probe) {
+				limits[name] = map[string]int{"maxToken": n}
+			}
+		}
+	}
+	log.Printf("discover-models: %s returned %d models, %d with limits", target, len(names), len(limits))
+	json.NewEncoder(w).Encode(map[string]interface{}{"models": names, "limits": limits})
 }
 
 // handleConfiguration handles GET and POST /api/configuration

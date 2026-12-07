@@ -78,6 +78,12 @@ Loading merges both layers: workspace fields override base fields. Maps (models,
 
   Both are written to Pi's `models.json` as `contextWindow` / `maxTokens` (see [pi.md](pi.md)). An absent key means "use the default"; clearing a field in the UI deletes the key rather than storing `0`, since the Go side treats absent and zero identically and a stored `0` would only mislead whoever reads this file.
 
+  `limitsSource` (optional, `{"maxToken": "provider"|"user", "maxOutput": ...}`) records where each value came from. The defaults are never written: a discovered or added model with no reported size has no key, and the table shows the default.
+
+  **Model limits in the table** (`web/js/model-limits.js`). Each limit cell is a text input with a `<datalist>` of presets and a line saying where the value comes from: "from the provider" (reported by discovery, or present in the catalog of a catalog-backed provider), "custom" (typed by the user, or a value saved before `limitsSource` existed) or "default, not reported by the provider". Context presets are 32K, 64K, 128K, 256K, 512K and 1024K; output presets are 4K to 128K and never exceed the context window. When the provider maximum is known (last discovery, else a provider value of that entry) the presets stop there and the exact maximum is added as "Provider max (N)". A value above it is accepted with a warning notice. Sizes are abbreviated only for powers of two (131072 is `128K`, 128000 stays `128000`), so the default is never mistaken for 128K.
+
+  **Discovery merge.** On every discovery (Private AI, own-host Ollama, a saved Ollama instance) a value marked `user` stays. A value marked `provider`, and an unmarked value equal to the old written default (`maxToken` 128000, `maxOutput` 32768), is replaced by what the provider reports now or removed so the default applies. Any other unmarked value counts as the user's.
+
 - `pi.default` — must be a name that exists as a key in `models`. The
   configurator UI presents it as a single dropdown populated from `models`.
   Legacy `opencode.default` and `opencode.small` are ignored rather than
@@ -249,8 +255,10 @@ current `status.ollama.modelsVersion`.
 **Models pulled by hand.** For the internal Ollama (provider `ollama`, no
 selected instance, `base_url` on localhost), `GET` and `POST /api/configuration`
 add every model that `<OLLAMA_ENDPOINT>/api/tags` reports and the catalog lacks
-(names compared without `:latest`), with the Pi defaults
-`{maxToken: 128000, maxOutput: 32768}`. Catalog entries keep their limits. A
+(names compared without `:latest`). Each new model gets the trained context
+from `POST <OLLAMA_ENDPOINT>/api/show` (`model_info["<architecture>.context_length"]`,
+four requests at a time) with `limitsSource.maxToken: "provider"`, or no limits
+when Ollama reports none (the Pi defaults then apply). Catalog entries keep their limits. A
 catalog re-seed that posts only `status.ollama` therefore does not drop them. A
 selected Ollama instance, an own-host Ollama and the other providers are not
 touched, and an unreachable endpoint is logged and ignored (3 s timeout). The Pi
@@ -276,7 +284,7 @@ host editor, `resolveOllamaRoot` still resolves a non-localhost host, and the
 reselect exemption in "Exception — own-host Ollama" still applies. Those paths
 are no longer reachable from a first-run provider choice.
 
-On `configure.html?ollama=own` the Ollama Host section is shown with empty inputs, three help bullets ("Provide the IP of your local machine or intranet server (NOT 127.0.0.1)", "Enable network access on that machine", "It must be accessible via HTTP without authentication") and a **Test** button. Clicking **Test** builds `base_url = "http://<host>:<port>/v1"` from the inputs and calls `POST /api/discover-models` with that `base_url` and `api_key = "dummy"`. On success the frontend writes the same `base_url` into `config.base_url`, replaces `config.models` with one entry per discovered model using default limits `{maxToken: 128000, maxOutput: 32768}`, and resets `config.pi.default` so the user makes an explicit selection.
+On `configure.html?ollama=own` the Ollama Host section is shown with empty inputs, three help bullets ("Provide the IP of your local machine or intranet server (NOT 127.0.0.1)", "Enable network access on that machine", "It must be accessible via HTTP without authentication") and a **Test** button. Clicking **Test** builds `base_url = "http://<host>:<port>/v1"` from the inputs and calls `POST /api/discover-models` with that `base_url` and `api_key = "dummy"`. On success the frontend writes the same `base_url` into `config.base_url`, replaces `config.models` with one entry per discovered model carrying the limits the endpoint reports (none means the defaults apply), and resets `config.pi.default` so the user makes an explicit selection.
 
 After **Save & Configure**, `GET /api/configure` reaches the user's host (via `cfg.base_url` stripped of `/v1`) for the connectivity check and for capability discovery via `/api/show`. The model-pull loop (Step 2) is **skipped** when the resolved host is not localhost — the user's host already has the models installed locally; pulling them again would be wasteful. The stream emits `OK: Skipping model pull (using your own Ollama host — models are already installed there)` instead.
 
@@ -374,9 +382,9 @@ On the configure screen the **Private AI Endpoint** section shows the stored
 internal-Ollama host, but is changed by re-picking the provider rather than
 edited in place — keeping this issue's diff contained). `loadPrivateModels`
 calls `POST /api/discover-models` with the stored `base_url` and `api_key`,
-populating `config.models` with one entry per discovered model using default
-limits `{maxToken: 128000, maxOutput: 32768}` while preserving any
-previously-saved limits and Pi selection. If discovery fails, the page keeps
+populating `config.models` with one entry per discovered model, with the
+limits the endpoint reports (see "Discovery merge" under `models`) and the
+previously-saved user limits and Pi selection preserved. If discovery fails, the page keeps
 the saved list and shows the reason beside the Pi model selector, with an
 instruction to check the endpoint and reload. The **Private AI Endpoint** section also has a
 **Refresh models** button that runs the same discovery on demand (after changing the Ollama behind the endpoint) and reports "Found N models." or
@@ -429,11 +437,13 @@ Backend behavior:
 
 1. Issue `GET <base_url>/models` with a short timeout (5 seconds).
 2. Parse the OpenAI-compatible response `{ "object": "list", "data": [{ "id": "<model>", ... }, ...] }`.
-3. Return `{ "models": ["<id1>", "<id2>", ...] }` sorted alphabetically.
+3. Read the limits some providers put next to the id: context from `context_length`, `max_model_len`, `context_window`, `max_context_length`, `max_input_tokens`, `inputTokenLimit`, `top_provider.context_length` or `metadata.context_length`; output from `max_output_tokens`, `max_completion_tokens`, `outputTokenLimit` or `top_provider.max_completion_tokens`. Only positive whole numbers up to 10,000,000 count (numeric strings included).
+4. When no model reported a size, `base_url` ends with `/v1` and `<root>/api/tags` answers (an Ollama), read each model's trained context from `POST <root>/api/show`, four at a time, with the same key.
+5. Return `{ "models": ["<id1>", "<id2>", ...], "limits": { "<id>": { "maxToken": N, "maxOutput": N } } }`, models sorted alphabetically and `limits` holding only the models that reported something (possibly `{}`).
 
 On any failure return `{ "error": "<message>" }` with an HTTP status reflecting the cause (400 for bad input, 502/504 for upstream failures, 500 for parse errors).
 
-The endpoint is purely a read — it does not write to `trustant.json`. The frontend takes the returned model list, builds the new `config.models` map with default limits, resets `config.pi.default`, and saves via `POST /api/configuration` as usual.
+The endpoint is purely a read — it does not write to `trustant.json`. The frontend takes the returned model list and limits, builds the new `config.models` map with the discovery merge, resets `config.pi.default` where required, and saves via `POST /api/configuration` as usual.
 
 This endpoint replaces the previous `GET /api/ollama-tags?host=&port=` (which was Ollama-specific in name only — it already hit the OpenAI-compatible `/v1/models` endpoint). The old route is removed; callers must use `POST /api/discover-models`.
 
@@ -1145,7 +1155,7 @@ Sections (rendered top to bottom in this order):
 
 - **Ollama Host** *(only when `provider == "ollama"`; this is the first section on the page)* — lets the user change the hostname and port of the Ollama server. The row renders as a single line: the literal text `http://`, then a text `<input>` for **hostname** (placeholder `hostname`), then the literal `:`, then a text `<input>` for **port** (placeholder `port`), then the literal `/v1`, then a **Test** button. On save, recombine into `http://<host>:<port>/v1` and write it to `base_url`. Only host and port are editable — scheme is always `http://` and path is always `/v1`. This section is hidden when `provider == "trustant"`.
     - In **internal** mode (or when `base_url` parses as `http://(localhost|127.0.0.1|ollama):...`) the inputs are pre-filled from the existing `base_url`. The Test button is still available for re-validation but is not required.
-    - In **own host** mode (URL `?ollama=own`, or when `base_url` is empty / non-localhost) the hostname input starts empty (port defaults to `11434`), three bullets are shown below the row ("Provide the IP of your local machine or intranet server (NOT 127.0.0.1)", "Enable network access on that machine", "It must be accessible via HTTP without authentication"), and the user must click **Test** before saving. **Test** calls `POST /api/discover-models` with `base_url = "http://<host>:<port>/v1"` and `api_key = "dummy"`; on success it replaces `config.models` with the discovered list (each model getting the default limits `maxToken=128000`, `maxOutput=32768`) and resets `config.pi.default` so the user chooses the Pi model.
+    - In **own host** mode (URL `?ollama=own`, or when `base_url` is empty / non-localhost) the hostname input starts empty (port defaults to `11434`), three bullets are shown below the row ("Provide the IP of your local machine or intranet server (NOT 127.0.0.1)", "Enable network access on that machine", "It must be accessible via HTTP without authentication"), and the user must click **Test** before saving. **Test** calls `POST /api/discover-models` with `base_url = "http://<host>:<port>/v1"` and `api_key = "dummy"`; on success it replaces `config.models` with the discovered list (each model with the limits the endpoint reports, none meaning the defaults) and resets `config.pi.default` so the user chooses the Pi model.
 - **`<Provider> Models`** — a table of the currently selected provider's models with editable **Context Size** and **Max Output** columns and a **For coding** column that shows whether each model can be selected for coding agent work. The heading text is `"Ollama Models"` when `provider == "ollama"` and `"Trustant Models"` when `provider == "trustant"`. Rows are read from the workspace `models` map (which was last seeded from `/api/status` per "Per-provider seeding" above). Switching provider via **Change Provider** reseeds this section from `/api/status`. Status badges and row actions share the same dimensions in the table. A badge with a disclosure arrow opens its explanation. The **Actions** column groups **Use anyway** or **Hide again** with **Remove**. On narrow screens each row stacks with labelled fields and larger controls.
   On narrow screens each model reflows into a vertical row with labeled values and its action, without requiring horizontal page scrolling.
   - **Ollama** — editable. The user can add or remove rows; adds/removes only edit the workspace `models` map (they do not change the catalog). The header shows an **Add Model** button and each row has a **Remove** button.

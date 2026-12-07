@@ -25,6 +25,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/model-limits.js"></script>
     <script src="js/ollama-local.js"></script>
     <script src="js/ollama-instances.js"></script>
     <script src="js/github-account.js"></script>
@@ -36,6 +37,7 @@
         .models-table th, .models-table td { padding-inline: .375rem; }
         .models-table .model-name { overflow-wrap: anywhere; }
         .models-table .model-limit { width: 5rem; max-width: 100%; }
+        .models-table .model-limit-source { display: block; margin-block-start: .125rem; font-size: .6875rem; max-inline-size: 14ch; color: var(--nu-muted); }
         .models-table .model-actions {
             display: flex;
             align-items: center;
@@ -453,13 +455,15 @@
     </div>
 
     <script>
-        // The limits used when nothing is configured. These must match
-        // piDefaultContextWindow / piDefaultMaxOutput in configure.go: the Go
-        // side is authoritative, and the UI shows what it will actually apply.
-        // Defined once so the modal, both discovery paths, and the table cannot
-        // drift apart.
-        const DEFAULT_CONTEXT = 128000;
-        const DEFAULT_MAX_OUTPUT = 32768;
+        // Model limits live in js/model-limits.js (defaults matching
+        // piDefaultContextWindow / piDefaultMaxOutput in configure.go, parsing,
+        // presets, source of each value and the discovery merge).
+        const ModelLimits = window.TrustantModelLimits;
+        const { DEFAULT_CONTEXT, DEFAULT_MAX_OUTPUT, parseSizeInput, formatSize,
+            effectiveContext, effectiveMaxOutput } = ModelLimits;
+        // Limits reported by the last model discovery, per model; used as the
+        // provider maximum for the presets. Not persisted.
+        let discoveredLimits = {};
 
         let config = {
             models: {},
@@ -753,12 +757,8 @@
                 if (!Array.isArray(data?.models)) {
                     throw new Error('The discovery service returned an invalid model list.');
                 }
-                const prev = config.models || {};
-                const next = {};
-                for (const name of data.models) {
-                    next[name] = prev[name] || { maxToken: DEFAULT_CONTEXT, maxOutput: DEFAULT_MAX_OUTPUT };
-                }
-                config.models = next;
+                discoveredLimits = data.limits || {};
+                config.models = ModelLimits.mergeDiscovered(config.models, data.models, discoveredLimits);
                 renderModels();
                 renderPiSelect();
                 return true;
@@ -826,10 +826,8 @@
             config.api_key = 'dummy';
             if (discovered && Array.isArray(discovered.models) && discovered.models.length) {
                 const previous = config.pi && config.pi.default;
-                config.models = {};
-                for (const name of discovered.models) {
-                    config.models[name] = { maxToken: DEFAULT_CONTEXT, maxOutput: DEFAULT_MAX_OUTPUT };
-                }
+                discoveredLimits = discovered.limits || {};
+                config.models = ModelLimits.mergeDiscovered({}, discovered.models, discoveredLimits);
                 // A different server needs an explicit Pi model unless the old one is still offered.
                 config.pi = { default: previous && config.models[previous] ? previous : '' };
                 renderModels();
@@ -908,10 +906,8 @@
                 }
                 config.base_url = baseUrl;
                 config.api_key = 'dummy';
-                config.models = {};
-                for (const name of models) {
-                    config.models[name] = { maxToken: DEFAULT_CONTEXT, maxOutput: DEFAULT_MAX_OUTPUT };
-                }
+                discoveredLimits = data.limits || {};
+                config.models = ModelLimits.mergeDiscovered({}, models, discoveredLimits);
                 // A discovered catalog requires an explicit Pi selection; do
                 // not silently reuse an identifier from the previous host.
                 config.pi = { default: '' };
@@ -944,7 +940,7 @@
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-[color:var(--nu-muted)]">No models configured</td></tr>';
                 return;
             }
-            tbody.innerHTML = keys.map(name => {
+            tbody.innerHTML = keys.map((name, index) => {
                 const policy = piModelPolicy(name, models[name]);
                 const badgeClass = policy.allowed && !policy.overridden
                     ? 'border-[color:var(--nu-rule)] bg-white text-[color:var(--nu-ink)]'
@@ -962,20 +958,8 @@
                 return `
                 <tr>
                     <td data-label="Model" class="model-name nu-code">${escapeHtml(name)}</td>
-                    <td data-label="Context Size">
-                        <input type="text" value="${escapeAttr(formatSize(effectiveContext(models[name])))}"
-                            aria-label="Context Size for ${escapeAttr(name)}"
-                            onchange="setModelLimit(${jsArg(name)}, 'maxToken', this.value, this)"
-                            title="Context window. Empty uses the default (${formatSize(DEFAULT_CONTEXT)})."
-                            class="nu-input nu-code model-limit px-2 py-1 text-xs">
-                    </td>
-                    <td data-label="Max Output">
-                        <input type="text" value="${escapeAttr(formatSize(effectiveMaxOutput(models[name])))}"
-                            aria-label="Max Output for ${escapeAttr(name)}"
-                            onchange="setModelLimit(${jsArg(name)}, 'maxOutput', this.value, this)"
-                            title="Maximum output tokens. Empty uses the default (${formatSize(DEFAULT_MAX_OUTPUT)})."
-                            class="nu-input nu-code model-limit px-2 py-1 text-xs">
-                    </td>
+                    <td data-label="Context Size" data-limit-cell="maxToken" data-model="${escapeAttr(name)}">${limitCell(name, 'maxToken', index)}</td>
+                    <td data-label="Max Output" data-limit-cell="maxOutput" data-model="${escapeAttr(name)}">${limitCell(name, 'maxOutput', index)}</td>
                     <td data-label="For coding">
                         ${statusNote ? `
                             <details>
@@ -993,6 +977,56 @@
                     ` : ''}</td>
                 </tr>
             `}).join('');
+        }
+
+        // Catalog-backed providers (Trustant, internal Ollama) carry limits from
+        // status.json; Private AI and own-host Ollama only have what discovery reports.
+        function isCatalogProvider() {
+            if (config.provider === 'private') return false;
+            if (config.provider === 'ollama') return !config.ollama_active && !isOwnHostMode();
+            return !!config.provider;
+        }
+
+        // One limit cell: the input (free value or a preset from its datalist)
+        // and a line saying where the value comes from.
+        function limitCell(name, field, index) {
+            const entry = (config.models || {})[name];
+            const catalog = isCatalogProvider();
+            const max = ModelLimits.providerMax(entry, field, discoveredLimits[name], catalog);
+            const presets = field === 'maxToken'
+                ? ModelLimits.contextPresets(max)
+                : ModelLimits.outputPresets(max, effectiveContext(entry));
+            const value = field === 'maxToken' ? effectiveContext(entry) : effectiveMaxOutput(entry);
+            const source = ModelLimits.sourceText(ModelLimits.limitSource(entry, field, catalog));
+            const label = field === 'maxToken' ? 'Context Size' : 'Max Output';
+            const listId = `limit-presets-${field}-${index}`;
+            const what = field === 'maxToken' ? 'Context window' : 'Maximum output tokens';
+            const hint = `${what}: pick a preset or type a value (e.g. 256K). Empty uses the default `
+                + `(${formatSize(field === 'maxToken' ? DEFAULT_CONTEXT : DEFAULT_MAX_OUTPUT)}).`
+                + (max ? ` The provider reports up to ${max}.` : '');
+            return `
+                        <input type="text" value="${escapeAttr(formatSize(value))}" list="${listId}"
+                            aria-label="${label} for ${escapeAttr(name)}" aria-describedby="${listId}-source"
+                            onchange="setModelLimit(${jsArg(name)}, '${field}', this.value, this)"
+                            title="${escapeAttr(hint)}"
+                            class="nu-input nu-code model-limit px-2 py-1 text-xs">
+                        <datalist id="${listId}">${presets.map(p =>
+                            `<option value="${escapeAttr(p.value)}"${p.label ? ` label="${escapeAttr(p.label)}"` : ''}></option>`).join('')}</datalist>
+                        <span id="${listId}-source" class="model-limit-source">${escapeHtml(source)}</span>`;
+        }
+
+        // After a change, redraw only that row's two limit cells: a full table
+        // render would move the focus away from the next field.
+        function refreshLimitCells(name) {
+            const keys = Object.keys(config.models || {});
+            const index = keys.indexOf(name);
+            if (index < 0) return;
+            for (const cell of document.querySelectorAll('[data-limit-cell]')) {
+                if (cell.dataset.model !== name) continue;
+                const focused = cell.contains(document.activeElement);
+                cell.innerHTML = limitCell(name, cell.dataset.limitCell, index);
+                if (focused) cell.querySelector('input').focus();
+            }
         }
 
         async function refreshModelsFromStatus() {
@@ -1033,57 +1067,6 @@
         }
 
         /**
-         * "256K" / "262144" -> 262144. Returns null for empty input, meaning
-         * "use the default", and NaN for anything unparsable so callers can
-         * tell a cleared field from a typo. The K-suffix form is also parsed on
-         * the Go side; keep the two in step rather than adding a third copy.
-         */
-        function parseSizeInput(text) {
-            const raw = String(text == null ? '' : text).trim();
-            if (!raw) return null;
-            const upper = raw.toUpperCase();
-            const n = upper.endsWith('K')
-                ? parseInt(upper.slice(0, -1), 10) * 1024
-                : parseInt(raw, 10);
-            if (!Number.isFinite(n) || n <= 0) return NaN;
-            return n;
-        }
-
-        /**
-         * 262144 -> "256K". Used for both limit columns so they read alike.
-         *
-         * Only powers-of-two multiples are abbreviated. 128000 is also an exact
-         * multiple of 1024, but rendering the default as "125K" reads like a
-         * typo next to the 128000 the user typed — and "256K" is only a helpful
-         * shorthand because 256 is itself round. Anything else stays a plain
-         * number, which parseSizeInput reads back unchanged either way.
-         */
-        function formatSize(n) {
-            if (!n) return '';
-            if (n >= 1024 && n % 1024 === 0) {
-                const k = n / 1024;
-                if ((k & (k - 1)) === 0) return k + 'K';   // 8K, 32K, 256K
-            }
-            return String(n);
-        }
-
-        /**
-         * The context window a model will actually get: the same
-         * maxToken -> maxInput -> default precedence buildPiModels applies.
-         * Never blank — a model with no catalog size is exactly the one whose
-         * effective value the user cannot otherwise see.
-         */
-        function effectiveContext(entry) {
-            if (entry == null) return DEFAULT_CONTEXT;
-            return entry.maxToken || entry.maxInput || DEFAULT_CONTEXT;
-        }
-
-        function effectiveMaxOutput(entry) {
-            if (entry == null) return DEFAULT_MAX_OUTPUT;
-            return entry.maxOutput || DEFAULT_MAX_OUTPUT;
-        }
-
-        /**
          * Write one of the two limits for a model. An empty box deletes the key
          * rather than storing 0: Go treats absent and zero identically
          * (omitempty plus the `> 0` guards), so a stored 0 would only mislead
@@ -1106,15 +1089,12 @@
                 }
                 return;
             }
-            if (n === null) delete entry[field];
-            else entry[field] = n;
-            // maxInput would otherwise keep winning over a cleared maxToken.
-            if (field === 'maxToken' && n === null) delete entry.maxInput;
-            if (input) {
-                input.value = formatSize(field === 'maxToken'
-                    ? effectiveContext(entry)
-                    : effectiveMaxOutput(entry));
+            const max = ModelLimits.providerMax(entry, field, discoveredLimits[name], isCatalogProvider());
+            ModelLimits.setUserLimit(entry, field, n);
+            if (n !== null && max && n > max) {
+                showPageNotice(`${name}: ${formatSize(n)} is above what the provider reports (${max}); the model may refuse longer requests.`, 'warning');
             }
+            refreshLimitCells(name);
         }
 
         function hasModelRole(entry, roles) {
@@ -1318,11 +1298,12 @@
                 return;
             }
             if (!config.models) config.models = {};
-            // Both limits are seeded, so a manually added model does not
-            // silently differ in shape from a discovered one.
+            // The modal is prefilled with the defaults: an unchanged default is
+            // not stored, so the table shows it as the default and a later
+            // discovery can still fill in what the provider reports.
             const entry = {};
-            if (ctx !== null) entry.maxToken = ctx;
-            if (out !== null) entry.maxOutput = out;
+            if (ctx !== null && ctx !== DEFAULT_CONTEXT) ModelLimits.setUserLimit(entry, 'maxToken', ctx);
+            if (out !== null && out !== DEFAULT_MAX_OUTPUT) ModelLimits.setUserLimit(entry, 'maxOutput', out);
             config.models[name] = entry;
             renderModels();
             renderPiSelect();

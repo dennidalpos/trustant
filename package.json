@@ -7,6 +7,7 @@
     "lint:web": "biome lint",
     "test:tutorial": "node --test tests/tutorial-spotlight.test.mjs",
     "test:ollama-local": "node --test tests/ollama-local.test.mjs",
+    "test:model-limits": "node --test tests/model-limits.test.mjs",
     "test:ollama-instances": "node --test tests/ollama-instances.test.mjs",
     "test:applist-labels": "node --test tests/applist-labels.test.mjs",
     "test:envtable": "node --test tests/envtable.test.mjs",
