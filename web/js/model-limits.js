@@ -25,7 +25,9 @@
     const DEFAULT_CONTEXT = 128000;
     const DEFAULT_MAX_OUTPUT = 32768;
     const FIELDS = ['maxToken', 'maxOutput'];
-    const DEFAULTS = { maxToken: DEFAULT_CONTEXT, maxOutput: DEFAULT_MAX_OUTPUT };
+    // Values earlier versions wrote for every model without asking: Configure
+    // saved 128000 / 32768, the first-time Private AI dialog 131072 / 32768.
+    const LEGACY_DEFAULTS = { maxToken: [DEFAULT_CONTEXT, 131072], maxOutput: [DEFAULT_MAX_OUTPUT] };
 
     const CONTEXT_PRESETS = [32768, 65536, 131072, 262144, 524288, 1048576];
     const OUTPUT_PRESETS = [4096, 8192, 16384, 32768, 65536, 131072];
@@ -129,8 +131,8 @@
     /**
      * Merge a discovery result ({models: [...], limits: {id: {maxToken?, maxOutput?}}})
      * into the saved models. A value the user typed stays. A value the provider
-     * gave, or an old default written by earlier versions (128000 / 32768 with
-     * no source), is replaced by what the provider reports now, or removed so
+     * gave, or an old default written by earlier versions (128000 or 131072 /
+     * 32768 with no source), is replaced by what the provider reports now, or removed so
      * the default applies. Other saved values without a source count as the
      * user's.
      */
@@ -144,7 +146,7 @@
             for (const field of FIELDS) {
                 const value = entry[field];
                 const replaceable = src[field] === 'provider'
-                    || (!src[field] && (value === undefined || value === DEFAULTS[field]));
+                    || (!src[field] && (value === undefined || LEGACY_DEFAULTS[field].includes(value)));
                 if (!replaceable) continue;
                 delete entry[field];
                 delete src[field];

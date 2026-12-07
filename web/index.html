@@ -25,6 +25,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/model-limits.js"></script>
     <script src="js/ollama-local.js"></script>
     <link rel="stylesheet" href="trustant-ui.css">
 </head>
@@ -367,6 +368,7 @@
             showPrivateError('');
 
             let models;
+            let limits = {};
             try {
                 const resp = await fetch('/api/discover-models', {
                     method: 'POST',
@@ -379,6 +381,7 @@
                     throw new Error((data && data.error) || ('HTTP ' + resp.status));
                 }
                 models = Array.isArray(data.models) ? data.models : [];
+                limits = (data.limits && typeof data.limits === 'object') ? data.limits : {};
             } catch (e) {
                 if (!discovery.signal.aborted) showPrivateError('Could not discover models: ' + e.message);
                 return;
@@ -393,10 +396,10 @@
                 return;
             }
 
-            const modelMap = {};
-            models.forEach(name => {
-                modelMap[name] = { maxToken: 131072, maxOutput: 32768 };
-            });
+            // Only the limits the endpoint reports are stored (marked as the
+            // provider's); the rest stay empty and Pi applies the defaults
+            // (spec/2a-config.md "Model limits").
+            const modelMap = window.TrustantModelLimits.mergeDiscovered({}, models, limits);
 
             const cfg = Object.assign({}, currentConfig || {}, {
                 provider: 'private',

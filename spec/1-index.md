@@ -228,9 +228,12 @@ persisted:
 1. `POST /api/discover-models` with `{base_url, api_key}`. On error, show the
    message inline in the dialog and keep it open.
    **Cancel** during discovery returns to the picker without saving the endpoint.
-2. Build `models` as `{name: {maxToken: 131072, maxOutput: 32768}}` for each
-   discovered model. An endpoint that returns no models is an error: show *"The
-   endpoint returned no models."* inline and keep the dialog open.
+2. Build `models` with one entry per discovered model, holding only the limits
+   the endpoint reported (`limits` in the response, marked
+   `limitsSource: provider`); a model with none gets `{}` and Pi applies the
+   defaults ([2a-config.md](2a-config.md) "Model limits"). An endpoint that
+   returns no models is an error: show *"The endpoint returned no models."*
+   inline and keep the dialog open.
 3. Set `pi.default` to `""`. The default model is **not** guessed — see
    "No default model is chosen" below.
 4. `POST /api/configuration` with the merged config plus `provider: "private"`,

@@ -71,7 +71,8 @@ test('output presets stay within the provider maximum and the context', () => {
 test('a discovery keeps user values and replaces defaults and provider values', () => {
     const prev = {
         legacyDefault: { maxToken: 128000, maxOutput: 32768 },
-        legacyUser: { maxToken: 131072, maxOutput: 32768 },
+        legacyDialog: { maxToken: 131072, maxOutput: 32768 },
+        legacyUser: { maxToken: 200000, maxOutput: 16384 },
         typed: { maxToken: 65536, limitsSource: { maxToken: 'user' } },
         oldProvider: { maxToken: 32768, limitsSource: { maxToken: 'provider' } },
         gone: { maxToken: 1 },
@@ -82,9 +83,10 @@ test('a discovery keeps user values and replaces defaults and provider values', 
         oldProvider: { maxToken: 131072 },
         fresh: { maxToken: 200000 },
     };
-    const next = plain(L.mergeDiscovered(prev, ['legacyDefault', 'legacyUser', 'typed', 'oldProvider', 'fresh', 'none'], limits));
+    const next = plain(L.mergeDiscovered(prev, ['legacyDefault', 'legacyDialog', 'legacyUser', 'typed', 'oldProvider', 'fresh', 'none'], limits));
     assert.deepEqual(next.legacyDefault, { maxToken: 262144, maxOutput: 65536, limitsSource: { maxToken: 'provider', maxOutput: 'provider' } });
-    assert.deepEqual(next.legacyUser, { maxToken: 131072 });
+    assert.deepEqual(next.legacyDialog, {});
+    assert.deepEqual(next.legacyUser, { maxToken: 200000, maxOutput: 16384 });
     assert.deepEqual(next.typed, { maxToken: 65536, limitsSource: { maxToken: 'user' } });
     assert.deepEqual(next.oldProvider, { maxToken: 131072, limitsSource: { maxToken: 'provider' } });
     assert.deepEqual(next.fresh, { maxToken: 200000, limitsSource: { maxToken: 'provider' } });
