@@ -127,6 +127,11 @@ https://<host>/api/my/v1/... as a placeholder in any shared output.
 
 ### B1. Agent, model and ERP client
 
+B1 is split in three steps (B1a, B1b, B1c), each meant for one turn of the assistant. Paste
+them in order.
+
+#### B1a. Agent loop and ERP client
+
 ```text
 This app is a virtual switchboard answering the single phone number of ElettroFutura S.r.l.
 The company data live in ANOTHER Trustant app, the internal server "erpdemo", with public actions
@@ -134,7 +139,8 @@ v1/tools, v1/identify and v1/call (JSON POST, cross-origin). Actions of this app
 the erp: Trustant apps do not call each other's actions from the server. The erp is called by
 THIS app's page, from the browser, and the results come back to the agent. Do not copy the erp
 data or tables into this app.
-Build the agent with two public actions and a browser-side tool loop.
+In this step build the agent with two public actions and a browser-side tool loop; the model
+provider comes in the next step.
 v1/call starts and ends a call: start takes the erp tool catalog (the page reads it from erp
 v1/tools), creates a random session id on the server, keeps the catalog in the session and
 returns the greeting. Cap the catalog the page sends: at most 40 tools, name 64 characters,
@@ -153,9 +159,27 @@ at 4 steps per caller sentence. Session state lives in this app's Redis for 30 m
 token, level, role, the identification data already given, the pending requests, the ticket
 draft, the last 20 turns and the last agent sentences. Record every session id also in one Redis set
 under REDIS_PREFIX (removed when the call ends) so a reset can delete the sessions without SCAN or KEYS.
+Until a model is configured, run in a clearly labelled MOCK mode with rule-based replies that call
+the same erp tools, with several phrasings per situation.
 For a test without the page, add a small script in the repository (not an action) that plays
 the page's role with curl: it reads the erp catalog, starts a call, sends sentences and runs the
 need_erp loop against the erp's public URL.
+Test data: use only these fictitious values from the erpdemo seed, never invent names, codes or
+passcodes. Customers: CL-1001 Rossi Impianti S.r.l. (contact Mario Rossi), tracking EF-TRK-0001
+or order ORD-2025-0001, postal code 20121; CL-1002 Bianco Costruzioni S.p.A., tracking
+EF-TRK-0004, postal code 10121. Employees (first name, last name, staff number, passcode, role):
+Laura Bianchi M-0042 4821 commerciale; Paolo Verdi M-0107 7395 magazzino; Anna Neri M-0015 2604
+amministrazione; Marco Gallo M-0003 9150 direzione. Staff numbers are always sent to the erp as
+M- plus four digits (M-0042): the erp refuses M0042.
+Verify with the test script in MOCK mode: the catalog is read, a call starts, the reference
+customer is identified through a need_erp round trip and one request outside the level is
+refused. Report what you verified.
+```
+
+#### B1b. Model provider and key
+
+```text
+Continue the switchboard agent of the previous step: add the model provider.
 Provider layer: the agent talks to the model through ONE small adapter interface (chat with tools:
 messages and tool schemas in, text or tool calls out; list models) with three adapters chosen by the setting
 provider_type, and nothing provider-specific hardcoded in names, defaults or lists:
@@ -170,9 +194,11 @@ Read each provider's current official documentation first and put the translatio
 calls, tool results, errors) in one module with offline unit tests that replay responses of each shape; run live
 checks only for the providers the key allows, and say in the report which adapters were verified live and which
 only offline instead of guessing. The code keeps deciding identification, normalisation, tickets and handoff for
-every provider: an adapter only carries messages. The ONLY variable in Env is the key, PROVIDER_API_KEY (plus the
-optional PROVIDER_AUDIO_API_KEY when the voice provider is a different one; it defaults to the first): bind those
-NAMES to the actions that read them with the action-add-secret tool. After the installer configures a provider
+every provider: an adapter only carries messages.
+Key: the ONLY variable in Env is the key, PROVIDER_API_KEY (plus the optional PROVIDER_AUDIO_API_KEY when the
+voice provider is a different one; it defaults to the first). The installer sets it from the app's Env button in
+the Trustant application list; a name typed in Env reaches an action only after you bind those NAMES to the
+actions that read them with the action-add-secret tool, so do it now. After the installer configures a provider
 that requires a key, check with v1/settings read that key configured is true and mock false. Never read,
 create or edit .env files, never set or ask for a value, never put a value in the
 sources, test fixtures, logs or your answers: each installer types their own key in their own Trustant
@@ -184,8 +210,9 @@ Ollama needs none).
 Key safety: the settings are open, so the base URL must never become a way to send the key elsewhere. One
 function in the adapter layer decides which key goes with each outgoing request (chat, list_models, test_model,
 and later audio): the Env key only when the URL is https and its host is exactly one of the official API hosts
-of the selected provider type, listed in one small code module (for openai the hosts of OpenAI, Qwen Cloud and
-DashScope, OpenRouter; for anthropic api.anthropic.com; for gemini generativelanguage.googleapis.com), never
+of the selected provider type, listed in one small code module (for openai the hosts of OpenAI, Qwen Cloud
+including the Token Plan host token-plan.maas.qwencloudapi.com, DashScope, OpenRouter; for anthropic
+api.anthropic.com; for gemini generativelanguage.googleapis.com), never
 extended from the settings; for any other host (a local Ollama or vLLM included) only a key typed in the page
 field AFTER that base URL was saved, otherwise no key at all, and a call that needs one answers "the key is not
 sent to this host". Saving a different base URL or provider type clears the page key. The panel says which key
@@ -194,11 +221,19 @@ the current base URL will receive. Add offline unit tests: an unknown host, a lo
 Start new installations with empty base URLs
 and model fields so they can be verified in MOCK mode before the installer configures a provider. The
 provider type, base URL, models and audio settings are NOT variables: they are settings of the app,
-saved in ag_settings and edited in the Settings panel (see B4). Use only libraries the action runtime ships
+saved in ag_settings and edited in the Settings panel (see B4a). Use only libraries the action runtime ships
 (requests). Ask for minimal or no reasoning if the model allows it and keep a budget of 20 seconds per turn;
 when it runs out answer naturally ("one moment, the system is slow today"), never with a technical error text.
-Without a base URL run in a clearly labelled MOCK mode with rule-based replies that call the same erp tools,
-with several phrasings per situation.
+Without a base URL the agent stays in the MOCK mode of B1a.
+Verify: the adapter unit tests, the key-safety tests and, if the key is bound, the model with one short call
+(report outcome and latency, never the key). Report what you verified.
+```
+
+#### B1c. Tools, persona and spoken codes
+
+```text
+Continue the switchboard agent: connect the model to the erp tools, give it a persona and
+normalise spoken codes.
 Tools for the model: from the catalog in the session, offer the model only the tools allowed for
 the session's level and role, plus one local tool provide_identity (optional fields
 order_or_tracking, check_value, first_name, last_name, staff_number, passcode). The CODE merges
@@ -226,10 +261,12 @@ Speech normalisation in the BACKEND before every identification: accept "ORD 202
 zero uno", "emme zero zero quattro due", "emme quarantadue", postal codes and passcodes said
 digit by digit or as numbers, Italian or English number words; compound numbers keep every
 part ("mille e uno" is 1001, "quattromilaottocentoventuno" is 4821, "venti uno due uno" is
-20121). Accept "ci elle mille e uno" as CL-1001. Add unit tests for these.
-Verify: the model with one short call (report outcome and latency, never the key), then, with
-the test script, a few turns in MOCK mode and, if the key is bound, with the model,
-including one identification and one refused request. Report what you verified.
+20121). Accept "ci elle mille e uno" as CL-1001. Staff numbers become M- plus four digits
+("emme quarantadue", "M42" and "M0042" all become M-0042), the only form the erp accepts. Add
+unit tests for these.
+Verify with the test script and the fictitious test data of B1a: a few turns in MOCK mode and, if
+the key is bound, with the model, including one identification and one refused request. Report
+what you verified.
 ```
 
 ### B2. Natural conversation
@@ -279,12 +316,17 @@ with the test script: a yes creates one ticket visible in the erp, a no creates 
 
 ### B4. Settings
 
+B4 is split in two steps (B4a, B4b), each meant for one turn of the assistant.
+
+#### B4a. Settings and models
+
 ```text
 Add a table ag_settings (key and value) and a public action v1/settings with the operations read, update,
-list_models, list_voices, test_model and test_voice (test_voice is completed in B6). This is a demo: no
-sign-in, the action is open. Principle for EVERY setting: nothing is hardcoded for one provider; read the
-parameters from the API in use whenever the API exposes them, otherwise show a manual field with a hint, and
-keep a free value available when a list is empty. Settings, with validation and empty or neutral defaults:
+list_models, list_voices, test_model and test_voice (list_voices is completed in B4b, test_voice in B6). This
+is a demo: no sign-in, the action is open. Principle for EVERY setting: nothing is hardcoded for one provider;
+read the parameters from the API in use whenever the API exposes them, otherwise show a manual field with a
+hint, and keep a free value available when a list is empty. Settings, with validation and empty or neutral
+defaults:
 provider type (openai, anthropic, gemini; openai means any OpenAI-compatible API), base URL (the panel
 suggests a typical one per type, editable; empty means MOCK mode), text model, temperature (the bounds come
 from the model metadata when the API gives them, otherwise 0 to 2 with a hint), agent name, company name,
@@ -293,7 +335,7 @@ rules and never replacing them), voice mode (provider or browser), audio provide
 gemini), audio base URL, ASR model, TTS model, provider voice, browser voice, speaking rate.
 Persist only the current installer's settings in this app. Store no personal provider endpoints or model
 choices as seed defaults. The key is never stored in ag_settings and is never returned: it comes from Env or
-from the write-only page field kept in ag_provider_keys (B1), and the key-safety rule of B1 decides which one,
+from the write-only page field kept in ag_provider_keys (B1b), and the key-safety rule of B1b decides which one,
 if any, goes to the base URL in use. read reports only key configured true or false, its source (env, ui or
 none), whether the current base URL receives it, and MOCK true or false. Saving a different base URL, audio
 base URL or provider type clears the page key. The agent reads the settings at the
@@ -309,22 +351,27 @@ and TTS fields show only ids that look like audio models. Changing the provider 
 The text left by the last Refresh models (count or "provider error: ...") is state of that one call: clear it as
 soon as the key is cleared or edited, or the base URL or provider type changes, so a stale error never stays beside the button.
 test_model makes one short call through the adapter and reports outcome and latency.
-Voices: no provider has a voices endpoint, so list_voices returns a built-in catalog (a small data module, no
-network, with the documentation it comes from) per audio provider and model, each voice with name, gender,
-description, languages and an italian flag, and an empty list with a reason for anything unknown, which leaves
-the field as free text. Known catalogs: dashscope per model (qwen3-tts-flash with 48 voices, 10 of them
-Chinese dialect personas hidden behind a "Show dialect voices" toggle; qwen-audio-3.0-tts-plus with
-longanlingxin F and longanlufeng M, documented only for Mandarin and English but verified intelligible in
-Italian; qwen-audio-3.1-tts-flash with longanhuan_v3.1, longanlingxin_v3.1, longanfengyue_v3.1, xunanchuan_v3.1
-and the Italian voice qwen-audio-3.1-tts-flash-rugiada_it, which takes language_hints ["it"]); openai and
-gemini voices as documented by those providers. A voice belongs to ONE model: when the TTS model changes,
-reload the voices and, if the stored voice is not in the new catalog, select the first Italian-capable one.
-The page shows an "Italiano" badge, a one-line warning when the model has no Italian-listed voice, and
-validates the stored voice against the catalog only when the catalog is not empty. The voice fields depend on
-the voice mode: provider shows audio provider, models, voice and rate; browser shows the browser voices and
-the rate, with "Nessuna: usa solo la voce del modello" as the first entry so a chosen voice can be cleared;
-saving an empty browser voice works. Verify every operation with curl, adapters offline with mocked HTTP,
-and report.
+Verify every operation with curl, adapters offline with mocked HTTP, and report.
+```
+
+#### B4b. Voices
+
+```text
+Complete list_voices in v1/settings. No provider has a voices endpoint, so list_voices returns a built-in
+catalog (a small data module, no network, with the documentation it comes from and the date it was read) per
+audio provider and model, each voice with name, gender, description, languages and an italian flag, and an
+empty list with a reason for anything unknown, which leaves the field as free text. Build the catalogs from
+the current official documentation of each audio provider (dashscope, openai, gemini), per model; if the
+installer pastes a dated catalog after this prompt, use it and check it against the documentation. Hide
+voices that the documentation marks as dialect personas behind a "Show dialect voices" toggle. A voice
+belongs to ONE model: when the TTS model changes, reload the voices and, if the stored voice is not in the
+new catalog, select the first Italian-capable one. A voice that takes a language hint keeps it in the
+catalog. The page shows an "Italiano" badge, a one-line warning when the model has no Italian-listed voice,
+and validates the stored voice against the catalog only when the catalog is not empty. The voice fields
+depend on the voice mode: provider shows audio provider, models, voice and rate; browser shows the browser
+voices and the rate, with "Nessuna: usa solo la voce del modello" as the first entry so a chosen voice can be
+cleared; saving an empty browser voice works. Verify list_voices with curl for each audio provider and
+report the catalogs and the documentation dates.
 ```
 
 ### B5. The call page
@@ -369,9 +416,9 @@ CL-1001), check that the erp console shows the same calls, and report.
 
 ```text
 Add the provider voice, the default voice mode, through an audio adapter chosen by the audio provider type
-setting. The audio base URL, models and voice are settings (B4); the key is PROVIDER_AUDIO_API_KEY or, if empty,
+setting. The audio base URL, models and voice are settings (B4a, B4b); the key is PROVIDER_AUDIO_API_KEY or, if empty,
 PROVIDER_API_KEY, already bound, never read, printed or written, and it goes to the audio base URL only under the
-key-safety rule of B1 (official hosts of the audio provider type: DashScope, OpenAI, Google). Protocols:
+key-safety rule of B1b (official hosts of the audio provider type: DashScope, OpenAI, Google). Protocols:
 - dashscope (verified live): synthesis is a POST to <audio base URL>/services/audio/tts/SpeechSynthesizer with
   Bearer key and body {model, input: {text, voice, format: "mp3", language_hints: [two-letter code], rate}},
   answering output.audio.url (valid 24 hours). Recognition is a POST to <audio base URL>/services/aigc/
@@ -379,8 +426,7 @@ key-safety rule of B1 (official hosts of the audio provider type: DashScope, Ope
   "input_audio", input_audio: {data: "data:audio/<type>;base64,<data>"}}]}]}, parameters: {format matching the
   recording (webm, wav, mp3, opus), language_hints: [code]}}, transcript at output.text. Prefer the streaming
   form of synthesis (header X-DashScope-SSE: enable) and accumulate the base64 chunks in the action: it avoids
-  the extra download of the file (measured: a short sentence 2.0 s streamed against 2.7 to 3.4 s with the
-  download).
+  the extra download of the file.
 - openai: POST <audio base URL>/audio/speech with {model, voice, input, response_format} answering the audio
   bytes, and POST <audio base URL>/audio/transcriptions as multipart (file, model, language) answering {text}.
 - gemini: POST <audio base URL>/v1beta/models/<model>:generateContent with the header x-goog-api-key, for
@@ -392,8 +438,8 @@ tests of every shape, and report which audio adapters were verified live and whi
 belongs to ONE model (a voice of another model fails with InvalidParameter), and the models available depend on
 the key and the plan: before building, call the endpoints once with the models chosen in Settings and report
 what answers; "Model not exist" means the model is not part of the plan. If Italian is not documented for the
-chosen model, say so in the panel without blocking it (verified: qwen-audio-3.0-tts-plus reads Italian
-intelligibly, and qwen-audio-3.0-asr-flash transcribes it). The recognizer drops hyphens from spoken codes
+chosen model, say so in the panel without blocking it; a synthesis and recognition round trip shows whether
+it is intelligible. The recognizer drops hyphens from spoken codes
 (CL1001, ORD20250001): normalise them in the agent before matching. If an endpoint shape does not work, stop
 and report what is missing instead of guessing.
 Add actions v1/asr (short audio as base64, 700 KB at most, language from the settings, returns text and ms) and
@@ -401,10 +447,9 @@ v1/tts (text, voice, rate and language from the settings, returns the audio as b
 timeouts, generic errors that never include the key. Complete test_voice in v1/settings (it synthesizes a fixed
 Italian sample with the chosen model and voice, outcome and latency) and add a "Listen" button per voice in the
 Settings panel.
-Latency, measured on the Token Plan: synthesis costs about 0.7 s plus 0.02 s per character, recognition about
-2 s, the text model 4 to 5 s: keep replies to one to three short sentences, and in the page synthesize the reply
-sentence by sentence in parallel and play them in order, so the first one is heard after about 1.2 s instead of
-after the whole text.
+Latency: synthesis grows with the length of the text and the text model is the slowest phase, so keep replies to
+one to three short sentences, and in the page synthesize the reply sentence by sentence in parallel and play them
+in order, so the first one is heard before the whole text is synthesized.
 In the page, with voice mode provider: push to talk is a TOGGLE (a click or the space bar starts recording with
 a visible timer, a second click or space stops and sends; never stop on pointer leave, pointer cancel, blur or
 mouse up; cancel only on hang up or an explicit cancel button); the recording goes to v1/asr, the text appears
@@ -557,12 +602,10 @@ call starts anonymous) and report briefly.
 - The prompts are split in small steps on purpose: the assistant works unattended and checks
   itself, and one very long prompt is more likely to stop halfway. Each redeploy takes two to
   three minutes.
-- Measured on a Qwen Cloud Token Plan key (2026-11-30): synthesis 2.0 s for a short sentence and about
-  0.02 s per extra character, recognition about 2 s, the text model 4 to 5 s, a full turn about 10 s. The models
-  of a plan are only what its key lists: with it `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-asr-flash` and
-  `qwen-audio-3.0-realtime-plus` (WebSocket, not usable from actions) worked, `qwen3-tts-flash` and
-  `qwen-audio-3.1-tts-flash` answered "Model not exist". Italian was intelligible in a synthesis and
-  recognition round trip; naturalness and accent must be judged by listening.
+- Figures that depend on the date or on the plan (voice catalogs, latencies measured on a Qwen Cloud
+  Token Plan key, models a plan includes) are in the notes of [README.md](README.md#dated-notes-on-plans-voices-and-latency),
+  not in the prompts. Paste the catalog after B4b only if the assistant cannot reach the providers'
+  documentation.
 - Claude and Gemini adapters are prepared from the providers' documentation and verified offline; run them
   live only with a key of that provider.
 - Enter provider keys only in the Env panel of the installation that uses them (see

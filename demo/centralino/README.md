@@ -257,7 +257,7 @@ set in the app, in **Settings**.
 
 Names only: you type the key in Trustant (**Env** on the app in the application list, then
 **Utils > Redeploy**), never in a prompt. The assistant must also bind the name to the actions
-(prompt B1, `action-add-secret`): typing it in Env is not enough.
+(prompt B1b, `action-add-secret`): typing it in Env is not enough.
 
 App `centralino`:
 
@@ -300,7 +300,7 @@ prompt: wait for it to stop before the next one. Only one app is open in **Edit*
 | 2 | `erpdemo`, **Edit** | Paste A1, A2, A3 | The assistant reports the seed counts, the tools verified and the cross-origin check |
 | 3 | `erpdemo` | Press **Commit**; publish it if `http://erpdemo.localhost:8910/` does not answer with Edit closed | The console page opens at `http://erpdemo.localhost:8910/` |
 | 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set `PROVIDER_API_KEY` (or nothing, for MOCK mode) | The variable is saved |
-| 5 | `centralino`, **Edit** | Paste B1, B2, B3, B4 | The assistant's test script identifies a customer and an employee and gets one refusal |
+| 5 | `centralino`, **Edit** | Paste B1a, B1b, B1c, B2, B3, B4a, B4b | The assistant's test script identifies a customer and an employee and gets one refusal |
 | 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erpdemo` console shows the same requests |
 | 7 | `centralino`, **Edit** | Paste B6, then B7 | The assistant lists the Italian voices found; push to talk works |
 | 8 | `centralino`, **Edit** | Paste B8 | 21 scenarios reported, MOCK and real model separately |
@@ -410,6 +410,33 @@ tone or agent name in Settings and the next turn uses them.
   least-privilege database users, a real verification channel, telling callers they speak to a
   virtual assistant and that the call is recorded, a retention policy for transcripts, and a
   key whose terms allow application use.
+
+## Dated notes on plans, voices and latency
+
+These figures change with the date, the plan and the provider's documentation, so the prompts do not
+carry them. Checked on 2026-11-30 with a Qwen Cloud Token Plan key and the DashScope documentation of
+that day; check them again before relying on them.
+
+Models on that Token Plan key: `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-asr-flash` and
+`qwen-audio-3.0-realtime-plus` (WebSocket, not usable from actions) answered; `qwen3-tts-flash` and
+`qwen-audio-3.1-tts-flash` answered "Model not exist". Italian was intelligible in a synthesis and
+recognition round trip with `qwen-audio-3.0-tts-plus` and `qwen-audio-3.0-asr-flash`.
+
+Latency on that key: synthesis about 0.7 s plus 0.02 s per character (a short sentence 2.0 s streamed,
+2.7 to 3.4 s when the audio file is downloaded), recognition about 2 s, the text model 4 to 5 s, a
+whole turn about 10 s. Synthesized sentence by sentence, the first words are heard after about 1.2 s.
+
+Voice catalog read from the DashScope documentation on 2026-11-30. Paste it after prompt B4b only if
+the assistant cannot reach the documentation:
+
+```text
+DashScope voice catalog (documentation read on 2026-11-30):
+- qwen3-tts-flash: 48 voices, 10 of them Chinese dialect personas (hide them behind "Show dialect voices").
+- qwen-audio-3.0-tts-plus: longanlingxin (F) and longanlufeng (M), documented only for Mandarin and
+  English, verified intelligible in Italian.
+- qwen-audio-3.1-tts-flash: longanhuan_v3.1, longanlingxin_v3.1, longanfengyue_v3.1, xunanchuan_v3.1 and
+  the Italian voice qwen-audio-3.1-tts-flash-rugiada_it, which takes language_hints ["it"].
+```
 
 ## Sources
 
