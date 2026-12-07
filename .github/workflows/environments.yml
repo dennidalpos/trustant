@@ -22,6 +22,10 @@ on:
         description: "Try to boot the Lima VM on macOS (hosted runners usually cannot: expect a skip)"
         type: boolean
         default: false
+      macos_arm64:
+        description: "Also run the macOS jobs on macos-15 (arm64); its runners are not assigned to this repository and stay queued"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +41,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest]
+        # macos-15 (arm64) only on request: the label never gets a runner here.
+        runner: ${{ fromJSON(inputs.macos_arm64 && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","macos-15-intel","windows-latest"]' || '["ubuntu-24.04","ubuntu-24.04-arm","macos-15-intel","windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -186,7 +191,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
+        runner: ${{ fromJSON(inputs.macos_arm64 && '["macos-15","macos-15-intel"]' || '["macos-15-intel"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

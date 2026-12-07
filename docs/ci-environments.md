@@ -14,15 +14,16 @@ The workflow [`.github/workflows/environments.yml`](../.github/workflows/environ
 
 | Job | Runs on | What it proves | What it does not prove |
 |---|---|---|---|
-| **Scripts** | Ubuntu 24.04 (amd64, arm64), macOS 15 (arm64, Intel), Windows | Every `*.sh` parses with the system bash (macOS still ships bash 3.2), `shellcheck` finds no errors, `start.ps1` parses with Windows PowerShell 5.1 and PowerShell 7 | That the scripts do the right thing when run |
+| **Scripts** | Ubuntu 24.04 (amd64, arm64), macOS 15 (Intel; arm64 with `macos_arm64`), Windows | Every `*.sh` parses with the system bash (macOS still ships bash 3.2), `shellcheck` finds no errors, `start.ps1` parses with Windows PowerShell 5.1 and PowerShell 7 | That the scripts do the right thing when run |
 | **Ubuntu install** | Clean Ubuntu 24.04, amd64 and arm64 | The real `./start.sh -n`: preflight, the Trustant package with k3s, Ollama, kubefwd, `gh`, `setup.sh`; then `./run.sh` starts and `/api/version` answers on port 8910 | The browser UI, a real model answering, publishing; a machine with other software on ports 80/443 |
-| **macOS Lima** | macOS 15 (arm64, Intel) | That Lima installs, and (optional) whether a VM can boot at all | The macOS install: hosted macOS runners are virtual machines and usually cannot run another one, so the boot is reported as a skip with the reason |
+| **macOS Lima** | macOS 15 (Intel; arm64 with `macos_arm64`) | That Lima installs, and (optional) whether a VM can boot at all | The macOS install: hosted macOS runners are virtual machines and usually cannot run another one, so the boot is reported as a skip with the reason |
 | *(none)* | Windows + WSL2 | Nothing beyond the `start.ps1` parse | Hosted Windows runners cannot run WSL2 distributions |
 
 ## Inputs
 
 - `ubuntu_install` (default on): the Ubuntu install job downloads about 5 GB and can take up to 90 minutes. Turn it off for a quick script check.
 - `macos_lima` (default off): attempt the Lima VM boot. Leave it off unless you want to see whether the runner image gained nested virtualization.
+- `macos_arm64` (default off): also run the Scripts and macOS Lima jobs on `macos-15` (arm64). In December 2026 that label gets no runner on this repository (four runs stayed queued until cancelled by hand), so it is off by default and `macos-15-intel` covers bash 3.2 and shellcheck. Turn it on only to check whether arm64 runners are assigned again, and cancel the run if those jobs stay queued.
 
 ## Reading the results
 
