@@ -273,9 +273,16 @@ type and base URL (Token Plan `https://token-plan.maas.qwencloudapi.com/api/v1`)
 and the voice.
 
 You can also set the key without Env: in the call page **Settings** there is a write-only key field
-(stored per user in the database, never shown again, only "set" or "not set" with its source `env` or
-`ui`; the Env key wins when both exist). Once a key and a base URL exist, **Refresh models** lists the
-provider's models for the text model choice. Use Env when the key must not live in the database.
+(one key for the installation, stored in the database, never shown again, only "set" or "not set" with
+its source `env` or `ui`; the Env key wins when both exist). Once a key and a base URL exist, **Refresh
+models** lists the provider's models for the text model choice. Use Env when the key must not live in the
+database.
+
+The Settings panel has no sign-in, so the key is protected by where it may go: the Env key is sent only
+over https to the official API hosts of the chosen provider type (a list in the app's code, never in the
+settings). For any other base URL, a local Ollama included, only a key typed in the page after saving
+that URL is used, and saving a different base URL or provider type clears the page key. The panel shows
+which key the current base URL receives.
 
 App `erpdemo`: none. No variable links the two apps: the page derives the `erpdemo` host.
 
@@ -296,7 +303,7 @@ prompt: wait for it to stop before the next one. Only one app is open in **Edit*
 | 5 | `centralino`, **Edit** | Paste B1, B2, B3, B4 | The assistant's test script identifies a customer and an employee and gets one refusal |
 | 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erpdemo` console shows the same requests |
 | 7 | `centralino`, **Edit** | Paste B6, then B7 | The assistant lists the Italian voices found; push to talk works |
-| 8 | `centralino`, **Edit** | Paste B8 | 18 scenarios reported, MOCK and real model separately |
+| 8 | `centralino`, **Edit** | Paste B8 | 21 scenarios reported, MOCK and real model separately |
 | 9 | `centralino` | Press **Commit**; after changing variables, **Utils > Redeploy** (2 to 3 minutes; the first calls may answer 202 or 401) | The MOCK label disappears once the model answers |
 
 Then open the two pages side by side (see "Microphone and speech") and follow the demo script.

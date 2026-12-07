@@ -85,7 +85,8 @@ v1/identify takes either {kind: customer, order_or_tracking, check_value} where 
 the delivery postal code or the company name (case and punctuation insensitive), or {kind:
 employee, first_name, last_name, staff_number, passcode} (all matching one active employee,
 passcode compared as SHA-256). On success it returns an opaque random token stored in Redis
-for 30 minutes with level, role, department, display name and customer code; on failure
+for 30 minutes with level, role, department, display name and customer code, and also recorded
+in one Redis set under REDIS_PREFIX so a reset can revoke the tokens without SCAN or KEYS; on failure
 {ok: false} without saying which value is wrong. Cap the inputs (company name 120, names 60,
 codes and references 40, search text 80, ticket subject 120, ticket description 2000) and refuse
 longer values with a clear message. Rate limit in Redis: at most 10 failed identifications per
@@ -110,7 +111,7 @@ the last 50 calls from call_log, refreshed every 2 seconds, newest first, each w
 request, outcome (ok, refused, not found, with a word and a colour) and milliseconds; a click
 opens the response. Side area: tabs with a read-only preview of customers, orders, employees
 (without passcodes) and tickets, so the audience sees that a ticket created by voice appears
-here. Add the small public action this page needs to read call_log and the previews; on a
+here. Add the small public action v1/console this page needs to read call_log and the previews; on a
 database error it answers a generic message (never the exception text) and logs the exception
 type to stderr. The polling must not pile up: skip a tick while a request is in flight, abort
 it after 6 seconds, pause while the tab is hidden and resume when it is visible, clean up on
@@ -150,7 +151,8 @@ of the erp to the requests of the previous step). It returns one of two shapes:
 The session keeps the pending request ids and accepts only results for them; the loop is capped
 at 4 steps per caller sentence. Session state lives in this app's Redis for 30 minutes: the erp
 token, level, role, the identification data already given, the pending requests, the ticket
-draft, the last 20 turns and the last agent sentences.
+draft, the last 20 turns and the last agent sentences. Record every session id also in one Redis set
+under REDIS_PREFIX (removed when the call ends) so a reset can delete the sessions without SCAN or KEYS.
 For a test without the page, add a small script in the repository (not an action) that plays
 the page's role with curl: it reads the erp catalog, starts a call, sends sentences and runs the
 need_erp loop against the erp's public URL.
@@ -174,10 +176,22 @@ NAMES to the actions that read them with the action-add-secret tool. After the i
 that requires a key, check with v1/settings read that key configured is true and mock false. Never read,
 create or edit .env files, never set or ask for a value, never put a value in the
 sources, test fixtures, logs or your answers: each installer types their own key in their own Trustant
-workspace, either in Env or in the Settings page, which has a write-only key field (the key is stored per user
-in the database table ag_provider_keys, never returned or shown, shown only as "set"/"not set" with its source
-env or ui; when both exist the Env key wins) and a "Refresh models" button that lists the provider's models once a
-key and a base URL exist. The key may be empty (a local Ollama needs none). Start new installations with empty base URLs
+workspace, either in Env or in the Settings page, which has a write-only key field (one key for the
+installation, since the demo has no sign-in, stored in the database table ag_provider_keys, never returned or
+shown, shown only as "set"/"not set" with its source env or ui; when both exist the Env key wins) and a "Refresh
+models" button that lists the provider's models once a key and a base URL exist. The key may be empty (a local
+Ollama needs none).
+Key safety: the settings are open, so the base URL must never become a way to send the key elsewhere. One
+function in the adapter layer decides which key goes with each outgoing request (chat, list_models, test_model,
+and later audio): the Env key only when the URL is https and its host is exactly one of the official API hosts
+of the selected provider type, listed in one small code module (for openai the hosts of OpenAI, Qwen Cloud and
+DashScope, OpenRouter; for anthropic api.anthropic.com; for gemini generativelanguage.googleapis.com), never
+extended from the settings; for any other host (a local Ollama or vLLM included) only a key typed in the page
+field AFTER that base URL was saved, otherwise no key at all, and a call that needs one answers "the key is not
+sent to this host". Saving a different base URL or provider type clears the page key. The panel says which key
+the current base URL will receive. Add offline unit tests: an unknown host, a look-alike host
+(api.openai.com.example.invalid) and http instead of https never receive the Env key.
+Start new installations with empty base URLs
 and model fields so they can be verified in MOCK mode before the installer configures a provider. The
 provider type, base URL, models and audio settings are NOT variables: they are settings of the app,
 saved in ag_settings and edited in the Settings panel (see B4). Use only libraries the action runtime ships
@@ -278,8 +292,11 @@ greeting, language (it-IT default, en-US), tone (free text, 300 characters at mo
 rules and never replacing them), voice mode (provider or browser), audio provider type (dashscope, openai,
 gemini), audio base URL, ASR model, TTS model, provider voice, browser voice, speaking rate.
 Persist only the current installer's settings in this app. Store no personal provider endpoints or model
-choices as seed defaults. The key comes ONLY from Env, is never stored in ag_settings and is never returned:
-read reports only key configured true or false and MOCK true or false. The agent reads the settings at the
+choices as seed defaults. The key is never stored in ag_settings and is never returned: it comes from Env or
+from the write-only page field kept in ag_provider_keys (B1), and the key-safety rule of B1 decides which one,
+if any, goes to the base URL in use. read reports only key configured true or false, its source (env, ui or
+none), whether the current base URL receives it, and MOCK true or false. Saving a different base URL, audio
+base URL or provider type clears the page key. The agent reads the settings at the
 start of every turn.
 list_models reads the models from the provider in use, a GET with the key in the header of that provider,
 timeout 10 s, never echoing the key: openai <base URL>/models answering {data:[{id}]} or a plain list;
@@ -315,7 +332,8 @@ and report.
 ```text
 Build the page / of this React/Vite app as a simulated phone call to the supplier. It talks to
 this app's actions with relative /api/my/... URLs and to the erp app directly from the browser
-(cross-origin): derive the erp host by replacing the first label of the current host with "erpdemo"
+(cross-origin), following the guidance on calling another Trustant app from the browser: derive
+the erp host by replacing the first label of the current host with "erpdemo"
 (centralino.localhost:8910 and vite.localhost:8910 both become erpdemo.localhost:8910), with an
 override in the Settings panel stored in localStorage, and call https or http as the current
 page does, at <erp host>/api/my/v1/... On Call, read erp v1/tools and pass it to v1/call start;
@@ -352,7 +370,8 @@ CL-1001), check that the erp console shows the same calls, and report.
 ```text
 Add the provider voice, the default voice mode, through an audio adapter chosen by the audio provider type
 setting. The audio base URL, models and voice are settings (B4); the key is PROVIDER_AUDIO_API_KEY or, if empty,
-PROVIDER_API_KEY, already bound, never read, printed or written. Protocols:
+PROVIDER_API_KEY, already bound, never read, printed or written, and it goes to the audio base URL only under the
+key-safety rule of B1 (official hosts of the audio provider type: DashScope, OpenAI, Google). Protocols:
 - dashscope (verified live): synthesis is a POST to <audio base URL>/services/audio/tts/SpeechSynthesizer with
   Bearer key and body {model, input: {text, voice, format: "mp3", language_hints: [two-letter code], rate}},
   answering output.audio.url (valid 24 hours). Recognition is a POST to <audio base URL>/services/aigc/
@@ -441,7 +460,10 @@ settings shows in the next turn; 18) v1/tts then v1/asr round trip on one Italia
 19) every provider adapter (openai, anthropic, gemini; audio dashscope, openai, gemini) passes its offline
 tests with mocked responses, one tool call and one tool result each, and the report says which ones ran live;
 20) the Settings panel fills the model lists from the API of the chosen provider type and, when it exposes no
-list, shows a manual field.
+list, shows a manual field; 21) with a key in Env, saving a base URL on another host (for example
+https://api.openai.com.example.invalid/v1) makes read report that the current base URL does not receive the key,
+list_models and test_model send no key there, the page key is cleared, and restoring the official base URL
+brings the Env key back.
 Report any turn above the 20 second budget. Report briefly.
 ```
 
@@ -505,24 +527,29 @@ redeploy and confirm.
 In the app `erpdemo`:
 
 ```text
-End the demo calls before resetting. Restore the PostgreSQL demo data to the seed values,
-remove the demo tickets, and empty call_log. Use a one-off reset and keep normal setup
-non-destructive. Verify through v1/console with curl that the seed data are present and that
-the tickets and log views are empty.
-
-For Redis, let the existing ERP identification tokens expire. They expire 30 minutes after
-issue or last use, whichever is later. Keep the demo idle until that window has passed. If you
-cannot verify the last token activity, count 30 minutes from when the demo calls ended. Do not
-list Redis keys (the app ACL forbids SCAN and KEYS), change the ACL, or add a reset action.
-Report the PostgreSQL checks and when the token expiry window ends.
+End the demo calls before resetting. Reset through app code, not through the service MCP
+tools (they stay read-only) and not through setup (it stays non-destructive). Create, or
+reuse if it exists, a PRIVATE action maint/reset (public: false, outside the setup package,
+so ops ide setup never runs it) bound to PostgreSQL and Redis, and run it with action_invoke.
+It restores the PostgreSQL demo data to the seed values, removes the demo tickets, empties
+call_log, deletes every identification token listed in the Redis token set (then the set
+itself); the identification rate-limit counters expire by themselves within a minute. It never uses
+SCAN or KEYS and never changes the ACL. Redeploy if the action is new, then verify through
+v1/console with curl that the seed data are present and that the tickets and log views are
+empty, and that an old token is refused by v1/call. Report briefly.
 ```
 
 In the app `centralino`:
 
 ```text
-Delete every session and ticket draft in Redis and restore the settings to their defaults.
-Verify with curl (v1/settings read shows the defaults, a new call starts anonymous) and report
-briefly.
+Reset through app code, not through the service MCP tools and not through setup. Create, or
+reuse if it exists, a PRIVATE action maint/reset (public: false, outside the setup package)
+bound to PostgreSQL and Redis, and run it with action_invoke. It deletes every session listed
+in the Redis session set (with its ticket draft, then the set itself), never using SCAN or
+KEYS (the cached model lists expire within 5 minutes), and restores ag_settings to the empty
+defaults. It keeps the page key in ag_provider_keys unless the installer asks to remove it.
+Redeploy if the action is new, verify with curl (v1/settings read shows the defaults, a new
+call starts anonymous) and report briefly.
 ```
 
 ## Notes

@@ -523,6 +523,16 @@ For app endpoint checks from the assistant's shell, it must prefer:
 curl http://localhost:5173/api/my/<package>/<action>
 ```
 
+The section must also describe the one exception to relative URLs: when the
+user explicitly asks an app to use another Trustant app's API, frontend code
+derives the other app's host from `window.location` by replacing the first
+label with the other app's name, keeping scheme and port, with an optional
+`localStorage` override, and calls its `/api/my/...` actions cross-origin
+(web actions answer with `access-control-allow-origin: *`). Action modules
+still never call the other app, the other app's data and secrets are not
+copied, and shell checks use the same derived host and report it when it does
+not answer. The demo prompts in `demo/shop/` and `demo/centralino/` rely on it.
+
 ## PostgreSQL Action Pattern
 
 The embedded guidance must explain the generated PostgreSQL action wiring. After

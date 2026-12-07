@@ -23,7 +23,10 @@ so you can see the traffic from both sides.
 1. **Add App** with the starter `trureact`, name `vetrinadb`. Press **Edit** once, then paste
    prompt 1 and then prompt 2 from [PROMPTS.md](PROMPTS.md). The assistant reads the
    OpenServerless instructions shipped with Trustant, so the prompts only name the pieces.
-2. Open `vetrinadb`'s page `/` and check that PostgreSQL, Redis and S3 are green.
+2. Open `vetrinadb`'s page `/` and check that PostgreSQL, Redis and S3 are green. Press
+   **Commit**, close Edit and check that `http://vetrinadb.<domain>:8910/api/my/v1/status`
+   still answers (use the scheme and domain of your installation); if it does not, publish
+   `vetrinadb` before going on, because the shop calls it while `vetrina` is open in Edit.
 3. **Add App** with the starter `trureact`, name `vetrina`. Press **Edit**, then paste prompt 3
    and then prompt 4.
    Only one app is open in Edit at a time: opening the other one stops this one's preview.

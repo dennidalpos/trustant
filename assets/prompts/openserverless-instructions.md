@@ -538,6 +538,27 @@ localhost URLs for app verification. For app endpoints from this shell, prefer:
 curl http://localhost:5173/api/my/<package>/<action>
 ```
 
+### Calling another Trustant app from the browser
+
+Only when the user explicitly asks this app to use the API of another Trustant
+app (for example a separate database app), the call is the one exception to
+the relative-URL rule, and it happens in the browser only:
+
+- derive the other app's host in frontend code from `window.location` by
+  replacing the first label of the current host with the other app's name,
+  keeping the current scheme and port (`vite.<domain>:8910` becomes
+  `<other>.<domain>:8910`); allow an optional override stored in
+  `localStorage`; never hardcode a domain, IP or port;
+- call `<scheme>://<other host>/api/my/<package>/<action>` with `fetch`;
+  OpenServerless web actions already answer with
+  `access-control-allow-origin: *`, so no proxy is needed;
+- action modules still never call the other app: the page sends the request
+  and passes the answer to this app's actions when they need it;
+- do not copy the other app's data, tables or secrets into this app;
+- from the shell, check the other app at the same derived host
+  (`curl -H 'Origin: http://<this app host>' <scheme>://<other host>/api/my/...`);
+  if it does not answer, report the host tried instead of guessing another one.
+
 ## PostgreSQL Action Pattern
 
 After `action-add-postgresql` / `action_add_postgresql`, the generated wrapper

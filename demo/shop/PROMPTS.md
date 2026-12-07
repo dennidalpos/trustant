@@ -17,7 +17,9 @@ Endpoints: v1/catalog (public read: showcases with products and shipping options
 confirms, GET reads an order; payment is SIMULATED: test card 4242 4242 4242 4242 accepted,
 4000 0000 0000 0002 declined, bank transfer and cash on delivery stay pending; store no card
 number beyond the last 4 digits; decrement stock); v1/status (db, s3 and redis state and the
-latest calls from the log). Admin area with opaque Redis sessions (auth_setup): v1/admin-login
+latest calls from the log). Admin area with opaque Redis sessions (auth_setup); record every
+session token also in one Redis set under REDIS_PREFIX (added at login, removed at logout) so
+the sessions can be revoked later without SCAN or KEYS: v1/admin-login
 (if no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
 v1/admin-logout, v1/admin-products (list, create, update, delete), v1/admin-images (upload a
 product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 700 KB max decoded:
@@ -44,10 +46,13 @@ stock must never go negative. Report briefly.
 ```text
 Build the public storefront of an online shop in this React/Vite app, with no backend of its
 own: the data lives in the separate app "vetrinadb", whose REST API is at
-https://<host>/api/my/v1/ (catalog, orders, admin-login, admin-me, admin products, orders,
-shipping and images, status; read its answers with curl to discover the parameters). Derive
-vetrinadb's host by replacing the first label of the current host with "vetrinadb" (with an
-optional override stored in localStorage) and call the API from the browser (cross-origin).
+<vetrinadb host>/api/my/v1/ (catalog, orders, admin-login, admin-me, admin products, orders,
+shipping and images, status; read its answers with curl to discover the parameters). Follow
+the guidance on calling another Trustant app from the browser: derive vetrinadb's host by
+replacing the first label of the current host with "vetrinadb", keeping the scheme (http or
+https, as the current page) and the port (vite.<domain>:8910 becomes vetrinadb.<domain>:8910),
+with an optional override stored in localStorage, and call the API from the browser
+(cross-origin). This app's actions never call vetrinadb.
 Pages: 1) showcases with a product grid, images, price, availability and category filters;
 2) product page; 3) cart (quantity, remove, total); 4) checkout: customer data, shipping
 choice, a SUMMARY with the quote computed by the server (op quote) and an explicit
@@ -92,13 +97,17 @@ fix it, redeploy and show the corrected answer.
 ## 6. `vetrinadb`: back to the initial state
 
 ```text
-Return vetrinadb to its first-start state: delete the existing admin and all admin sessions
-in Redis so that admin-login answers has_admin:false, bootstrap:true and the first POST
-creates the account chosen by the user. Also delete the test orders (with their lines and
-events) and empty api_log, leaving the catalog and stock at the seed values and the shipping
-options as seeded. Do not create any admin and do not leave passwords or tokens in files.
-Redeploy if needed, verify with curl (catalog, admin-login, status, no orders) and report
-briefly.
+Return vetrinadb to its first-start state through app code, not through the service MCP
+tools (they stay read-only) and not through setup (it stays non-destructive). Create, or
+reuse if it exists, a PRIVATE action maint/reset (public: false, outside the setup package,
+so ops ide setup never runs it) bound to PostgreSQL and Redis, and run it with action_invoke.
+It deletes the admin, every admin session listed in the Redis session set (then the set
+itself), the test orders with their lines and events and the rows of api_log, and restores
+the catalog, stock and shipping options to the seed values; it never uses SCAN or KEYS. After
+it, admin-login answers has_admin:false, bootstrap:true and the first POST creates the
+account chosen by the user. Do not create any admin and do not leave passwords or tokens in
+files. Redeploy if the action is new, verify with curl (catalog, admin-login, status, no
+orders) and report briefly.
 ```
 
 ## Notes
