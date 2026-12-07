@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (14 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (16 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, not ported 14, partly ported 1, ported 9.
+Summary: equivalent 3, not applicable 10, not ported 13, partly ported 2, ported 9, untriaged 8.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -60,9 +60,17 @@ Summary: equivalent 3, not applicable 10, not ported 14, partly ported 1, ported
 | `ca2d4265` | 2026-12-04 | MCP proxy: hide the app's dev-server MCP (agentireact) (#268) | not ported | Hides the app's dev-server MCP from the proxy (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
 | `1f58de9f` | 2026-12-04 | MCP proxy: connect with the initialize handshake, no server/discover probe (#268) | not ported | Proxy connects with the initialize handshake (protocol 2025-11-25) (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
 | `863ed2b0` | 2026-12-04 | MCP App shim: keep the app's navigation inside the frame (#268) | not ported | MCP App shim keeps navigation inside the frame (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
-| `1c0eeb30` | 2026-12-04 | air: rebuild when an embedded file at the top of main/ changes (#268) | not ported | main/.air.toml rebuilds on js/mjs/html/md/sh/tmpl files embedded at the top of main/ (the MCP views). The fork's .air.toml still watches only go and txt at the root; the files it embeds live in assets/ and web/, so porting it would need its own include list. |
+| `1c0eeb30` | 2026-12-04 | air: rebuild when an embedded file at the top of main/ changes (#268) | partly ported | main/.air.toml rebuilds on js/mjs/html/md/sh/tmpl files embedded at the top of main/ (the MCP views). The fork embeds only assets/prompts/*.md that Air can watch (web/ is served from disk), so its .air.toml adds md to include_ext, prunes docs/, demo/, scripts/, tools/ and test-results/ and excludes the top-level .md files (ported 2026-12-08, #249). |
 | `521575e7` | 2026-12-07 | trustant screenshot | not ported | README screenshot of upstream's own setup (screenshot.jpg, 432 KiB) and wording; the fork's README is written separately. |
 | `18a81e67` | 2026-12-07 | Split util/mcptest.sh: ./mcp.sh installs trumcp, mcptest.sh runs the Inspector (#273) | not ported | Splits util/mcptest.sh into mcp.sh (installs trumcp) and the Inspector run (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
+| `dbe0e372` | 2026-12-07 | mcp.sh: check Trustant is reachable before registering, print next steps after (#275) | untriaged |  |
+| `3ec7e866` | 2026-12-07 | start.sh: suggest ./mcp.sh before running the dev server (#275) | untriaged |  |
+| `83ca5a64` | 2026-12-07 | README: clean up, fix stale claims, add MCP screenshot and YouTube demo link (#275) | untriaged |  |
+| `209ddba6` | 2026-12-07 | readme | untriaged |  |
+| `0e37db87` | 2026-12-07 | start.sh/start.ps1: build trumcp in the VM and register it in the agents found; remove mcp.sh (#277) | untriaged |  |
+| `ad6784c1` | 2026-12-07 | start.sh/start.ps1: add -h (all options) and -c (remove every MCP installation) (#277) | untriaged |  |
+| `b1646bf1` | 2026-12-07 | README: document start-time MCP registration, -n/-c/-h on every host, fix typos (#277) | untriaged |  |
+| `62c1b286` | 2026-12-07 | AGENTS.md: fix stale details (truacp routing label, five submodules, acp path, test coverage) (#277) | untriaged |  |
 
 ## `acp/`
 
@@ -2213,7 +2221,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 589 commits upstream lacks, upstream has 51 the fork lacks.
+- Merge base `b901510`; the fork has 593 commits upstream lacks, upstream has 61 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2225,7 +2233,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.agents/skills/review-checklist/SKILL.md` | A | +12/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.agents/skills/secondbrain-context/SKILL.md` | A | +10/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.air-deploy.toml` | D | +0/-43 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>0891295e 2026-11-25 Migra Air a build.entrypoint e salta ollama locale con endpoint remoto |
-| `.air.toml` | M | +1/-1 | **yes** | 0891295e 2026-11-25 Migra Air a build.entrypoint e salta ollama locale con endpoint remoto |
+| `.air.toml` | M | +10/-4 | **yes** | 3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>0891295e 2026-11-25 Migra Air a build.entrypoint e salta ollama locale con endpoint remoto |
 | `.claude/settings.json` | M | +0/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `.claude/skills/changelog-entry/SKILL.md` | A | +11/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.claude/skills/ci-failure-triage/SKILL.md` | A | +12/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
@@ -2288,8 +2296,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +45/-37 | **yes** | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `debug_test.go` | A | +145/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive |
-| `demo/centralino/PROMPTS.md` | A | +571/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec<br>... and 13 more |
-| `demo/centralino/README.md` | A | +423/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>a60d3a7f 2026-12-01 Document the provider key field and the CL-1001 spoken code in the Centralino demo<br>... and 14 more |
+| `demo/centralino/PROMPTS.md` | A | +614/-0 |  | 03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 14 more |
+| `demo/centralino/README.md` | A | +450/-0 |  | 03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 15 more |
 | `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +122/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 2 more |
@@ -2354,7 +2362,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +463/-0 |  | b1abdc03 2026-12-07 Legal: triage the upstream MCP server commits<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 28 more |
+| `legal/upstream_compare.py` | A | +463/-0 |  | 3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>b1abdc03 2026-12-07 Legal: triage the upstream MCP server commits<br>... and 29 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2438,7 +2446,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/2-repo.md` | M | +70/-22 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 6 more |
 | `spec/20-legal.md` | M | +73/-9 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
-| `spec/2a-config.md` | M | +263/-68 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>... and 19 more |
+| `spec/2a-config.md` | M | +263/-68 |  | 6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 20 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
 | `spec/4-launch.md` | M | +177/-63 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>... and 25 more |
 | `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
@@ -2463,7 +2471,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/openserverless-instructions.md` | M | +93/-235 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>... and 4 more |
 | `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/run.md` | M | +39/-21 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
+| `spec/run.md` | M | +41/-21 |  | 3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 4 more |
 | `spec/setup.md` | M | +106/-49 |  | 41648af6 2026-12-06 Spec: npm's allowScripts notice in setup is not a block (#236)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 14 more |
 | `spec/start.md` | M | +159/-106 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 18 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
