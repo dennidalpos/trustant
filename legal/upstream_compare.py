@@ -184,6 +184,14 @@ UPSTREAM_COMMITS = {
     "1c0eeb30": ("partly ported", "main/.air.toml rebuilds on js/mjs/html/md/sh/tmpl files embedded at the top of main/ (the MCP views). The fork embeds only assets/prompts/*.md that Air can watch (web/ is served from disk), so its .air.toml adds md to include_ext, prunes docs/, demo/, scripts/, tools/ and test-results/ and excludes the top-level .md files (ported 2026-12-08, #249)."),
     "521575e7": ("not ported", "README screenshot of upstream's own setup (screenshot.jpg, 432 KiB) and wording; the fork's README is written separately."),
     "18a81e67": ("not ported", "Splits util/mcptest.sh into mcp.sh (installs trumcp) and the Inspector run (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision)."),
+    "dbe0e372": ("not ported", "mcp.sh checks that Trustant answers before registering trumcp and prints next steps (MCP server, #275); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08)."),
+    "3ec7e866": ("not ported", "start.sh suggests ./mcp.sh before the dev server (MCP server, #275); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08)."),
+    "83ca5a64": ("not ported", "Upstream README rewrite with its own MCP screenshot (mcp.png, 375 KiB) and demo video link (#275); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08)."),
+    "209ddba6": ("not ported", "Upstream README trim; the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08)."),
+    "0e37db87": ("not ported", "start.sh/start.ps1 build trumcp in the VM and register it in the agents found, mcp.sh removed (MCP server, #277); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08)."),
+    "ad6784c1": ("not ported", "start.sh/start.ps1 gain -c (remove every MCP installation) and -h (list all options) (MCP server, #277); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). The -h help could be ported on its own if asked."),
+    "b1646bf1": ("not ported", "README documents start-time MCP registration and -n/-c/-h (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08)."),
+    "62c1b286": ("not ported", "Upstream AGENTS.md corrections (truacp label, five submodules, acp path, test coverage) (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08)."),
 }
 
 
