@@ -103,9 +103,11 @@ start.sh installs it in the VM, so only start one if nothing is listening. The
 server started here is stopped at shutdown; one that was already running is not.
 
 3. launch air in background (hot-reloads the Go binary on :8910). Air watches
-the root `.go` and `.txt` files only (`include_ext` in [.air.toml](../.air.toml)).
-Every subdirectory is listed in `exclude_dir`, and `web/` is served from disk, so
-a frontend edit needs a browser reload, not a rebuild.
+the root `.go` and `.txt` files and the prompts in `assets/prompts/*.md`, which
+the binary embeds (`include_ext` in [.air.toml](../.air.toml)). Every other
+subdirectory is listed in `exclude_dir` and the top-level `.md` files are in
+`exclude_file`, so editing documentation never rebuilds. `web/` is served from
+disk, so a frontend edit needs a browser reload, not a rebuild.
 
 4. print the browser URL as http://trustant.<ip>.nip.io:8910/ where <ip> is the
 host-reachable address, resolved in this order: the `current.ip` written by
