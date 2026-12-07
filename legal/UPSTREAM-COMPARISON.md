@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (16 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, not ported 13, partly ported 2, ported 9, untriaged 8.
+Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported 9.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -63,14 +63,14 @@ Summary: equivalent 3, not applicable 10, not ported 13, partly ported 2, ported
 | `1c0eeb30` | 2026-12-04 | air: rebuild when an embedded file at the top of main/ changes (#268) | partly ported | main/.air.toml rebuilds on js/mjs/html/md/sh/tmpl files embedded at the top of main/ (the MCP views). The fork embeds only assets/prompts/*.md that Air can watch (web/ is served from disk), so its .air.toml adds md to include_ext, prunes docs/, demo/, scripts/, tools/ and test-results/ and excludes the top-level .md files (ported 2026-12-08, #249). |
 | `521575e7` | 2026-12-07 | trustant screenshot | not ported | README screenshot of upstream's own setup (screenshot.jpg, 432 KiB) and wording; the fork's README is written separately. |
 | `18a81e67` | 2026-12-07 | Split util/mcptest.sh: ./mcp.sh installs trumcp, mcptest.sh runs the Inspector (#273) | not ported | Splits util/mcptest.sh into mcp.sh (installs trumcp) and the Inspector run (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
-| `dbe0e372` | 2026-12-07 | mcp.sh: check Trustant is reachable before registering, print next steps after (#275) | untriaged |  |
-| `3ec7e866` | 2026-12-07 | start.sh: suggest ./mcp.sh before running the dev server (#275) | untriaged |  |
-| `83ca5a64` | 2026-12-07 | README: clean up, fix stale claims, add MCP screenshot and YouTube demo link (#275) | untriaged |  |
-| `209ddba6` | 2026-12-07 | readme | untriaged |  |
-| `0e37db87` | 2026-12-07 | start.sh/start.ps1: build trumcp in the VM and register it in the agents found; remove mcp.sh (#277) | untriaged |  |
-| `ad6784c1` | 2026-12-07 | start.sh/start.ps1: add -h (all options) and -c (remove every MCP installation) (#277) | untriaged |  |
-| `b1646bf1` | 2026-12-07 | README: document start-time MCP registration, -n/-c/-h on every host, fix typos (#277) | untriaged |  |
-| `62c1b286` | 2026-12-07 | AGENTS.md: fix stale details (truacp routing label, five submodules, acp path, test coverage) (#277) | untriaged |  |
+| `dbe0e372` | 2026-12-07 | mcp.sh: check Trustant is reachable before registering, print next steps after (#275) | not ported | mcp.sh checks that Trustant answers before registering trumcp and prints next steps (MCP server, #275); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `3ec7e866` | 2026-12-07 | start.sh: suggest ./mcp.sh before running the dev server (#275) | not ported | start.sh suggests ./mcp.sh before the dev server (MCP server, #275); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `83ca5a64` | 2026-12-07 | README: clean up, fix stale claims, add MCP screenshot and YouTube demo link (#275) | not ported | Upstream README rewrite with its own MCP screenshot (mcp.png, 375 KiB) and demo video link (#275); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
+| `209ddba6` | 2026-12-07 | readme | not ported | Upstream README trim; the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
+| `0e37db87` | 2026-12-07 | start.sh/start.ps1: build trumcp in the VM and register it in the agents found; remove mcp.sh (#277) | not ported | start.sh/start.ps1 build trumcp in the VM and register it in the agents found, mcp.sh removed (MCP server, #277); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `ad6784c1` | 2026-12-07 | start.sh/start.ps1: add -h (all options) and -c (remove every MCP installation) (#277) | not ported | start.sh/start.ps1 gain -c (remove every MCP installation) and -h (list all options) (MCP server, #277); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). The -h help could be ported on its own if asked. |
+| `b1646bf1` | 2026-12-07 | README: document start-time MCP registration, -n/-c/-h on every host, fix typos (#277) | not ported | README documents start-time MCP registration and -n/-c/-h (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
+| `62c1b286` | 2026-12-07 | AGENTS.md: fix stale details (truacp routing label, five submodules, acp path, test coverage) (#277) | not ported | Upstream AGENTS.md corrections (truacp label, five submodules, acp path, test coverage) (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
 
 ## `acp/`
 
