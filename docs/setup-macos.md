@@ -111,5 +111,6 @@ Do not use `localhost:11434` for this: inside the VM it is the VM's own Ollama.
 | Browser shows HTTP 400 or redirects | Use the printed `trustant.<ip>.nip.io` URL |
 | Chat never answers | Provider endpoint unreachable or context too small (see the Ollama section) |
 | The package download fails | The version is hard-pinned in `truserverless.txt`; check network access |
+| Not sure which step fails | Run `scripts/macos-check.sh` (one PASS/FAIL/SKIP line per step and a report file): no option checks prerequisites and scripts without downloading; `--vm` also runs `./start.sh -n` and checks the VM; `--fresh` does `--vm` after `./start.sh -k` (deletes the VM); `--install` also tries the root `install`. See [Checking on a real Mac](../spec/start.md#checking-on-a-real-mac) |
 
 Full details: [spec/start.md](../spec/start.md#macos-lima-vm), [development loop](../spec/run.md) and the [full reference](reference.md#limits-and-troubleshooting).
