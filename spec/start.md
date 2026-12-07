@@ -539,6 +539,29 @@ it (no reinstall) — the Stopped path above.
 ---
 add user in group sudo and do not create another group (use useradd -g sudo)
 
+## Checking on a real Mac
+
+Hosted CI cannot prove this path: the arm64 macOS runners are not assigned to
+the repository and no hosted macOS runner can boot a Lima VM (see
+[docs/ci-environments.md](../docs/ci-environments.md)). `scripts/macos-check.sh`
+is the check to run on a Mac, with the system bash 3.2, and prints one
+PASS/FAIL/SKIP line per step and a report file to send back:
+
+- no option: prerequisites (brew, git, Lima, hypervisor, memory, CPUs, disk,
+  `miniops.me`, checkout path), `/bin/bash -n` of the scripts, `sha256_of`
+  through `shasum`, the `run_privileged` payload built by bash 3.2
+  (`declare -f apt_get`), and the `ssh.sh`/`prep.sh` help and refusals. It
+  downloads nothing and does not touch the VM;
+- `--vm`: also `./start.sh -n`, the support files and the apihost,
+  `run_privileged` as root in the VM, the three `ssh.sh` modes, `prep.sh` and
+  its kubeconfig, then `./start.sh -s` and the Stopped path of `./start.sh -n`;
+- `--fresh`: `--vm` after `./start.sh -k`;
+- `--install`: also the repository-root `install` into a temporary folder,
+  cloning this checkout (see [install.md](install.md)).
+
+The checks call the functions copied out of `start.sh` (`sha256_of`,
+`run_privileged`), so a change to their shape must be followed there.
+
 # Native Ubuntu Linux
 
 On a Linux host `./start.sh` **skips VM creation entirely** and initializes this
