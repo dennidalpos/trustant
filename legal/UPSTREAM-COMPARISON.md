@@ -2329,7 +2329,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 615 commits upstream lacks, upstream has 87 the fork lacks.
+- Merge base `b901510`; the fork has 617 commits upstream lacks, upstream has 87 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2428,7 +2428,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `envdist_test.go` | M | +196/-28 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
 | `envsafe.go` | A | +50/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
-| `files.go` | M | +31/-2 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
+| `files.go` | M | +43/-4 | **yes** | 49908d9d 2026-12-09 Server: open viewed files through os.Root<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `files_fifo_unix_test.go` | A | +48/-0 |  | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file |
 | `files_test.go` | M | +56/-0 | **yes** | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `git.go` | M | +370/-96 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 6 more |
