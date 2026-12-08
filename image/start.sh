@@ -22,12 +22,26 @@ export HOME=/home/trustant
 export PATH="$HOME/.local/bin:$PATH"
 source $HOME/.bashrc
 
-if test -n "$B64KUBECONFIG"
-then echo "$B64KUBECONFIG" | base64 -d -w0 >$HOME/.ops/tmp/kubeconfig
+# USERID reaches usermod only as a plain number: anything else is reported and
+# ignored, so the account keeps the image's UID instead of usermod failing on
+# (or being handed options through) an unexpected value.
+if [ -n "$USERID" ] && [ "$USERID" != "769" ]; then
+    case "$USERID" in
+    *[!0-9]*) echo "start.sh: ignoring USERID='$USERID' (not a numeric UID)" >&2 ;;
+    *) /usr/sbin/usermod -u "$USERID" trustant ;;
+    esac
 fi
 
-if [ -n "$USERID" ] && [ "$USERID" != "769" ]
-then /usr/sbin/usermod -u $USERID trustant
+# The kubeconfig is a cluster credential: written with umask 077 into a 0700
+# directory owned by trustant, and handed to trustant only after the UID above
+# is final, never left world-readable or root-owned.
+if test -n "$B64KUBECONFIG"; then
+    install -d -m 700 -o trustant -g trustant "$HOME/.ops/tmp"
+    (
+        umask 077
+        echo "$B64KUBECONFIG" | base64 -d -w0 >"$HOME/.ops/tmp/kubeconfig"
+    )
+    chown trustant:trustant "$HOME/.ops/tmp/kubeconfig"
 fi
 
 # The workbench is ephemeral scratch space and MUST NOT survive a pod restart:

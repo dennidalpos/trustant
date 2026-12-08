@@ -149,14 +149,16 @@ func TestSetupOpenServerlessPromptFixture(t *testing.T) {
 	guard = strings.Replace(guard, "/mnt/lima-cidata", `"$FIXTURE_HOME/lima-cidata"`, 1)
 
 	for _, tc := range []struct {
-		name, distro, host string
-		lima, installs     bool
+		name, distro, host     string
+		lima, installs, broken bool
 	}{
 		{name: "native host with matching hostname", host: "trudev"},
 		{name: "unrelated WSL", distro: "other-distro", host: "trudev"},
 		{name: "Trustant WSL", distro: "trudev", host: "windows", installs: true},
 		{name: "unrelated Lima guest", lima: true, host: "other"},
 		{name: "Trustant Lima guest", lima: true, host: "lima-trudev", installs: true},
+		// A failed download must leave the existing aliases untouched.
+		{name: "Trustant WSL, download fails", distro: "trudev", host: "windows", broken: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
@@ -172,15 +174,31 @@ func TestSetupOpenServerlessPromptFixture(t *testing.T) {
 			t.Setenv("WSL_DISTRO_NAME", tc.distro)
 			t.Setenv("FIXTURE_HOST", tc.host)
 			t.Setenv("FIXTURE_HOME", filepath.ToSlash(home))
+			broken := ""
+			if tc.broken {
+				broken = "1"
+			}
+			t.Setenv("FIXTURE_BROKEN", broken)
 			output, err := runStartupFixture(t, `
 export HOME="$FIXTURE_HOME"
 hostname() { printf '%s\n' "$FIXTURE_HOST"; }
-curl() { printf 'OpenServerless fixture alias\n'; }
+curl() {
+  local out=""
+  while [ $# -gt 0 ]; do
+    if [ "$1" = -o ]; then out="$2"; shift; fi
+    shift
+  done
+  if [ -n "$FIXTURE_BROKEN" ]; then printf 'partial' >"$out"; return 22; fi
+  printf 'OpenServerless fixture alias\n' >"$out"
+}
 ok() { :; }
-warn() { return 1; }
+warn() { echo "WARN: $1"; }
 # OpenServerless bash aliases/prompt:`+guard+"\nfi\n")
 			if err != nil {
 				t.Fatalf("execute setup prompt block: %v\n%s", err, output)
+			}
+			if strings.Contains(output, "WARN:") != tc.broken {
+				t.Fatalf("warning printed = %t, want %t\n%s", !tc.broken, tc.broken, output)
 			}
 			want := "existing alias\n"
 			if tc.installs {
@@ -898,6 +916,35 @@ func TestRunOwnsOneNamespaceWideKubefwd(t *testing.T) {
 	}
 	if strings.Count(run, `KUBEFWD_KILLED" == 1 ]]; then restore_hosts; fi`) != 2 {
 		t.Fatal("the cleanup trap and reap_stale_kubefwd must both restore /etc/hosts after a forced kill")
+	}
+}
+
+// After a forced kill, run.sh removes only the kubefwd entries from /etc/hosts:
+// the snapshot it compares against can be days old, so copying it back would
+// undo every change made since. The file as it was is kept as a backup.
+func TestRunRestoreHostsRemovesOnlyKubefwdEntries(t *testing.T) {
+	block := scriptBlock(t, "run.sh", "restore_hosts() {", "\n}\n") + "\n}\n"
+	dir := filepath.ToSlash(t.TempDir())
+	saved := "127.0.0.1 localhost\n127.0.1.1 host\n10.0.0.5 nas\n"
+	current := "127.0.0.1 localhost\n127.0.1.1 host\n10.0.0.5 nas\n" +
+		"127.1.27.1 minio minio.openserverless\n192.168.1.9 added-later\n127.1.27.2 redis\n"
+	for name, body := range map[string]string{"saved": saved, "hosts": current} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, err := runStartupFixture(t, "sudo() { shift; \"$@\"; }\nKUBEFWD_SAVED_HOSTS=\""+dir+"/saved\"\n"+
+		block+"restore_hosts \""+dir+"/hosts\"\n")
+	if err != nil {
+		t.Fatalf("restore_hosts: %v\n%s", err, out)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "hosts"))
+	if want := saved + "192.168.1.9 added-later\n"; string(got) != want {
+		t.Fatalf("hosts = %q, want %q\n%s", got, want, out)
+	}
+	backup, _ := os.ReadFile(filepath.Join(dir, "hosts.trustant-bak"))
+	if string(backup) != current {
+		t.Fatalf("backup = %q, want the file as it was", backup)
 	}
 }
 

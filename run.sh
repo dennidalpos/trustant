@@ -252,12 +252,34 @@ kill_kubefwd() {
 }
 
 # A killed kubefwd leaves its Service names in /etc/hosts, pointing at dead
-# loopback addresses. Put back the copy taken before it started.
+# loopback addresses. The snapshot taken before it started can be days old, so
+# it is never copied back whole: only the lines kubefwd adds are removed, i.e.
+# lines absent from the snapshot that map a 127.x address other than 127.0.0.1
+# and 127.0.1.1 (kubefwd allocates 127.1.x.y and up). Every other change made
+# since the snapshot stays. The file as it was is kept in /etc/hosts.trustant-bak.
 restore_hosts() {
+    local hosts="${1:-/etc/hosts}" candidate
     [[ -s "$KUBEFWD_SAVED_HOSTS" ]] || return 0
-    sudo -n cp "$KUBEFWD_SAVED_HOSTS" /etc/hosts 2>/dev/null \
-        && echo "restored /etc/hosts as it was before kubefwd" \
-        || echo "warning: could not restore /etc/hosts from $KUBEFWD_SAVED_HOSTS" >&2
+    candidate="$(mktemp)" || return 0
+    if ! awk 'NR == FNR { saved[$0] = 1; next }
+        !($0 in saved) && $1 ~ /^127\./ && $1 != "127.0.0.1" && $1 != "127.0.1.1" { next }
+        { print }' "$KUBEFWD_SAVED_HOSTS" "$hosts" >"$candidate" 2>/dev/null; then
+        echo "warning: could not read $hosts; left unchanged" >&2
+        rm -f "$candidate"
+        return 0
+    fi
+    if cmp -s "$candidate" "$hosts"; then
+        rm -f "$candidate"
+        return 0
+    fi
+    # cp (not mv) keeps the owner, mode and inode of the target file.
+    if sudo -n cp "$hosts" "$hosts.trustant-bak" 2>/dev/null \
+        && sudo -n cp "$candidate" "$hosts" 2>/dev/null; then
+        echo "removed the kubefwd entries from $hosts (previous copy: $hosts.trustant-bak)"
+    else
+        echo "warning: could not remove the kubefwd entries from $hosts" >&2
+    fi
+    rm -f "$candidate"
 }
 
 # 6. wait until ^c and terminate everything

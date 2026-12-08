@@ -415,8 +415,9 @@ echo "bootstrap complete"
 $aptGet = [System.IO.File]::ReadAllText((Join-Path $RepoWin 'scripts\apt.sh'))
 $bootstrap = $bootstrap.Replace('# @APT_GET@ (replaced below with scripts/apt.sh, which defines apt_get)', $aptGet)
 
-$tmpScript = Join-Path ([System.IO.Path]::GetTempPath()) 'trustant-wsl-bootstrap.sh'
-[System.IO.File]::WriteAllText($tmpScript, ($bootstrap -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
+# A unique name per run, so a concurrent run or a file another user planted at
+# a fixed %TEMP% path is never executed as root; removed in the finally below.
+$tmpScript = Join-Path ([System.IO.Path]::GetTempPath()) ("trustant-wsl-bootstrap-{0}.sh" -f [guid]::NewGuid().ToString('N'))
 
 function ConvertTo-WslPath {
     param([string]$WindowsPath)
@@ -431,10 +432,14 @@ function ConvertTo-WslPath {
 }
 
 Write-Step "Bootstrapping '$Distro' (user '$User', sudo, bash, systemd)"
-$tmpScriptWsl = ConvertTo-WslPath $tmpScript
-& wsl.exe -d $Distro -u root -- env "TRU_USER=$User" "TRU_PACKAGES=$BASE_PACKAGES" bash $tmpScriptWsl
-if ($LASTEXITCODE -ne 0) { Fail "bootstrap failed inside '$Distro'" }
-Remove-Item $tmpScript -ErrorAction SilentlyContinue
+try {
+    [System.IO.File]::WriteAllText($tmpScript, ($bootstrap -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    $tmpScriptWsl = ConvertTo-WslPath $tmpScript
+    & wsl.exe -d $Distro -u root -- env "TRU_USER=$User" "TRU_PACKAGES=$BASE_PACKAGES" bash $tmpScriptWsl
+    if ($LASTEXITCODE -ne 0) { Fail "bootstrap failed inside '$Distro'" }
+} finally {
+    Remove-Item -LiteralPath $tmpScript -Force -ErrorAction SilentlyContinue
+}
 Write-Ok "user '$User' ready (sudo, /bin/bash)"
 
 # --- restart so /etc/wsl.conf (and .wslconfig) take effect -------------------

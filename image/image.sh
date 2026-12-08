@@ -55,7 +55,7 @@ if [ -z "$TAG" ]; then
     # ones generated here); every other tag is left alone.
     git tag -l 'trustant_*' '[0-9][0-9].[0-9][0-9][0-9].[0-9][0-9][0-9][0-9]' |
         xargs -r git tag -d
-    TAG=$(date +%y.%j.%H%S)
+    TAG=$(date +%y.%j.%H%M)
     echo "Generated new tag: $TAG"
     git tag "$TAG"
 fi
@@ -142,7 +142,7 @@ done
 # apart.
 (
     cd ../acp
-    npm install
+    npm ci
     npm run build
 )
 if [ ! -s ../acp/dist-bin/truacp.cjs ]; then

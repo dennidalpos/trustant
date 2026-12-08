@@ -147,7 +147,6 @@ else
   while IFS='=' read -r key _; do
     [[ -z "$key" || "$key" =~ ^# ]] && continue
     key=$(echo "$key" | xargs)
-    [[ "$key" == GITHUB_TOKEN ]] && continue  # optional: only ghlogin.sh uses it
     val=$(grep "^${key}=" .env | cut -d'=' -f2- || true)
     if [[ -z "$val" || "$val" == "<"*">" ]]; then
       fail "Variable $key is not set in .env (still has placeholder or is empty)"
@@ -541,8 +540,26 @@ ensure_pgdg() {
   if ! dpkg -s curl ca-certificates &>/dev/null; then
     apt_get install -y curl ca-certificates || fail "apt-get install curl ca-certificates failed"
   fi
+  if ! command -v gpg &>/dev/null; then
+    apt_get install -y gnupg || fail "apt-get install gnupg failed"
+  fi
+  # Accept only the PostgreSQL signing key with the pinned fingerprint, as for
+  # the NodeSource key: the download lands in a temporary file and becomes the
+  # signed-by key only after the check.
+  local pgdg_fpr="B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8" tmp_key
+  tmp_key="$(mktemp)"
+  if ! curl -fsSL --proto '=https' --proto-redir '=https' -o "$tmp_key" \
+    https://www.postgresql.org/media/keys/ACCC4CF8.asc; then
+    rm -f "$tmp_key"
+    fail "download of the pgdg key failed"
+  fi
+  if ! gpg --show-keys --with-colons "$tmp_key" | grep -q "^fpr:::::::::${pgdg_fpr}:"; then
+    rm -f "$tmp_key"
+    fail "pgdg key fingerprint mismatch (expected $pgdg_fpr)"
+  fi
   sudo install -d /usr/share/postgresql-common/pgdg
-  sudo curl -fsSL -o "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc || fail "download of the pgdg key failed"
+  sudo install -m 0644 "$tmp_key" "$key" || { rm -f "$tmp_key"; fail "installing the pgdg key failed"; }
+  rm -f "$tmp_key"
   echo "$line" | sudo tee "$list" >/dev/null
   apt_get update -qq || fail "apt-get update failed"
 }
@@ -793,13 +810,17 @@ install -m 0755 image/redis-mcp "$MCP_BIN/trustant-redis-mcp" \
 # the module entrypoint exercises the whole import graph without needing live
 # service credentials, so this stays valid on a VM with no cluster access.
 echo "--- Verifying Python MCP servers can be imported ---"
+mcp_probe_log="$(mktemp)"
 for probe in "postgres-mcp:postgres_mcp" "redis-mcp-server:src.main" "mcp-server-milvus:mcp_server_milvus"; do
   probe_tool="${probe%%:*}"
   probe_module="${probe#*:}"
-  "$(uv tool dir)/${probe_tool}/bin/python" -c "import ${probe_module}" 2>/tmp/mcp-probe.$$ \
-    || fail "${probe_tool} fails at import: $(tail -1 /tmp/mcp-probe.$$)"
+  if ! "$(uv tool dir)/${probe_tool}/bin/python" -c "import ${probe_module}" 2>"$mcp_probe_log"; then
+    probe_error="$(tail -1 "$mcp_probe_log")"
+    rm -f "$mcp_probe_log"
+    fail "${probe_tool} fails at import: ${probe_error}"
+  fi
 done
-rm -f /tmp/mcp-probe.$$
+rm -f "$mcp_probe_log"
 ok "postgres, redis and milvus MCP servers import cleanly"
 
 ok "MCP servers (browser, react, openserverless, postgres, redis, milvus, mongodb, s3) installed in $MCP_BIN"
@@ -858,9 +879,19 @@ done
 # OpenServerless bash aliases/prompt: only inside the Trustant VMs (Lima or WSL
 # "trudev"). A native Ubuntu host keeps its own ~/.bash_aliases untouched.
 if [[ "${WSL_DISTRO_NAME:-}" == "trudev" ]] || [[ -d /mnt/lima-cidata && "$(hostname)" == *trudev* ]]; then
-  curl -fsSL https://raw.githubusercontent.com/apache/openserverless/refs/heads/0.9.0/bash_aliases >~/.bash_aliases \
-    || warn "could not fetch OpenServerless bash_aliases"
-  ok "OpenServerless prompt installed (trudev VM)"
+  # Download to a temporary file and move it into place only on success, so a
+  # failed or partial download never truncates an existing ~/.bash_aliases.
+  aliases_tmp="$(mktemp)"
+  if curl -fsSL --proto '=https' --proto-redir '=https' -o "$aliases_tmp" \
+    https://raw.githubusercontent.com/apache/openserverless/refs/heads/0.9.0/bash_aliases \
+    && [[ -s "$aliases_tmp" ]]; then
+    chmod 0644 "$aliases_tmp"
+    mv -f "$aliases_tmp" ~/.bash_aliases
+    ok "OpenServerless prompt installed (trudev VM)"
+  else
+    rm -f "$aliases_tmp"
+    warn "could not fetch OpenServerless bash_aliases; ~/.bash_aliases left unchanged"
+  fi
 else
   ok "native host: ~/.bash_aliases left untouched"
 fi

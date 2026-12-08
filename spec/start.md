@@ -546,6 +546,9 @@ Use `./start.sh -k` first only when you want a clean rebuild.
 ./start.sh -s stops the VM without deleting it, so a later `./start.sh` restarts
 it (no reinstall) — the Stopped path above.
 ./start.sh -k stops and deletes the VM.
+./start.sh -h (or --help) prints the options and exits. The arguments are
+checked before anything else runs: an unknown option or a second argument
+prints the usage and fails, instead of falling through to a full start.
 
 
 ---

@@ -43,6 +43,9 @@ jobs:
         # repository; the hotfix path reads its base image from there. There
         # are no submodules to fetch.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Nothing here pushes to Git; keep the token out of .git/config.
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -55,9 +58,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      # The image publishes to ghcr.io/trustant/trustant, the same org that
-      # owns this repo, so the job's own GITHUB_TOKEN carries the
-      # packages:write granted above. No PAT and no extra secret.
+      # The image publishes under the owner of this repository
+      # (ghcr.io/<owner>/trustant, see "Resolve image" below), so the job's own
+      # GITHUB_TOKEN carries the packages:write granted above. No PAT and no
+      # extra secret.
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
@@ -68,6 +72,19 @@ jobs:
       # The tag filter above matches both `..._2118` and `..._2118-1`, and
       # GHA globs have no [0-9] classes, so the two build kinds are separated
       # here rather than in `on:`.
+      # vars.TRUSTANT_IMAGE overrides the image; when it is empty the image is
+      # ghcr.io/<repository owner>/trustant, the package the GITHUB_TOKEN can
+      # write to (and the one image-smoke.yml checks), never the scripts'
+      # ghcr.io/trustant/trustant default. GHCR names are lowercase. Values
+      # reach the shell through env, never inline in the script.
+      - name: Resolve image
+        env:
+          IMAGE_OVERRIDE: ${{ vars.TRUSTANT_IMAGE }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          image="${IMAGE_OVERRIDE:-ghcr.io/${OWNER}/trustant}"
+          echo "TRUSTANT_IMAGE=${image,,}" >>"$GITHUB_ENV"
+
       - name: Classify tag
         id: tag
         run: |
@@ -83,15 +100,10 @@ jobs:
       # machine produce the image the same way.
       - name: Build hotfix image
         if: steps.tag.outputs.hotfix == 'true'
-        env:
-          # Optional repository variable for forks that cannot push to
-          # ghcr.io/trustant/trustant; empty keeps the scripts' default.
-          TRUSTANT_IMAGE: ${{ vars.TRUSTANT_IMAGE }}
+        # TRUSTANT_IMAGE comes from the "Resolve image" step.
         run: bash ./hotfix.sh --buildx
 
       - name: Build full image
         if: steps.tag.outputs.hotfix == 'false'
-        env:
-          TRUSTANT_IMAGE: ${{ vars.TRUSTANT_IMAGE }}
         run: bash ./build.sh --buildx
 

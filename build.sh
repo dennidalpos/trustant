@@ -68,14 +68,21 @@ make_tag() {
     fi
     local opsver="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[4]}"
 
+    # The tag must describe a committed tree and the build commit must hold
+    # only the opsroot.json update, so refuse uncommitted changes up front,
+    # before any tag or file is touched (as hotfix.sh does). _build.txt is
+    # gitignored and does not count.
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "Working tree is not clean; commit or stash first." >&2
+        echo "A build tag must describe a committed tree." >&2
+        exit 1
+    fi
+
     TAG="${TRUSTANT_BUILD_TAG:-${KEY}_${VERSION}_$(date +%y.%j.%H%M)}"
     BRANCH="${TRUSTANT_BUILD_BRANCH:-$(git branch --show-current 2>/dev/null || true)}"
     BRANCH="${BRANCH:-detached}"
     echo "New Tag: $TAG"
-
-    git tag -l "${KEY}_*" | xargs -r git tag -d
-    git tag -f "$TAG"
-    write_build_txt "$TAG"
+    local newtag="$TAG"
 
     jq --arg img "$IMAGE:$TAG" --arg ver "$opsver" \
         ".config.images.$KEY = \$img | .config.version.$KEY = \$ver | del(.config.$KEY)" "$OPSROOT" >"$OPSROOT.tmp" &&
@@ -85,12 +92,23 @@ make_tag() {
     echo "Stored Tag: $TAG"
     echo "Stored Version: $(jq -r ".config.version.$KEY" <"$OPSROOT")"
 
+    # Commit only opsroot.json, with the author from .env when it sets one
+    # (passed per command, never written to the repository's git config).
+    local -a author=()
     if [[ -f .env ]]; then
+        # shellcheck disable=SC1091
         source ./.env
-        git config user.name "$GIT_USER"
-        git config user.email "$GIT_EMAIL"
+        if [ -n "${GIT_USER:-}" ]; then author+=(-c "user.name=$GIT_USER"); fi
+        if [ -n "${GIT_EMAIL:-}" ]; then author+=(-c "user.email=$GIT_EMAIL"); fi
     fi
-    git commit -m "build $TAG" -a || true
+    if ! git diff --quiet -- "$OPSROOT"; then
+        git ${author[@]+"${author[@]}"} commit -m "build $newtag" -- "$OPSROOT"
+    fi
+
+    # Tag the build commit (created above), never its parent.
+    git tag -l "${KEY}_*" | xargs -r git tag -d
+    git tag -f "$newtag"
+    write_build_txt "$newtag"
 }
 
 # Go embeds _build.txt at compile time (main.go), so this must run before
@@ -107,7 +125,7 @@ write_build_txt() {
 
 usage() {
     local tag
-    tag="$(git tag -l "${KEY}_*" | head -1)"
+    tag="$(git tag -l "${KEY}_*" --sort=-creatordate | head -1)"
     cat <<'USAGE'
 Usage: ./build.sh <mode> [--no-deploy]
 

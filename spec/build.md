@@ -26,8 +26,8 @@ for compatibility but is no longer the documented form.
 
 `build.sh --build`, on every host:
 
-1. computes the tag, **deletes every existing build tag**, forces the new one, and
-   writes `_build.txt`
+1. refuses a working tree with uncommitted changes (the tag must describe a
+   committed tree), then computes the tag
 2. **writes the image tag into `oplugins-truinst/opsroot.json`** via `jq`
   (`config.images.trustant`), together with the version as
   `config.version.trustant` (the legacy `config.trustant` block is dropped):
@@ -35,8 +35,11 @@ for compatibility but is no longer the documented form.
   `v<major>.<minor>(<letters>|.)<patch>` (else the build fails before any tag
   is touched) and is stored normalized to `v<major>.<minor>.<patch>`, e.g.
   `v1.0beta1` → `v1.0.1`; the image tag keeps the raw value. Then it
-  configures the local Git author from `GIT_USER` and `GIT_EMAIL` in `.env` and
-  commits, so the deployment plugin always records the image just built
+  commits **only `opsroot.json`** (author from `GIT_USER`/`GIT_EMAIL` in `.env`
+  when set, passed per command and never written to the Git config), so the
+  deployment plugin always records the image just built; a failed commit fails
+  the build. Only then does it **delete every existing build tag**, create the
+  new one on the build commit, and write `_build.txt`
 3. builds the Go binary for the **host architecture** (a single-arch local image
    never uses the other binary; `--buildx` is where both are built)
 4. builds the container image through `image/image.sh`
@@ -211,7 +214,7 @@ For the macOS Lima flow, `start.sh` only verifies the vendored `mcp/` sources on
 The TruACP and `pi-acp` source trees are already part of the Trustant checkout. A
 worktree's `.git` file may point outside the single mounted directory, so
 `setup.sh` consumes ordinary mounted files and must never require guest access
-to nested submodule Git metadata. The same `setup.sh` supports Ubuntu under
+to the Git metadata that file points to. The same `setup.sh` supports Ubuntu under
 Lima and WSL with local k3s without requiring guest access to Git metadata or
 changing guest system services.
 
@@ -324,7 +327,7 @@ Both `--build` and `--buildx` also stage `LICENSE`, `NOTICE` and `DEPS` with
 `image/Dockerfile` copies them to `/usr/share/doc/trustant/`. See
 [20-legal.md](20-legal.md).
 
-`hotfix.sh` layers four files onto the image already recorded in
+`hotfix.sh` layers five sets of files onto the image already recorded in
 `oplugins-truinst/opsroot.json` via `FROM <that image>`:
 
 | Source (context `image/`) | Destination | Owner |
@@ -338,7 +341,7 @@ Both `--build` and `--buildx` also stage `LICENSE`, `NOTICE` and `DEPS` with
 That set covers a Go change, a container entrypoint fix, a flag flip in `.env`
 (e.g. adding the hidden `ENABLE_LICENSE` / `ENABLE_REGOLO` overrides) and a base-config change — none of which
 need the MCP/TruACP stages rebuilt. Everything `image/image.sh` does before its
-first `docker build` line (vendored source checks, `npm install`/`build` for
+first `docker build` line (vendored source checks, `npm ci`/`build` for
 TruACP in `acp/`, `npm ci` / `npm test` / `npm run build` / `npm pack` for the
 adapter in `acp/pi-acp/`, three staged MCP context dirs, ~20 minutes) is skipped.
 
@@ -374,9 +377,14 @@ returns the port for a registry like `localhost:5000/img:tag`.
 `<n>` is counted from the **remote**:
 
 ```bash
-git ls-remote --tags origin "refs/tags/${BASE}*" \
-  | sed 's|.*refs/tags/||' | grep -v '\^{}' | sort -u | wc -l
+git ls-remote --tags origin "refs/tags/${BASE}" "refs/tags/${BASE}-*"
 ```
+
+`<n>` is the highest numeric suffix among `refs/tags/${BASE}-<n>` plus one: the
+base tag itself is not counted, and a gap left by a deleted hotfix tag cannot
+cause a collision. `ls-remote` runs on its own, so an unreachable remote is
+reported instead of ending the script silently, and the base tag must already
+be on the remote (a hotfix layers onto a published build).
 
 Local counting cannot work: `build.sh` deletes every local build tag on each build, so
 a local count is always 1 and every hotfix would collide on `-1`. Because the

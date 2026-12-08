@@ -160,6 +160,3 @@ git-ignored, so the checkout stays clean.
 - **PowerShell**: `.env` is read inside WSL, so the path is the `/mnt/<drive>`
   form of the install folder (`C:\Users\x\trustant` becomes
   `/mnt/c/Users/x/trustant`). The file is written with LF endings and no BOM.
-- `.env.dist` also lists `GITHUB_TOKEN`, but this `.env` leaves it out.
-  `setup.sh` treats it as optional (see spec/setup.md), so its check that every
-  `.env.dist` key is set still passes.

@@ -571,8 +571,13 @@ func TestKubeConfigSecretIsNotExposed(t *testing.T) {
 		// base64 in the ops shell is another program and takes no stdin.
 		"base64() { echo 'base64 utility, usage'; }\n" +
 		"kubectl() {\n" +
-		"  case \"$*\" in *--dry-run=client*) echo \"MODE $(stat -c %a _kubeconfig)\" >&2; command base64 -w0 _kubeconfig; return;; esac\n" +
-		"  echo \"ARGS $*\"; stat -c 'MODE %a' _kubeconfig.b64; command base64 -d _kubeconfig.b64; return $KUBECTL_RC\n}\n"
+		"  case \"$*\" in\n" +
+		"  *jsonpath*) echo \"MODE $(stat -c %a _kubeconfig)\" >&2; command base64 -w0 _kubeconfig; return;;\n" +
+		// The manifest step prints what it was given; apply passes its stdin
+		// through, so the output still shows it, and sets the result.
+		"  *apply*) echo \"APPLY $*\"; cat; return $KUBECTL_RC;;\n" +
+		"  esac\n" +
+		"  echo \"ARGS $*\"; stat -c 'MODE %a' _kubeconfig.b64; command base64 -d _kubeconfig.b64\n}\n"
 	for _, rc := range []string{"0", "3"} {
 		out, err := runStartupFixture(t, "KUBECTL_RC="+rc+"\nset +e\n"+fixture+"(\n"+block+"\n)\necho \"RC $?\"\nls\n")
 		if err != nil {
@@ -580,6 +585,7 @@ func TestKubeConfigSecretIsNotExposed(t *testing.T) {
 		}
 		for _, want := range []string{
 			"--from-file=kubeconfig=_kubeconfig.b64", "MODE 600\n",
+			"APPLY -n openserverless apply --server-side --force-conflicts -f -",
 			"server: https://kubernetes.default.svc.cluster.local\ntoken: s3cret\n", "RC " + rc + "\nsrc\n",
 		} {
 			if !strings.Contains(out, want) {

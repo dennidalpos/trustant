@@ -5,7 +5,7 @@ cd to the directory of the script at the beginning
 the <image> name is ghcr.io/trustant/trustant
 
 if no arguments: delete the build tags (`trustant_*` and the date-only ones
-generated here, never any other tag) and generate one with date +%y.%j.%H%S
+generated here, never any other tag) and generate one with date +%y.%j.%H%M
 otherwise use the first argument as tag
 
 Detects the architecture to build:

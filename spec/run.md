@@ -113,9 +113,13 @@ forwarder deliberately avoids 8910/5173/4096. The first signal must be `SIGINT`:
 `kubefwd` restores `/etc/hosts` on `SIGINT`. It does not always obey (a
 recurring hang at shutdown), so `kill_kubefwd` waits 5 seconds and then sends
 `SIGKILL` -- the only place that may. A killed forwarder leaves stale
-`/etc/hosts` entries, so `run.sh` restores the file itself from
+`/etc/hosts` entries, so `run.sh` removes them itself, comparing against
 `~/.config/trustant/runtime/hosts.kubefwd`, the copy it takes right before
-every spawn, while no forwarder runs (ported from upstream b1c2772c).
+every spawn, while no forwarder runs (ported from upstream b1c2772c). That copy
+can be days old, so it is never written back whole: only lines absent from it
+that map a `127.x` address other than `127.0.0.1`/`127.0.1.1` (the addresses
+kubefwd allocates) are removed, and the file as it was is kept in
+`/etc/hosts.trustant-bak`.
 
 The PID of the forwarder is saved at start in
 `~/.config/trustant/runtime/kubefwd.pid` (outside the temporary directory) and

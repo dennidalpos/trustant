@@ -75,6 +75,31 @@ ok()   { echo -e "${GREEN}✓ $1${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
 
+usage() {
+  cat <<'USAGE'
+Usage: ./start.sh [-n | -v | -s | -k | -h]
+
+  (none)  provision (or resume) the environment, then run ./run.sh
+  -n      provision, then stop without run.sh or VS Code
+  -v      provision, then open VS Code over Remote-SSH (macOS; Linux: as -n)
+  -s      stop the Lima VM without deleting it (macOS only)
+  -k      stop and delete the Lima VM (macOS only)
+  -h      print this help (also --help)
+USAGE
+}
+
+# Validate the arguments before anything is provisioned: an unknown option or
+# a typo must not fall through to a full start.
+case "${1:-}" in
+  ""|-n|-v|-s|-k) ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; fail "unknown option: $1" ;;
+esac
+if (( $# > 1 )); then
+  usage >&2
+  fail "too many arguments: $*"
+fi
+
 cd "$(dirname "$0")"
 # shellcheck source=scripts/apt.sh
 source ./scripts/apt.sh
@@ -508,7 +533,7 @@ ensure_ollama() {
   run_privileged \
     OLLAMA_VERSION="${OLLAMA_VERSION:-}" \
     OLLAMA_TARBALL="${OLLAMA_TARBALL:+$MOUNT_DIR/$OLLAMA_TARBALL}" \
-    <<'GUEST'
+    <<'GUEST' || fail "ollama is not installed or not serving on localhost:11434 (see above)"
 have="$(command -v ollama >/dev/null 2>&1 && ollama --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
 # "Installed" means the whole install, not just a bin/ollama that reports its
 # version: the unit is the last file written, by this script and by upstream's
@@ -577,8 +602,28 @@ else
   echo "Re-run with network access, or put the tarball in dist/, or set OLLAMA_EXTERNAL=1." >&2
   exit 1
 fi
-# Make sure the service is up on 127.0.0.1:11434.
-systemctl enable --now ollama 2>/dev/null || true
+# Make sure the service is up on 127.0.0.1:11434. Without systemd as init (a
+# WSL distro without systemd=true) there is no service to start; run.sh starts
+# `ollama serve` itself there, so only a systemd host is checked and must
+# answer, instead of reporting success for a service that never came up.
+if [ -d /run/systemd/system ]; then
+  systemctl enable --now ollama 2>/dev/null || true
+  up=false
+  for _ in $(seq 1 30); do
+    if curl -fsS --max-time 2 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
+      up=true
+      break
+    fi
+    sleep 1
+  done
+  if [ "$up" != true ]; then
+    echo "ollama did not answer on 127.0.0.1:11434 within 30s; last service log:" >&2
+    journalctl -u ollama -n 30 --no-pager >&2 || true
+    exit 1
+  fi
+else
+  echo "no systemd: the ollama service is not started here (run.sh starts ollama serve)"
+fi
 GUEST
   if $NATIVE_LINUX; then
     ok "ollama serving on localhost:11434"
@@ -1790,8 +1835,12 @@ ensure_deb   # sets DEB_FILE
 # on the DEFAULT-route interface. We therefore force the vzNAT interface to hold the
 # default route (see the routefix provision below) so the DROP lands there and
 # lima0:80 stays reachable — that lima0 address is what we publish as the apihost.
-LIMA_CONFIG="$(mktemp -t trustant-lima-XXXX).yaml"
-trap 'rm -f "$LIMA_CONFIG"' EXIT
+# A private temp directory holds the config: `mktemp -t ...`.yaml named a file
+# mktemp never created (and left the created one behind), so the path was
+# predictable and the real temp file leaked.
+LIMA_CONFIG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/trustant-lima.XXXXXX")" || fail "could not create a temp directory for the Lima config"
+trap 'rm -rf "$LIMA_CONFIG_DIR"' EXIT
+LIMA_CONFIG="$LIMA_CONFIG_DIR/trudev.yaml"
 
 # The mount is writable and lands at the same path inside the VM as on the host,
 # so a guest user with the host's UID (created in install_package) owns the files.

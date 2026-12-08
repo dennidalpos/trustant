@@ -17,11 +17,11 @@
 # Ship a rebuilt binary (plus start.sh, .env and trustant.json) on top of the
 # image already recorded in oplugins-truinst/opsroot.json.
 #
-# WHY: image/image.sh takes ~20 minutes -- npm install/build for
+# WHY: image/image.sh takes ~20 minutes -- npm ci/build for
 # acp, npm ci/test/build/pack for the nested pi-acp fork, and three
 # staged MCP context dirs, all before the first docker build line. When only the
 # Go binary, the container entrypoint, the image .env or the base trustant.json
-# changed, none of that work is needed. Layering those four files onto the
+# changed, none of that work is needed. Layering those files (plus the legal texts) onto the
 # existing image with `FROM <that image>` takes a minute or two instead.
 set -euo pipefail
 
@@ -56,11 +56,35 @@ base_tag() {
 #
 # WHY remote: build.sh deletes every local build tag on each build, so a local
 # count is always 1 and every hotfix would collide on -1.
+#
+# ls-remote runs on its own so a network or auth failure is reported instead of
+# dying silently inside a pipeline under pipefail. The base tag must be on the
+# remote (a hotfix layers onto a published build), and the next number is
+# max(n)+1 over refs/tags/<base>-<n> only, so neither the base tag itself nor
+# a gap left by a deleted hotfix tag makes two hotfixes collide.
 next_hotfix_tag() {
-    local base="$1" n
-    n="$(git ls-remote --tags origin "refs/tags/${base}*" 2>/dev/null |
-        sed 's|.*refs/tags/||' | grep -v '\^{}' | sort -u | wc -l | tr -d ' ')"
-    echo "${base}-${n}"
+    local base="$1" refs ref n max=0 found=false
+    if ! refs="$(git ls-remote --tags origin "refs/tags/${base}" "refs/tags/${base}-*")"; then
+        echo "Cannot list the tags on origin (git ls-remote failed)." >&2
+        exit 1
+    fi
+    while read -r _ ref; do
+        ref="${ref%^\{\}}"
+        if [ "$ref" = "refs/tags/${base}" ]; then
+            found=true
+            continue
+        fi
+        n="${ref#"refs/tags/${base}-"}"
+        if [[ "$n" =~ ^[0-9]+$ ]] && ((10#$n > max)); then
+            max=$((10#$n))
+        fi
+    done <<<"$refs"
+    if [ "$found" != true ]; then
+        echo "Base tag ${base} is not on origin." >&2
+        echo "Push it first: git push origin ${base}" >&2
+        exit 1
+    fi
+    echo "${base}-$((max + 1))"
 }
 
 # Create the tag. Never writes opsroot.json and never commits: opsroot keeps
@@ -92,7 +116,7 @@ resolve_tag() {
         tag="${GITHUB_REF#refs/tags/}"
     fi
     if [ -z "$tag" ]; then
-        tag="$(git tag -l "${KEY}_*" | head -1)"
+        tag="$(git tag -l "${KEY}_*" --sort=-creatordate | head -1)"
     fi
     if ! [[ "$tag" =~ -[0-9]+$ ]]; then
         echo "Not a hotfix tag: '${tag:-<none>}'" >&2
@@ -198,7 +222,7 @@ detect_kubectl() {
 
 usage() {
     local tag
-    tag="$(git tag -l "${KEY}_*" | head -1)"
+    tag="$(git tag -l "${KEY}_*" --sort=-creatordate | head -1)"
     cat <<'USAGE'
 Usage: ./hotfix.sh <mode> [--no-deploy]
 
