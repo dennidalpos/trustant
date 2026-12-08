@@ -55,6 +55,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 - `start.sh` unpacks Ollama into a staging directory and retries the extraction,
   so a transient read error no longer leaves a half-installed Ollama that the
   next start accepts.
+- `start.sh` removes stale CNI host-port rules again while it waits for
+  OpenWhisk, so a fresh install whose k3s restarts itself for the new node IP
+  no longer times out on `http://miniops.me`.
 - The development loop rebuilds when an embedded prompt in `assets/prompts`
   changes, and a Git index touched by the host no longer makes the build fail.
 - Pull, Publish push and the skills update take the runtime lock, and Pull

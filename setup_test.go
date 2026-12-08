@@ -239,7 +239,11 @@ curl() {
     fi
     case "${!#}" in
         http://miniops.me)
-            [[ "$FIXTURE_RESPONSE" != no-ingress ]]
+            case "$FIXTURE_RESPONSE" in
+                no-ingress) return 7 ;;
+                # Answers only once a prune between probe rounds ran.
+                stale-rule) [[ -e "$FIXTURE_DIR/pruned" ]] ;;
+            esac
             ;;
         http://miniops.me/api/info)
             if [[ "$FIXTURE_RESPONSE" == wrong-backend ]]; then
@@ -262,7 +266,12 @@ jq() {
         *) return 1 ;;
     esac
 }
-prune_stale_hostport_chains() { :; }
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+# The first call happens before any probe; only a later one clears the rule.
+prune_stale_hostport_chains() {
+    echo prune >>"$FIXTURE_DIR/prunes"
+    if [[ $(wc -l <"$FIXTURE_DIR/prunes") -gt 1 ]]; then : >"$FIXTURE_DIR/pruned"; fi
+}
 export -f seq sleep curl jq prune_stale_hostport_chains
 `
 	for _, tc := range []struct {
@@ -270,11 +279,13 @@ export -f seq sleep curl jq prune_stale_hostport_chains
 		succeeds          bool
 	}{
 		{"ready", "OpenWhisk is serving on http://miniops.me in the VM", true},
-		{"no-ingress", "http://miniops.me never answered", false},
+		{"stale-rule", "OpenWhisk is serving on http://miniops.me in the VM", true},
+		{"no-ingress", "http://miniops.me never answered in the VM", false},
 		{"wrong-backend", "never reported description OpenWhisk (last: Other service)", false},
 	} {
 		t.Run(tc.response, func(t *testing.T) {
 			t.Setenv("FIXTURE_RESPONSE", tc.response)
+			t.Setenv("FIXTURE_DIR", t.TempDir())
 			output, err := runStartupFixture(t, fixture+"\nwait_for_openwhisk() {\n"+body+"\n}\nwait_for_openwhisk\n")
 			if (err == nil) != tc.succeeds || !strings.Contains(output, tc.message) {
 				t.Fatalf("readiness err = %v, want success = %t and output containing %q\n%s", err, tc.succeeds, tc.message, output)

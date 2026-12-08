@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (25 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 11, not ported 31, partly ported 2, ported 12, untriaged 3.
+Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported 13.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -85,9 +85,9 @@ Summary: equivalent 3, not applicable 11, not ported 31, partly ported 2, ported
 | `c5e98d7b` | 2026-12-08 | start.sh: stage and retry the ollama extraction; a half-install is no longer accepted (#285) | ported | start.sh unpacks the ollama tarball into a staging dir, retries 3 times, and requires ollama.service for "already installed" (#285; ported 2026-12-08 to the fork's start.sh, setup_test.go and spec/start.md). |
 | `f5484805` | 2026-12-08 | MCP publish view: Change also offers Create App on the license host | not ported | MCP publish view offers Create App on the license host (MCP server); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
 | `8db31df5` | 2026-12-08 | start.sh: kill leftover trudev VMs; trumcp --up: retry connection errors (#290) | not ported | start.sh kills leftover trudev Lima hostagents that make :8910 flap, and trumcp --up retries connection errors (#290); the trumcp part does not apply (no MCP server) and the Lima part was not ported: it cannot be tested without a Mac (owner decision, 2026-12-08). |
-| `387e9ff3` | 2026-12-08 | MCP views: notice when the host refuses view tool calls; detect the Store build of Claude Desktop (#292) | untriaged |  |
-| `0b5e4ea9` | 2026-12-08 | start.sh: prune stale CNI host-port rules before waiting for OpenWhisk (#294) | untriaged |  |
-| `25df65bb` | 2026-12-08 | start.ps1: install trumcp.exe over a running one by renaming it aside (#296) | untriaged |  |
+| `387e9ff3` | 2026-12-08 | MCP views: notice when the host refuses view tool calls; detect the Store build of Claude Desktop (#292) | not ported | MCP views show a notice when the host refuses view tool calls, and trumcp/start.ps1 detect the Microsoft Store build of Claude Desktop (#292); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
+| `0b5e4ea9` | 2026-12-08 | start.sh: prune stale CNI host-port rules before waiting for OpenWhisk (#294) | ported | start.sh prunes stale CNI-HOSTPORT-DNAT rules left by k3s's node-IP self-restart on a fresh install (#294); ported 2026-12-09 by running the fork's existing prune_stale_hostport_chains (#93) between rounds of 10 stage-1 probes instead of a second copy in the guest script; spec/start.md and tests/fresh-install-hostports.md adapted. |
+| `25df65bb` | 2026-12-08 | start.ps1: install trumcp.exe over a running one by renaming it aside (#296) | not ported | start.ps1 installs trumcp.exe over a running one by renaming it aside (#296); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
 
 ## `acp/`
 

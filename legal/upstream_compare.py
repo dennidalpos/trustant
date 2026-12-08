@@ -211,6 +211,9 @@ UPSTREAM_COMMITS = {
     "c5e98d7b": ("ported", "start.sh unpacks the ollama tarball into a staging dir, retries 3 times, and requires ollama.service for \"already installed\" (#285; ported 2026-12-08 to the fork's start.sh, setup_test.go and spec/start.md)."),
     "f5484805": ("not ported", "MCP publish view offers Create App on the license host (MCP server); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08)."),
     "8db31df5": ("not ported", "start.sh kills leftover trudev Lima hostagents that make :8910 flap, and trumcp --up retries connection errors (#290); the trumcp part does not apply (no MCP server) and the Lima part was not ported: it cannot be tested without a Mac (owner decision, 2026-12-08)."),
+    "387e9ff3": ("not ported", "MCP views show a notice when the host refuses view tool calls, and trumcp/start.ps1 detect the Microsoft Store build of Claude Desktop (#292); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09)."),
+    "0b5e4ea9": ("ported", "start.sh prunes stale CNI-HOSTPORT-DNAT rules left by k3s's node-IP self-restart on a fresh install (#294); ported 2026-12-09 by running the fork's existing prune_stale_hostport_chains (#93) between rounds of 10 stage-1 probes instead of a second copy in the guest script; spec/start.md and tests/fresh-install-hostports.md adapted."),
+    "25df65bb": ("not ported", "start.ps1 installs trumcp.exe over a running one by renaming it aside (#296); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09)."),
 }
 
 

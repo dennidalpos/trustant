@@ -825,17 +825,30 @@ wait_for_openwhisk() {
 grep -qE '\bminiops\.me\b' /etc/hosts || echo "127.0.0.1 miniops.me" >> /etc/hosts
 GUEST
   echo "--- Waiting for OpenWhisk on http://miniops.me${where} ---"
-  run_guest bash -euo pipefail -s <<'GUEST'
-TRIES=150      # x4s = 10 minutes per stage
-DELAY=4
-
-up=0
-for _ in $(seq 1 $TRIES); do
-  if curl --resolve miniops.me:80:127.0.0.1 -fsS -m 5 -o /dev/null http://miniops.me; then up=1; break; fi
-  sleep $DELAY
+  # Stage 1 runs in 15 rounds of 10 probes (x4s = 10 minutes), pruning again
+  # between rounds. On a fresh install the package's preloaded cluster was
+  # built with another node IP: k3s exits on purpose once it sees the change
+  # and systemd restarts it, skipping the CNI teardown, so stale hostPort rules
+  # can appear after the prune above, ahead of the new pods' rules (upstream
+  # #294). The prune is idempotent and leaves live sandboxes alone.
+  local round=0 up=false
+  while [ "$round" -lt 15 ]; do
+    round=$((round + 1))
+    if run_guest bash -euo pipefail -s <<'GUEST'
+for _ in $(seq 1 10); do
+  if curl --resolve miniops.me:80:127.0.0.1 -fsS -m 5 -o /dev/null http://miniops.me; then exit 0; fi
+  sleep 4
 done
-[ "$up" = 1 ] || { echo "http://miniops.me never answered" >&2; exit 1; }
-echo "http://miniops.me is answering"
+exit 1
+GUEST
+    then up=true; break; fi
+    if [ "$round" -lt 15 ]; then prune_stale_hostport_chains; fi
+  done
+  $up || fail "http://miniops.me never answered${where}"
+  echo "http://miniops.me is answering"
+  run_guest bash -euo pipefail -s <<'GUEST'
+TRIES=150      # x4s = 10 minutes
+DELAY=4
 
 ready=0
 for _ in $(seq 1 $TRIES); do

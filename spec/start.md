@@ -469,6 +469,31 @@ routing.
 Each stage retries every 4s for up to 10 minutes and then aborts the run with the
 stage that timed out (the second one also reporting the last description seen).
 
+**Stale host-port rules on a fresh install (issue #294).** The truserverless
+package ships a preloaded k3s state built on a machine with another node IP
+(`10.1.0.218` at the time of writing). On its first start in a new VM or distro
+k3s brings up the snapshot's `svclb-traefik` (hostPorts 80/443) and
+`svclb-apihost-proxy` (8080) pods, and the CNI `portmap` plugin writes their
+`CNI-HOSTPORT-DNAT` rules. Seconds later k3s logs `NodeIPs changed for the node`
+and **exits with status 1 on purpose** so systemd restarts it; that exit skips
+the CNI teardown. The restarted k3s recreates the pods with new IPs and appends
+their rules *behind* the stale ones, and iptables takes the first match: `:80`
+is DNATed to a dead pod IP (soon reused by another pod, which refuses it), so
+stage 1 would never pass. `start.sh` runs `prune_stale_hostport_chains` (see
+"OpenWhisk probe after a restart" above, #93) before the first probe and, because
+k3s may still be mid-restart at that point, runs stage 1 in 15 rounds of 10
+probes and prunes again between rounds. The prune lists the Ready sandboxes
+(`k3s crictl pods --state ready -q --no-trunc`) and, for every
+`CNI-HOSTPORT-DNAT` rule whose sandbox id (the `id:` in the portmap comment) is
+not among them, deletes the rule and flushes and deletes its `CNI-DN-*` chain,
+printing `removing stale hostPort chain <chain> (sandbox <id>)`. Rules are
+matched by sandbox id, never by IP, so a live pod that reuses an old address is
+never touched. The step is idempotent and never fatal. The ideal fix is in the
+package's postinst (another repo); this keeps `start.sh` self-healing until
+then. Ported from upstream 0b5e4ea9, reusing the fork's existing prune instead
+of a second copy inside the guest script.
+Manual scenario: [tests/fresh-install-hostports.md](../tests/fresh-install-hostports.md).
+
 ## GitHub CLI availability in the VM
 
 `start.sh` must explicitly ensure GitHub CLI is installed in the VM with
