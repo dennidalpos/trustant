@@ -13,6 +13,7 @@
     "test:envtable": "node --test tests/envtable.test.mjs",
     "test:web-modules": "node --test tests/web-modules.test.mjs",
     "test:tailwind-css": "node --test tests/tailwind-css.test.mjs",
+    "test:e2e": "playwright test -c tests/playwright.config.mjs",
     "build:css": "tailwindcss -i assets/styles/tailwind.input.css -o web/tailwind.css --minify"
   },
   "devDependencies": {

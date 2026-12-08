@@ -182,7 +182,6 @@ The Go server loads a mandatory `.env` from its current directory. Startup seeds
 | `AIP_REGISTER_URL` | Registration UI base URL |
 | `AIP_BASE_URL` | Credits and top-up API base URL |
 | `GIT_USER`, `GIT_EMAIL` | Git identity defaults validated by setup; app configuration also carries Git identity |
-| `GITHUB_TOKEN` | Optional helper credential; the template placeholder is not a working token |
 
 The first five variables are required by the server's `loadEnv` function in [preflight.go](../preflight.go). `OPENAI_BASE_URL` and `OPENAI_API_KEY` are not mandatory server variables; the selected provider is stored in workspace configuration and credentials are propagated to the assistant runtime.
 

@@ -64,10 +64,6 @@ SECTIONS = [
     ("vendored", "SOURCES VENDORED IN THIS REPOSITORY",
      "Directories that are plain files of this repository (not submodules), so\n"
      "the repository commit pins them. Image inclusion depends on the build path."),
-    ("submodule", "GIT SUBMODULES",
-     "Sources tracked by this repository. Image inclusion depends on the\n"
-     "build or runtime path; these entries do not assert that every submodule\n"
-     "is copied into the image."),
     ("npm-acp", "TRUACP (acp) - NPM PRODUCTION DEPENDENCIES",
      "Full production tree of acp/package-lock.json, bundled into truacp.cjs\n"
      "and the TruACP web UI."),
@@ -463,8 +459,6 @@ def component_records(comps):
         if c["section"] == "dev":
             obligation = "Development input; not identified as a shipped runtime by this inventory."
         record = {key: c[key] for key in ("section", "name", "version", "license", "homepage")}
-        if c.get("revision"):
-            record["revision"] = c["revision"]
         record.update(source=source, status=status, obligation=obligation,
                       evidence=[dict(file=os.path.basename(p),
                                      sha256=hashlib.sha256(read_text(p).encode("utf-8")).hexdigest())
@@ -480,14 +474,6 @@ def components():
     prereq = prereq_versions()
 
     for c in comps:
-        if c["section"] == "submodule" and c["fetch"].startswith("path:"):
-            directory = rel(c["fetch"][5:])
-            result = subprocess.run(["git", "-C", directory, "rev-parse", "HEAD"],
-                                    capture_output=True, text=True)
-            if result.returncode:
-                die("cannot resolve source revision of " + c["name"])
-            c["revision"] = result.stdout.strip()
-            c["version"] += "@" + c["revision"][:12]
         if c["version"] != "*":
             continue
         if c["section"] == "go":

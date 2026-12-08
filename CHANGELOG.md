@@ -5,6 +5,79 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ## Unreleased
 
+### Security
+
+- The terminal accepts a WebSocket upgrade without `Sec-Fetch-Site` only from
+  the exact host it was opened on; an app page on a sibling host can no longer
+  open a shell.
+- The application list escapes every link and handler it builds: a publish
+  user or repository URL can no longer inject markup. The server also rejects a
+  production `OPS_USER` that is not a DNS label and skips workspace folders
+  whose name is not a valid app name.
+- The launch popup validates variable names and values like the env editor,
+  so a bad answer can no longer break every later `.env` regeneration.
+- `/api/version` omits the `ops -info` table and the branch for requests
+  without a session when authentication is on.
+- The file viewer refuses FIFOs and devices instead of hanging, and the
+  development and production `OPS_PASSWORD` are masked in the Env table.
+- TruACP filters more credential names (access keys, private keys, PATs) from
+  the browser shell, resolves symlinks before its secret-path check, and pi-acp
+  no longer crashes on a broken pipe to a dead Pi process.
+- `start.sh`, `setup.sh` and the image harden temporary files, verify the
+  PostgreSQL apt key fingerprint, write the in-cluster kubeconfig privately and
+  replace the `kube-secret` in place; the image workflow no longer keeps Git
+  credentials after checkout.
+
+### Changed
+
+- Configure shows the context size and maximum output that the provider
+  reports for each model (OpenRouter, vLLM, Groq, Mistral, LiteLLM,
+  Gemini-style endpoints and Ollama), offers context presets capped at the
+  provider maximum and marks whether each value comes from the provider or the
+  user. The default limits are no longer saved as custom values, and saved old
+  defaults are replaced on the next refresh.
+- The first-time Private AI dialog stores only the limits the endpoint reports,
+  instead of writing 131072 / 32768 for every model.
+- TruACP shows at once that New session is starting: the old transcript is
+  hidden behind "Starting a new session…" with a spinner until the server
+  answers, and comes back with the error if the start fails.
+
+### Fixed
+
+- The OpenWhisk invoker pool is sized to the node's memory, both by `run.sh`
+  and by the server at startup (also in the release image), so action pods no
+  longer wait Pending for minutes after a deploy on an 8 GB node. Set
+  `TRUSTANT_INVOKER_POOL_FIT=0` to keep the preset pool. The launch retries the
+  login while OpenWhisk answers "Response not yet ready".
+- `run.sh` kills a `kubefwd` that ignores the interrupt and removes the
+  entries it added to `/etc/hosts`, also after a closed terminal or an unclean
+  shutdown.
+- `start.sh` unpacks Ollama into a staging directory and retries the extraction,
+  so a transient read error no longer leaves a half-installed Ollama that the
+  next start accepts.
+- The development loop rebuilds when an embedded prompt in `assets/prompts`
+  changes, and a Git index touched by the host no longer makes the build fail.
+- Pull, Publish push and the skills update take the runtime lock, and Pull
+  refuses to move a branch that changed meanwhile, so a concurrent save is no
+  longer overwritten. `ops` commands get time limits (deploy 30 min, others
+  5 min) except `ops ide devel`.
+- Process-group kills check the group number and ownership, a failed launch
+  clears the active-app marker, and Revert reports a failed redeploy.
+- Generated commits (ignore file, scaffold, skills) commit only their own
+  files instead of the whole index.
+- Two GitHub logins can no longer run at once; app creation rolls back when its
+  configuration cannot be saved; Provision no longer stores the local password
+  for a user that already exists on the target.
+- License host checks ignore default ports and a trailing dot; the public
+  status check caches failures briefly.
+- `ops ide undeploy` keeps the deployment record and fails when a delete
+  fails, `--dry-run` deploys nothing, and a failed package deploy no longer
+  strands queued artifacts.
+- `start.sh` rejects unknown options and has `--help`; `build.sh` refuses a
+  dirty tree and commits only `opsroot.json` before tagging; `hotfix.sh`
+  numbers hotfixes from the remote tags; `run.sh` removes only the kubefwd
+  lines from `/etc/hosts` instead of restoring an old copy.
+
 ## trustant_v1.1.4_26.340.2256
 
 ### Changed

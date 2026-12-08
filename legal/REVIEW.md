@@ -8,25 +8,35 @@ of a published image.
 
 ## Registers and evidence
 
-- [DEPS](../DEPS) lists 480 build, runtime and development inputs by component,
+- [DEPS](../DEPS) lists the build, runtime and development inputs by component,
   version, declared SPDX expression and upstream homepage.
 - [COMPONENTS.json](COMPONENTS.json) records each input's source selector,
   evidence status, normalized-text SHA-256 hashes of collected legal files,
-  and obligations to review. Submodule records include the checked-out commit.
+  and obligations to review. Vendored records name the source directory.
 - [NOTICE](../NOTICE) preserves collected component license and NOTICE texts,
   including component-specific conditions and multiline attributions.
 - [LICENSE](../LICENSE) starts with Trustant's AGPL text and includes the 32
   SPDX/license-reference texts named in DEPS. An SPDX text does not replace a
   component's own copyright notice.
 
-The generator collected license files for 445 entries. Another 26 entries have
-only declared metadata: the 25 direct Ubuntu/build-stage entries and the
-Windows-only zip helper. Nine entries are development-only. These are inventory
-entries, not unique installed packages; dependencies may occur in several trees.
-`license-files-collected` means the source file was retrieved, not that every
-upstream licensing statement was legally validated.
+The counts below are those of COMPONENTS.json at its last regeneration
+(2026-12-08) and change with every `./scripts/deps.sh` run; recompute them from
+the `status` and `section` fields of `components` in COMPONENTS.json:
 
-The 305 npm production-tree entries come from the four committed lockfiles.
+```sh
+python -c "import json,collections; c=json.load(open('legal/COMPONENTS.json'))['components']; print(len(c), collections.Counter(x['status'] for x in c), collections.Counter(x['section'] for x in c))"
+```
+
+COMPONENTS.json holds 501 entries. The generator collected license files for
+459 of them. Another 26 entries have only declared metadata: the 25 direct
+Ubuntu/build-stage entries and the Windows-only zip helper. Sixteen entries are
+development-only. These are inventory entries, not unique installed packages;
+dependencies may occur in several trees. `license-files-collected` means the
+source file was retrieved, not that every upstream licensing statement was
+legally validated.
+
+The 297 npm production-tree entries (sections `npm-acp`, `npm-piacp`,
+`npm-mcp` and `npm-reactmcp`) come from the four committed lockfiles.
 The 87 pinned Python application packages were checked against PyPI release
 metadata: 45 supplied SPDX expressions, all matching the declared expressions;
 the other 42 need their legacy metadata and original files to be interpreted.
@@ -131,13 +141,14 @@ third-party source is known. Their individual authorship was not traced.
 Decisions of the provenance review (task GOV02-ASSET-PROVENANCE). First-party
 means confirmed by the repository owner, not inferred from the repository
 history or its headers. `intro.png` and `web/wa-trustant.jpeg`, listed earlier
-in this register, are no longer tracked and were removed from it.
+in this register, are no longer tracked and were removed from it. So are
+`web/logo-trustant.png`, `web/trustant.png` (identical copies of
+`web/trustant-head.png`), `web/trustant-logo.png` and
+`web/trustant-logo-small.png`, which nothing referenced.
 
 | Asset | SHA-256 | Decision |
 |---|---|---|
-| `web/logo-trustant.png`, `web/trustant-head.png`, `web/trustant.png` | `6843d0682cbfb3deee6439bdb8211adb24b2a61b5b7e82a5c4eb7643c77a0540` | First-party Trustant mark (hexagon with a T); the three files are identical. Confirmed by the owner. |
-| `web/trustant-logo.png` | `bfdde3b38d2eaeac1dcc63db41abdd5d411de1d2b82097241df1c4c215d42bf4` | First-party Trustant artwork, confirmed by the owner. |
-| `web/trustant-logo-small.png` | `e5ad92afcef328909c0cd5be8af0b388bd7616dbba25e946b1a54202aba13368` | First-party Trustant artwork, confirmed by the owner. |
+| `web/trustant-head.png` | `6843d0682cbfb3deee6439bdb8211adb24b2a61b5b7e82a5c4eb7643c77a0540` | First-party Trustant mark (hexagon with a T). Confirmed by the owner. |
 | `web/trustant-logo.svg` | `4634c3087e71f577325131fab2dd4faa285f1d6a679d66bd563b982c93a4990b` | First-party Trustant artwork, confirmed by the owner. |
 | `web/favicon.ico` | `5cc2560eddb2d9f841e425f3dfc701a47b0fedf3d2b969730bcead80bfee06e6` | First-party project asset, confirmed by the owner. |
 | `spec/git-pull-flow.svg` | `e565c6ced55777c900e0705d05e965b78aa2062ff9ce22fb055d3f9f116c270e` | First-party diagram of the project, confirmed by the owner. |

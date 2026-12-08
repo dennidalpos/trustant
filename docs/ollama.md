@@ -63,9 +63,9 @@ Waits that depend on the speed of the machine have generous defaults, so a slow 
 | Dev server and agent ports after a launch (4096 and 5173) | 120 s each |
 | Dev server after a redeploy | 120 s |
 | Previous dev server to release its port | 30 s |
-| Pulling one model (internal Ollama only) | 600 s |
+| Pulling one model (internal Ollama only) | 600 s without a progress message (no limit on the whole download) |
 
-To stretch all of them except the model pull, set `TRUSTANT_TIMEOUT_FACTOR` in `.env` (or the environment of the server). `2` doubles every wait, `1` keeps the defaults, values above `10` are capped at `10`, and an invalid value counts as `1`.
+To stretch all of them, the model pull included, set `TRUSTANT_TIMEOUT_FACTOR` in `.env` (or the environment of the server). `2` doubles every wait, `1` keeps the defaults, values above `10` are capped at `10`, and an invalid value counts as `1`.
 
 ```bash
 TRUSTANT_TIMEOUT_FACTOR=2

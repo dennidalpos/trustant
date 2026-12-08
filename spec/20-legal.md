@@ -128,6 +128,6 @@ root diff against `upstream/main`, plus the list of upstream commits the fork do
 hand-written status (`ported`, `equivalent`, `not ported`, `not applicable`; `untriaged` until an entry is added to
 `UPSTREAM_COMMITS`). The original moved its tree to `main/` and renamed its module on 2026-11-27; the script
 finds the directory holding its `go.mod` and compares paths relative to it. Unknown arguments exit with the
-usage instead of rewriting the report. Run it with `legal/vendored_changes.py` whenever `acp/`, `oplugins/`, `skills/` or
-`mcp/` change and after an upstream sync; `--check` exits 1 when the report is out of date and `--offline` skips the
+usage instead of rewriting the report. Run it with `legal/vendored_changes.py` whenever `acp/`, `oplugins/`,
+`oplugins-truinst/`, `skills/` or `mcp/` change and after an upstream sync; `--check` exits 1 when the report is out of date and `--offline` skips the
 network. Reasons are hand-written in `REASONS` inside the script.
