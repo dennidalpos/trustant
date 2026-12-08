@@ -2236,7 +2236,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 603 commits upstream lacks, upstream has 80 the fork lacks.
+- Merge base `b901510`; the fork has 607 commits upstream lacks, upstream has 80 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2248,7 +2248,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.agents/skills/review-checklist/SKILL.md` | A | +12/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.agents/skills/secondbrain-context/SKILL.md` | A | +10/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.air-deploy.toml` | D | +0/-43 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>0891295e 2026-11-25 Migra Air a build.entrypoint e salta ollama locale con endpoint remoto |
-| `.air.toml` | M | +10/-4 | **yes** | 3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>0891295e 2026-11-25 Migra Air a build.entrypoint e salta ollama locale con endpoint remoto |
+| `.air.toml` | M | +16/-5 | **yes** | e491884f 2026-12-08 Dev loop: build with -buildvcs=false (upstream 4f73e0ae)<br>3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>... and 1 more |
 | `.claude/settings.json` | M | +0/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `.claude/skills/changelog-entry/SKILL.md` | A | +11/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
 | `.claude/skills/ci-failure-triage/SKILL.md` | A | +12/-0 |  | 8adb5f33 2026-11-25 Aggiunge le skill di progetto per gli agenti (.agents e .claude/skills) |
@@ -2379,7 +2379,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +472/-0 |  | 4c5ae03e 2026-12-08 TruACP: show at once that New session is starting<br>187027b5 2026-12-08 Legal: triage the upstream commits of 2026-12-07<br>... and 31 more |
+| `legal/upstream_compare.py` | A | +486/-0 |  | fb1ca713 2026-12-08 Legal: triage the upstream commits of 2026-12-08<br>4c5ae03e 2026-12-08 TruACP: show at once that New session is starting<br>... and 32 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2426,7 +2426,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `repo.go` | M | +335/-93 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 14 more |
 | `repo_user_test.go` | A | +154/-0 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
-| `run.sh` | M | +265/-41 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>... and 11 more |
+| `run.sh` | M | +335/-67 |  | bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 12 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
@@ -2443,7 +2443,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +195/-49 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 29 more |
-| `setup_test.go` | M | +421/-56 | **yes** | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 14 more |
+| `setup_test.go` | M | +467/-65 | **yes** | 055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 16 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
@@ -2489,9 +2489,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/openserverless-instructions.md` | M | +93/-235 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>... and 4 more |
 | `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/run.md` | M | +73/-21 |  | 4b95d43f 2026-12-08 Spec: explain the cron-init pod in Error after a cluster restart<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 7 more |
+| `spec/run.md` | M | +89/-26 |  | bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>4b95d43f 2026-12-08 Spec: explain the cron-init pod in Error after a cluster restart<br>... and 8 more |
 | `spec/setup.md` | M | +106/-49 |  | 41648af6 2026-12-06 Spec: npm's allowScripts notice in setup is not a block (#236)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 14 more |
-| `spec/start.md` | M | +159/-106 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 18 more |
+| `spec/start.md` | M | +171/-106 |  | 055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac<br>... and 19 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `spec/trustant-pi-runtime.md` | M | +15/-18 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
@@ -2500,7 +2500,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +10/-13 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `start.sh` | M | +213/-200 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 13 more |
+| `start.sh` | M | +242/-203 |  | 055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 14 more |
 | `start_script_test.go` | M | +485/-7 | **yes** | 1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
