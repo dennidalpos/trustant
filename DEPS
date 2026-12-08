@@ -65,14 +65,14 @@ the repository commit pins them. Image inclusion depends on the build path.
 
 NAME                                                     VERSION            LICENSE            HOMEPAGE
 ----                                                     -------            -------            --------
-acp (TruACP)                                             vendored           AGPL-3.0-or-later  https://github.com/dennidalpos/trustant
-mcp (openserverless-mcp)                                 main               Apache-2.0         https://github.com/trustant/openserverless-mcp
+acp (TruACP)                                             vendored           AGPL-3.0-or-later  https://github.com/trustant/trustant-acp
+mcp (openserverless-mcp, baseline baf1400)               baf1400            Apache-2.0         https://github.com/trustant/openserverless-mcp
 obsidian-agent-client (origin of acp, upstream 0.11.0)   0.11.0             Apache-2.0         https://github.com/RAIT-09/obsidian-agent-client
-oplugins (openserverless-task)                           0.9.0              Apache-2.0         https://github.com/trustable-ai/openserverless-task
+oplugins (openserverless-task, baseline 27b281e)         27b281e            Apache-2.0         https://github.com/trustable-ai/openserverless-task
 oplugins-truinst (formerly a gitlink, baseline b65d58d)  b65d58d            AGPL-3.0-or-later  https://github.com/trustant/oplugins-truinst
 pi-acp (fork, vendored in acp/pi-acp)                    0.0.31-trustant.1  MIT                https://github.com/trustant/pi-acp
 pi-acp (upstream svkozak/pi-acp, base of the fork)       0.0.31             MIT                https://github.com/svkozak/pi-acp
-skills                                                   main               Apache-2.0         https://github.com/trustable-ai/skills
+skills (baseline 56d349b)                                56d349b            Apache-2.0         https://github.com/trustable-ai/skills
 
 
 5. TRUACP (acp) - NPM PRODUCTION DEPENDENCIES

@@ -1376,7 +1376,7 @@ acp (TruACP) vendored (AGPL-3.0-or-later)
   | Files derived from it carry a notice in their header, and the changes made by
   | Nuvolaris Inc. are tracked per file in ../legal/VENDORED.md. See UPSTREAM.md.
 
-mcp (openserverless-mcp) main (Apache-2.0)
+mcp (openserverless-mcp, baseline baf1400) baf1400 (Apache-2.0)
 
   LICENSE FILE: LICENSE
   |                                  Apache License
@@ -1798,7 +1798,7 @@ obsidian-agent-client (origin of acp, upstream 0.11.0) 0.11.0 (Apache-2.0)
   | obsidian-agent-client
   | Copyright 2025-2026 RAIT-09
 
-oplugins (openserverless-task) 0.9.0 (Apache-2.0)
+oplugins (openserverless-task, baseline 27b281e) 27b281e (Apache-2.0)
 
   LICENSE FILE: LICENSE
   |                                  Apache License
@@ -3064,7 +3064,7 @@ pi-acp (upstream svkozak/pi-acp, base of the fork) 0.0.31 (MIT)
   | OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   | SOFTWARE.
 
-skills main (Apache-2.0)
+skills (baseline 56d349b) 56d349b (Apache-2.0)
 
   LICENSE FILE: LICENSE
   |                                  Apache License
@@ -10790,8 +10790,8 @@ Node.js (NodeSource) 24.x (MIT)
   Copyright 1991 by the Massachusetts Institute of Technology
   Copyright (c) 1997-date Stuart Langridge
   Copyright (c) 2015-present libuv project contributors.
-  Copyright 2017 - 2025 R. Thomas
-  Copyright 2017 - 2025 Quarkslab
+  Copyright 2017 - 2026 R. Thomas
+  Copyright 2017 - 2026 Quarkslab
   Copyright Fedor Indutny, 2018.
   Copyright © Corepack contributors**
   Copyright (c) Matteo Collina and Undici contributors
@@ -12020,8 +12020,8 @@ Node.js (NodeSource) 24.x (MIT)
   |           same "printed page" as the copyright notice for easier
   |           identification within third-party archives.
   |
-  |        Copyright 2017 - 2025 R. Thomas
-  |        Copyright 2017 - 2025 Quarkslab
+  |        Copyright 2017 - 2026 R. Thomas
+  |        Copyright 2017 - 2026 Quarkslab
   |
   |        Licensed under the Apache License, Version 2.0 (the "License");
   |        you may not use this file except in compliance with the License.
