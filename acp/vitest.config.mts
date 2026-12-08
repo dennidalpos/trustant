@@ -8,6 +8,8 @@ export default defineConfig({
 		environment: "node",
 		include: [
 			"test/**/*.test.ts",
+			// React component tests (renderToStaticMarkup) are .tsx.
+			"test/**/*.test.tsx",
 			...(process.env.TRUSTANT_PI_AI_DIR
 				? ["test/provider-stream.integration.ts"]
 				: []),

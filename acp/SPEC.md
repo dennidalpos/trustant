@@ -558,7 +558,10 @@ The chat UI connects to a default agent and lets the user switch:
   resize and when header children change (agent switch). The host clamps its
   divider to that width, so the panel cannot shrink further.
 - **New session** is the prominent, non-wrapping header action that creates a
-  fresh session in the current cwd. **Sessions** lists resumable Pi sessions and
+  fresh session in the current cwd. From the click until the server answers it
+  is disabled and `aria-busy`, the transcript is hidden behind "Starting a new
+  session…" and the status line shows the same text with a spinner; on failure
+  the previous transcript returns with the error. **Sessions** lists resumable Pi sessions and
   loads the selected one through ACP `session/load`. The managed header does not
   render the launch-time cwd: an app is already scoped to its workbench and the
   absolute server path provides no useful user action.

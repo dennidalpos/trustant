@@ -37,4 +37,19 @@ describe("header action button", () => {
 		expect(markup).toContain("<svg");
 		expect(markup).not.toContain(">Open notebook</button>");
 	});
+
+	it("passes aria-busy through while an action is in progress", () => {
+		// ChatApp marks "New session" busy until the server answers (#257).
+		const markup = renderToStaticMarkup(
+			<HeaderActionButton
+				icon="new-session"
+				label="New session"
+				aria-busy={true}
+				disabled
+			/>,
+		);
+
+		expect(markup).toContain('aria-busy="true"');
+		expect(markup).toContain("disabled");
+	});
 });

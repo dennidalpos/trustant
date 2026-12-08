@@ -244,6 +244,10 @@ export function ChatApp(): React.ReactElement {
 	const [shellRunning, setShellRunning] = useState(false);
 	const [stopping, setStopping] = useState(false);
 	const [activity, setActivity] = useState<ActivityState | null>(null);
+	// True between a "New session" click and the server's answer (1-2 s on a
+	// warm pi). The old transcript is hidden at once and restored on failure:
+	// a disabled button alone looked like an ignored click (#257).
+	const [startingSession, setStartingSession] = useState(false);
 	const [streamStatus, setStreamStatus] =
 		useState<SessionStreamStatus>("live");
 	const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -1338,6 +1342,7 @@ export function ChatApp(): React.ReactElement {
 	const newChat = useCallback(async () => {
 		if (!agentId || busy || running) return;
 		setBusy(true);
+		setStartingSession(true);
 		setError(null);
 		try {
 			const session = await transport.newSession(agentId, projectDir);
@@ -1369,6 +1374,7 @@ export function ChatApp(): React.ReactElement {
 		} catch (e) {
 			setError(String((e as Error).message ?? e));
 		} finally {
+			setStartingSession(false);
 			setBusy(false);
 		}
 	}, [
@@ -2370,6 +2376,7 @@ export function ChatApp(): React.ReactElement {
 							icon="new-session"
 							label="New session"
 							className="secondary header-action new-session-action"
+							aria-busy={startingSession}
 							disabled={busy || running}
 							onClick={() => void newChat()}
 						/>
@@ -2803,7 +2810,10 @@ export function ChatApp(): React.ReactElement {
 				tabIndex={-1}
 				onScroll={handleChatScroll}
 			>
-				{turns.map((t, index) => (
+				{startingSession && (
+					<div className="empty">Starting a new session…</div>
+				)}
+				{!startingSession && turns.map((t, index) => (
 					<TurnView
 						key={t.id}
 						turn={t}
@@ -2896,7 +2906,7 @@ export function ChatApp(): React.ReactElement {
 						)}
 					</div>
 				)}
-				{ready && turns.length === 0 && !notebook && (
+				{ready && !startingSession && turns.length === 0 && !notebook && (
 					<div className="empty">
 						Connected to {agentName}. Send a message to start.
 					</div>
@@ -2904,6 +2914,12 @@ export function ChatApp(): React.ReactElement {
 			</div>
 
 			<div className="activity" role="status" aria-live="polite">
+				{startingSession && !running && !permission && (
+					<>
+						<span className="activity-spinner" aria-hidden="true" />
+						<span>Starting a new session…</span>
+					</>
+				)}
 				{(running || permission) && (
 					<>
 						{!permission && <span className="activity-spinner" aria-hidden="true" />}
