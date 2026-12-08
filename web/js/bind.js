@@ -192,11 +192,13 @@
                     <input type="text" value="${escapeHTML(b.name)}"
                         oninput="${g}.setName(${i}, this.value)"
                         placeholder="VARIABLE_NAME"
+                        aria-label="Import ${i + 1} variable name"
                         class="nu-input nu-mono text-xs flex-1" />
                     <span class="text-xs text-[color:var(--nu-muted)]">=</span>
                     <input type="text" value="${escapeHTML(b.pattern)}"
                         oninput="${g}.setPattern(${i}, this.value)"
                         placeholder="leave empty for an exact name, or use * "
+                        aria-label="Import ${i + 1} shared variable pattern"
                         class="nu-input nu-mono text-xs flex-1" />
                     <button type="button" onclick="${g}.remove(${i})"
                         class="nu-btn nu-btn-secondary nu-btn-compact">Remove</button>

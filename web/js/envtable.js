@@ -43,6 +43,19 @@
         }[c]));
     }
 
+    // The production password of an app is shown like the other secrets of the
+    // UI: only its last characters, and as a password field when it is edited.
+    function isSecret(v) {
+        return v.name === 'OPS_PASSWORD';
+    }
+
+    function maskValue(value) {
+        const text = value === undefined || value === null ? '' : String(value);
+        if (text === '') return '';
+        if (text.length <= 4) return '••••';
+        return '••••' + text.slice(-4);
+    }
+
     function stripInlineComment(value) {
         let quote = '';
         for (let i = 0; i < value.length; i++) {
@@ -168,11 +181,15 @@
         this.tbody.innerHTML = this.vars.map((v, i) => {
             const flag = this.highlightMissing && isMissing(v);
             const devClass = flag ? 'nu-input w-full px-2 py-1 text-xs border-red-500' : 'nu-input w-full px-2 py-1 text-xs';
+            const label = escapeHtml(v.name || `Variable ${i + 1}`);
+            const secret = isSecret(v);
+            const shown = (value) => escapeHtml(secret ? maskValue(value) : value);
+            const valueType = secret ? 'type="password" autocomplete="new-password"' : 'type="text"';
 
             const nameField = (this.readOnly || v.readonly || v.fixed)
                 ? `<span class="nu-code text-xs">${escapeHtml(v.name)}</span>`
                 : `<input type="text" value="${escapeHtml(v.name)}" onchange="${id}.update(${i}, 'name', this.value)"
-                    class="nu-input nu-code w-full px-2 py-1 text-xs">`;
+                    aria-label="Variable ${i + 1} name" class="nu-input nu-code w-full px-2 py-1 text-xs">`;
 
             // An imported variable takes its value from a shared variable another
             // application exports, so it is re-pointed with a pull-down rather
@@ -186,12 +203,12 @@
                     })
                 ).join('');
                 devField = `<select onchange="${id}.setImportSource(${i}, this.value)"
-                    class="nu-input nu-code w-full px-2 py-1 text-xs">${options}</select>`;
+                    aria-label="${label} development shared variable" class="nu-input nu-code w-full px-2 py-1 text-xs">${options}</select>`;
             } else if (this.readOnly || v.readonly) {
-                devField = `<span class="text-xs text-[color:var(--nu-muted)]">${escapeHtml(v.dev_value)}</span>`;
+                devField = `<span class="text-xs text-[color:var(--nu-muted)]">${shown(v.dev_value)}</span>`;
             } else {
-                devField = `<input type="text" value="${escapeHtml(v.dev_value)}" onchange="${id}.update(${i}, 'dev_value', this.value)"
-                    class="${devClass}">`;
+                devField = `<input ${valueType} value="${escapeHtml(v.dev_value)}" onchange="${id}.update(${i}, 'dev_value', this.value)"
+                    aria-label="${label} development value" class="${devClass}">`;
             }
 
             // Same pull-down for production, fed by the production host's pool.
@@ -204,12 +221,12 @@
                     })
                 ).join('');
                 prodField = `<select onchange="${id}.setProdImportSource(${i}, this.value)"
-                    class="nu-input nu-code w-full px-2 py-1 text-xs">${options}</select>`;
+                    aria-label="${label} production shared variable" class="nu-input nu-code w-full px-2 py-1 text-xs">${options}</select>`;
             } else if (this.readOnly) {
-                prodField = `<span class="text-xs text-[color:var(--nu-muted)]">${escapeHtml(v.prod_value)}</span>`;
+                prodField = `<span class="text-xs text-[color:var(--nu-muted)]">${shown(v.prod_value)}</span>`;
             } else {
-                prodField = `<input type="text" value="${escapeHtml(v.prod_value)}" onchange="${id}.update(${i}, 'prod_value', this.value)"
-                    class="nu-input w-full px-2 py-1 text-xs">`;
+                prodField = `<input ${valueType} value="${escapeHtml(v.prod_value)}" onchange="${id}.update(${i}, 'prod_value', this.value)"
+                    aria-label="${label} production value" class="nu-input w-full px-2 py-1 text-xs">`;
             }
 
             const removeBtn = (this.readOnly || v.readonly || v.fixed)

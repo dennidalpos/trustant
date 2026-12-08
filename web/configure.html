@@ -494,11 +494,20 @@
             return window.githubAccountForm.load();
         }
 
+        // Plain text; a line break is a newline, rendered by showProviderLabel.
         function providerLabel(name) {
-            if (name === 'trustant') return 'Sovereign AI <br> powered by Regolo.AI';
+            if (name === 'trustant') return 'Sovereign AI\npowered by Regolo.AI';
             if (name === 'ollama') return 'Ollama';
             if (name === 'private') return 'Private AI';
             return 'not set';
+        }
+
+        function showProviderLabel(el, name) {
+            el.replaceChildren();
+            providerLabel(name).split('\n').forEach((line, i) => {
+                if (i > 0) el.appendChild(document.createElement('br'));
+                el.appendChild(document.createTextNode(line));
+            });
         }
 
         function modelsHeading(name) {
@@ -520,7 +529,7 @@
                 };
             }
 
-            document.getElementById('currentProvider').innerHTML = providerLabel(config.provider);
+            showProviderLabel(document.getElementById('currentProvider'), config.provider);
             document.getElementById('modelsHeading').textContent = modelsHeading(config.provider);
             renderOllamaHost();
             const instances = syncOllamaInstances();

@@ -711,10 +711,10 @@ When an app has login or registration, the embedded guidance must say:
   login, render login, or render the authenticated app based on session state;
   it must not keep the Trustant starter/welcome template;
 - before marking auth UI complete, assistants must inspect the router and the
-  component used by `/` or `#/`, and must remove or replace generated starter
-  content such as `Welcome`, `Try the following prompts to start`, `Powered by
-  Trustant`, `trustant.png`, or sample prompt lists. A protected app is
-  incomplete if the browser-visible home page still shows the starter screen;
+  component used by `/` or `#/`, and must remove or replace the generated
+  starter content: the seeded `web/index.html` that shows only the Trustant
+  logo (`trustant-head.png`, title `Trustant`). A protected app is incomplete if
+  the browser-visible home page still shows the starter screen;
 - protected navigation items such as dashboards, contacts, orders, settings,
   admin, or profile must be hidden until the user is authenticated;
 - direct protected routes must also be guarded: an unauthenticated user opening a

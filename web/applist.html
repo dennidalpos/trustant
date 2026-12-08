@@ -2484,18 +2484,20 @@
         function renderAppCard(app) {
             const links = appLinks(app);
             const status = hasProduction(app);
+            const name = jsArg(app.name);
+            const label = escapeHtml(app.name);
             return `
                 <div class="nu-card overflow-hidden transition-colors">
                     <div class="p-4">
                         <div class="flex items-start gap-3">
-                            <div class="${avatarClass(app.name)}">${initials(app.name)}</div>
+                            <div class="${avatarClass(app.name)}">${escapeHtml(initials(app.name))}</div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <h3 class="text-lg font-semibold text-[color:var(--nu-ink)] truncate">${escapeHtml(app.name)}</h3>
-                                        ${links.repo ? `<a href="${links.repo}" target="_blank" class="nu-link nu-app-link text-sm mt-0.5"><span class="truncate">${escapeHtml(links.repoLabel)}</span></a>` : '<p class="text-sm text-[color:var(--nu-muted)] mt-0.5">No repository</p>'}
+                                        ${links.repo ? `<a href="${escapeHtml(links.repo)}" target="_blank" class="nu-link nu-app-link text-sm mt-0.5"><span class="truncate">${escapeHtml(links.repoLabel)}</span></a>` : '<p class="text-sm text-[color:var(--nu-muted)] mt-0.5">No repository</p>'}
                                     </div>
-                                    <button onclick="launchApp('${escapeAttr(app.name)}')"
+                                    <button onclick="launchApp(${name})"
                                         title="Open this application in the editor"
                                         class="nu-btn nu-btn-primary shrink-0">
                                         ${editIcon('w-4 h-4')}
@@ -2511,18 +2513,18 @@
                     </div>
                     <div class="px-4 py-3 border-y border-[color:var(--nu-rule)] bg-[color:var(--nu-accent)]">
                         <div class="grid grid-cols-2 gap-2 text-sm">
-                            <a href="${links.local}" target="_blank" class="nu-btn nu-btn-secondary">${weblinkIcon()} Open dev</a>
-                            ${links.production ? `<a href="${links.production}" target="_blank" class="nu-btn nu-btn-secondary">${weblinkIcon()} Open production</a>` : ''}
+                            <a href="${escapeHtml(links.local)}" target="_blank" class="nu-btn nu-btn-secondary">${weblinkIcon()} Open dev</a>
+                            ${links.production ? `<a href="${escapeHtml(links.production)}" target="_blank" class="nu-btn nu-btn-secondary">${weblinkIcon()} Open production</a>` : ''}
                         </div>
                     </div>
                     <div class="p-3 flex flex-wrap gap-2">
-                        ${actionButton('Env', `configureApp('${escapeAttr(app.name)}')`, gearIcon(), 'purple')}
-                        ${actionButton('Share', `openSharedPicker('${escapeAttr(app.name)}')`, shareIcon(), 'purple')}
-                        ${actionButton('Git Pull', `handleGitPull('${escapeAttr(app.name)}')`, downloadIcon(), 'neutral')}
-                        ${actionButton('Git Push', `handleGitPush('${escapeAttr(app.name)}')`, uploadIcon(), 'indigo', `data-tour-push="${escapeAttr(app.name)}"`)}
-                        ${actionButton('Publish', `handlePublishRemote('${escapeAttr(app.name)}')`, globeIcon(), 'teal')}
-                        ${actionButton('Undeploy', `showUndeployModal('${escapeAttr(app.name)}')`, undeployIcon(), 'orange')}
-                        <button onclick="showDeleteModal('${escapeAttr(app.name)}')"
+                        ${actionButton('Env', `configureApp(${name})`, gearIcon(), 'purple')}
+                        ${actionButton('Share', `openSharedPicker(${name})`, shareIcon(), 'purple')}
+                        ${actionButton('Git Pull', `handleGitPull(${name})`, downloadIcon(), 'neutral')}
+                        ${actionButton('Git Push', `handleGitPush(${name})`, uploadIcon(), 'indigo', `data-tour-push="${label}"`)}
+                        ${actionButton('Publish', `handlePublishRemote(${name})`, globeIcon(), 'teal')}
+                        ${actionButton('Undeploy', `showUndeployModal(${name})`, undeployIcon(), 'orange')}
+                        <button onclick="showDeleteModal(${name})"
                             title="Permanently delete this application and its repository"
                             class="nu-btn nu-btn-danger ml-auto">
                             ${trashIcon()}
@@ -2547,22 +2549,22 @@
 
         function renderAppRow(app) {
             const links = appLinks(app);
-            const name = escapeHtml(JSON.stringify(app.name)).replaceAll('"', '&quot;');
-            const label = escapeHtml(app.name).replaceAll('"', '&quot;');
+            const name = jsArg(app.name);
+            const label = escapeHtml(app.name);
             return `
                 <div role="row" class="nu-app-table-line grid gap-3 px-4 py-3 border-b border-[color:var(--nu-rule)] last:border-b-0 items-center hover:bg-[color:var(--nu-accent)] transition-colors">
                     <div role="cell" class="flex items-center gap-3 min-w-0">
-                        <div class="${avatarClass(app.name)}" aria-hidden="true">${initials(app.name)}</div>
+                        <div class="${avatarClass(app.name)}" aria-hidden="true">${escapeHtml(initials(app.name))}</div>
                         <div class="min-w-0">
                             <div class="font-semibold text-[color:var(--nu-ink)] truncate">${escapeHtml(app.name)}</div>
                             <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm mt-1">
-                                <a href="${links.local}" target="_blank" class="nu-link nu-app-link gap-1">${weblinkIcon('w-3.5 h-3.5')} Open dev</a>
-                                ${links.production ? `<a href="${links.production}" target="_blank" class="nu-link nu-app-link gap-1">${weblinkIcon('w-3.5 h-3.5')} Open production</a>` : ''}
+                                <a href="${escapeHtml(links.local)}" target="_blank" class="nu-link nu-app-link gap-1">${weblinkIcon('w-3.5 h-3.5')} Open dev</a>
+                                ${links.production ? `<a href="${escapeHtml(links.production)}" target="_blank" class="nu-link nu-app-link gap-1">${weblinkIcon('w-3.5 h-3.5')} Open production</a>` : ''}
                             </div>
                         </div>
                     </div>
                     <div role="cell" class="text-sm min-w-0">
-                        ${links.repo ? `<a href="${links.repo}" target="_blank" class="nu-link nu-app-link"><span class="truncate">${escapeHtml(links.repoLabel)}</span></a>` : '<span class="text-[color:var(--nu-muted)]">No repository</span>'}
+                        ${links.repo ? `<a href="${escapeHtml(links.repo)}" target="_blank" class="nu-link nu-app-link"><span class="truncate">${escapeHtml(links.repoLabel)}</span></a>` : '<span class="text-[color:var(--nu-muted)]">No repository</span>'}
                     </div>
                     <div role="cell" class="xl:text-center">${statusBadge(hasProduction(app))}</div>
                     <div role="cell" class="nu-app-actions flex flex-wrap gap-2">
@@ -2672,16 +2674,21 @@
             return {
                 local: developmentLink(app.name),
                 repoLabel,
-                repo: repoLabel ? `https://github.com/${escapeAttr(repoLabel)}` : '',
+                repo: repoLabel ? `https://github.com/${repoLabel}` : '',
                 production: productionUrl(app)
             };
         }
 
+        // The production host is <opsuser>.<apihost hostname>. An opsuser
+        // that is not a plain DNS label gives no production link.
         function productionUrl(app) {
             if (!app.apihost || !app.opsuser) return '';
+            if (!/^[a-z0-9-]+$/.test(String(app.opsuser))) return '';
             try {
                 const u = new URL(app.apihost);
-                return `${u.protocol}//${app.opsuser}.${u.host}`;
+                if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+                u.hostname = `${app.opsuser}.${u.hostname}`;
+                return u.origin;
             } catch(e) {
                 return '';
             }
@@ -2808,14 +2815,19 @@
             return window.location.origin + '/';
         }
 
+        // Escapes text for HTML content and for quoted attribute values.
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
         }
 
-        function escapeAttr(text) {
-            return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+        // A JavaScript string literal, HTML-escaped for an inline handler attribute.
+        function jsArg(value) {
+            return escapeHtml(JSON.stringify(String(value ?? '')));
         }
 
         function showCreatingModal() {

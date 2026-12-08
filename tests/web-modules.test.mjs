@@ -24,7 +24,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
@@ -157,8 +157,18 @@ test('closing the GitHub form stops a load or a login start already running', as
 test('inline handlers never quote an escaped value by hand', () => {
     // HTML escaping is undone before the handler is parsed, so a quote in the
     // value would end the JavaScript string: jsArg() builds the whole literal.
-    for (const path of ['configure.html', 'js/bind.js', 'js/shared.js']) {
-        assert.doesNotMatch(read(path), /\bon[a-z]+="[^"]*'\$\{escape/i, path);
+    // Handlers passed as strings, as to actionButton(), are template literals:
+    // the second pattern catches a call such as `fn('${escapeX(...)}')` there.
+    const web = new URL('../web/', import.meta.url);
+    const paths = [
+        ...readdirSync(web).filter((name) => name.endsWith('.html')),
+        ...readdirSync(new URL('js/', web)).filter((name) => name.endsWith('.js')).map((name) => 'js/' + name),
+    ];
+    assert.ok(paths.includes('applist.html') && paths.includes('js/shared.js'), paths.join(', '));
+    for (const path of paths) {
+        const source = read(path);
+        assert.doesNotMatch(source, /\bon[a-z]+="[^"]*'\$\{escape/i, path);
+        assert.doesNotMatch(source, /\w+\('\$\{escape/, path);
     }
 });
 

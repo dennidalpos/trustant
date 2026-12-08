@@ -789,9 +789,9 @@ When an app has login or registration:
   render login, or render the authenticated app based on session state; it must
   not keep the Trustant starter/welcome template.
 - Before marking auth UI complete, inspect the router and the component used by
-  `/` or `#/`. Remove or replace generated starter content such as `Welcome`,
-  `Try the following prompts to start`, `Powered by Trustant`, `trustant.png`,
-  or sample prompt lists. A protected app is incomplete if the browser-visible
+  `/` or `#/`. Remove or replace the generated starter content: the seeded
+  `web/index.html` that shows only the Trustant logo (`trustant-head.png`,
+  title `Trustant`). A protected app is incomplete if the browser-visible
   home page still shows the starter screen.
 - Hide protected navigation items such as dashboards, contacts, orders,
   settings, admin, or profile until the user is authenticated.

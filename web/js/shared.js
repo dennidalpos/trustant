@@ -260,6 +260,7 @@
                 return `
                     <div class="flex items-center gap-2 py-1 text-xs" style="${pad}">
                         <input type="checkbox" ${checked ? 'checked' : ''}
+                            aria-label="Share ${escapeHtml(path)}"
                             onchange="${id}.toggleLeaf(${jsArg(path)})">
                         <span class="nu-code">${escapeHtml(key)}</span>
                         <span class="text-[color:var(--nu-muted)] truncate flex-1">${shown}</span>
@@ -617,8 +618,8 @@
                   <button onclick="${globalName}.close()" class="nu-btn nu-btn-secondary nu-btn-compact">Close</button>
                 </div>
                 <div class="px-5 py-3 border-b border-[color:var(--nu-border)] flex items-center gap-2 text-xs">
-                  <span class="text-[color:var(--nu-muted)]">Add to</span>
-                  <select onchange="${globalName}.setTarget(this.value)" class="nu-input px-2 py-1 text-xs">
+                  <label for="${escapeHtml(prefix)}Target" class="text-[color:var(--nu-muted)]">Add to</label>
+                  <select id="${escapeHtml(prefix)}Target" onchange="${globalName}.setTarget(this.value)" class="nu-input px-2 py-1 text-xs">
                     <option value="development">Development</option>
                     <option value="production">Production</option>
                   </select>
