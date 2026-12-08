@@ -94,6 +94,16 @@ pool unchanged with a message. The Trustant server repeats the same fit at
 startup, for installations that do not run run.sh (see "Invoker pool fit" in
 [0-preflight.md](0-preflight.md)); the two must stay in step.
 
+A `cron-init-*` pod in `Error` (job `DeadlineExceeded`) right after the cluster
+starts again is expected and harmless (#262). The operator's `cron-init`
+CronJob runs every minute with `activeDeadlineSeconds: 120`, `backoffLimit: 0`
+and `failedJobsHistoryLimit: 1`: the job that was running, or due, when the VM
+stopped is past its deadline when k3s comes back and fails, and the history
+keeps that one failed job until a later failure replaces it. The runs after it
+complete (with no cron-annotated actions they log `No cron aware action
+extracted`). The CronJob belongs to the operator image, not to this
+repository, so run.sh leaves it alone.
+
 2c. before starting the forwarder, terminate any pre-existing `kubefwd` with
 `SIGINT` and wait for it to exit. A forwarder left behind by an earlier run
 still holds the loopback addresses and `/etc/hosts` entries the new one needs,
