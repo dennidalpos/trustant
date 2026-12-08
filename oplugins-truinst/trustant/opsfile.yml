@@ -131,7 +131,9 @@ tasks:
     silent: true
     desc: generate the kubeconfig secret to access the cluster internally
     cmds:
-    - kubectl -n openserverless delete secret kube-secret 2>/dev/null || true
+    # The secret is replaced in place, never deleted first, so a failure leaves
+    # the previous one working. Server-side apply keeps the value out of the
+    # last-applied-configuration annotation that a client-side apply writes.
     # These are cluster-admin credentials: the temporary files are private before
     # they are written and removed afterwards, and the value never goes on a
     # command line, where every local user could read it. The secret holds base64
@@ -149,7 +151,9 @@ tasks:
       then
         kubectl create secret generic kube-secret --dry-run=client --from-file=kubeconfig=_kubeconfig \
           -o jsonpath='{.data.kubeconfig}' > _kubeconfig.b64 \
-        && kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 || RC=$?
+        && kubectl -n openserverless create secret generic kube-secret --from-file=kubeconfig=_kubeconfig.b64 \
+          --dry-run=client -o yaml \
+        | kubectl -n openserverless apply --server-side --force-conflicts -f - || RC=$?
       fi
       rm -f _kubeconfig _kubeconfig.b64
       exit $RC
@@ -177,7 +181,11 @@ tasks:
         esac
         envsubst -i nginx.conf -o _nginx.conf
         envsubst -i coredns.yaml -o _coredns.yaml
-      - kubectl -n openserverless create configmap nginx-proxy-config --from-file=nginx.conf=_nginx.conf || true
+      # Create or update: `create || true` kept an outdated nginx.conf forever.
+      - |
+        kubectl -n openserverless create configmap nginx-proxy-config --from-file=nginx.conf=_nginx.conf \
+          --dry-run=client -o yaml \
+        | kubectl -n openserverless apply -f -
       - kubectl -n kube-system apply -f _coredns.yaml
       - kubectl -n kube-system rollout restart deployment coredns
 
@@ -206,7 +214,10 @@ tasks:
           export USERID="$(id -u trustant)"
           export GROUPID="$(id -g trustant)"
           sudo mkdir -p /home/trustant/workspace
-          sudo chown -Rvf "$USERID:$GROUPID" /home/trustant/workspace
+          # Only what the pods left with another owner: a recursive chown
+          # walked and printed every file of every app at each deploy.
+          sudo find /home/trustant/workspace \( ! -uid "$USERID" -o ! -gid "$GROUPID" \) \
+            -exec chown -h "$USERID:$GROUPID" {} +
         else
           echo "No user trustant - this is the development environment"
           echo "Using defaults and assuming directory properly configured"

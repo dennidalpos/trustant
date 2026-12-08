@@ -33,8 +33,16 @@ export function setDryRun(b) {
   dryRun = b;
 }
 
+export function isDryRun() {
+  return dryRun;
+}
+
 async function exec(cmd) {
   console.log("$", cmd);
+  // WHY: --dry-run used to run every command and record the actions as deployed.
+  if (dryRun) {
+    return;
+  }
   const cmdArgs = commandArgs(cmd, parse);
 
   const proc = Bun.spawn(cmdArgs, {
@@ -115,6 +123,7 @@ export async function deployAction(artifact) {
   // WHY: an error of `ops package update` used to leave the artifact marked
   // active, so every later save of it only went to the queue and the action
   // was never deployed again until the watcher restarted.
+  let failure;
   try {
     await deployPackage(pkg);
 
@@ -133,18 +142,32 @@ export async function deployAction(artifact) {
       await exec(`ops action update ${actionName} ${artifact} ${args}`);
       // Undeploy removes what .ops/deployment.json lists: record the actions
       // deployed by the watcher or one by one, not only those of a scan.
-      addActionToDeployInfo(pkg, name);
+      if (!dryRun) {
+        addActionToDeployInfo(pkg, name);
+      }
     } catch(error) {
       console.log("❌ cannot deploy", artifact, "Error:", error.message);
     }
+  } catch (error) {
+    failure = error;
   } finally {
     activeDeployments.delete(artifact);
   }
 
+  // WHY: a failed package update returned before the queue was drained, so
+  // the artifacts saved meanwhile were never deployed.
   if (queue.length > 0) {
     const nextArtifact = queue.shift();
     console.debug(`📦 deploying from queue artifact ${nextArtifact}`);
-    await deploy(nextArtifact);
+    try {
+      await deploy(nextArtifact);
+    } catch (error) {
+      console.log("❌ cannot deploy", nextArtifact, "Error:", error.message);
+    }
+  }
+
+  if (failure) {
+    throw failure;
   }
 }
 

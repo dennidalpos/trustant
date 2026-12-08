@@ -14,8 +14,10 @@
 // KIND, either express or implied.  See the License for the
 // specific language governing permissions and limitations
 // under the License.
+//
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
 
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { spawnSync } from 'child_process';
 import { cleanupDeployInfo, removeActionFromDeployInfo } from "./syncDeployInfo.js";
 import { expandEnv } from './env_utils.js';
@@ -26,16 +28,58 @@ export function setDryRun(b) {
   dryRun = b;
 }
 
+// `ops` (the OpenWhisk CLI) exits with 148 and says so when the entity is absent.
+const NOT_FOUND = /does not exist|not found/i;
+
+class CommandError extends Error {
+  constructor(cmd, status, stderr) {
+    // cmd still holds the variable names, not their values
+    super(`command failed (${status}): ${cmd}`);
+    this.notFound = status === 148 || NOT_FOUND.test(stderr);
+  }
+}
+
+// WHY: a failed `ops action delete` or `ops package delete` used to be ignored,
+// so undeploy emptied .ops/deployment.json and exited 0 with the entities left.
 function exec(cmd) {
   console.log("$", cmd);
-  if (!dryRun) {
-    cmd = expandEnv(cmd);
-    const result = spawnSync(cmd, { shell: true, env: process.env, stdio: "inherit" });
-    if (result.error) {
-      console.error(`Command failed: ${cmd}`, result.error);
-      throw result.error;
+  if (dryRun) {
+    return;
+  }
+  const result = spawnSync(expandEnv(cmd), {
+    shell: true,
+    env: process.env,
+    stdio: ["inherit", "inherit", "pipe"],
+    encoding: "utf8",
+  });
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    console.error(`Command failed: ${cmd}`, result.error);
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new CommandError(cmd, result.status, result.stderr || "");
+  }
+  return result;
+}
+
+/**
+ * Run a delete command; an entity already absent counts as deleted.
+ * @returns {boolean} true if the entity is gone
+ */
+function remove(cmd) {
+  try {
+    exec(cmd);
+    return true;
+  } catch (error) {
+    if (error.notFound) {
+      console.log(`> Already absent: ${cmd}`);
+      return true;
     }
-    return result;
+    console.error(`❌ ${error.message}`);
+    return false;
   }
 }
 
@@ -49,7 +93,12 @@ export function undeployAction(actionName) {
 
   try {
     // Execute the undeploy command
-    exec(`$OPS action delete ${actionName}`);
+    if (!remove(`$OPS action delete ${actionName}`)) {
+      return false;
+    }
+    if (dryRun) {
+      return true;
+    }
 
     // Update the deployment information
     const success = removeActionFromDeployInfo(actionName);
@@ -96,20 +145,38 @@ export function undeploy(specificAction) {
 
     console.log("> Undeploy actions and packages from the current project:");
 
-    // Undeploy actions
+    // Undeploy actions; keep in the deployment information what is not removed
+    const failed = {};
     for (const pkg of packages) {
       const actions = packageActions[pkg] || [];
       for (const action of actions) {
         const actionName = `${pkg}/${action}`;
         console.log(`>> Undeploy action: ${actionName}`);
-        exec(`$OPS action delete ${actionName}`);
+        if (!remove(`$OPS action delete ${actionName}`)) {
+          (failed[pkg] ||= []).push(action);
+        }
       }
     }
 
-    // Undeploy packages
+    // Undeploy packages; a package with an action left cannot be deleted
     for (const pkg of packages) {
       console.log(`>> Undeploy package: ${pkg}`);
-      exec(`$OPS package delete ${pkg}`);
+      if (!remove(`$OPS package delete ${pkg}`)) {
+        failed[pkg] ||= [];
+      }
+    }
+
+    if (dryRun) {
+      return true;
+    }
+    if (Object.keys(failed).length > 0) {
+      writeFileSync('.ops/deployment.json', JSON.stringify({
+        ...deploymentInfo,
+        packages: packages.filter((pkg) => pkg in failed),
+        packageActions: failed,
+      }, null, 2));
+      console.error("❌ Undeployment incomplete: .ops/deployment.json keeps what is left.");
+      return false;
     }
 
     cleanupDeployInfo();

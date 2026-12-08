@@ -172,6 +172,9 @@ export function sanitizeTemplateFrontMatter(
 }
 
 let bootstrapConsumed = false;
+// WHY: two requests arriving together both passed the check before either
+// marked the bootstrap consumed, so the notebook ran twice; asks run in turn.
+let bootstrapLock: Promise<unknown> = Promise.resolve();
 
 /**
  * One-shot first-launch bootstrap. Trustant starts TruACP with
@@ -186,13 +189,19 @@ export async function consumeBootstrapNotebook(
 	env: NodeJS.ProcessEnv = process.env,
 ): Promise<boolean> {
 	if (env.TRUSTANT_BOOTSTRAP_NOTEBOOK !== "1" || bootstrapConsumed) return false;
-	const local = await readLocalTemplate(projectDir);
-	if (!local.exists || local.prompts.length === 0) return false;
-	bootstrapConsumed = true;
-	return true;
+	const ask = bootstrapLock.then(async () => {
+		if (bootstrapConsumed) return false;
+		const local = await readLocalTemplate(projectDir);
+		if (!local.exists || local.prompts.length === 0) return false;
+		bootstrapConsumed = true;
+		return true;
+	});
+	bootstrapLock = ask.catch(() => undefined);
+	return ask;
 }
 
 /** Test hook: forget that the bootstrap was consumed. */
 export function resetBootstrapNotebookForTests(): void {
 	bootstrapConsumed = false;
+	bootstrapLock = Promise.resolve();
 }

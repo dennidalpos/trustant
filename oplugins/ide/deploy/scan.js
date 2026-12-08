@@ -14,9 +14,11 @@
 // KIND, either express or implied.  See the License for the
 // specific language governing permissions and limitations
 // under the License.
+//
+// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
 
 import {glob} from 'glob';
-import {buildAction, buildZip, deployAction, deployPackage, deployProject} from './deploy.js';
+import {buildAction, buildZip, deployAction, deployPackage, deployProject, isDryRun} from './deploy.js';
 import {getOpenServerlessConfig} from './client.js';
 import {config} from "dotenv";
 import {syncDeployInfo} from "./syncDeployInfo";
@@ -161,6 +163,10 @@ export async function scan() {
         }
     }
 
+    // A dry run deploys nothing, so it records nothing either.
+    if (isDryRun()) {
+        return;
+    }
     try {
         // Save deployment information with the new structure
         syncDeployInfo(packages, deployments);

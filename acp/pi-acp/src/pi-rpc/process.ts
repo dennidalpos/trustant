@@ -158,6 +158,13 @@ export class PiRpcProcess {
       for (const [, p] of this.pending) p.reject(err)
       this.pending.clear()
     })
+
+    // WHY: a write to a pi that just died fails with EPIPE, which without a listener is an
+    // uncaught exception that kills the adapter and every session in it.
+    child.stdin.on('error', err => {
+      for (const [, p] of this.pending) p.reject(err)
+      this.pending.clear()
+    })
   }
 
   static async spawn(params: SpawnParams): Promise<PiRpcProcess> {
@@ -430,6 +437,10 @@ export class PiRpcProcess {
 
   private writeLine(line: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+      if (this.exited || this.child.stdin.destroyed || !this.child.stdin.writable) {
+        reject(new Error('pi process is not running'))
+        return
+      }
       try {
         this.child.stdin.write(line, error => {
           if (error) {

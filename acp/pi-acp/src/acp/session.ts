@@ -679,13 +679,17 @@ export class PiAcpSession {
       // If the subprocess errors before we get an `agent_settled`, treat as error unless cancelled.
       // Also ensure we flush any already-enqueued updates first.
       void this.flushEmits().finally(() => {
+        // WHY: the turn may have ended (exit handler, watchdog) and a queued one started while the
+        // updates were flushed; acting on `this.pendingTurn` then failed that other turn.
+        if (this.pendingTurn !== turn) return
+
+        const reason: StopReason = this.cancelRequested ? 'cancelled' : 'error'
         // If this looks like an auth/config issue, surface AUTH_REQUIRED so clients can offer terminal login.
         const authErr = maybeAuthRequiredError(err)
         if (authErr) {
-          this.pendingTurn?.reject(authErr)
+          turn.reject(authErr)
         } else {
-          const reason: StopReason = this.cancelRequested ? 'cancelled' : 'error'
-          this.pendingTurn?.resolve(reason)
+          turn.resolve(reason)
         }
 
         this.pendingTurn = null
@@ -694,11 +698,13 @@ export class PiAcpSession {
         this.inAgentLoop = false
         this.emitActivity('idle', 'Idle', false)
 
-        // If the prompt failed, do not automatically proceed—pi may be unhealthy.
-        // But we still clear the queueDepth metadata.
+        // If the prompt failed, do not automatically proceed—pi may be unhealthy. End the queued
+        // prompts as abandonTurn does, so none of them waits forever for a turn that never starts.
+        const queued = this.turnQueue.splice(0, this.turnQueue.length)
+        for (const t of queued) t.resolve(reason)
         this.emit({
           sessionUpdate: 'session_info_update',
-          _meta: { piAcp: { queueDepth: this.turnQueue.length, running: false } }
+          _meta: { piAcp: { queueDepth: 0, running: false } }
         })
       })
       void err

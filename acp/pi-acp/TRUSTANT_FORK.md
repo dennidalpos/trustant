@@ -35,6 +35,9 @@ and merged deliberately.
 - Show extension notifications as their own paragraph, and drop information
   ones outside a turn: after a resume Pi's MCP startup summary was appended to
   the last replayed answer.
+- A prompt that Pi rejects ends only its own turn and ends the queued prompts,
+  and a write error on Pi's stdin (EPIPE) fails the pending requests instead of
+  crashing the adapter.
 
 The Trustant parent repositories package this source directly. There is no
 fallback to the public `pi-acp` npm release because doing so would silently

@@ -27,6 +27,7 @@
  * Message Date fields are serialized to ISO strings on write and rehydrated to
  * Date on read, matching the plugin's on-disk format (version: 1).
  */
+import { randomUUID } from "crypto";
 import { readFile, writeFile, mkdir, rename, rm } from "fs/promises";
 import { join, isAbsolute, resolve } from "path";
 import type { ChatMessage, MessageContent } from "../src/types/chat";
@@ -96,9 +97,15 @@ export class SessionStore {
 	private async writeIndex(sessions: SavedSessionInfo[]): Promise<void> {
 		await mkdir(this.dataDir, { recursive: true });
 		// Replace the file in one step, so a kill or a full disk cannot truncate it.
-		const temporary = `${this.indexPath}.tmp`;
-		await writeFile(temporary, JSON.stringify(sessions, null, 2));
-		await rename(temporary, this.indexPath);
+		// A name of its own, so another process writing the index cannot mix its file in.
+		const temporary = `${this.indexPath}.${process.pid}.${randomUUID()}.tmp`;
+		try {
+			await writeFile(temporary, JSON.stringify(sessions, null, 2));
+			await rename(temporary, this.indexPath);
+		} catch (error) {
+			await rm(temporary, { force: true });
+			throw error;
+		}
 	}
 
 	/** Run a read-modify-write of the index under the lock. */

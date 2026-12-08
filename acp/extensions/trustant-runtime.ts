@@ -646,14 +646,35 @@ function isSecretPath(
 	privateMcpConfig?: string,
 ): boolean {
 	const absolute = resolve(workspace, piToolPath(path));
-	const name = basename(absolute);
-	return (
-		(privateMcpConfig !== undefined &&
-			resolve(absolute) === resolve(privateMcpConfig)) ||
-		name === ".env" ||
-		name.startsWith(".env.") ||
-		absolute.includes(`${sep}.trustant${sep}secrets${sep}`)
-	);
+	const secretConfig =
+		privateMcpConfig === undefined
+			? []
+			: [resolve(privateMcpConfig), realTarget(resolve(privateMcpConfig))];
+	const matches = (candidate: string): boolean => {
+		const name = basename(candidate);
+		return (
+			secretConfig.includes(candidate) ||
+			name === ".env" ||
+			name.startsWith(".env.") ||
+			candidate.includes(`${sep}.trustant${sep}secrets${sep}`)
+		);
+	};
+	// WHY: a symlink with an innocent name (or in an innocent directory)
+	// pointing at `.env` or the secrets directory passed the check by name.
+	return matches(absolute) || matches(realTarget(absolute));
+}
+
+/** The real path of `path`, or of its directory when it does not exist yet. */
+function realTarget(path: string): string {
+	try {
+		return realpathSync.native(path);
+	} catch {
+		try {
+			return join(realpathSync.native(dirname(path)), basename(path));
+		} catch {
+			return path;
+		}
+	}
 }
 
 /**

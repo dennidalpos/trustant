@@ -36,9 +36,9 @@ import {
 import { PublicError } from "../src/utils/public-error";
 import { buildRuntime, buildAgentConfig } from "./acp-host";
 import type { WsEvent } from "./protocol";
-import { mkdtempSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { redactSensitiveValue } from "./redaction";
 import {
 	TRUSTANT_THINKING_VALUES,
@@ -290,5 +290,10 @@ export class SessionHost {
 		this.clients.clear();
 		this.sessionDirectories.clear();
 		this.redactionSecrets.clear();
+		// The private temporary directory of the Thinking file outlived every run.
+		if (this.thinkFile) {
+			rmSync(dirname(this.thinkFile), { recursive: true, force: true });
+			this.thinkFile = undefined;
+		}
 	}
 }

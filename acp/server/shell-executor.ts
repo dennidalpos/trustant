@@ -38,8 +38,16 @@ export interface ShellExecutionResult {
 	durationMs: number;
 }
 
+// WHY: the names of cloud and forge credentials (AWS_ACCESS_KEY_ID,
+// S3_ACCESS_KEY, *_PRIVATE_KEY, GH_PAT, STRIPE_KEY) passed the first list.
+// Every word is matched between underscores, so PATH or KEYMAP stay.
 const SENSITIVE_ENV_NAME =
-	/(?:^|_)(?:API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|AUTH|COOKIE|DATABASE_URL|DSN|CONNECTION_STRING)(?:_|$)/i;
+	/(?:^|_)(?:API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|SECRET_?KEY|SIGNING_?KEY|KEY_?ID|TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIALS?|AUTH|COOKIE|PAT|DATABASE_URL|DSN|CONNECTION_STRING)(?:_|$)|(?:^|_)KEY$/i;
+
+/** True for an environment variable name that looks like a credential. */
+export function isSensitiveEnvName(name: string): boolean {
+	return SENSITIVE_ENV_NAME.test(name);
+}
 
 function shellEnvironment(): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {};
@@ -47,7 +55,7 @@ function shellEnvironment(): NodeJS.ProcessEnv {
 		// WHY: provider and deployment credentials belong to the Node host, not
 		// to a browser-visible shell transcript. Ordinary runtime variables such
 		// as PATH, HOME and project configuration remain available.
-		if (!SENSITIVE_ENV_NAME.test(name)) env[name] = value;
+		if (!isSensitiveEnvName(name)) env[name] = value;
 	}
 	return env;
 }

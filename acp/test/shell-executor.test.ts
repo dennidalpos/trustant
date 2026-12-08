@@ -19,7 +19,10 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { executeShellCommand } from "../server/shell-executor";
+import {
+	executeShellCommand,
+	isSensitiveEnvName,
+} from "../server/shell-executor";
 
 const temporaryDirectories: string[] = [];
 const isWindows = process.platform === "win32";
@@ -75,6 +78,35 @@ describe("server shell executor", () => {
 		});
 		expect(capped.stdout).toBe("12345");
 		expect(capped.truncated).toBe(true);
+	});
+
+	it("recognises cloud and forge credential names, not runtime variables", () => {
+		for (const name of [
+			"OPENAI_API_KEY",
+			"AWS_ACCESS_KEY_ID",
+			"AWS_SECRET_ACCESS_KEY",
+			"S3_ACCESS_KEY",
+			"S3_SECRET_KEY",
+			"SSH_PRIVATE_KEY",
+			"GH_PAT",
+			"GITHUB_TOKEN",
+			"STRIPE_KEY",
+			"MINIO_KEY_ID",
+			"GPG_PASSPHRASE",
+		]) {
+			expect(isSensitiveEnvName(name), name).toBe(true);
+		}
+		for (const name of [
+			"PATH",
+			"PATHEXT",
+			"HOME",
+			"KEYMAP",
+			"PATTERN",
+			"NODE_ENV",
+			"OPS_APIHOST",
+		]) {
+			expect(isSensitiveEnvName(name), name).toBe(false);
+		}
 	});
 
 	it("does not inherit credential-named host variables", async () => {
