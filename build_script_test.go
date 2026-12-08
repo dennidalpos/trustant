@@ -242,6 +242,18 @@ func TestWorkflowDelegatesBuildsToScripts(t *testing.T) {
 			t.Errorf("images.yml must call %q", want)
 		}
 	}
+	// npm lifecycle scripts run while the full image is staged; the registry
+	// login (a packages:write token in ~/.docker/config.json) must come after
+	// them, and the push must reuse the staged context.
+	stage := strings.Index(workflow, "run: bash ./build.sh --buildx --stage\n")
+	login := strings.Index(workflow, "uses: docker/login-action@")
+	push := strings.Index(workflow, "run: bash ./build.sh --buildx --push-staged\n")
+	if stage < 0 || login < 0 || push < 0 || !(stage < login && login < push) {
+		t.Errorf("images.yml must run build.sh --buildx --stage, then the GHCR login, then --push-staged (positions %d, %d, %d)", stage, login, push)
+	}
+	if strings.Count(workflow, "docker/login-action@") != 1 {
+		t.Error("images.yml must log in to the registry exactly once")
+	}
 	// opsroot.json is a tracked file of this repository, not a submodule.
 	if strings.Contains(workflow, "submodules:") {
 		t.Error("images.yml must not fetch submodules; oplugins-truinst is part of this repository")

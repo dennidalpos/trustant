@@ -27,6 +27,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   PostgreSQL apt key fingerprint, write the in-cluster kubeconfig privately and
   replace the `kube-secret` in place; the image workflow no longer keeps Git
   credentials after checkout.
+- The image workflow logs in to GHCR only after the npm builds of the full
+  image (`build.sh --buildx --stage`, then `--push-staged`), so dependency
+  install scripts never run next to the registry write token.
 
 ### Changed
 

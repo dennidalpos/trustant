@@ -15,6 +15,12 @@ Detects the architecture to build:
 
 - with `--push` as second argument (passed by `build.sh --buildx`) builds for both
   and pushes; otherwise builds only the local architecture and does not push
+- with `--stage` (passed by `build.sh --buildx --stage`) only stages the build
+  context, including the host-side npm builds, and leaves it in place; with
+  `--push-staged` (passed by `build.sh --buildx --push-staged`) it builds both
+  architectures from that staged context and pushes, without running npm. CI
+  logs in to the registry between the two, so no registry token exists while
+  npm lifecycle scripts run
 
 Selects the container runtime by sourcing `runtime.sh`: Docker when installed,
 otherwise nerdctl against the k3s containerd socket in the `k8s.io` namespace,

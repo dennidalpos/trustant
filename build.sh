@@ -136,8 +136,12 @@ existing image in a minute or two.
   --build [--no-deploy]   tag, compile the host arch, build the image, ship it
                           to the cluster and `ops truinst trustant redeploy`.
                           --no-deploy stops after the image is built.
-  --buildx                build both arches from the current tag and push the
-                          multiarch manifest to the registry (used by CI).
+  --buildx [--stage | --push-staged]
+                          build both arches from the current tag and push the
+                          multiarch manifest to the registry. CI splits it:
+                          --stage compiles and stages the context (npm runs
+                          here), --push-staged builds and pushes it after the
+                          registry login.
   --tag                   generate the tag and update opsroot.json only;
                           build nothing.
 USAGE
@@ -156,6 +160,8 @@ SECOND="${2:-}"
 NO_DEPLOY=false
 if [ "$SECOND" = "--no-deploy" ]; then
     NO_DEPLOY=true
+elif [ "$MODE" = "--buildx" ] && { [ "$SECOND" = "--stage" ] || [ "$SECOND" = "--push-staged" ]; }; then
+    :
 elif [ -n "$SECOND" ]; then
     echo "Unknown argument: $SECOND" >&2
     exit 1
@@ -200,14 +206,22 @@ case "$MODE" in
     fi
     echo "Building $IMAGE:$TAG"
 
-    write_build_txt "$TAG"
-    mkdir -p image/bin
-    env GOOS=linux GOARCH=amd64 go build -o image/bin/trustant-amd64
-    env GOOS=linux GOARCH=arm64 go build -o image/bin/trustant-arm64
-    cp -v trustant.json image/trustant.json
-cp -v LICENSE NOTICE DEPS image/
+    # --push-staged reuses what --stage compiled and staged: it runs no npm
+    # and no go build, so the registry login can sit between the two.
+    if [ "$SECOND" != "--push-staged" ]; then
+        write_build_txt "$TAG"
+        mkdir -p image/bin
+        env GOOS=linux GOARCH=amd64 go build -o image/bin/trustant-amd64
+        env GOOS=linux GOARCH=arm64 go build -o image/bin/trustant-arm64
+        cp -v trustant.json image/trustant.json
+        cp -v LICENSE NOTICE DEPS image/
+    fi
 
-    image/image.sh "$TAG" --push
+    case "$SECOND" in
+    --stage) image/image.sh "$TAG" --stage ;;
+    --push-staged) image/image.sh "$TAG" --push-staged ;;
+    *) image/image.sh "$TAG" --push ;;
+    esac
     exit 0
     ;;
 

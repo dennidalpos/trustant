@@ -58,17 +58,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      # The image publishes under the owner of this repository
-      # (ghcr.io/<owner>/trustant, see "Resolve image" below), so the job's own
-      # GITHUB_TOKEN carries the packages:write granted above. No PAT and no
-      # extra secret.
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       # The tag filter above matches both `..._2118` and `..._2118-1`, and
       # GHA globs have no [0-9] classes, so the two build kinds are separated
       # here rather than in `on:`.
@@ -98,6 +87,26 @@ jobs:
 
       # Compilation lives in the build scripts, not here, so CI and a developer
       # machine produce the image the same way.
+      # The full image runs `npm ci` in acp and pi-acp, and their dependencies'
+      # lifecycle scripts run as this job's user. They run here, BEFORE the
+      # registry login, so ~/.docker/config.json holds no packages:write token
+      # yet; the push step below reuses the staged context and runs no npm.
+      - name: Stage full image
+        if: steps.tag.outputs.hotfix == 'false'
+        run: bash ./build.sh --buildx --stage
+
+      # The image publishes under the owner of this repository
+      # (ghcr.io/<owner>/trustant, see "Resolve image" above), so the job's own
+      # GITHUB_TOKEN carries the packages:write granted above. No PAT and no
+      # extra secret. The hotfix path runs no npm on the host (go build and a
+      # thin layer only).
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build hotfix image
         if: steps.tag.outputs.hotfix == 'true'
         # TRUSTANT_IMAGE comes from the "Resolve image" step.
@@ -105,5 +114,5 @@ jobs:
 
       - name: Build full image
         if: steps.tag.outputs.hotfix == 'false'
-        run: bash ./build.sh --buildx
+        run: bash ./build.sh --buildx --push-staged
 

@@ -15,20 +15,20 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 # Build and push Docker images for trustable-app
-# Usage: ./image.sh [tag] [--push]
+# Usage: ./image.sh [tag] [--push | --stage | --push-staged]
+#   (none)         stage the build context and build a host-arch local image
+#   --push         stage the build context, build both arches and push
+#   --stage        stage the build context only and leave it in place
+#   --push-staged  build both arches from a context staged by --stage and push
+# WHY the split: staging runs `npm ci` in acp and pi-acp, whose lifecycle
+# scripts run with the caller's environment and home. CI runs --stage before it
+# logs in to the registry and --push-staged after, so no registry credential
+# exists while third-party install scripts run.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 IMAGE="${TRUSTANT_IMAGE:-ghcr.io/trustant/trustant}"
 DOCKERFILE="Dockerfile"
-# shellcheck source=runtime.sh
-. ./runtime.sh
-detect_runtime
-echo "Using container runtime: $RUNTIME"
-# WHY: multi-platform builds need `docker buildx`, but nerdctl accepts
-# --platform on plain `build` and has no buildx subcommand.
-BUILDX_PREFIX=""
-[ "$RUNTIME" = "docker" ] && BUILDX_PREFIX="buildx"
 MCP_CONTEXT_DIR="openserverless-mcp"
 REACT_CONTEXT_DIR="trustant-react-mcp"
 TRUACP_ARTIFACT_DIR="truacp-runtime"
@@ -39,7 +39,6 @@ cleanup() {
     # React source behind can make a later image build hash stale local files.
     rm -rf "$MCP_CONTEXT_DIR" "$REACT_CONTEXT_DIR" "$TRUACP_ARTIFACT_DIR" "$OPLUGINS_CONTEXT_DIR"
 }
-trap cleanup EXIT
 
 # Determine the tag
 TAG="${1:-}"
@@ -47,8 +46,35 @@ TAG="${1:-}"
 # whether this is a registry push. build.sh --buildx passes --push; a local
 # build.sh --build does not.
 PUSH=false
-if [ "${2:-}" = "--push" ]; then
-    PUSH=true
+STAGE=true
+BUILD=true
+case "${2:-}" in
+    "") ;;
+    --push) PUSH=true ;;
+    --stage) BUILD=false ;;
+    --push-staged) PUSH=true; STAGE=false ;;
+    *) echo "Error: unknown option ${2}" >&2; exit 1 ;;
+esac
+if [ -z "$TAG" ] && ! $BUILD; then
+    echo "Error: --stage needs the tag the later --push-staged will use" >&2
+    exit 1
+fi
+if [ -z "$TAG" ] && ! $STAGE; then
+    echo "Error: --push-staged needs a tag" >&2
+    exit 1
+fi
+# --stage leaves the context for --push-staged; every other mode removes it,
+# also on failure. The runtime is checked before the long staging.
+if $BUILD; then
+    trap cleanup EXIT
+    # shellcheck source=runtime.sh
+    . ./runtime.sh
+    detect_runtime
+    echo "Using container runtime: $RUNTIME"
+    # WHY: multi-platform builds need `docker buildx`, but nerdctl accepts
+    # --platform on plain `build` and has no buildx subcommand.
+    BUILDX_PREFIX=""
+    [ "$RUNTIME" = "docker" ] && BUILDX_PREFIX="buildx"
 fi
 if [ -z "$TAG" ]; then
     # Replace the existing build tags (build.sh's trustant_* and the date-only
@@ -92,15 +118,9 @@ detect_platforms() {
     esac
 }
 
-PLATFORMS=$(detect_platforms)
-echo "Building for platforms: $PLATFORMS"
-
-# Local arch in Docker's naming, used for TARGETARCH on single-arch builds.
-NERDCTL_ARCH="$(uname -m)"
-case "$NERDCTL_ARCH" in
-    x86_64)        NERDCTL_ARCH="amd64" ;;
-    aarch64|arm64) NERDCTL_ARCH="arm64" ;;
-esac
+# Copies the vendored sources and builds the TruACP artifact into the context
+# directories above. Runs host-side npm (see the WHY at the top).
+stage_context() {
 # WHY: mcp, acp and its pi-acp are vendored in this repository (no submodule
 # step), so image builds cannot silently fall back to npm runtimes.
 
@@ -198,6 +218,38 @@ if [ ! -f "$OPLUGINS_CONTEXT_DIR/opsroot.json" ]; then
 fi
 OPLUGINS_HASH="$(find "$OPLUGINS_CONTEXT_DIR" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)"
 echo "Using vendored ops tasks source hash: $OPLUGINS_HASH"
+}
+
+if $STAGE; then
+    stage_context
+else
+    for dir in "$MCP_CONTEXT_DIR" "$TRUACP_ARTIFACT_DIR" "$REACT_CONTEXT_DIR" "$OPLUGINS_CONTEXT_DIR"; do
+        if [ ! -d "$dir" ]; then
+            echo "Error: image/$dir is missing; run ./image.sh $TAG --stage first" >&2
+            exit 1
+        fi
+    done
+    if [ ! -f "$TRUACP_ARTIFACT_DIR/pi-acp-package.tgz" ] || [ ! -f "$OPLUGINS_CONTEXT_DIR/opsroot.json" ]; then
+        echo "Error: the staged context is incomplete; run ./image.sh $TAG --stage again" >&2
+        exit 1
+    fi
+    echo "Using the build context staged by --stage"
+fi
+
+if ! $BUILD; then
+    echo "Staged the build context for ${IMAGE}:${TAG}; run ./image.sh $TAG --push-staged"
+    exit 0
+fi
+
+PLATFORMS=$(detect_platforms)
+echo "Building for platforms: $PLATFORMS"
+
+# Local arch in Docker's naming, used for TARGETARCH on single-arch builds.
+NERDCTL_ARCH="$(uname -m)"
+case "$NERDCTL_ARCH" in
+    x86_64)        NERDCTL_ARCH="amd64" ;;
+    aarch64|arm64) NERDCTL_ARCH="arm64" ;;
+esac
 
 # Build the whole Dockerfile in one pass.
 # WHY: this used to be split at a separator into a hash-tagged base image plus a

@@ -83,10 +83,20 @@ runtime) and the absence of the k3s HTTP/HTTPS block.
 of an already-pushed tag, so creating a tag there is meaningless and a commit
 would be orphaned. It writes `_build.txt`, compiles both arches, stages
 `trustant.json` and the legal texts and calls `image/image.sh "$TAG" --push`.
+CI runs it in two halves around the registry login: `build.sh --buildx --stage`
+does all of the above but calls `image/image.sh "$TAG" --stage`, which stages
+the build context (including the host-side `npm ci` in `acp/` and
+`acp/pi-acp/`) and leaves it in `image/`; `build.sh --buildx --push-staged`
+compiles nothing and calls `image/image.sh "$TAG" --push-staged`, which checks
+the staged context, builds both arches and pushes. So no registry credential is
+on disk while third-party npm lifecycle scripts run. A plain `--buildx` still
+does both in one go for a developer machine.
 
 `image/image.sh` decides between a local single-arch build and a multiarch
-registry push from that explicit `--push` argument, not by sniffing
-`GITHUB_ACTIONS`: the caller knows which it wants.
+registry push from that explicit `--push` (or `--push-staged`) argument, not by
+sniffing `GITHUB_ACTIONS`: the caller knows which it wants. `--stage` needs the
+tag and keeps the context; every other mode removes it on exit, also on
+failure.
 
 Note that updating `opsroot.json` only records the tag in the working tree.
 `oplugins-truinst/` is a normal directory of this repository (formerly a
@@ -447,14 +457,27 @@ The scripts' help output recommends `git push origin <tag>` for the same reason.
 calls one of the two scripts:
 
 ```yaml
+- name: Stage full image
+  if: steps.tag.outputs.hotfix == 'false'
+  run: bash ./build.sh --buildx --stage
+
+- name: Log in to GHCR
+  uses: docker/login-action@...
+
 - name: Build hotfix image
   if: steps.tag.outputs.hotfix == 'true'
   run: bash ./hotfix.sh --buildx
 
 - name: Build full image
   if: steps.tag.outputs.hotfix == 'false'
-  run: bash ./build.sh --buildx
+  run: bash ./build.sh --buildx --push-staged
 ```
+
+The login comes after the staging step on purpose: staging runs `npm ci`, and
+any dependency's lifecycle script could read `~/.docker/config.json`, where the
+login writes the `packages: write` token. The hotfix path runs no npm on the
+host (only `go build` and a thin `FROM` layer), so it simply builds after the
+login.
 
 The classification happens in a step, not in `on:`, because the
 `push: tags: ['*_*_*']` filter matches both `..._2118` and `..._2118-1` and GHA
