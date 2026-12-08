@@ -143,6 +143,48 @@ func untrackManagedGeneratedFiles(workbenchPath string) []string {
 	return removed
 }
 
+// commitOnly commits exactly the additions in add and the index removals in
+// remove, leaving anything else the user or the assistant staged in the index
+// for their own commit.
+//
+// WHY a temporary index and not "git commit -- <paths>": with paths, git commits
+// their working-tree content, so a file just untracked with "git rm --cached"
+// but still on disk would be committed again instead of removed.
+func commitOnly(workbenchPath, message string, add, remove []string) ([]byte, error) {
+	tempDir, err := os.MkdirTemp("", "trustant-index-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(tempDir)
+	env := append(os.Environ(), "GIT_INDEX_FILE="+filepath.Join(tempDir, "index"))
+	run := func(args ...string) ([]byte, error) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = workbenchPath
+		cmd.Env = env
+		return cmd.CombinedOutput()
+	}
+	// An unborn branch has no HEAD to start from: the commit then holds only
+	// the additions.
+	base := []string{"read-tree", "--empty"}
+	if exec.Command("git", "-C", workbenchPath, "rev-parse", "--verify", "--quiet", "HEAD^{commit}").Run() == nil {
+		base = []string{"read-tree", "HEAD"}
+	}
+	if output, err := run(base...); err != nil {
+		return output, err
+	}
+	if len(add) > 0 {
+		if output, err := run(append([]string{"add", "--"}, add...)...); err != nil {
+			return output, err
+		}
+	}
+	if len(remove) > 0 {
+		if output, err := run(append([]string{"rm", "--cached", "-r", "--quiet", "--ignore-unmatch", "--"}, remove...)...); err != nil {
+			return output, err
+		}
+	}
+	return run("commit", "-m", message)
+}
+
 // ensureWorkbenchGitignore writes the managed block, untracks anything an older
 // version committed, and commits both together. Best-effort and non-fatal: a
 // scaffolding failure must not abort a launch. It never pushes.
@@ -167,9 +209,7 @@ func ensureWorkbenchGitignore(workbenchPath string) {
 		log.Printf("ensureWorkbenchGitignore: git add .gitignore failed: %s", strings.TrimSpace(string(output)))
 		return
 	}
-	commitCmd := exec.Command("git", "commit", "-m", "trustant: manage generated files")
-	commitCmd.Dir = workbenchPath
-	if output, err := commitCmd.CombinedOutput(); err != nil {
+	if output, err := commitOnly(workbenchPath, "trustant: manage generated files", []string{".gitignore"}, untracked); err != nil {
 		log.Printf("ensureWorkbenchGitignore: git commit failed: %s", strings.TrimSpace(string(output)))
 		return
 	}

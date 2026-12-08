@@ -211,6 +211,10 @@ func TestLicenseAllowsHost(t *testing.T) {
 		{"unrelated host rejected", "https://somewhere.else.com", false},
 		{"no scheme rejected", "api.nuvolaris.io", false},
 		{"empty rejected", "", false},
+		{"default https port", "https://api.nuvolaris.io:443", true},
+		{"default http port", "http://plain.example.com:80", true},
+		{"trailing root dot", "https://api.nuvolaris.io./", true},
+		{"other scheme's default port kept", "https://plain.example.com:80", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -604,4 +608,65 @@ func guardPath(t *testing.T, dir string) {
 		}
 	}
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// The production user becomes a hostname label in the UI: anything but a valid
+// user name is refused before it is stored, and before ops runs.
+func TestPublishRemoteRejectsAnInvalidUser(t *testing.T) {
+	priv := withTestMasterKey(t)
+	token := makeLicense(t, priv, licensePayload{V: 1, Sub: "a@b.c", Hosts: []string{"https://api.nuvolaris.io"}})
+	dir := useTestWorkspace(t, token)
+	guardPath(t, dir)
+
+	rec := httptest.NewRecorder()
+	handlePublishRemote(rec, httptest.NewRequest(http.MethodPost, "/api/publish/remote",
+		strings.NewReader(`{"name":"demoapp","apihost":"https://api.nuvolaris.io","user":"x\"><img src=x onerror=alert(1)>","password":"p"}`)))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (%s)", rec.Code, rec.Body.String())
+	}
+	cfg, _ := loadWorkspaceConfig()
+	if app := cfg.Apps["demoapp"]; app != nil && app.Production["OPS_USER"] != "" {
+		t.Fatalf("the invalid user was stored: %v", app.Production)
+	}
+	for _, valid := range []string{"demoapp", "my-app01"} {
+		if err := checkOpsUser(valid); err != nil {
+			t.Errorf("%q refused: %v", valid, err)
+		}
+	}
+	for _, invalid := range []string{"", "MyApp", "-a", "a-", "a.b", "a/b"} {
+		if checkOpsUser(invalid) == nil {
+			t.Errorf("%q accepted", invalid)
+		}
+	}
+}
+
+// After the SSE upgrade a license refusal is the terminal event only: the
+// status line is already sent, and the message keeps its exact prefix.
+func TestLicenseErrorOnAStreamDoesNotWriteAStatus(t *testing.T) {
+	recorder := &headerCountingRecorder{ResponseRecorder: httptest.NewRecorder()}
+	request := httptest.NewRequest(http.MethodPost, "/api/publish/remote", nil)
+	request.Header.Set("Accept", "text/event-stream")
+	w, ok := prepareProgressResponseWriter(recorder, request, 3, "unsupported")
+	if !ok {
+		t.Fatal("no SSE writer")
+	}
+	writeLicenseError(w, hostNotLicensedPrefix+"https://x.example is not covered by your license")
+	if recorder.writeHeaders != 0 {
+		t.Fatalf("WriteHeader called %d times after the upgrade", recorder.writeHeaders)
+	}
+	if !strings.Contains(recorder.Body.String(), `"error":"Host not licensed: https://x.example`) {
+		t.Fatalf("stream = %q", recorder.Body.String())
+	}
+}
+
+// headerCountingRecorder counts explicit WriteHeader calls, which a plain
+// recorder silently ignores once the header is written.
+type headerCountingRecorder struct {
+	*httptest.ResponseRecorder
+	writeHeaders int
+}
+
+func (r *headerCountingRecorder) WriteHeader(code int) {
+	r.writeHeaders++
+	r.ResponseRecorder.WriteHeader(code)
 }

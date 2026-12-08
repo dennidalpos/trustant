@@ -164,6 +164,37 @@ func TestUntrackManagedGeneratedFilesLeavesWorkingTree(t *testing.T) {
 	}
 }
 
+// The managed-.gitignore commit holds the ignore file and the untracked
+// generated files only: work the user had staged stays staged, uncommitted.
+func TestEnsureWorkbenchGitignoreCommitsOnlyItsOwnPaths(t *testing.T) {
+	dir := gitignoreTestRepo(t)
+	writeTestFile(t, filepath.Join(dir, ".env"), "generated\n")
+	writeTestFile(t, filepath.Join(dir, "README.md"), "app\n")
+	gitRun(t, dir, "add", "-A")
+	gitRun(t, dir, "commit", "-m", "initial")
+	writeTestFile(t, filepath.Join(dir, "staged.txt"), "user work\n")
+	gitRun(t, dir, "add", "staged.txt")
+
+	ensureWorkbenchGitignore(dir)
+
+	committed := strings.Fields(gitRun(t, dir, "show", "--name-only", "--format=", "HEAD"))
+	want := map[string]bool{".gitignore": true, ".env": true}
+	if len(committed) != len(want) {
+		t.Fatalf("commit holds %v, want only .gitignore and the .env removal", committed)
+	}
+	for _, path := range committed {
+		if !want[path] {
+			t.Fatalf("commit holds %v, want only .gitignore and the .env removal", committed)
+		}
+	}
+	if gitPathIsTracked(dir, ".env") {
+		t.Fatal(".env must be untracked")
+	}
+	if status := gitRun(t, dir, "status", "--porcelain"); !strings.Contains(status, "A  staged.txt") {
+		t.Fatalf("the user's staged file must stay staged, status:\n%s", status)
+	}
+}
+
 func TestEnsureAgentConfigLinksMovesRealEntriesAside(t *testing.T) {
 	dir := t.TempDir()
 	writeTestFile(t, filepath.Join(dir, "AGENTS.md"), "managed agents\n")

@@ -171,9 +171,9 @@ func TestTerminalRejectsCrossOriginUpgrade(t *testing.T) {
 
 // TestTerminalSameOriginAcceptsBothDeploymentShapes covers the two shapes the
 // terminal must work in. The check no longer keys off the configured apihost:
-// it accepts the domain the request actually arrived on (the direct case) and
-// miniops.me unconditionally (the proxied case, where the proxy has rewritten
-// Host and the two can never agree).
+// it accepts exactly the hostname the request arrived on (the direct case) and
+// a routing label when Host shows the proxy rewrote it (the proxied case, where
+// the two can never agree).
 func TestTerminalSameOriginAcceptsBothDeploymentShapes(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -185,16 +185,22 @@ func TestTerminalSameOriginAcceptsBothDeploymentShapes(t *testing.T) {
 		// miniops.me alone is what broke exactly this case.
 		{"direct nip.io", "trustant.192.168.252.47.nip.io:8910",
 			"http://trustant.192.168.252.47.nip.io:8910", true},
-		// Sibling labels under the same domain the request arrived on.
+		// Sibling labels under the same domain are refused on a direct
+		// connection: vite.<domain> and <app>.<domain> serve app code, and an
+		// app page must not be able to open the user's shell.
 		{"direct sibling", "trustant.192.168.252.47.nip.io:8910",
-			"http://vite.192.168.252.47.nip.io:8910", true},
+			"http://vite.192.168.252.47.nip.io:8910", false},
+		{"direct app sibling", "trustant.example.com",
+			"https://myapp1.example.com", false},
 		{"direct bare domain", "trustant.192.168.252.47.nip.io:8910",
-			"http://192.168.252.47.nip.io", true},
+			"http://192.168.252.47.nip.io", false},
 		// Proxied: the proxy canonicalizes Host to <label>.miniops.me while the
 		// browser's Origin still carries the hostname the user typed.
 		{"proxied canonical host", "trustant.miniops.me",
 			"http://trustant.miniops.me", true},
-		{"proxied bare miniops", "trustant.miniops.me", "http://miniops.me", true},
+		// The bare domain is no routing label, and the direct rule no longer
+		// climbs to it.
+		{"proxied bare miniops", "trustant.miniops.me", "http://miniops.me", false},
 		{"proxied vite label", "trustant.miniops.me", "http://vite.miniops.me", true},
 		// miniops.me is NOT accepted on a direct connection. The old rule
 		// accepted it unconditionally, which let a page on *.miniops.me open a

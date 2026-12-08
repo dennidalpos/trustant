@@ -330,3 +330,54 @@ func TestEffectfulAuthRoutes(t *testing.T) {
 		t.Fatal("read-only configuration GET unexpectedly requires CSRF")
 	}
 }
+
+// /api/version is public so the login page can show the version, but the ops
+// -info table carries home paths: only a signed-in request receives it.
+func TestVersionHidesOpsInfoFromAnonymousRequests(t *testing.T) {
+	oldInfo, oldBranch := opsInfo, appBranch
+	opsInfo = []opsInfoEntry{{Key: "OPS_HOME", Value: "/opt/ops-home/.ops"}}
+	appBranch = "feature/private"
+	t.Cleanup(func() { opsInfo, appBranch = oldInfo, oldBranch })
+
+	auth := testAuthManager()
+	mux := http.NewServeMux()
+	auth.registerRoutes(mux)
+	mux.HandleFunc("/api/version", handleVersion)
+	handler := auth.middleware(mux)
+
+	get := func(cookie *http.Cookie) map[string]any {
+		req := authRequest(http.MethodGet, "http://trustant.example.test/api/version", nil)
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d", rec.Code)
+		}
+		var got map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		return got
+	}
+
+	anonymous := get(nil)
+	for _, key := range []string{"opsinfo", "branch"} {
+		if _, ok := anonymous[key]; ok {
+			t.Errorf("anonymous response carries %s", key)
+		}
+	}
+	if anonymous["version"] == nil {
+		t.Error("anonymous response must keep the version")
+	}
+
+	cookie, _ := loginForTest(t, handler, "admin", "correct horse")
+	signedIn := get(cookie)
+	if _, ok := signedIn["opsinfo"]; !ok {
+		t.Error("signed-in response must carry opsinfo")
+	}
+	if signedIn["branch"] != "feature/private" {
+		t.Errorf("branch = %v", signedIn["branch"])
+	}
+}

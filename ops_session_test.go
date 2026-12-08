@@ -380,3 +380,29 @@ func TestRevertIsLimitedToTheActiveAppAndItsSession(t *testing.T) {
 		t.Fatalf("revert did not deploy to development:\n%s", log)
 	}
 }
+
+// A revert whose deploy fails reports it as an error, as Commit does: the
+// files are reverted but the previous deployment is still running.
+func TestRevertReportsAFailedDeploy(t *testing.T) {
+	installFakeOpsSession(t)
+	_, workbench := makeSavedApp(t, "demoapp")
+	readme := filepath.Join(workbench, "README.md")
+	writeTestFile(t, readme, "changed\n")
+	writeOpsConfigTree(t, productionSession)
+	if err := writeCurrentApp("demoapp"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DEPLOY_HOOK", "exit 1")
+
+	rec := postJSON(handleGit, `{"name":"demoapp","cmd":"checkout ."}`)
+	var payload map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body, err)
+	}
+	if !strings.Contains(payload["error"], "reverted but were not deployed") {
+		t.Fatalf("revert with a failed deploy = HTTP %d %v, want an error", rec.Code, payload)
+	}
+	if data, _ := os.ReadFile(readme); string(data) != "initial\n" {
+		t.Fatalf("the files must still be reverted, README = %q", data)
+	}
+}

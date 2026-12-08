@@ -98,6 +98,17 @@ func checkSkillsSource(repo, confirmed string) error {
 	return errSkillsSourceNotConfirmed
 }
 
+// runSkillsClone clones repoURL into dir/skills. WHY gitNetworkCommand: a
+// stalled or prompting clone would otherwise hang the launch or the update
+// request (and the lifecycle lock they hold) forever; it bounds the clone and
+// git never asks for credentials on a terminal nobody sees.
+func runSkillsClone(dir, repoURL string) ([]byte, error) {
+	cmd, cancel := gitNetworkCommand(dir, "clone", repoURL, "skills")
+	defer cancel()
+	cmd.Env = setEnvValue(cmd.Env, "GIT_TERMINAL_PROMPT", "0")
+	return cmd.CombinedOutput()
+}
+
 // setupSkills clones the skills repo into .agents/skills for an app.
 // confirmedSource is the non-default source the user explicitly approved, or
 // empty. Returns an error if the source is not permitted or the clone fails.
@@ -131,11 +142,8 @@ func setupSkills(appName, confirmedSource string) error {
 	if _, err := os.Stat(sshKeyPath); err == nil {
 		repoURL := fmt.Sprintf("git@github.com:%s.git", repo)
 		log.Printf("Cloning skills from %s (SSH)...", repoURL)
-		sshCmd := gitSSHCommand(homeDir)
-		cloneCmd := exec.Command("git", "clone", repoURL, "skills")
-		cloneCmd.Dir = tempDir
-		cloneCmd.Env = append(os.Environ(), "GIT_SSH_COMMAND="+sshCmd)
-		if output, err := cloneCmd.CombinedOutput(); err != nil {
+		output, err := runSkillsClone(tempDir, repoURL)
+		if err != nil {
 			log.Printf("SSH clone of skills failed, falling back to HTTPS: %s, output: %s", err, string(output))
 			os.RemoveAll(clonedDir)
 		} else {
@@ -145,9 +153,7 @@ func setupSkills(appName, confirmedSource string) error {
 	if !cloned {
 		repoURL := fmt.Sprintf("https://github.com/%s.git", repo)
 		log.Printf("Cloning skills from %s (HTTPS)...", repoURL)
-		cloneCmd := exec.Command("git", "clone", repoURL, "skills")
-		cloneCmd.Dir = tempDir
-		if output, err := cloneCmd.CombinedOutput(); err != nil {
+		if output, err := runSkillsClone(tempDir, repoURL); err != nil {
 			return fmt.Errorf("git clone failed: %s", strings.TrimSpace(string(output)))
 		}
 	}
@@ -174,7 +180,9 @@ func setupSkills(appName, confirmedSource string) error {
 		return nil
 	}
 
-	commitCmd := exec.Command("git", "commit", "-m", "added skills")
+	// Only the skills: a bare commit would also take whatever else the user or
+	// the assistant had staged in the workbench.
+	commitCmd := exec.Command("git", "commit", "-m", "added skills", "--", ".agents/skills")
 	commitCmd.Dir = workbenchPath
 	commitOutput, commitErr := commitCmd.CombinedOutput()
 	if commitErr != nil {
@@ -361,6 +369,13 @@ func handleSkillsUpdate(w http.ResponseWriter, r *http.Request, name string) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+
+	// The update rewrites and commits in the workbench and pushes to the
+	// workspace, as a launch, Save or Pull does; serialized with them. A launch
+	// installs skills itself while holding this lock, so it is taken here and
+	// not in setupSkills.
+	unlock := lockRuntimeLifecycle("skills update " + name)
+	defer unlock()
 
 	// Installed skills are replaced only once the clone succeeded.
 	if err := setupSkills(name, body.ConfirmSource); err != nil {

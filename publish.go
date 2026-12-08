@@ -24,6 +24,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -120,6 +121,12 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The push rewrites the workspace's production remote, which Pull also
+	// configures: serialized with it and with Save, no operation pushes
+	// or fetches through a remote another one is replacing.
+	unlock := lockRuntimeLifecycle("publish push " + req.Name)
+	defer unlock()
+
 	var opsRepo string
 	if req.Repo != "" {
 		if !repoPattern.MatchString(req.Repo) {
@@ -201,6 +208,10 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 		writePublishError(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
+
+	// Serialized like handlePublishPush.
+	unlock := lockRuntimeLifecycle("publish force-push " + req.Name)
+	defer unlock()
 
 	// Load config to get OPS_REPO
 	wsCfg, err := loadWorkspaceConfig()
@@ -289,6 +300,16 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	defer unlock()
 	if r.Context().Err() != nil {
 		return
+	}
+
+	// The user is stored and later put into the production URL as a hostname
+	// label, by the server and by the UI: anything but a valid OpenServerless
+	// user name is refused, so no markup or URL syntax can be stored through it.
+	if req.User != "" {
+		if err := checkOpsUser(req.User); err != nil {
+			writePublishError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 	}
 
 	var wsCfg *trustantConfig
@@ -466,6 +487,17 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 	deployCmd := opsIDECommand(workbenchPath, "deploy", "--mode=production")
 	if err := runStreamingCommand(w, output, deployCmd); err != nil {
 		return fmt.Errorf("Deploy failed: %w", err)
+	}
+	return nil
+}
+
+// opsUserPattern is an OpenServerless user name: a DNS label (the user is the
+// first label of its apps' hostnames), so lowercase letters, digits and '-'.
+var opsUserPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+func checkOpsUser(user string) error {
+	if !opsUserPattern.MatchString(user) {
+		return fmt.Errorf("invalid user %q: use lowercase letters, digits and '-'", user)
 	}
 	return nil
 }

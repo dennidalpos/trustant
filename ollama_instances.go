@@ -249,11 +249,13 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var result *trustantConfig
+		var keyOps []func() error
 		err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
-			if err := applyOllamaInstanceRequest(cfg, req); err != nil {
+			ops, err := applyOllamaInstanceRequest(cfg, req)
+			if err != nil {
 				return err
 			}
-			result = cfg
+			keyOps, result = ops, cfg
 			return nil
 		})
 		if err != nil {
@@ -263,6 +265,14 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 			}
 			writeOllamaInstancesJSON(w, status, map[string]string{"error": err.Error()})
 			return
+		}
+		// Only now that the config is saved: a key written for a save that then
+		// failed would wait under that id for whatever instance gets it next.
+		for _, op := range keyOps {
+			if err := op(); err != nil {
+				writeOllamaInstancesJSON(w, http.StatusInternalServerError, map[string]string{"error": "The instance is saved, but its API key could not be stored: " + err.Error()})
+				return
+			}
 		}
 		merged, mergeErr := loadTrustantConfig()
 		if mergeErr != nil {
@@ -274,10 +284,17 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// applyOllamaInstanceRequest mutates the workspace config for one request. Key
-// files are written after validation, so a rejected request leaves no trace.
-func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) error {
-	bad := func(msg string) error { return &ollamaInstanceError{http.StatusBadRequest, msg} }
+// applyOllamaInstanceRequest mutates the workspace config for one request. The
+// key file changes are returned, not made: the caller applies them once the
+// config is saved, so a rejected or failed request leaves no trace.
+func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) ([]func() error, error) {
+	var keyOps []func() error
+	removeKey := func(id string) {
+		keyOps = append(keyOps, func() error { removeOllamaInstanceKey(id); return nil })
+	}
+	bad := func(msg string) ([]func() error, error) {
+		return nil, &ollamaInstanceError{http.StatusBadRequest, msg}
+	}
 	switch req.Action {
 	case "save":
 		name := strings.TrimSpace(req.Instance.Name)
@@ -291,7 +308,7 @@ func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) 
 		id := strings.TrimSpace(req.Instance.ID)
 		existing := findOllamaInstance(cfg, id)
 		if id != "" && existing == nil {
-			return &ollamaInstanceError{http.StatusNotFound, "Unknown Ollama instance"}
+			return nil, &ollamaInstanceError{http.StatusNotFound, "Unknown Ollama instance"}
 		}
 		for _, other := range cfg.OllamaInstances {
 			if other.ID != id && strings.EqualFold(other.Name, name) {
@@ -304,10 +321,13 @@ func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) 
 			}
 			id = uniqueOllamaInstanceID(cfg, name)
 			cfg.OllamaInstances = append(cfg.OllamaInstances, ollamaInstance{ID: id, Name: name, URL: root})
+			// A key file left under this id by a deleted instance, or by a save
+			// that failed, must not be sent to the new host.
+			removeKey(id)
 		} else {
 			if existing.URL != root && !req.Instance.ClearKey && strings.TrimSpace(req.Instance.APIKey) == "" {
 				// The key belongs to the old host: never send it to a new one.
-				removeOllamaInstanceKey(id)
+				removeKey(id)
 			}
 			existing.Name, existing.URL = name, root
 			if cfg.OllamaActive == id && cfg.Provider == "ollama" {
@@ -317,13 +337,11 @@ func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) 
 		key := strings.TrimSpace(req.Instance.APIKey)
 		switch {
 		case key != "":
-			if err := writeOllamaInstanceKey(id, key); err != nil {
-				return err
-			}
+			keyOps = append(keyOps, func() error { return writeOllamaInstanceKey(id, key) })
 		case req.Instance.ClearKey:
-			removeOllamaInstanceKey(id)
+			removeKey(id)
 		}
-		return nil
+		return keyOps, nil
 	case "delete":
 		kept := cfg.OllamaInstances[:0:0]
 		for _, inst := range cfg.OllamaInstances {
@@ -332,23 +350,23 @@ func applyOllamaInstanceRequest(cfg *trustantConfig, req ollamaInstanceRequest) 
 			}
 		}
 		if len(kept) == len(cfg.OllamaInstances) {
-			return nil // idempotent, like the other delete buttons
+			return nil, nil // idempotent, like the other delete buttons
 		}
 		cfg.OllamaInstances = kept
-		removeOllamaInstanceKey(req.ID)
+		removeKey(req.ID)
 		if cfg.OllamaActive == req.ID {
 			applyOllamaSelection(cfg, "")
 		}
-		return nil
+		return keyOps, nil
 	case "select":
 		if req.ID != "" && findOllamaInstance(cfg, req.ID) == nil {
-			return &ollamaInstanceError{http.StatusNotFound, "Unknown Ollama instance"}
+			return nil, &ollamaInstanceError{http.StatusNotFound, "Unknown Ollama instance"}
 		}
 		if cfg.Provider != "ollama" {
-			return &ollamaInstanceError{http.StatusConflict, "Ollama is not the selected provider."}
+			return nil, &ollamaInstanceError{http.StatusConflict, "Ollama is not the selected provider."}
 		}
 		applyOllamaSelection(cfg, req.ID)
-		return nil
+		return nil, nil
 	}
 	return bad(`action must be "save", "delete" or "select"`)
 }

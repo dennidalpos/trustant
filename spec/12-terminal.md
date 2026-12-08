@@ -19,7 +19,7 @@ Preamble, matching every other handler:
 
 1. `namePattern.MatchString(name)` — otherwise 400 `Invalid app name`
 2. `$WORKBENCH_DIR/<name>` must exist — otherwise 404 `Workbench not found`
-3. origin check — `Origin` must fall under the domain the request arrived on
+3. origin check — `Origin` must be the hostname the request arrived on
    (direct), or carry a valid routing label when the request came through the
    proxy, otherwise 403 `Forbidden origin`
 
@@ -100,15 +100,13 @@ protected by three independent gates:
    There are three request shapes, and the check accepts the first two:
 
    1. **Direct** — a browser on `trustant.<ip>.nip.io:8910` reaches the server
-      with no proxy in between, so `Origin` and `Host` agree and are compared
-      directly by `originSharesDomain`. That helper accepts the host itself and
-      any label beneath it, then climbs **at most one label** and repeats, so a
-      request arriving on `trustant.<domain>` also accepts a sibling
-      `vite.<domain>` or the bare `<domain>`. The climb is refused when the
-      remainder is not itself dotted, so `trustant.miniops.me` widens to
-      `miniops.me` but never to `.me`. Every suffix test requires a non-empty
-      label before a literal leading dot, rejecting `miniops.me.evil.com`,
-      `notminiops.me` and `.miniops.me`.
+      with no proxy in between, so `Origin` and `Host` agree and must be the
+      **same hostname** (ports are not compared). A sibling such as
+      `vite.<domain>` or `<app>.<domain>`, or the bare `<domain>`, is refused:
+      those hosts serve code the user's apps control, and a page there must not
+      be able to open the user's shell. (`originSharesDomain`, with its
+      one-label climb, is still used to recognize a proxied `Host` under
+      `miniops.me`; it no longer decides the direct case.)
 
    2. **Proxied** — port 80 is the cluster LoadBalancer, so every request there
       goes through nginx, which rewrites `Host` to `<label>.miniops.me` so the
@@ -330,15 +328,14 @@ so `build.sh` can keep cross-compiling `linux/amd64` and `linux/arm64` with
   where `Origin` and `Host` agree, and the proxied case where `Host` was
   rewritten to `<label>.miniops.me` while `Origin` kept the hostname the user
   typed (the reported bug)
-- accepts sibling labels and the bare domain under the host the request
-  arrived on (`vite.<domain>`, `<domain>`)
+- direct: refuses sibling labels and the bare domain under the host the
+  request arrived on (`vite.<domain>`, `myapp1.<domain>`, `<domain>`)
 - proxied: accepts `trustant.`/`vite.`/`truacp.` over any domain, rejects an
   unroutable label (`evil.<ip>.nip.io`), a bare label and a trailing-dot name
 - the proxied relaxation does not leak into the direct case: on an `nip.io`
   Host, `trustant.evil.com` and `trustant.miniops.me` are both rejected
 - rejects the suffix-match traps `miniops.me.evil.com`, `notminiops.me` and
-  `.miniops.me`, an unrelated `<ip>.nip.io`, and `evil.me` — proving the climb
-  strips at most one label and never widens to a TLD
+  `.miniops.me`, an unrelated `<ip>.nip.io`, and `evil.me`
 - a spawned shell reports `[ -t 0 ]` → yes (assert the TTY directly; this is the
   regression that motivated the PTY)
 - shell resolution: `$SHELL` wins when usable; an empty `$SHELL` falls back to

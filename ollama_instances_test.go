@@ -318,3 +318,31 @@ func TestOllamaInstancesListIncludesTheDetectedHost(t *testing.T) {
 		t.Fatalf("saved host still suggested: %+v", st.Detected)
 	}
 }
+
+// Key files follow the saved config: a stale file left under the id a new
+// instance receives is removed, never sent to the new host, and a request the
+// config refuses writes no key.
+func TestOllamaInstancesKeyFilesFollowTheSavedConfig(t *testing.T) {
+	withPredefinedEnvWorkspace(t, `{"provider":"ollama"}`)
+	if err := writeOllamaInstanceKey("cluster-b", "stale"); err != nil {
+		t.Fatal(err)
+	}
+	rec, st := ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"name":"Cluster B","url":"http://10.0.0.6:11434"}}`)
+	if rec.Code != http.StatusOK || len(st.Instances) != 1 || st.Instances[0].ID != "cluster-b" {
+		t.Fatalf("save = %d %+v", rec.Code, st)
+	}
+	if st.Instances[0].KeySet {
+		t.Fatal("the new instance inherited a stale key")
+	}
+	if _, err := os.Stat(ollamaInstanceKeyPath("cluster-b")); !os.IsNotExist(err) {
+		t.Fatalf("stale key file still there: %v", err)
+	}
+
+	// Refused (duplicate name): the key it carried is not written.
+	if rec, _ := ollamaInstancesCall(t, http.MethodPost, `{"action":"save","instance":{"name":"cluster b","url":"http://10.0.0.7:11434","api_key":"leak"}}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("duplicate = %d, want 400", rec.Code)
+	}
+	if _, err := os.Stat(ollamaInstanceKeyPath("cluster-b-2")); !os.IsNotExist(err) {
+		t.Fatalf("a refused save wrote a key file: %v", err)
+	}
+}

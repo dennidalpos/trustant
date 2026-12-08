@@ -88,3 +88,38 @@ func TestOpsDevelLogRotatesAtBoundedSize(t *testing.T) {
 		t.Fatalf("rotated logs exceed bound: current=%d previous=%d", len(current), len(previous))
 	}
 }
+
+// A rotation that fails after closing the old file must not leave the writer
+// on a closed handle: once the cause is gone, writes reach the log again.
+func TestOpsDevelLogRecoversFromFailedRotation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ops-ide-devel.log")
+	writer, err := openRotatingRuntimeLog(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Close()
+	writer.maxBytes = 16
+
+	// A non-empty directory where the previous generation goes: the removal
+	// in rotateLocked fails after the current file was closed.
+	blocker := filepath.Join(path+".1", "keep")
+	if err := os.MkdirAll(blocker, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writer.Write([]byte("0123456789")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writer.Write([]byte("abcdefgh")); err == nil {
+		t.Fatal("rotation should have failed")
+	}
+	if err := os.RemoveAll(path + ".1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writer.Write([]byte("ok")); err != nil {
+		t.Fatalf("write after the failed rotation: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || !bytes.Contains(data, []byte("ok")) {
+		t.Fatalf("log = %q (%v), want the new write", data, err)
+	}
+}

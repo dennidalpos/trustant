@@ -209,9 +209,15 @@ Request: `{"name": "<app>", "token": "<optional provisioning token>"}`.
    prefixed to the license host, scheme and port kept) every 3 s until it
    answers **200**, for at most **2 minutes**; progress message "Waiting for
    app to be provisioned...". Timeout → error, nothing saved.
-6. Save `apps.<name>.production` `OPS_APIHOST` = license host, `OPS_USER` =
-   lower(name), `OPS_PASSWORD` = local password, and return
+6. Created (202): save `apps.<name>.production` `OPS_APIHOST` = license host,
+   `OPS_USER` = lower(name), `OPS_PASSWORD` = local password, and return
    `{"message", "apihost", "user", "password", "exists", "url"}`.
+   Already existing (409): its password is not known to be the local one, so
+   nothing is saved. When `apps.<name>.production` already holds credentials
+   for that user on that host (normalized), they are kept and returned with
+   `exists: true`; otherwise the answer is `needs_config: true`, `exists: true`
+   with `apihost` and `user` filled and an empty `password`, so the form asks
+   for the existing user's password.
 
 Streams progress like the other publish endpoints (3 stages); the token and the
 password are registered with `redactSecrets`.

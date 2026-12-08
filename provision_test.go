@@ -180,6 +180,39 @@ func TestProvisionExistingUserWarns(t *testing.T) {
 	if out["exists"] != true || !strings.Contains(raw, "override") {
 		t.Fatalf("out = %s", raw)
 	}
+	// The existing user's password is unknown: the local one is neither
+	// stored nor offered, and the form asks for the real one.
+	if out["needs_config"] != true || out["password"] != "" || out["user"] != "myapp01" {
+		t.Fatalf("out = %s", raw)
+	}
+	cfg, _ := loadWorkspaceConfig()
+	if prod := cfg.Apps["MyApp01"].Production; prod["OPS_PASSWORD"] != "" {
+		t.Fatalf("the local password was stored for an existing user: %v", prod)
+	}
+}
+
+// Production credentials already saved for that very user and host are kept
+// and offered: they are the existing user's.
+func TestProvisionExistingUserKeepsSavedCredentials(t *testing.T) {
+	startFakeAdminAPI(t, &fakeAdminAPI{createStatus: http.StatusConflict, readyAfter: 1})
+	setupProvisionWorkspace(t, "provtok")
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		prod := cfg.ensureApp("MyApp01").ensureProduction()
+		prod["OPS_APIHOST"] = provisionTestHost + "/"
+		prod["OPS_USER"] = "myapp01"
+		prod["OPS_PASSWORD"] = "realpass"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, out, raw := provision(t, `{"name":"MyApp01"}`)
+	if out["exists"] != true || out["needs_config"] != nil || out["password"] != "realpass" {
+		t.Fatalf("out = %s", raw)
+	}
+	cfg, _ := loadWorkspaceConfig()
+	if prod := cfg.Apps["MyApp01"].Production; prod["OPS_PASSWORD"] != "realpass" {
+		t.Fatalf("saved password overwritten: %v", prod)
+	}
 }
 
 func TestProvisionInvalidToken(t *testing.T) {

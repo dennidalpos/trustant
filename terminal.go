@@ -148,7 +148,8 @@ func releaseTerminalSession(name string, session *terminalSession) {
 // There are three request shapes, and the check must accept the first two:
 //
 //  1. Direct — a browser on trustant.<ip>.nip.io:8910 reaches the server with
-//     no proxy in between, so Origin and Host agree and are compared directly.
+//     no proxy in between, so Origin and Host agree and must be the same
+//     hostname: a sibling such as an app's own host is refused.
 //  2. Proxied — port 80 is the cluster LoadBalancer, so every request there goes
 //     through nginx, which rewrites Host to <label>.miniops.me while leaving
 //     Origin alone (it cannot rewrite Origin: the browser computes it from the
@@ -195,8 +196,11 @@ func terminalSameOrigin(r *http.Request) bool {
 		requestHost = stripped
 	}
 
-	// The direct case: Origin and Host agree, so compare them.
-	if originSharesDomain(host, requestHost) {
+	// The direct case: Origin and Host agree, so compare them exactly. A
+	// sibling label is not enough: app pages (vite.<domain>, <app>.<domain>)
+	// run code the user's apps control, and a shell must not be one sibling
+	// hop away from them.
+	if host == requestHost {
 		return true
 	}
 	// The proxied case: Host has been rewritten to the canonical domain, so it

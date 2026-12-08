@@ -1,13 +1,62 @@
 package main
 
 import (
+	"context"
 	"log"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"time"
 )
+
+// Bounds for ops commands. Most run while the runtime lifecycle lock is held,
+// so one that hangs (a cluster that stops answering, a login waiting forever)
+// would block every launch, Save and Revert until the server restarts. The
+// limits are generous: they only end commands that are stuck.
+var (
+	opsDeployTimeout  = 30 * time.Minute // ops ide deploy / undeploy
+	opsCommandTimeout = 5 * time.Minute  // clean, login and the other ops calls
+)
+
+// opsWaitDelay bounds the wait for the output pipes once ops has exited or
+// been killed: a child it started may keep them open.
+const opsWaitDelay = 10 * time.Second
+
+// opsIDETimeout is the limit for `ops ide <subcommand>`; zero means none.
+func opsIDETimeout(subcommand string) time.Duration {
+	switch subcommand {
+	case "devel":
+		// The watcher runs for as long as the app is in edit.
+		return 0
+	case "deploy", "undeploy":
+		return scaledTimeout(opsDeployTimeout)
+	default:
+		return scaledTimeout(opsCommandTimeout)
+	}
+}
+
+// boundedCommand is exec.Command with a deadline (none when timeout is zero).
+//
+// WHY the cancel function is dropped: callers run the command themselves, so
+// there is no point after it to release the context at; its own deadline
+// releases it, and until then it is only a timer.
+func boundedCommand(timeout time.Duration, name string, args ...string) *exec.Cmd {
+	if timeout <= 0 {
+		return exec.Command(name, args...)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	_ = cancel
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.WaitDelay = opsWaitDelay
+	return cmd
+}
+
+// opsCommand is a bounded `ops <args>` outside `ops ide`.
+func opsCommand(args ...string) *exec.Cmd {
+	return boundedCommand(scaledTimeout(opsCommandTimeout), "ops", args...)
+}
 
 // opsIDECommand builds `ops ide <args>` for the app in workbenchPath, with the
 // variables of the app in its environment.
@@ -25,7 +74,7 @@ import (
 //
 // `ops` runs the tasks in oplugins/: run.sh and the image set OPS_ROOT.
 func opsIDECommand(workbenchPath string, args ...string) *exec.Cmd {
-	cmd := exec.Command("ops", append([]string{"ide"}, args...)...)
+	cmd := boundedCommand(opsIDETimeout(args[0]), "ops", append([]string{"ide"}, args...)...)
 	cmd.Dir = workbenchPath
 	if args[0] == "login" {
 		// The service credentials are what the login is about to fetch.

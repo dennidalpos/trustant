@@ -125,12 +125,17 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	go scan(stdout, "")
 	go scan(stderr, "[stderr] ")
 
+	// Whatever the command leaves in its group has no reader any more, so the
+	// group is killed — but only while the exited leader is still unreaped:
+	// after cmd.Wait an empty group's number may already belong to another
+	// process, and SIGKILL would hit it.
+	if waitExitedNoReap(cmd.Process.Pid) {
+		_ = killProcess(-cmd.Process.Pid, syscall.SIGKILL)
+	}
 	waitErr := cmd.Wait()
 	if errors.Is(waitErr, exec.ErrWaitDelay) {
 		waitErr = nil // the command itself succeeded
 	}
-	// Whatever the command left in its group has no reader any more.
-	_ = killProcess(-cmd.Process.Pid, syscall.SIGKILL)
 	stdoutWriter.Close()
 	stderrWriter.Close()
 	scanWG.Wait()

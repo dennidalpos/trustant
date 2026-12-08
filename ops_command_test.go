@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // hardValues are the ones a .env cannot carry to every program unchanged.
@@ -161,5 +162,33 @@ func TestOpsRunsTheVendoredTasks(t *testing.T) {
 			}
 			rest = after
 		}
+	}
+}
+
+// ops commands run under the lifecycle lock: a stuck one is ended, while the
+// watcher (ops ide devel) is never given a deadline.
+func TestOpsCommandsAreBoundedExceptTheWatcher(t *testing.T) {
+	if opsIDETimeout("devel") != 0 {
+		t.Fatal("ops ide devel must not get a deadline")
+	}
+	if opsIDETimeout("deploy") < opsIDETimeout("clean") || opsIDETimeout("clean") <= 0 {
+		t.Fatalf("deploy %v, clean %v", opsIDETimeout("deploy"), opsIDETimeout("clean"))
+	}
+
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "ops"), []byte("#!/bin/sh\nexec sleep 30\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	original := opsCommandTimeout
+	opsCommandTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { opsCommandTimeout = original })
+
+	start := time.Now()
+	if err := opsCommand("action", "list").Run(); err == nil {
+		t.Fatal("a stuck ops command must fail")
+	}
+	if elapsed := time.Since(start); elapsed > 15*time.Second {
+		t.Fatalf("the stuck command ran %v", elapsed)
 	}
 }

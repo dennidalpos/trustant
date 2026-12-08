@@ -61,6 +61,7 @@ type rotatingRuntimeLog struct {
 	file     *os.File
 	size     int64
 	maxBytes int64
+	closed   bool
 }
 
 // openRotatingRuntimeLog creates a private two-generation log. WHY: ops ide
@@ -109,6 +110,16 @@ func (writer *rotatingRuntimeLog) Write(data []byte) (int, error) {
 	writer.mu.Lock()
 	defer writer.mu.Unlock()
 
+	if writer.closed {
+		return 0, os.ErrClosed
+	}
+	// A rotation that failed after closing the old file leaves none: try to
+	// open the log again rather than write to a closed handle forever.
+	if writer.file == nil {
+		if err := writer.reopenLocked(); err != nil {
+			return 0, err
+		}
+	}
 	originalLength := len(data)
 	if int64(len(data)) > writer.maxBytes {
 		data = data[len(data)-int(writer.maxBytes):]
@@ -130,7 +141,10 @@ func (writer *rotatingRuntimeLog) Write(data []byte) (int, error) {
 
 func (writer *rotatingRuntimeLog) rotateLocked() error {
 	if writer.file != nil {
-		if err := writer.file.Close(); err != nil {
+		err := writer.file.Close()
+		// Closed either way: the field must not keep a dead handle.
+		writer.file = nil
+		if err != nil {
 			return fmt.Errorf("failed to close watcher log before rotation: %w", err)
 		}
 	}
@@ -150,9 +164,27 @@ func (writer *rotatingRuntimeLog) rotateLocked() error {
 	return nil
 }
 
+// reopenLocked opens the current generation for appending after a failed
+// rotation left no file open.
+func (writer *rotatingRuntimeLog) reopenLocked() error {
+	file, err := os.OpenFile(writer.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return fmt.Errorf("failed to reopen watcher log: %w", err)
+	}
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return fmt.Errorf("failed to inspect watcher log: %w", err)
+	}
+	writer.file = file
+	writer.size = info.Size()
+	return nil
+}
+
 func (writer *rotatingRuntimeLog) Close() error {
 	writer.mu.Lock()
 	defer writer.mu.Unlock()
+	writer.closed = true
 	if writer.file == nil {
 		return nil
 	}

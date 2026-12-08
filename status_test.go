@@ -17,7 +17,12 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestResolveStatus(t *testing.T) {
@@ -73,4 +78,52 @@ func TestResolveStatus(t *testing.T) {
 			}
 		}
 	})
+}
+
+func resetStatusCache(t *testing.T, url string) {
+	t.Helper()
+	prev := StatusURL
+	StatusURL = url
+	reset := func() {
+		statusCache.Lock()
+		statusCache.key, statusCache.body, statusCache.errMsg, statusCache.expires = "", nil, "", time.Time{}
+		statusCache.Unlock()
+	}
+	reset()
+	t.Cleanup(func() { StatusURL = prev; reset() })
+}
+
+// The status endpoint is public: during an outage, concurrent and repeated
+// anonymous requests must share one outbound fetch, not start one each.
+func TestStatusCachesFailuresAndCollapsesFetches(t *testing.T) {
+	var fetches atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fetches.Add(1)
+		time.Sleep(100 * time.Millisecond)
+		http.Error(w, "down", http.StatusServiceUnavailable)
+	}))
+	defer upstream.Close()
+	resetStatusCache(t, upstream.URL)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rec := httptest.NewRecorder()
+			handleStatus(rec, httptest.NewRequest(http.MethodGet, "/api/status", nil))
+			if rec.Code != http.StatusBadGateway {
+				t.Errorf("status = %d, want 502", rec.Code)
+			}
+		}()
+	}
+	wg.Wait()
+	rec := httptest.NewRecorder()
+	handleStatus(rec, httptest.NewRequest(http.MethodGet, "/api/status", nil))
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("status = %d, want the cached 502", rec.Code)
+	}
+	if got := fetches.Load(); got != 1 {
+		t.Fatalf("outbound fetches = %d, want 1", got)
+	}
 }

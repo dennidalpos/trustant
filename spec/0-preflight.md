@@ -76,7 +76,7 @@ no separator at all are skipped.
 | Field | Content |
 |---|---|
 | `tasks` | `OPS_OLARIS` truncated to **6 characters** — enough to identify the tasks in use at a glance. Shown in the app-list footer as `Task: <hash>`. |
-| `opsinfo` | The full parsed table, as a JSON array of `{"key", "value"}` objects. Rendered by the Configure page; see [2a-config.md](2a-config.md). |
+| `opsinfo` | The full parsed table, as a JSON array of `{"key", "value"}` objects. Rendered by the Configure page; see [2a-config.md](2a-config.md). Omitted, with `branch`, when authentication is enabled and the request has no valid session (the table carries home paths). |
 
 The ops **version** is not a separate field — it is the `OPS_VERSION` row of
 `opsinfo`. The footer deliberately carries only the short task hash.

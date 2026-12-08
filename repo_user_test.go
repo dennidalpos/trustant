@@ -152,3 +152,23 @@ func TestDeleteRepoKeepsAUserItDidNotCreate(t *testing.T) {
 		})
 	}
 }
+
+// The app list holds only names an app can have: a workspace directory named
+// otherwise is not listed, since the UI builds markup and hostnames from it.
+func TestAppListSkipsInvalidWorkspaceNames(t *testing.T) {
+	root := isolateSharedWorkspace(t)
+	for _, name := range []string{"goodapp1", "bad<img>name", "x"} {
+		bare := filepath.Join(WorkspaceDir, "workspace", name)
+		gitRun(t, root, "init", "--bare", "--quiet", bare)
+		gitRun(t, bare, "remote", "add", "origin", "https://github.com/owner/repo.git")
+	}
+	list := httptest.NewRecorder()
+	handleGetRepo(list, httptest.NewRequest(http.MethodGet, "/api/repo", nil))
+	var apps []Application
+	if err := json.Unmarshal(list.Body.Bytes(), &apps); err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 1 || apps[0].Name != "goodapp1" {
+		t.Fatalf("app list = %s, want only goodapp1", list.Body)
+	}
+}

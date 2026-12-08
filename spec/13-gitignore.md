@@ -129,12 +129,18 @@ The working tree is untouched, so the running app keeps its `.env` and
 # The commit
 
 When the block changed or anything was untracked, launch commits only the
-ignore file, reusing `ensureGitIdentity`:
+ignore file and the untracked paths, reusing `ensureGitIdentity`:
 
 ```
 git add .gitignore
-git commit -m "trustant: manage generated files"
+git commit -m "trustant: manage generated files"   # through a temporary index
 ```
+
+The commit is built in a temporary index (`GIT_INDEX_FILE`) read from `HEAD`,
+with `.gitignore` added and the untracked paths removed (`commitOnly`), so
+anything else staged in the workbench stays staged and out of this commit.
+`git commit -- <paths>` is not used: it commits the working-tree content of the
+paths, which would re-add a file just untracked with `git rm --cached`.
 
 Best-effort and non-fatal: a failure is logged and launch continues, consistent
 with the other scaffolding steps. It does **not** push — the skills step remains

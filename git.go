@@ -620,6 +620,12 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A pull moves the workspace branch and the workbench checkout, which a
+	// concurrent Save, Revert or launch also write: serialized with them, a
+	// commit saved meanwhile cannot be overwritten by the fast-forward.
+	unlock := lockRuntimeLifecycle("pull " + req.Name)
+	defer unlock()
+
 	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
 	workbenchExists := false
 	if info, err := os.Stat(workbenchPath); err == nil && info.IsDir() {
@@ -709,15 +715,28 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 
 	updated := false
 	branchRef := "refs/heads/" + branch
-	if !gitRefEquals(workspacePath, branchRef, "FETCH_HEAD") {
-		if !gitIsAncestor(workspacePath, branchRef, "FETCH_HEAD") {
+	// Resolved once, so the ancestry check and the update talk about the same
+	// commits, and the update names the old value: if the branch moved after
+	// the check (a push from the workbench), update-ref fails instead of
+	// silently discarding that commit.
+	oldSha, oldErr := gitOutput(workspacePath, "rev-parse", "--verify", branchRef+"^{commit}")
+	newSha, newErr := gitOutput(workspacePath, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	if oldErr != nil || newErr != nil {
+		writeGitJSON(w, http.StatusInternalServerError, map[string]string{
+			"error":  "cannot resolve the local or fetched branch",
+			"output": output.String(),
+		})
+		return
+	}
+	if oldSha != newSha {
+		if !gitIsAncestor(workspacePath, oldSha, newSha) {
 			writeGitJSON(w, http.StatusConflict, map[string]string{
 				"error":  "remote history diverged from the local workspace; pull requires fast-forward",
 				"output": output.String(),
 			})
 			return
 		}
-		if err := runGitCommand(workspacePath, &output, "update-ref", branchRef, "FETCH_HEAD"); err != nil {
+		if err := runGitCommand(workspacePath, &output, "update-ref", branchRef, newSha, oldSha); err != nil {
 			writeGitJSON(w, http.StatusInternalServerError, map[string]string{
 				"error":  "git update-ref failed: " + err.Error(),
 				"output": output.String(),
@@ -1093,24 +1112,35 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 			log.Printf("Warning: the watcher is not restarted after the revert: %s", watcherErr)
 		}
 
-		// Run ops ide clean after revert
-		opsCleanCmd := opsIDECommand(workbenchPath, "clean")
-		if opsCleanOutput, opsCleanErr := opsCleanCmd.CombinedOutput(); opsCleanErr != nil {
+		// Run ops ide clean, then deploy, after the revert. A failure is
+		// reported as an error, as Save does: a 200 with the failure only in
+		// the log would tell the user the reverted code is running when the
+		// previous deployment still is.
+		deployErr := ""
+		if opsCleanOutput, opsCleanErr := opsIDECommand(workbenchPath, "clean").CombinedOutput(); opsCleanErr != nil {
 			log.Printf("Warning: ops ide clean failed: %s, output: %s", opsCleanErr, string(opsCleanOutput))
+			deployErr = fmt.Sprintf("ops ide clean failed: %s", opsCleanOutput)
 		} else {
 			output = append(output, opsCleanOutput...)
+			if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
+				log.Printf("Warning: deploy after revert skipped: %s", loginErr)
+				deployErr = loginErr.Error()
+			} else if opsDeployOutput, opsDeployErr := opsIDECommand(workbenchPath, "deploy").CombinedOutput(); opsDeployErr != nil {
+				log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
+				deployErr = fmt.Sprintf("ops ide deploy failed: %s", opsDeployOutput)
+			} else {
+				output = append(output, opsDeployOutput...)
+			}
 		}
-
-		// Run ops ide deploy after revert
-		if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
-			log.Printf("Warning: deploy after revert skipped: %s", loginErr)
-			output = append(output, []byte("\nReverted, but not deployed: "+loginErr.Error()+"\n")...)
-		} else if opsDeployOutput, opsDeployErr := opsIDECommand(workbenchPath, "deploy").CombinedOutput(); opsDeployErr != nil {
-			log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
-		} else {
-			output = append(output, opsDeployOutput...)
+		warning := watcher.resume()
+		if deployErr != "" {
+			writeGitJSON(w, http.StatusOK, map[string]string{
+				"error":  withWarning("the changes are reverted but were not deployed: "+deployErr, warning),
+				"output": string(output),
+			})
+			return
 		}
-		output = []byte(withWarning(string(output), watcher.resume()))
+		output = []byte(withWarning(string(output), warning))
 	}
 
 	w.Header().Set("Content-Type", "application/json")

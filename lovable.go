@@ -31,6 +31,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -496,18 +497,19 @@ export default function App() {
 // npmViewVersion resolves `pkg@range` against the configured registry and
 // returns the highest matching version. Variable so tests can stub it.
 var npmViewVersion = func(spec string) (string, error) {
-	cmd := exec.Command("npm", "view", spec, "version", "--json")
-	done := make(chan struct{})
-	var out []byte
-	var err error
-	go func() { out, err = cmd.Output(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(45 * time.Second):
-		if cmd.Process != nil {
-			cmd.Process.Kill()
-		}
-		<-done
+	// The name comes from an imported package.json: a leading "-" would be
+	// read as an npm option. "--" ends the options too, which is why --json
+	// comes before it.
+	if strings.HasPrefix(spec, "-") {
+		return "", fmt.Errorf("invalid package spec %q", spec)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "npm", "view", "--json", "--", spec, "version")
+	// A child npm leaves running must not keep Output waiting on the pipe.
+	cmd.WaitDelay = 5 * time.Second
+	out, err := cmd.Output()
+	if ctx.Err() != nil {
 		return "", fmt.Errorf("npm view %s timed out", spec)
 	}
 	if err != nil {

@@ -39,58 +39,87 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The endpoint is public and every page asks for it, so a good answer is
+	// The endpoint is public and every page asks for it, so an answer is
 	// reused briefly instead of fetching the website per request.
-	key := StatusURL + "\n" + appVersion
-	if cached := cachedStatus(key); cached != nil {
-		writeStatus(w, cached)
+	body, errMsg := statusFor(StatusURL + "\n" + appVersion)
+	if errMsg != "" {
+		writeStatusError(w, errMsg)
 		return
 	}
-
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Get(StatusURL)
-	if err != nil {
-		writeStatusError(w, fmt.Sprintf("status fetch failed: %s", err))
-		return
-	}
-	defer resp.Body.Close()
-	body, err := readUpstreamBody(resp.Body)
-	if err != nil {
-		writeStatusError(w, fmt.Sprintf("status read failed: %s", err))
-		return
-	}
-	if resp.StatusCode != http.StatusOK {
-		writeStatusError(w, fmt.Sprintf("status returned HTTP %d", resp.StatusCode))
-		return
-	}
-	out, err := resolveStatus(body, appVersion)
-	if err != nil {
-		writeStatusError(w, fmt.Sprintf("status is not a JSON object: %s", err))
-		return
-	}
-
-	statusCache.Lock()
-	statusCache.key, statusCache.body, statusCache.expires = key, out, time.Now().Add(statusCacheTTL)
-	statusCache.Unlock()
-	writeStatus(w, out)
+	writeStatus(w, body)
 }
 
-const statusCacheTTL = time.Minute
+const (
+	statusCacheTTL = time.Minute
+	// statusFailureTTL is how long a failed fetch is remembered. WHY: the
+	// endpoint is public, so without it every anonymous request during an
+	// outage would start another outbound fetch of up to 10 s.
+	statusFailureTTL = 10 * time.Second
+)
 
 var statusCache struct {
 	sync.Mutex
 	key     string
 	body    []byte
+	errMsg  string
 	expires time.Time
 }
 
-func cachedStatus(key string) []byte {
+// statusFetchMu lets one fetch run at a time: concurrent requests wait for it
+// and then read its result from the cache instead of each fetching.
+var statusFetchMu sync.Mutex
+
+// statusFor returns the resolved status for key, or an error message, from the
+// cache when still fresh and from one fetch otherwise.
+func statusFor(key string) ([]byte, string) {
+	if body, errMsg, ok := cachedStatus(key); ok {
+		return body, errMsg
+	}
+	statusFetchMu.Lock()
+	defer statusFetchMu.Unlock()
+	// Another request may have fetched while this one waited.
+	if body, errMsg, ok := cachedStatus(key); ok {
+		return body, errMsg
+	}
+	body, errMsg := fetchStatus()
+	ttl := statusCacheTTL
+	if errMsg != "" {
+		ttl = statusFailureTTL
+	}
+	statusCache.Lock()
+	statusCache.key, statusCache.body, statusCache.errMsg, statusCache.expires = key, body, errMsg, time.Now().Add(ttl)
+	statusCache.Unlock()
+	return body, errMsg
+}
+
+func fetchStatus() ([]byte, string) {
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Get(StatusURL)
+	if err != nil {
+		return nil, fmt.Sprintf("status fetch failed: %s", err)
+	}
+	defer resp.Body.Close()
+	body, err := readUpstreamBody(resp.Body)
+	if err != nil {
+		return nil, fmt.Sprintf("status read failed: %s", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Sprintf("status returned HTTP %d", resp.StatusCode)
+	}
+	out, err := resolveStatus(body, appVersion)
+	if err != nil {
+		return nil, fmt.Sprintf("status is not a JSON object: %s", err)
+	}
+	return out, ""
+}
+
+func cachedStatus(key string) ([]byte, string, bool) {
 	statusCache.Lock()
 	defer statusCache.Unlock()
 	if statusCache.key != key || !time.Now().Before(statusCache.expires) {
-		return nil
+		return nil, "", false
 	}
-	return statusCache.body
+	return statusCache.body, statusCache.errMsg, true
 }
 
 func writeStatus(w http.ResponseWriter, body []byte) {

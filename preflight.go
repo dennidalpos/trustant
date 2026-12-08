@@ -269,7 +269,7 @@ func migrateToLayeredConfig() error {
 		}
 
 		// Retrieve password from ops
-		kubegetCmd := exec.Command("ops", "util", "kubeget", "whiskuser/"+name, ".spec.password")
+		kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+name, ".spec.password")
 		if output, err := kubegetCmd.Output(); err == nil {
 			app.Password = strings.TrimSpace(string(output))
 		} else {
@@ -304,6 +304,10 @@ func migrateToLayeredConfig() error {
 // terminateProcessGroup sends SIGTERM to a leftover process group; a variable
 // so tests can observe the call without signalling real processes.
 var terminateProcessGroup = func(pgid int) error {
+	// "kill -- -1" would signal every process the server may signal.
+	if pgid <= 1 {
+		return fmt.Errorf("refusing to signal process group %d", pgid)
+	}
 	return exec.Command("kill", "--", fmt.Sprintf("-%d", pgid)).Run()
 }
 

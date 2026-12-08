@@ -21,6 +21,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -198,7 +199,8 @@ func loadLicenseUncached() (*licensePayload, error) {
 }
 
 // normalizeAPIHost reduces an apihost to a comparable "scheme://host[:port]"
-// form: lowercased, with any path, query and trailing slash stripped. It fails
+// form: lowercased, with any path, query and trailing slash stripped, the
+// scheme's default port dropped and a trailing root dot removed. It fails
 // on entries without an http/https scheme or without a host.
 func normalizeAPIHost(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
@@ -216,9 +218,22 @@ func normalizeAPIHost(raw string) (string, error) {
 	if scheme != "http" && scheme != "https" {
 		return "", fmt.Errorf("host %q must include an http:// or https:// scheme", raw)
 	}
-	host := strings.ToLower(u.Host)
-	if host == "" {
+	// Equivalent spellings must compare equal, or a licensed host would be
+	// refused (or a license matched twice) for its spelling alone: the default
+	// port of the scheme is dropped, and so is the root dot of an FQDN.
+	hostname := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if hostname == "" {
 		return "", fmt.Errorf("host %q has no hostname", raw)
+	}
+	port := u.Port()
+	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
+		port = ""
+	}
+	host := hostname
+	if port != "" {
+		host = net.JoinHostPort(hostname, port)
+	} else if strings.Contains(hostname, ":") {
+		host = "[" + hostname + "]" // IPv6 literal
 	}
 	return scheme + "://" + host, nil
 }
@@ -280,6 +295,13 @@ const (
 )
 
 func writeLicenseError(w http.ResponseWriter, message string) {
+	// After the SSE upgrade the status line is already sent: a WriteHeader
+	// would only log a superfluous call. The error goes out as the terminal
+	// event instead, with the same message (and prefix) the UI keys off.
+	if _, streaming := w.(*progressSSEResponseWriter); streaming {
+		writePublishJSON(w, http.StatusPaymentRequired, map[string]string{"error": message})
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusPaymentRequired)
 	json.NewEncoder(w).Encode(map[string]string{"error": message})

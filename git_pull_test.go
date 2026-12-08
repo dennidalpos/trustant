@@ -337,3 +337,35 @@ func TestGitNetworkCommandIsBounded(t *testing.T) {
 		t.Fatal("git commands do not detect a stalled transfer")
 	}
 }
+
+// A pull waits for the runtime lifecycle lock: run while a Save holds it, its
+// fast-forward could overwrite the commit being saved.
+func TestGitPullWaitsForLifecycleLock(t *testing.T) {
+	workspace, _ := testSetWorkspaceDirs(t)
+	remote := testRemoteRepo(t)
+	app := "lockpull"
+	testCloneBareWorkspace(t, remote, workspace, app)
+	testCommitFile(t, remote, "README.md", "remote update\n", "remote update")
+
+	unlock := lockRuntimeLifecycle("test holder")
+	done := make(chan int, 1)
+	go func() {
+		rec, _ := testGitPullRequest(t, app)
+		done <- rec.Code
+	}()
+	select {
+	case code := <-done:
+		unlock()
+		t.Fatalf("pull finished (%d) while the lifecycle lock was held", code)
+	case <-time.After(300 * time.Millisecond):
+	}
+	unlock()
+	select {
+	case code := <-done:
+		if code != http.StatusOK {
+			t.Fatalf("pull status = %d, want 200", code)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("pull did not finish after the lock was released")
+	}
+}

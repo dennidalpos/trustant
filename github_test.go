@@ -23,6 +23,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -319,5 +321,49 @@ func TestGitHubUIContainsNoTokenSurface(t *testing.T) {
 	}
 	if !strings.Contains(string(configure), `setGitHubElementVisible('gitUserCard', !status.authenticated)`) {
 		t.Fatal("configure UI does not hide the Git User card for a connected managed account")
+	}
+}
+
+// Concurrent starts claim the login in one critical section: exactly one
+// starts `gh auth login`, every other one is told a login is in progress.
+func TestGitHubLoginConcurrentStartsClaimOnce(t *testing.T) {
+	setManagedGitHubTestWorkspace(t)
+	installFakeGitHubCLI(t)
+	t.Setenv("TRUSTANT_GH_UNAUTH", "1")
+	t.Setenv("TRUSTANT_GH_LOGIN_SLEEP", "5")
+	t.Cleanup(func() {
+		managedGitHubLogin.cancelLogin()
+		waitForGitHubLoginIdle(t)
+	})
+
+	const callers = 8
+	var wg sync.WaitGroup
+	var started, refused atomic.Int32
+	for i := 0; i < callers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := managedGitHubLogin.start()
+			switch {
+			case err == nil:
+				started.Add(1)
+			case errors.Is(err, errGitHubLoginInProgress):
+				refused.Add(1)
+			default:
+				t.Errorf("start: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if started.Load() != 1 || refused.Load() != callers-1 {
+		t.Fatalf("started %d, refused %d; want 1 and %d", started.Load(), refused.Load(), callers-1)
+	}
+	// The single attempt must be cancellable once its process is running.
+	deadline := time.Now().Add(2 * time.Second)
+	for !managedGitHubLogin.cancelLogin() {
+		if time.Now().After(deadline) {
+			t.Fatal("the login never became cancellable")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

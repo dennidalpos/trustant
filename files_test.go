@@ -22,7 +22,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
 
 // newFilesWorkbench builds a workbench under a temp WorkbenchDir and returns the
@@ -308,6 +310,26 @@ func TestFilesRejectsDirectoryRead(t *testing.T) {
 	rec := getFiles(t, "/api/files/"+name+"?path=src")
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400 for a directory (body %q)", rec.Code, rec.Body.String())
+	}
+}
+
+// A FIFO in the workbench must be refused, not read: reading one with no
+// writer blocks the handler forever.
+func TestFilesRejectsFIFO(t *testing.T) {
+	name, workbench := newFilesWorkbench(t)
+	if err := syscall.Mkfifo(filepath.Join(workbench, "src", "pipe"), 0644); err != nil {
+		t.Skipf("mkfifo: %v", err)
+	}
+
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() { done <- getFiles(t, "/api/files/"+name+"?path=src/pipe") }()
+	select {
+	case rec := <-done:
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Not a file") {
+			t.Fatalf("status = %d body %q, want 400 Not a file", rec.Code, rec.Body.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("reading a FIFO blocked the handler")
 	}
 }
 

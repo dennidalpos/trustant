@@ -47,7 +47,7 @@ const appPasswordLength = 20
 // password travels in OPS_ADMIN_PASSWORD so it is not visible in the process
 // list. The tasks in oplugins/ read it (OPS_ROOT, see ops_command.go).
 func addOpsUser(name, email, password string) ([]byte, error) {
-	cmd := exec.Command("ops", "admin", "adduser", name, email, "--all")
+	cmd := opsCommand("admin", "adduser", name, email, "--all")
 	cmd.Env = append(os.Environ(), "OPS_ADMIN_PASSWORD="+password)
 	return cmd.CombinedOutput()
 }
@@ -223,7 +223,7 @@ func handleVersion(w http.ResponseWriter, r *http.Request) {
 	// "tasks" is the short OPS_OLARIS hash for the footer; "opsinfo" carries the
 	// full parsed `ops -info` table for the Configure page. The ops version is
 	// not a separate field — it is one of the opsinfo rows.
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	payload := map[string]interface{}{
 		"version": fmt.Sprintf("Trustant %s", appVersion),
 		"build":   appBuild,
 		"branch":  appBranch,
@@ -232,7 +232,15 @@ func handleVersion(w http.ResponseWriter, r *http.Request) {
 		"regolo":  EnableRegolo,
 		"tasks":   opsTasks,
 		"opsinfo": opsInfo,
-	})
+	}
+	// The endpoint is public so the login page can show the version, but the
+	// ops -info table carries home paths and the branch names the build: both
+	// are for a signed-in user only.
+	if anonymousRequest(r) {
+		delete(payload, "opsinfo")
+		delete(payload, "branch")
+	}
+	json.NewEncoder(w).Encode(payload)
 }
 
 // Application represents a repo/application entry
@@ -292,6 +300,12 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		}
 
 		name := entry.Name()
+		// Only names an app could have been created with: every other handler
+		// refuses anything else, and the UI builds markup and hostnames from
+		// this list, so a directory placed there by other means is not an app.
+		if !namePattern.MatchString(name) {
+			continue
+		}
 		// Bare repos have config directly in the repo dir
 		gitConfigPath := filepath.Join(WorkspaceDir, "workspace", name, "config")
 
@@ -516,7 +530,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	// server-generated random password.
 	localPassword := ""
 	userExisted := false
-	kubegetCmd := exec.Command("ops", "util", "kubeget", "whiskuser/"+req.Name, ".spec.password")
+	kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+req.Name, ".spec.password")
 	if output, err := kubegetCmd.Output(); err == nil {
 		// User exists, use the retrieved password
 		localPassword = strings.TrimSpace(string(output))
@@ -572,7 +586,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	}
 	if !cloned {
 		if !userExisted {
-			deleteUserCmd := exec.Command("ops", "admin", "deleteuser", req.Name)
+			deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
 			deleteUserCmd.Run()
 		}
 		os.RemoveAll(workspacePath)
@@ -582,7 +596,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	}
 	rollbackCreate := func() {
 		if !userExisted {
-			deleteUserCmd := exec.Command("ops", "admin", "deleteuser", req.Name)
+			deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
 			deleteUserCmd.Run()
 		}
 		os.RemoveAll(workspacePath)
@@ -599,7 +613,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		headCmd := gitCommand(workspacePath, "symbolic-ref", "HEAD", "refs/heads/"+defaultBranch)
 		if output, err := headCmd.CombinedOutput(); err != nil {
 			if !userExisted {
-				deleteUserCmd := exec.Command("ops", "admin", "deleteuser", req.Name)
+				deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
 				deleteUserCmd.Run()
 			}
 			os.RemoveAll(workspacePath)
@@ -657,7 +671,13 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	}); err != nil {
-		log.Printf("Warning: failed to save password to config: %s", err)
+		// Without its config entry the app has no stored password and no record
+		// of the OpenServerless user it owns: a 201 would leave an app that
+		// fails at launch and whose delete keeps the user. Undo it instead.
+		log.Printf("Failed to save the config of %s: %s", req.Name, err)
+		rollbackCreate()
+		http.Error(w, "Failed to save the app configuration: "+err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	// A newly installed app may itself declare shared variables. Resolve them now

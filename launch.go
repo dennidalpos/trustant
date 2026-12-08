@@ -1073,7 +1073,18 @@ func readPgid() (int, error) {
 		removePgidFile()
 		return 0, os.ErrNotExist
 	}
-	return strconv.Atoi(group)
+	pgid, err := strconv.Atoi(group)
+	if err != nil {
+		return 0, err
+	}
+	// kill(-1) signals every process the server may signal and kill(0) its
+	// own group: a damaged file must never reach either.
+	if pgid <= 1 {
+		log.Printf("Ignoring process group %d: not a valid group to signal", pgid)
+		removePgidFile()
+		return 0, os.ErrNotExist
+	}
+	return pgid, nil
 }
 
 // writePgid writes the process group ID and the current boot marker.
@@ -1088,12 +1099,37 @@ func removePgidFile() {
 
 // killPgid forcefully terminates a process group by its pgid
 func killPgid(pgid int) error {
+	// -1 is every process and -0 the server's own group, never a launch.
+	if pgid <= 1 {
+		return fmt.Errorf("refusing to signal process group %d", pgid)
+	}
 	// Kill the entire process group (negative pgid)
 	err := killProcess(-pgid, syscall.SIGKILL)
 	if err != nil && err != syscall.ESRCH {
 		return err
 	}
 	return nil
+}
+
+// killOwnedPgid kills group pgid only when it is verifiably the managed runtime
+// of the current app (managedRuntimeOwnsGroup), and reports whether it did. A
+// recorded number alone is not enough: the runtime may have died and the
+// number been reused by an unrelated group, which a SIGKILL would destroy.
+func killOwnedPgid(pgid int) bool {
+	app, err := readCurrentApp()
+	if err != nil || !namePattern.MatchString(app) {
+		log.Printf("Not signalling process group %d: no valid current app", pgid)
+		return false
+	}
+	workbenchPath, err := canonicalWorkbenchPath(app)
+	if err != nil || !managedRuntimeOwnsGroup(app, workbenchPath, pgid) {
+		log.Printf("Not signalling process group %d: it is not the runtime of %s", pgid, app)
+		return false
+	}
+	if err := killPgid(pgid); err != nil {
+		log.Printf("Warning: failed to kill process group %d: %s", pgid, err)
+	}
+	return true
 }
 
 // terminateLeftoverProcesses checks for and kills any leftover process group.
@@ -1121,8 +1157,11 @@ func terminateLeftoverProcesses() {
 
 	log.Printf("Found leftover pgid file with pgid %d, terminating...", pgid)
 
-	if err := killPgid(pgid); err != nil {
-		log.Printf("Warning: failed to kill process group %d: %s", pgid, err)
+	if !killOwnedPgid(pgid) {
+		// The number may belong to anybody now: leave it alone and free the
+		// ports the managed runtime would have held instead.
+		reclaimPort(truacpPort)
+		reclaimPort(opsdevelPort)
 	}
 
 	removePgidFile()
@@ -1212,7 +1251,10 @@ func ensureRequiredWorkbenchFolders(workbenchPath string) {
 		log.Printf("ensureRequiredWorkbenchFolders: git add failed: %s", string(output))
 		return
 	}
-	commitCmd := exec.Command("git", "commit", "-m", "adding required web and packages")
+	// Only the scaffolded files: a bare commit would also take whatever else
+	// was staged in the workbench.
+	commitArgs := append([]string{"commit", "-m", "adding required web and packages", "--"}, created...)
+	commitCmd := exec.Command("git", commitArgs...)
 	commitCmd.Dir = workbenchPath
 	if output, err := commitCmd.CombinedOutput(); err != nil {
 		log.Printf("ensureRequiredWorkbenchFolders: git commit failed: %s", string(output))
@@ -1470,7 +1512,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		storedPassword = cfg.Apps[app].Password
 	}
 
-	kubegetCmd := exec.Command("ops", "util", "kubeget", "whiskuser/"+app, ".spec.password")
+	kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+app, ".spec.password")
 	kubegetOutput, kubegetErr := kubegetCmd.Output()
 	if kubegetErr != nil {
 		// User doesn't exist: recreate it using the password from the workbench
@@ -1760,6 +1802,8 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	pgid, err := getpgid(truacpCmd.Process.Pid)
 	if err != nil {
 		truacpCmd.Process.Kill()
+		// Reaped here: nothing else waits for it, and it would stay a zombie.
+		_ = truacpCmd.Wait()
 		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to get process group: %s", err)})
 		return
 	}
@@ -1794,6 +1838,15 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	if err := writeCurrentApp(app); err != nil {
 		log.Printf("Warning: failed to write current app file: %s", err)
 	}
+	// Every failure below kills the runtime, so the current marker must go with
+	// it: left behind, it names an app that is not running, and the next launch
+	// or stop would treat the stale state as live.
+	launched := false
+	defer func() {
+		if !launched {
+			removeCurrentFile()
+		}
+	}()
 
 	// Start ops ide devel in the same process group
 	log.Printf("Starting ops ide devel for %s on port %d...", app, rightPort)
@@ -1868,6 +1921,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	}
 
 	log.Printf("Services for %s started - truacp on port %d, opsdevel on port %d", app, leftPort, rightPort)
+	launched = true
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"left":         leftPort,
 		"right":        rightPort,
@@ -1937,13 +1991,16 @@ func handleLaunchDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("Terminating process group %d...", pgid)
-	if err := killPgid(pgid); err != nil {
-		log.Printf("Warning: failed to kill process group %d: %s", pgid, err)
+	if !killOwnedPgid(pgid) {
+		// Stale state: free the runtime's ports rather than kill a group that
+		// may now belong to another process.
+		reclaimPort(truacpPort)
+		reclaimPort(opsdevelPort)
 	}
 
 	removePgidFile()
 	removeCurrentFile()
-	log.Printf("Process group %d terminated and pgid file removed", pgid)
+	log.Printf("Process group %d stopped and pgid file removed", pgid)
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -2533,7 +2590,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 4: Get action list
 	send("status", "Getting action list...")
-	actionCmd := exec.Command("ops", "action", "list")
+	actionCmd := opsCommand("action", "list")
 	actionCmd.Dir = workbenchPath
 	actionOutput, err := actionCmd.CombinedOutput()
 	actionList := string(actionOutput)

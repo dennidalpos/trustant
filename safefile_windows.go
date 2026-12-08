@@ -17,3 +17,5 @@
 package main
 
 const noFollowFlag = 0
+
+const nonBlockFlag = 0

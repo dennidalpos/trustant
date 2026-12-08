@@ -18,6 +18,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -193,7 +194,9 @@ func serveFileContent(w http.ResponseWriter, workbenchPath, rel string) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if info.IsDir() {
+	// Only regular files: reading a FIFO or a device the assistant created in
+	// the workbench would block the handler forever (or never end).
+	if !info.Mode().IsRegular() {
 		http.Error(w, "Not a file", http.StatusBadRequest)
 		return
 	}
@@ -202,9 +205,31 @@ func serveFileContent(w http.ResponseWriter, workbenchPath, rel string) {
 		return
 	}
 
-	content, err := os.ReadFile(target)
+	// The path can be swapped between the Stat and the open, so the open
+	// refuses a symlink and never blocks, and the open file is checked again.
+	file, err := os.OpenFile(target, os.O_RDONLY|noFollowFlag|nonBlockFlag, 0)
+	if err != nil {
+		http.Error(w, "Not a file", http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+	info, err = file.Stat()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !info.Mode().IsRegular() {
+		http.Error(w, "Not a file", http.StatusBadRequest)
+		return
+	}
+	// The limit is enforced on what is read too: the file may grow after Stat.
+	content, err := io.ReadAll(io.LimitReader(file, maxViewableFileSize+1))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if int64(len(content)) > maxViewableFileSize || info.Size() > maxViewableFileSize {
+		http.Error(w, "File too large to view (limit 1 MB)", http.StatusRequestEntityTooLarge)
 		return
 	}
 

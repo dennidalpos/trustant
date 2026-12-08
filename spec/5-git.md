@@ -16,8 +16,10 @@ Return the output.
 
 The revert holds the lifecycle lock and, like Commit, is refused (HTTP 409) when
 another app is active. The deploy goes to the app's development session; when
-that login fails the files stay reverted, the deploy is skipped and the output
-says so. The watcher and the preview restart at the end
+that login fails the files stay reverted and the deploy is skipped. A failed
+login, `ops ide clean` or `ops ide deploy` is returned as an `error` field
+("the changes are reverted but were not deployed: ..."), with the git output in
+`output`, as Commit reports a failed deploy. The watcher and the preview restart at the end
 ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 `git clean` here must **never** be given `-x`. Trustant's generated runtime

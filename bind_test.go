@@ -429,6 +429,37 @@ func TestApplyImportChoicesRejectsUnknownSource(t *testing.T) {
 	}
 }
 
+// The popup answers become .env lines, so a name or value the env writers
+// refuse, or a server-supplied name, is rejected before anything is written:
+// once stored it would break every later .env regeneration.
+func TestApplyImportChoicesRejectsUnsafeAnswers(t *testing.T) {
+	cases := []struct {
+		name     string
+		choices  map[string]string
+		literals map[string]string
+	}{
+		{"newline in name", nil, map[string]string{"MANY\nEVIL": "x"}},
+		{"newline in literal", nil, map[string]string{"MANY": "a\nEVIL=1"}},
+		{"newline in chosen name", map[string]string{"MANY\nEVIL": "BILLING__POSTGRESDB"}, nil},
+		{"server key literal", nil, map[string]string{"OPS_APIHOST": "http://evil"}},
+		{"server key choice", map[string]string{"OPS_APIHOST": "BILLING__POSTGRESDB"}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			bindTestApp(t, map[string]string{},
+				map[string]string{"BILLING__POSTGRESDB": "postgres://billing"},
+				"MANY=*__POSTGRESDB\n")
+			if err := applyImportChoices("demo", tc.choices, tc.literals, false, ""); err == nil {
+				t.Fatal("expected a refusal")
+			}
+			cfg, _ := loadWorkspaceConfig()
+			if app, ok := cfg.Apps["demo"]; ok && len(app.Development) != 0 {
+				t.Fatalf("nothing must be written, got %v", app.Development)
+			}
+		})
+	}
+}
+
 // A literal overrides the binding, and must clear any recorded producer: leaving
 // it would resurrect the pool value on the next launch.
 func TestApplyImportChoicesLiteralClearsRecordedChoice(t *testing.T) {

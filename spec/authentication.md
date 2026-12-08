@@ -263,6 +263,9 @@ app environment maps or `ops ide login` configuration.
 
 Public resources in local mode are limited to the login page and its static
 assets, `POST /api/auth/login`, `GET /api/version`, and `GET /api/status`.
+`GET /api/version` without a valid session omits `opsinfo` (the `ops -info`
+table, which carries home paths) and `branch`; a signed-in request receives
+every field.
 Unauthenticated page requests redirect to `/login.html?next=<path>`. Protected
 API requests return HTTP `401` JSON.
 

@@ -55,6 +55,18 @@ const (
 
 type authContextKey struct{}
 
+// authAnonymousContextKey marks a public path served to a request without a
+// valid session while authentication is enabled, so a public handler can leave
+// out what only a signed-in user may see.
+type authAnonymousContextKey struct{}
+
+// anonymousRequest reports whether authentication is enabled and r carries no
+// valid session. Without authentication every client is the user.
+func anonymousRequest(r *http.Request) bool {
+	anonymous, _ := r.Context().Value(authAnonymousContextKey{}).(bool)
+	return anonymous
+}
+
 type passwordHash struct {
 	iterations int
 	salt       []byte
@@ -244,7 +256,8 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if publicAuthPath(r.URL.Path) {
-			next.ServeHTTP(w, r)
+			ctx := context.WithValue(r.Context(), authAnonymousContextKey{}, a.requestSession(r) == nil)
+			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}
 		// WHY: the co-located assistant has no browser session; it proves

@@ -553,6 +553,23 @@ func pendingImports(appName string) ([]ImportResolution, error) {
 // production selects the publish side: choices are validated against host's
 // production pool and written to apps.<name>.production.
 func applyImportChoices(appName string, choices map[string]string, literals map[string]string, production bool, host string) error {
+	// The answers become .env lines: a name or value the env writers refuse
+	// would be saved here and then break every later .env regeneration, with
+	// the env editor unable to remove it. Server-supplied names are never
+	// imports, as in saveImportBindings.
+	for _, answers := range []map[string]string{choices, literals} {
+		for name, value := range answers {
+			if err := checkEnvName(name); err != nil {
+				return err
+			}
+			if isEnvDistFixedKey(name) || isServiceRuntimeEnvKey(name) {
+				return fmt.Errorf("%q is supplied by the server and cannot be imported", name)
+			}
+			if err := checkEnvField("value of "+name, value); err != nil {
+				return err
+			}
+		}
+	}
 	base, err := loadBaseConfig()
 	if err != nil {
 		return err

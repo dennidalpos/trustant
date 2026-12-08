@@ -75,14 +75,19 @@ type githubLoginController struct {
 	messageBuffer   string
 	cancel          context.CancelFunc
 	cancelRequested bool
+	// generation identifies the current login attempt. A start or reset
+	// begins a new one, so output and the result of an older `gh auth login`
+	// that is still finishing cannot overwrite the state of the current one.
+	generation uint64
 }
 
 type githubLoginOutputWriter struct {
 	controller *githubLoginController
+	generation uint64
 }
 
 func (w githubLoginOutputWriter) Write(data []byte) (int, error) {
-	w.controller.consume(string(data))
+	w.controller.consume(w.generation, string(data))
 	return len(data), nil
 }
 
@@ -401,9 +406,12 @@ func (c *githubLoginController) loginError() string {
 	return ""
 }
 
-func (c *githubLoginController) consume(message string) {
+func (c *githubLoginController) consume(generation uint64, message string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if generation != c.generation {
+		return
+	}
 	c.messageBuffer += message
 	if len(c.messageBuffer) > 16384 {
 		c.messageBuffer = c.messageBuffer[len(c.messageBuffer)-16384:]
@@ -419,25 +427,46 @@ func (c *githubLoginController) consume(message string) {
 }
 
 func (c *githubLoginController) start() (githubLoginSnapshot, error) {
+	// The check and the claim are one critical section: with the claim made
+	// later, two requests could both pass the check and start two logins.
 	c.mu.Lock()
 	if c.state == "connecting" {
 		c.mu.Unlock()
 		return githubLoginSnapshot{}, errGitHubLoginInProgress
 	}
+	previousState, previousURL, previousCode := c.state, c.deviceURL, c.deviceCode
+	c.generation++
+	generation := c.generation
+	c.state = "connecting"
+	c.deviceURL = ""
+	c.deviceCode = ""
+	c.messageBuffer = ""
+	c.cancel = nil
+	c.cancelRequested = false
 	c.mu.Unlock()
+
+	// settle ends the claim without a login process, unless a reset or a newer
+	// start has taken over meanwhile.
+	settle := func(apply func()) {
+		c.mu.Lock()
+		if c.generation == generation && c.state == "connecting" {
+			apply()
+		}
+		c.mu.Unlock()
+	}
+	rollback := func() {
+		settle(func() { c.state, c.deviceURL, c.deviceCode = previousState, previousURL, previousCode })
+	}
 
 	statusCtx, statusCancel := context.WithTimeout(context.Background(), managedGitHubCommandTimeout)
 	status := getManagedGitHubStatus(statusCtx)
 	statusCancel()
 	if status.Authenticated {
-		c.mu.Lock()
-		c.state = "connected"
-		c.deviceURL = ""
-		c.deviceCode = ""
-		c.mu.Unlock()
+		settle(func() { c.state = "connected" })
 		return c.snapshot(), nil
 	}
 	if !status.Available {
+		rollback()
 		return githubLoginSnapshot{}, errors.New("GitHub CLI is not available")
 	}
 
@@ -452,19 +481,21 @@ func (c *githubLoginController) start() (githubLoginSnapshot, error) {
 	)
 	if err != nil {
 		cancel()
+		rollback()
 		return githubLoginSnapshot{}, err
 	}
 
 	c.mu.Lock()
-	c.state = "connecting"
-	c.deviceURL = ""
-	c.deviceCode = ""
-	c.messageBuffer = ""
+	if c.generation != generation {
+		// Reset while the status was being checked: this attempt is over.
+		c.mu.Unlock()
+		cancel()
+		return c.snapshot(), nil
+	}
 	c.cancel = cancel
-	c.cancelRequested = false
 	c.mu.Unlock()
 
-	writer := githubLoginOutputWriter{controller: c}
+	writer := githubLoginOutputWriter{controller: c, generation: generation}
 	cmd.Stdout = writer
 	cmd.Stderr = writer
 	go func() {
@@ -479,14 +510,20 @@ func (c *githubLoginController) start() (githubLoginSnapshot, error) {
 				runErr = setupManagedGitHubCredentials()
 			}
 		}
-		c.finish(ctx.Err(), runErr)
+		contextErr := ctx.Err() // before cancel, which would mask a deadline
+		cancel()
+		c.finish(generation, contextErr, runErr)
 	}()
 	return c.snapshot(), nil
 }
 
-func (c *githubLoginController) finish(contextErr, runErr error) {
+func (c *githubLoginController) finish(generation uint64, contextErr, runErr error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	// A login that was reset or replaced must not report over the current one.
+	if generation != c.generation {
+		return
+	}
 	switch {
 	case c.cancelRequested:
 		c.state = "cancelled"
@@ -519,6 +556,7 @@ func (c *githubLoginController) cancelLogin() bool {
 func (c *githubLoginController) reset() {
 	c.mu.Lock()
 	cancel := c.cancel
+	c.generation++
 	c.state = ""
 	c.deviceURL = ""
 	c.deviceCode = ""

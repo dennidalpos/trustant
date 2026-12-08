@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -142,4 +143,24 @@ func expectChildStopped(t *testing.T, stream string) {
 		}
 	}
 	t.Fatal("process " + strconv.Itoa(pid) + " survived the stream")
+}
+
+// The activation poll kills its group only between the leader's exit and its
+// reap: waitExitedNoReap must return with the leader still a zombie, so its
+// number still names our group.
+func TestWaitExitedNoReapLeavesZombie(t *testing.T) {
+	cmd := exec.Command("sh", "-c", "exit 3")
+	cmd.SysProcAttr = procGroupAttr()
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	if !waitExitedNoReap(cmd.Process.Pid) {
+		t.Fatal("waitExitedNoReap failed")
+	}
+	if state, _, ok := processSession(cmd.Process.Pid); !ok || state != "Z" {
+		t.Fatalf("state = %q (ok=%v), want an unreaped zombie", state, ok)
+	}
+	if err := cmd.Wait(); err == nil || cmd.ProcessState.ExitCode() != 3 {
+		t.Fatalf("Wait = %v, exit %d; the exit status must survive", err, cmd.ProcessState.ExitCode())
+	}
 }

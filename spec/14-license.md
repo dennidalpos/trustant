@@ -50,12 +50,14 @@ re-serialization can never change the verification result (`parseLicense`).
 ## Host matching
 
 `normalizeAPIHost` reduces both sides to `scheme://host[:port]`: lowercased,
-with path, query and any trailing slash stripped. `licenseAllowsHost` then
-compares for **exact equality**.
+with path, query and any trailing slash stripped, the scheme's default port
+(`:443` for https, `:80` for http) dropped and a trailing root dot removed from
+the hostname. `licenseAllowsHost` then compares for **exact equality**.
 
 - `https://api.nuvolaris.io` and `https://api.nuvolaris.io/` are the same host.
 - `http://x` does **not** match `https://x` — the scheme is part of the identity.
 - `https://x:8443` does not match `https://x` — the port is too.
+- `https://x:443` and `https://x.` match `https://x` — they are the same host.
 - **No wildcards.** `https://example.com` covers only itself, never
   `https://a.example.com`. An entry containing `*` is rejected at signing time by
   the CLI and never matches on the server.

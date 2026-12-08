@@ -353,3 +353,32 @@ func TestImportRejectsNonLovable(t *testing.T) {
 		t.Fatal("rejected import must not commit")
 	}
 }
+
+// Dependency names come from an imported package.json: one shaped like an
+// option is refused, and the spec always follows "--" so npm cannot read it as
+// one.
+func TestNpmViewVersionKeepsSpecOutOfOptions(t *testing.T) {
+	bin := t.TempDir()
+	argsFile := filepath.Join(t.TempDir(), "args")
+	script := "#!/bin/sh\nprintf '%s ' \"$@\" > " + argsFile + "\necho '\"1.2.3\"'\n"
+	if err := os.WriteFile(filepath.Join(bin, "npm"), []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	if _, err := npmViewVersion("--registry=http://evil.example"); err == nil {
+		t.Fatal("a spec starting with '-' must be refused")
+	}
+	if _, err := os.Stat(argsFile); !os.IsNotExist(err) {
+		t.Fatal("npm must not run for a refused spec")
+	}
+
+	version, err := npmViewVersion("react@^18")
+	if err != nil || version != "1.2.3" {
+		t.Fatalf("version = %q, %v", version, err)
+	}
+	args, _ := os.ReadFile(argsFile)
+	if got := strings.TrimSpace(string(args)); got != "view --json -- react@^18 version" {
+		t.Fatalf("npm args = %q", got)
+	}
+}

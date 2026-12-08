@@ -3740,6 +3740,15 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 				if strings.TrimSpace(v.ProdValue) == "" {
 					continue
 				}
+				// The production user becomes a hostname label in the UI and
+				// in the deploy: only a valid user name may be stored. A value
+				// saved before this check is left alone until it is edited.
+				if v.Name == "OPS_USER" && v.ProdValue != oldProd[v.Name] {
+					if err := checkOpsUser(v.ProdValue); err != nil {
+						validationError = err.Error()
+						return err
+					}
+				}
 			}
 			if err := checkEnvName(v.Name); err != nil {
 				validationError = err.Error()

@@ -268,6 +268,36 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if exists {
+		// The user was there before: its password is whatever it was created
+		// with, not necessarily this app's local one. Storing the local one would
+		// make every later publish fail to log in. Keep production credentials
+		// already saved for this very user and host; otherwise ask for them.
+		if prod := appCfg.Production; prod != nil && prod["OPS_PASSWORD"] != "" &&
+			strings.TrimSpace(prod["OPS_USER"]) == user && sameAPIHost(prod["OPS_APIHOST"], host) {
+			redactSecrets(w, prod["OPS_PASSWORD"])
+			writePublishJSON(w, http.StatusOK, map[string]interface{}{
+				"message":  "User " + user + " already exists on " + host + ". Publishing will override the existing app.",
+				"apihost":  host,
+				"user":     user,
+				"password": prod["OPS_PASSWORD"],
+				"exists":   true,
+				"url":      appURL,
+			})
+			return
+		}
+		writePublishJSON(w, http.StatusOK, map[string]interface{}{
+			"needs_config": true,
+			"message":      "User " + user + " already exists on " + host + ". Enter its password to publish; publishing will override the existing app.",
+			"apihost":      host,
+			"user":         user,
+			"password":     "",
+			"exists":       true,
+			"url":          appURL,
+		})
+		return
+	}
+
 	reportProgress(w, 3, "Saving production configuration...")
 	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
 		app := cfg.Apps[req.Name]
@@ -285,16 +315,20 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	message := "App " + user + " created on " + host
-	if exists {
-		message = "User " + user + " already exists on " + host + ". Publishing will override the existing app."
-	}
 	writePublishJSON(w, http.StatusOK, map[string]interface{}{
-		"message":  message,
+		"message":  "App " + user + " created on " + host,
 		"apihost":  host,
 		"user":     user,
 		"password": password,
-		"exists":   exists,
+		"exists":   false,
 		"url":      appURL,
 	})
+}
+
+// sameAPIHost reports whether two apihosts name the same server once
+// normalized (scheme, case, default port, trailing slash).
+func sameAPIHost(a, b string) bool {
+	left, leftErr := normalizeAPIHost(a)
+	right, rightErr := normalizeAPIHost(b)
+	return leftErr == nil && rightErr == nil && left == right
 }

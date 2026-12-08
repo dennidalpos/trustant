@@ -19,3 +19,7 @@ package main
 import "syscall"
 
 const noFollowFlag = syscall.O_NOFOLLOW
+
+// nonBlockFlag makes opening a FIFO return at once instead of waiting for a
+// writer; it has no effect on a regular file.
+const nonBlockFlag = syscall.O_NONBLOCK
