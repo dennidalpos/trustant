@@ -179,18 +179,46 @@ func serveFileList(w http.ResponseWriter, workbenchPath string) {
 // serveFileContent returns a single file's content after verifying the resolved
 // target really is inside the workbench.
 func serveFileContent(w http.ResponseWriter, workbenchPath, rel string) {
+	// The lexical and symlink checks give clear errors; the open below is
+	// confined to the workbench by os.Root as well, so a path swapped after
+	// the check (a symlink planted by the assistant) cannot leave it. The root
+	// opens the resolved path, relative to the resolved workbench, because
+	// os.Root refuses absolute symlinks even when they stay inside.
 	target, err := resolveWorkbenchPath(workbenchPath, rel)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	rootPath, err := filepath.EvalSymlinks(workbenchPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	inside, err := filepath.Rel(rootPath, target)
+	if err != nil || !filepath.IsLocal(inside) {
+		http.Error(w, errInvalidPath.Error(), http.StatusBadRequest)
+		return
+	}
+	root, err := os.OpenRoot(rootPath)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer root.Close()
 
-	info, err := os.Stat(target)
+	// Non-blocking, so opening a FIFO returns at once.
+	file, err := root.OpenFile(inside, os.O_RDONLY|nonBlockFlag, 0)
 	if err != nil {
 		if os.IsNotExist(err) {
 			http.Error(w, "File not found", http.StatusNotFound)
 			return
 		}
+		http.Error(w, "Not a file", http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -202,24 +230,6 @@ func serveFileContent(w http.ResponseWriter, workbenchPath, rel string) {
 	}
 	if info.Size() > maxViewableFileSize {
 		http.Error(w, "File too large to view (limit 1 MB)", http.StatusRequestEntityTooLarge)
-		return
-	}
-
-	// The path can be swapped between the Stat and the open, so the open
-	// refuses a symlink and never blocks, and the open file is checked again.
-	file, err := os.OpenFile(target, os.O_RDONLY|noFollowFlag|nonBlockFlag, 0)
-	if err != nil {
-		http.Error(w, "Not a file", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
-	info, err = file.Stat()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if !info.Mode().IsRegular() {
-		http.Error(w, "Not a file", http.StatusBadRequest)
 		return
 	}
 	// The limit is enforced on what is read too: the file may grow after Stat.
