@@ -394,7 +394,9 @@ tone or agent name in Settings and the next turn uses them.
   `centralino` caps the catalog (40 tools, 32 KB), fills the greeting without `str.format`,
   logs errors without personal data and never retries `v1/turn` or `create_ticket`.
 - Each turn has a 20 second budget and falls back to a natural "one moment". The first turn
-  after a pause can be slow (cold start of the actions).
+  after a pause can be slow (cold start of the actions). Right after a redeploy, the first HTTP
+  call to an action (seen on `v1/asr` and `v1/turn`) can hang for more than 30 seconds without
+  an activation; invoking the action once from the assistant (`action_invoke`) warms it.
 - The endpoints are public and every model call costs money or plan quota. The settings and
   the identification have no sign-in or rate limit, and the browser relay can be forged by
   anyone who can open the page: acceptable for a demo, not for production.
@@ -425,6 +427,18 @@ recognition round trip with `qwen-audio-3.0-tts-plus` and `qwen-audio-3.0-asr-fl
 Latency on that key: synthesis about 0.7 s plus 0.02 s per character (a short sentence 2.0 s streamed,
 2.7 to 3.4 s when the audio file is downloaded), recognition about 2 s, the text model 4 to 5 s, a
 whole turn about 10 s. Synthesized sentence by sentence, the first words are heard after about 1.2 s.
+
+Run of 2026-12-08: the assistant built the `centralino` from B4a to B8 with these prompts, one commit per
+step. B8 reported 232 tests; the scenario script ran 53 replies in MOCK mode with no repeated reply and
+54 replies with a real text model and DashScope audio, ending with a ticket opened. The slowest turn
+took 9.5 s in the engine and 11.1 s over HTTP, within the 20 s budget. Push to talk worked in Chrome
+on `http://centralino.localhost:8910/`. Three scenario checks failed in the `erpdemo`, not in the
+`centralino`:
+
+- Identifying with the company name as check value is refused; only the postal code is accepted.
+- A caller asking about another customer's order gets "not found" instead of a logged refusal (the
+  reply leaks nothing).
+- The `erpdemo` console logs the calling app as `unknown`.
 
 Voice catalog read from the DashScope documentation on 2026-11-30. Paste it after prompt B4b only if
 the assistant cannot reach the documentation:
