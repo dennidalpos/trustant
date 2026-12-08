@@ -332,6 +332,93 @@ GUEST
 }
 prune_stale_hostport_chains
 
+# 2b'. Fit the OpenWhisk invoker pool to the node (#260). The slim preset sets
+# containerPool.userMemory to 6g, 24 action pods of 256 MiB, but every action pod
+# also requests its memory from Kubernetes: on an 8 GB VM the platform's own pods
+# leave room for about 21, so after a deploy the extra pods stay Pending until
+# older ones end, pod creation takes minutes and blocking calls (the login action
+# of `ops ide login` included) answer 202 "Response not yet ready". The pool is
+# sized to the allocatable memory minus the requests of every non-action pod
+# minus a margin, never above the value the cluster had before Trustant first
+# fitted it (kept in an annotation, so a larger VM gets the pool back). The
+# operator applies a change by rolling out the controller (about a minute).
+# TRUSTANT_INVOKER_POOL_MB sets the pool explicitly; TRUSTANT_INVOKER_POOL_FIT=0
+# leaves the cluster as it is.
+fit_invoker_pool() {
+    [[ "${TRUSTANT_INVOKER_POOL_FIT:-1}" == "0" ]] && return 0
+    local whisk annotation="trustant.dev/invoker-pool-original" margin="${TRUSTANT_INVOKER_POOL_MARGIN_MB:-512}"
+    whisk="$(kube -n openserverless get whisk -o name 2>/dev/null | head -n 1)"
+    [[ -n "$whisk" ]] || { echo "invoker pool: no whisk resource, left as it is"; return 0; }
+    local current original alloc others
+    current="$(kube -n openserverless get "$whisk" -o jsonpath='{.spec.configs.invoker.containerPool.userMemory}' 2>/dev/null)"
+    original="$(kube -n openserverless get "$whisk" -o "jsonpath={.metadata.annotations.trustant\.dev/invoker-pool-original}" 2>/dev/null)"
+    alloc="$(kube get nodes -o jsonpath='{.items[*].status.allocatable.memory}' 2>/dev/null)"
+    others="$(kube get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.status.phase}{" "}{range .spec.containers[*]}{.resources.requests.memory}{","}{end}{"\n"}{end}' 2>/dev/null)"
+    local plan
+    plan="$(awk -v current="$current" -v original="$original" -v alloc="$alloc" -v margin="$margin" \
+        -v explicit="${TRUSTANT_INVOKER_POOL_MB:-}" '
+        function mib(v,   n, u) {
+            if (v == "") return 0
+            n = v; sub(/[A-Za-z]+$/, "", n); u = substr(v, length(n) + 1)
+            # Kubernetes quantities: binary Ki/Mi/Gi/Ti, decimal k/M/G, m is milli.
+            if (u == "Ki") return n / 1024
+            if (u == "Mi") return n
+            if (u == "Gi") return n * 1024
+            if (u == "Ti") return n * 1048576
+            if (u == "k") return n * 1000 / 1048576
+            if (u == "M") return n * 1000000 / 1048576
+            if (u == "G") return n * 1000000000 / 1048576
+            if (u == "m") return n / 1000 / 1048576
+            if (u == "") return n / 1048576
+            return -1
+        }
+        # userMemory uses the OpenWhisk unit letters m/g (MiB/GiB).
+        function pool(v) { if (v ~ /^[0-9]+[mM]$/) return v + 0; if (v ~ /^[0-9]+[gG]$/) return (v + 0) * 1024; return -1 }
+        {
+            if ($3 != "Running" && $3 != "Pending") next
+            if ($1 == "openserverless" && $2 ~ /^wsk[0-9]*-/) next
+            k = split($4, req, ",")
+            for (i = 1; i <= k; i++) { r = mib(req[i]); if (r < 0) { bad = 1 } else { used += r } }
+        }
+        END {
+            cur = pool(current)
+            if (cur < 0) { print "skip unreadable userMemory \"" current "\""; exit }
+            if (explicit != "") {
+                if (explicit !~ /^[0-9]+$/ || explicit < 512) { print "skip TRUSTANT_INVOKER_POOL_MB must be a number of MiB, at least 512"; exit }
+                want = int(explicit / 256) * 256
+            } else {
+                if (bad) { print "skip a pod memory request could not be read"; exit }
+                if (split(alloc, nodes, " ") != 1 || (a = mib(nodes[1])) <= 0) { print "skip not a single node with a readable allocatable memory"; exit }
+                ceiling = pool(original); if (ceiling < 0) ceiling = cur
+                want = int((a - used - margin) / 256) * 256
+                if (want > ceiling) want = ceiling
+                if (want < 1024) want = 1024
+            }
+            printf "fit %d %d %d %d\n", cur, want, a, used
+        }' <<<"$others")"
+    case "$plan" in
+        skip*) echo "invoker pool: ${plan#skip }, left at ${current:-unknown}"; return 0 ;;
+        fit*) ;;
+        *) echo "invoker pool: could not size it, left at ${current:-unknown}"; return 0 ;;
+    esac
+    local cur want node used
+    read -r _ cur want node used <<<"$plan"
+    local basis="allocatable ${node} MiB, other pods ${used} MiB"
+    [[ -n "${TRUSTANT_INVOKER_POOL_MB:-}" ]] && basis="TRUSTANT_INVOKER_POOL_MB"
+    if (( want == cur )); then
+        echo "invoker pool: ${cur}m already fits (${basis})"
+        return 0
+    fi
+    local patch="{\"spec\":{\"configs\":{\"invoker\":{\"containerPool\":{\"userMemory\":\"${want}m\"}}}}}"
+    [[ -n "$original" ]] || patch="{\"metadata\":{\"annotations\":{\"${annotation}\":\"${current}\"}},${patch#\{}"
+    if kube -n openserverless patch "$whisk" --type merge -p "$patch" >/dev/null; then
+        echo "invoker pool: ${cur}m -> ${want}m (${basis}); the controller restarts to apply it"
+    else
+        echo "invoker pool: patch to ${want}m failed, left at ${current}" >&2
+    fi
+}
+fit_invoker_pool
+
 # 2c. Start one forwarder for the complete namespace. WHY: separate kubefwd
 # processes each allocate their first service to the same loopback address and
 # race for ports; trustant-svc is excluded because it would steal 8910/4096/5173.

@@ -72,6 +72,26 @@ retried for `K3S_READY_TIMEOUT` seconds (default 60, every `K3S_READY_INTERVAL`,
 default 2) and, if k3s stays down, the last kubectl error is printed. A namespace
 the API reports as `NotFound` is really absent and fails immediately.
 
+After the stale hostPort chains are pruned, `fit_invoker_pool` sizes the
+OpenWhisk invoker pool to the node. The slim preset sets
+`containerPool.userMemory` to `6g` (24 action pods of 256 MiB), but each action
+pod also requests its memory from Kubernetes, and on an 8 GB VM the platform's
+own pods leave room for about 21. The extra pods then stay `Pending` until older
+ones end: right after a deploy, pod creation took up to 215 seconds and blocking
+calls, the login action of `ops ide login` included, answered 202 "Response not
+yet ready". The pool becomes the single node's allocatable memory minus the
+memory requested by every running or pending pod that is not an action pod
+(`wsk*-` in `openserverless`), minus `TRUSTANT_INVOKER_POOL_MARGIN_MB` (default
+512), rounded down to 256 MiB and at least 1024 MiB. It never exceeds the value
+the cluster had before the first change, which is kept in the
+`trustant.dev/invoker-pool-original` annotation of the `whisk` resource, so a
+larger VM gets the original pool back. A changed value is applied with a merge
+patch of that resource; the operator then rolls out the controller (about a
+minute, during which actions do not answer). `TRUSTANT_INVOKER_POOL_MB` sets the
+pool explicitly, `TRUSTANT_INVOKER_POOL_FIT=0` leaves the cluster as it is, and
+anything the function cannot read (several nodes, an unknown unit) leaves the
+pool unchanged with a message.
+
 2c. before starting the forwarder, terminate any pre-existing `kubefwd` with
 `SIGINT` and wait for it to exit. A forwarder left behind by an earlier run
 still holds the loopback addresses and `/etc/hosts` entries the new one needs,

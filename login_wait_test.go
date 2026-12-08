@@ -62,7 +62,7 @@ fi
 printf 'APIHOST=http://x\nAUTH=a:b\n' >"$WSK_CONFIG_FILE"
 `, time.Minute)
 		waits := 0
-		out, err := runOpsIDELogin(dir, "demo", func() { waits++ })
+		out, err := runOpsIDELogin(dir, "demo", func(bool) { waits++ })
 		if err != nil {
 			t.Fatalf("exit %s: %v %s", status, err, out)
 		}
@@ -88,11 +88,40 @@ func TestOpsLoginDoesNotWaitOnOtherFailures(t *testing.T) {
 		`exit 0` + "\n": 2,
 	} {
 		dir, calls := fakeOpsLogin(t, script, time.Minute)
-		if _, err := runOpsIDELogin(dir, "demo", func() { t.Error("waited") }); err == nil {
+		if _, err := runOpsIDELogin(dir, "demo", func(bool) { t.Error("waited") }); err == nil {
 			t.Errorf("%q: no error", script)
 		}
 		if got := countCalls(t, calls); got != want {
 			t.Errorf("%q: calls=%d, want %d", script, got, want)
 		}
+	}
+}
+
+// Right after a deploy the login action may outlive the controller's blocking
+// wait and answer 202 "Response not yet ready" (#260): the login must retry,
+// and tell the caller the wait is the cluster's, not the account's.
+func TestOpsLoginRetriesWhenTheLoginActionIsPending(t *testing.T) {
+	dir, calls := fakeOpsLogin(t, `if [ "$n" -lt 3 ]; then
+  echo 'error: login failed (202): {'
+  echo '  "error": "Response not yet ready."'
+  echo '}'; exit 0
+fi
+printf 'APIHOST=http://x\nAUTH=a:b\n' >"$WSK_CONFIG_FILE"
+`, time.Minute)
+	var pending []bool
+	out, err := runOpsIDELogin(dir, "demo", func(p bool) { pending = append(pending, p) })
+	if err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if got := countCalls(t, calls); got != 3 || len(pending) != 2 || !pending[0] || !pending[1] {
+		t.Errorf("calls=%d pending=%v, want 3 calls and two pending waits", got, pending)
+	}
+}
+
+func TestOpsLoginPendingWithoutWaiterFailsAtOnce(t *testing.T) {
+	dir, calls := fakeOpsLogin(t, `echo 'error: login failed (202): "Response not yet ready."'; exit 0`+"\n", time.Minute)
+	out, err := runOpsIDELogin(dir, "demo", nil)
+	if err == nil || !opsLoginPending(out) || countCalls(t, calls) != 1 {
+		t.Fatalf("err=%v calls=%d output=%s", err, countCalls(t, calls), out)
 	}
 }

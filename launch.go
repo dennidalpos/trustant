@@ -310,15 +310,25 @@ func opsUserNotReady(output []byte, user string) bool {
 	return strings.Contains(string(output), "no user "+user+" found")
 }
 
+// opsLoginPending reports whether the login action did not answer in time: the
+// controller turns a blocking call that outlives its wait into 202 "Response
+// not yet ready". It happens while the cluster is starting action pods slowly,
+// notably right after a deploy (#260), and a later attempt succeeds.
+func opsLoginPending(output []byte) bool {
+	return strings.Contains(string(output), "Response not yet ready")
+}
+
 // runOpsIDELogin runs `ops ide login` in dir and verifies that it left a
 // session. The properties file is removed first so a stale one from a previous
-// app cannot pass for this login. While the user is not ready yet the login is
-// repeated for up to loginUserWait, calling onWait before each pause; a nil
-// onWait means the caller cannot show the wait, so it fails at once. A login
+// app cannot pass for this login. While the user is not ready yet, or the login
+// action has not answered in time (opsLoginPending), the login is repeated for
+// up to loginUserWait, calling onWait with pending set for the second case
+// before each pause; a nil onWait means the caller cannot show the wait, so it
+// fails at once. A login
 // that otherwise succeeded only in appearance is retried once; if it still left
 // no session the error says so, instead of the deploy failing later with
 // "please run ops ide login first".
-func runOpsIDELogin(dir, user string, onWait func()) ([]byte, error) {
+func runOpsIDELogin(dir, user string, onWait func(pending bool)) ([]byte, error) {
 	path := wskPropsPath()
 	deadline := time.Now().Add(loginUserWait)
 	for attempt := 1; ; {
@@ -340,15 +350,19 @@ func runOpsIDELogin(dir, user string, onWait func()) ([]byte, error) {
 				return output, nil
 			}
 		}
-		if opsUserNotReady(output, user) {
+		if notReady, pending := opsUserNotReady(output, user), opsLoginPending(output); notReady || pending {
+			what := "user " + user + " is not ready"
+			if pending {
+				what = "the login action did not answer in time"
+			}
 			if onWait == nil {
-				return output, fmt.Errorf("user %s is not ready", user)
+				return output, fmt.Errorf("%s", what)
 			}
 			if !time.Now().Before(deadline) {
-				return output, fmt.Errorf("user %s was still not ready after %s", user, loginUserWait)
+				return output, fmt.Errorf("%s, still after %s", what, loginUserWait)
 			}
-			log.Printf("User %s not ready yet, retrying ops ide login in %s", user, loginUserRetry)
-			onWait()
+			log.Printf("ops ide login for %s: %s, retrying in %s", user, what, loginUserRetry)
+			onWait(pending)
 			time.Sleep(loginUserRetry)
 			continue
 		}
@@ -1500,7 +1514,11 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	// previous app's service blocks would survive and be indistinguishable from
 	// this app's — a wrong service binding, not noise. See shared.go.
 	removeOpsConfig()
-	waiting := func() {
+	waiting := func(pending bool) {
+		if pending {
+			reportLaunchProgress(w, 3, "Waiting for Trustant Serverless to answer (up to 5 minutes)...")
+			return
+		}
 		reportLaunchProgress(w, 3, "Waiting for the application account to be ready (up to 5 minutes)...")
 	}
 	if output, err := runOpsIDELogin(workbenchPath, app, waiting); err != nil {
@@ -1508,6 +1526,8 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		message := fmt.Sprintf("ops ide login failed: %s", string(output))
 		if opsUserNotReady(output, app) {
 			message = fmt.Sprintf("The account for %s is still being created. Wait a few minutes, then open the app again.", app)
+		} else if opsLoginPending(output) {
+			message = "Trustant Serverless did not answer the login in time. Wait a few minutes, then open the app again."
 		}
 		json.NewEncoder(w).Encode(map[string]string{"error": message})
 		return

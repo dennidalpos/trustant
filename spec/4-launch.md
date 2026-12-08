@@ -334,7 +334,13 @@ output says `no user <name> found`, `runOpsIDELogin` repeats the login every 10
 seconds for up to 5 minutes (exit status ignored, not counted as the retry
 above), reporting at stage 3 that it is waiting for the account. If the user is
 still missing the launch returns an error asking to open the app again in a few
-minutes. Other login failures return immediately.
+minutes. The same wait applies when the login output says "Response not yet
+ready": the controller answers 202 when the login action outlives its blocking
+wait, which happens while the cluster starts action pods slowly right after a
+deploy (see `fit_invoker_pool` in [run.md](run.md)). Stage 3 then reports that
+it is waiting for Trustant Serverless, and a launch that still gets no answer
+returns an error asking to open the app again in a few minutes. Other login
+failures return immediately.
 
 After `ops ide login` succeeds, regenerate the app `.env` before `ops ide clean`
 and `ops ide deploy`. Login refreshes `~/.ops/config.json` with the current app
