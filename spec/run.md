@@ -90,7 +90,9 @@ patch of that resource; the operator then rolls out the controller (about a
 minute, during which actions do not answer). `TRUSTANT_INVOKER_POOL_MB` sets the
 pool explicitly, `TRUSTANT_INVOKER_POOL_FIT=0` leaves the cluster as it is, and
 anything the function cannot read (several nodes, an unknown unit) leaves the
-pool unchanged with a message.
+pool unchanged with a message. The Trustant server repeats the same fit at
+startup, for installations that do not run run.sh (see "Invoker pool fit" in
+[0-preflight.md](0-preflight.md)); the two must stay in step.
 
 2c. before starting the forwarder, terminate any pre-existing `kubefwd` with
 `SIGINT` and wait for it to exit. A forwarder left behind by an earlier run

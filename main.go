@@ -173,6 +173,11 @@ func main() {
 	// /api/version serves the cached result. Non-fatal if ops is absent.
 	probeOpsInfo()
 
+	// Fit the OpenWhisk invoker pool to the node, also where run.sh does not
+	// run (the release image, a whisk resource applied again). Background, never
+	// blocks the server; see invoker_pool.go.
+	fitInvokerPoolAtStart()
+
 	// API routes
 	http.HandleFunc("/api/version", handleVersion)
 	http.HandleFunc("/api/initstatus", handleInitStatus)

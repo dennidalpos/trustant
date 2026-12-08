@@ -165,6 +165,23 @@ Three properties are required of the lock:
 `start_script_test.go` guards all of the above against regression, since each is
 a one-line change in a shell script and invisible at runtime.
 
+## Invoker pool fit
+
+At startup the server also fits the OpenWhisk invoker pool to the node
+(`fitInvokerPoolAtStart` in `invoker_pool.go`, #261), with the rules of
+`fit_invoker_pool` in [run.md](run.md): same annotation, same
+`TRUSTANT_INVOKER_POOL_MB`, `TRUSTANT_INVOKER_POOL_MARGIN_MB` and
+`TRUSTANT_INVOKER_POOL_FIT=0`. run.sh covers only the development loop; the
+server check covers an installation where Trustant runs as `sts/trustant` in the
+cluster (the release image) and a `whisk` resource applied again with the slim
+preset's `6g`. It reads and patches the cluster through `ops util kubectl`
+(inside the pod, the kubeconfig of `kube-secret`). It runs in the background and
+never delays or stops the server: while the cluster or the `whisk` resource is
+not there yet it looks again every minute, up to ten times, and anything it
+cannot read leaves the pool as it is with a log line. Where run.sh already
+fitted the pool, it logs that the pool already fits. `invoker_pool_test.go`
+holds it to the same cases as `run_invoker_pool_test.go`.
+
 ## GET /api/initstatus
 
 The browser cannot read the filesystem, so the server reports the lock. The
