@@ -440,6 +440,13 @@ on `http://centralino.localhost:8910/`. Three scenario checks failed in the `erp
   reply leaks nothing).
 - The `erpdemo` console logs the calling app as `unknown`.
 
+The same day one corrective prompt to the `erpdemo` assistant fixed all three: the company name is
+compared without case, punctuation or legal suffix, an existing order of another customer is refused
+and logged as refused, and `call_log` takes the calling app from the `caller` field or else from the
+first label of the Origin host (the console shows it in a "From" column). S5 and S7 then passed in
+MOCK and real mode, slowest turn 14.0 s. Run from the development preview, the calling app reads
+`vite`; from the published switchboard it reads `centralino`.
+
 Voice catalog read from the DashScope documentation on 2026-11-30. Paste it after prompt B4b only if
 the assistant cannot reach the documentation:
 
