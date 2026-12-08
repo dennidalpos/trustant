@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (16 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (21 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported 9.
+Summary: equivalent 3, not applicable 11, not ported 31, partly ported 2, ported 12.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -71,13 +71,27 @@ Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported
 | `ad6784c1` | 2026-12-07 | start.sh/start.ps1: add -h (all options) and -c (remove every MCP installation) (#277) | not ported | start.sh/start.ps1 gain -c (remove every MCP installation) and -h (list all options) (MCP server, #277); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). The -h help could be ported on its own if asked. |
 | `b1646bf1` | 2026-12-07 | README: document start-time MCP registration, -n/-c/-h on every host, fix typos (#277) | not ported | README documents start-time MCP registration and -n/-c/-h (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
 | `62c1b286` | 2026-12-07 | AGENTS.md: fix stale details (truacp routing label, five submodules, acp path, test coverage) (#277) | not ported | Upstream AGENTS.md corrections (truacp label, five submodules, acp path, test coverage) (#277); the fork's README and AGENTS.md are written separately (owner decision, 2026-12-08). |
+| `08d06297` | 2026-12-08 | start: check and register the MCP server after the server is up, remove it on ^C (#281) | not ported | start.sh/start.ps1/run.sh check and register trumcp once the server is up and remove it on ^C (MCP server, #281); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `b1c2772c` | 2026-12-08 | run.sh: save the kubefwd PID, kill -9 a forwarder that ignores SIGINT, restore /etc/hosts (#281) | ported | run.sh kill_kubefwd (SIGINT, then SIGKILL after 5 s), saved kubefwd PID and /etc/hosts copy under ~/.config/trustant/runtime, restore after a forced kill or an unclean previous run, HUP trapped (#281; ported 2026-12-08 to the fork's root run.sh, setup_test.go and spec/run.md). |
+| `4f73e0ae` | 2026-12-08 | air: build with -buildvcs=false, a git race on the shared mount failed the dev build (#281) | ported | Air builds with -buildvcs=false: a git race on the shared mount failed the dev build (#281; ported 2026-12-08 to the fork's root .air.toml; the version comes from _build.txt). |
+| `a23fe425` | 2026-12-08 | run.sh: do not announce a server that is not listening; trumcp --up says what it waits for (#281) | not applicable | run.sh says "Trustant is NOT running" instead of announcing the URL when nothing listens on :8910, and trumcp --up says what it waits for (#281); the fork's run.sh prints no URL banner and has no trumcp. |
+| `33e73281` | 2026-12-08 | MCP apps view: delete an app locally, Git Push to GitHub with a personal token (#283) | not ported | MCP apps view: delete an app locally, Git Push with a personal token (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `23aa3e47` | 2026-12-08 | Git Push from the apps view can create the GitHub repository, always private (#283) | not ported | MCP apps view Git Push creates a private GitHub repository (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `1b942ed3` | 2026-12-08 | MCP apps view: load a pushed application, trureact first, form for the required variables (#283) | not ported | MCP apps view loads a pushed application with a form for required variables (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `fd6cd55c` | 2026-12-08 | MCP: do not offer the truchat starter for now (#283) | not ported | MCP hides the truchat starter (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `63d7dcaa` | 2026-12-08 | MCP apps view: mark pushed repositories with the trustant-app topic, list only those (#283) | not ported | MCP apps view marks pushed repositories with a topic and lists only those (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `f977dfe9` | 2026-12-08 | MCP apps view: the marker topic is trustant (#283) | not ported | MCP apps view marker topic renamed to trustant (MCP server, #283); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `11e54990` | 2026-12-08 | trumcp: dial localhost on Windows, the WSL relay listens on [::1] only; start.ps1: no stderr redirect in finally (#281) | not ported | trumcp dials localhost on Windows and start.ps1 drops a stderr redirect in the trumcp cleanup (MCP server, #281); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `c5e98d7b` | 2026-12-08 | start.sh: stage and retry the ollama extraction; a half-install is no longer accepted (#285) | ported | start.sh unpacks the ollama tarball into a staging dir, retries 3 times, and requires ollama.service for "already installed" (#285; ported 2026-12-08 to the fork's start.sh, setup_test.go and spec/start.md). |
+| `f5484805` | 2026-12-08 | MCP publish view: Change also offers Create App on the license host | not ported | MCP publish view offers Create App on the license host (MCP server); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
+| `8db31df5` | 2026-12-08 | start.sh: kill leftover trudev VMs; trumcp --up: retry connection errors (#290) | not ported | start.sh kills leftover trudev Lima hostagents that make :8910 flap, and trumcp --up retries connection errors (#290); the trumcp part does not apply (no MCP server) and the Lima part was not ported: it cannot be tested without a Mac (owner decision, 2026-12-08). |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 148; every other file is identical to the baseline.
+- Files changed since the baseline: 149; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -94,7 +108,7 @@ Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) 52519071 2026-12-04 Close the minor findings of the audit; da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +129/-117 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. |
+| `SPEC.md` | modified | +133/-118 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. |
 | `UPSTREAM.md` | added | +68/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
@@ -191,6 +205,7 @@ Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported
 | `test/acp-client-delete.test.ts` | modified | +21/-0 | Tests for session deletion and for a failed load or resume. |
 | `test/acp-handler-activity.test.ts` | modified | +139/-1 | Tests for activity events and for replayed user messages. |
 | `test/claude-install.test.ts` | modified | +114/-5 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
+| `test/header-action-button.test.tsx` | modified | +15/-0 | Adds a test that aria-busy reaches the button, used by New session (#257). |
 | `test/helpers/private-runtime-files.ts` | added | +47/-0 | Supplies POSIX permission metadata for registered runtime fixtures on Windows. |
 | `test/managed-config.test.ts` | added | +109/-0 | (auto) 52519071 2026-12-04 Close the minor findings of the audit |
 | `test/managed-runtime.test.ts` | modified | +17/-6 | Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks. |
@@ -216,8 +231,8 @@ Summary: equivalent 3, not applicable 10, not ported 21, partly ported 2, ported
 | `tsconfig.json` | modified | +3/-3 | (auto) 19ef5423 2026-11-23 Major fase 2: TypeScript 7.0.2 in acp, pi-acp e react-mcp restano su 5.9 (#92); da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `version-bump.mjs` | removed | +0/-35 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `versions.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
-| `vitest.config.mts` | modified | +9/-12 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `web/ChatApp.tsx` | modified | +667/-398 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. Queues parallel permission requests, shows replayed user messages and locks the composer while a session opens (#202). New session hides the transcript behind "Starting a new session…" and marks the button aria-busy until the server answers (#257). |
+| `vitest.config.mts` | modified | +11/-12 | (auto) 4c5ae03e 2026-12-08 TruACP: show at once that New session is starting; da45f098 2026-11-21 Remove the legacy Obsidian plugin; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
+| `web/ChatApp.tsx` | modified | +685/-400 | Runs the working copy once when the server reports a pending first-launch bootstrap, plus the earlier Trustant UI changes. Queues parallel permission requests, shows replayed user messages and locks the composer while a session opens (#202). New session hides the transcript behind "Starting a new session…" and marks the button aria-busy until the server answers (#257). |
 | `web/Modal.tsx` | added | +112/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/NotebookPanel.tsx` | modified | +21/-3 | (auto) 31698ab6 2026-12-03 Assistant: close the template panel with Escape and keep summaries 24 px tall; f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint |
@@ -2221,7 +2236,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 595 commits upstream lacks, upstream has 61 the fork lacks.
+- Merge base `b901510`; the fork has 603 commits upstream lacks, upstream has 80 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2297,7 +2312,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `debug.go` | M | +45/-37 | **yes** | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>439e0f85 2026-12-01 Build and vet the Go package on Windows |
 | `debug_test.go` | A | +145/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive |
 | `demo/centralino/PROMPTS.md` | A | +614/-0 |  | 03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 14 more |
-| `demo/centralino/README.md` | A | +450/-0 |  | 03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 15 more |
+| `demo/centralino/README.md` | A | +471/-0 |  | 6bcf516f 2026-12-08 Demo centralino: record the erpdemo fixes and the S5/S7 re-run<br>3f212b2c 2026-12-08 Demo centralino: record the 2026-12-08 build run and the cold action call after redeploy<br>... and 17 more |
 | `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +122/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 2 more |
@@ -2348,7 +2363,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `internal_token.go` | A | +93/-0 |  | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `internal_token_test.go` | A | +157/-0 |  | 439e0f85 2026-12-01 Build and vet the Go package on Windows<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential |
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
-| `launch.go` | M | +846/-198 | **yes** | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 23 more |
+| `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
+| `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
+| `launch.go` | M | +866/-198 | **yes** | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 24 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 4 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
@@ -2358,19 +2375,19 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +157/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 11 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +639/-0 |  | 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs<br>... and 45 more |
+| `legal/VENDORED.md` | A | +640/-0 |  | 4c5ae03e 2026-12-08 TruACP: show at once that New session is starting<br>17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys<br>... and 46 more |
 | `legal/deps.manual.txt` | M | +60/-27 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 22 more |
 | `legal/deps.py` | M | +127/-27 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>058c9b2d 2026-11-25 deps.py: usa la versione del toolchain Go per la licenza<br>... and 5 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +471/-0 |  | 187027b5 2026-12-08 Legal: triage the upstream commits of 2026-12-07<br>3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>... and 30 more |
+| `legal/upstream_compare.py` | A | +472/-0 |  | 4c5ae03e 2026-12-08 TruACP: show at once that New session is starting<br>187027b5 2026-12-08 Legal: triage the upstream commits of 2026-12-07<br>... and 31 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +46/-41 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `license_test.go` | M | +15/-0 | **yes** | 52519071 2026-12-04 Close the minor findings of the audit |
 | `limitbody_test.go` | A | +62/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `login_wait_test.go` | A | +98/-0 |  | 999220a1 2026-12-04 Wait for the application user to be ready on first launch |
+| `login_wait_test.go` | A | +127/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>999220a1 2026-12-04 Wait for the application user to be ready on first launch |
 | `lovable.go` | A | +1008/-0 | **yes** | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 2 more |
 | `lovable_test.go` | A | +355/-0 | **yes** | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>7cf50ac8 2026-12-02 Port the Lovable project import: lovable.go, source on POST /api/repo, one-shot bootstrap on launch |
-| `main.go` | M | +89/-12 | **yes** | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 9 more |
+| `main.go` | M | +94/-12 | **yes** | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 10 more |
 | `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
 | `memory.go` | M | +6/-1 | **yes** | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
@@ -2409,7 +2426,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
 | `repo.go` | M | +335/-93 | **yes** | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>afc45037 2026-12-05 Never pass the password of a new user on a command line<br>... and 14 more |
 | `repo_user_test.go` | A | +154/-0 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
-| `run.sh` | M | +177/-41 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 9 more |
+| `run.sh` | M | +265/-41 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>... and 11 more |
+| `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
 | `runtime_log.go` | M | +11/-0 | **yes** | 8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
@@ -2430,7 +2448,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
 | `skills.go` | M | +98/-22 | **yes** | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>11f03a74 2026-11-24 Allinea SkillInfo con gofmt e salta il test invoke su Windows (#125 #126)<br>... and 2 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
-| `spec/0-preflight.md` | M | +24/-18 |  | 04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 3 more |
+| `spec/0-preflight.md` | M | +41/-18 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>... and 4 more |
 | `spec/1-applist.md` | M | +155/-58 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 17 more |
 | `spec/1-index.md` | M | +47/-18 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 8 more |
 | `spec/11-files.md` | M | +3/-2 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
@@ -2448,7 +2466,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +263/-68 |  | 6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 20 more |
 | `spec/3-app.md` | M | +60/-21 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 7 more |
-| `spec/4-launch.md` | M | +177/-63 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>... and 25 more |
+| `spec/4-launch.md` | M | +183/-63 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 26 more |
 | `spec/5-git.md` | M | +51/-12 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 3 more |
 | `spec/6-publish.md` | M | +25/-3 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 5 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
@@ -2471,7 +2489,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/openserverless-instructions.md` | M | +93/-235 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>dad5ebf7 2026-11-29 Remove the OpenCode runtime and plugin content from the embedded instructions spec<br>... and 4 more |
 | `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/run.md` | M | +41/-21 |  | 3720d05b 2026-12-08 Air: rebuild when an embedded prompt in assets/prompts changes<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 4 more |
+| `spec/run.md` | M | +73/-21 |  | 4b95d43f 2026-12-08 Spec: explain the cron-init pod in Error after a cluster restart<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 7 more |
 | `spec/setup.md` | M | +106/-49 |  | 41648af6 2026-12-06 Spec: npm's allowScripts notice in setup is not a block (#236)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 14 more |
 | `spec/start.md` | M | +159/-106 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 18 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
