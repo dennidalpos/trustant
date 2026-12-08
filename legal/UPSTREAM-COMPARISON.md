@@ -2329,7 +2329,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 617 commits upstream lacks, upstream has 87 the fork lacks.
+- Merge base `b901510`; the fork has 621 commits upstream lacks, upstream has 87 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2359,21 +2359,21 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/dependabot.yml` | A | +39/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>9f6723d5 2026-11-30 Dependabot: cover pip and docker manifests<br>... and 1 more |
 | `.github/workflows/environments.yml` | A | +224/-0 |  | 9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
-| `.github/workflows/images.yml` | M | +29/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 3 more |
+| `.github/workflows/images.yml` | M | +45/-22 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `.github/workflows/tests.yml` | A | +149/-0 |  | 1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 10 more |
 | `.gitignore` | M | +25/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 5 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 37 more |
-| `CHANGELOG.md` | A | +521/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>0abb92db 2026-12-06 Point opsroot.json to the trustant_v1.1.4_26.340.2256 image<br>... and 55 more |
+| `CHANGELOG.md` | A | +527/-0 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 57 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 22 more |
-| `DEPS` | M | +212/-162 | **yes** | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 27 more |
+| `DEPS` | M | +212/-162 | **yes** | 274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 28 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
 | `LICENSE` | M | +75/-17 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 15 more |
-| `NOTICE` | M | +22592/-1508 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 23 more |
+| `NOTICE` | M | +22591/-1507 |  | 274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 24 more |
 | `README.md` | M | +81/-301 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 49 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
@@ -2390,8 +2390,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `bind.go` | M | +281/-77 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 8 more |
 | `bind_test.go` | M | +229/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 2 more |
 | `biome.jsonc` | A | +56/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `build.sh` | M | +34/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 3 more |
-| `build_script_test.go` | M | +127/-47 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink |
+| `build.sh` | M | +57/-24 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
+| `build_script_test.go` | M | +139/-47 | **yes** | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +20/-0 |  |  |
 | `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
 | `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
@@ -2446,8 +2446,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
 | `hotfix.sh` | M | +40/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `image/Dockerfile` | M | +133/-49 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 10 more |
-| `image/image.md` | M | +10/-8 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 2 more |
-| `image/image.sh` | M | +29/-16 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 3 more |
+| `image/image.md` | M | +16/-8 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 3 more |
+| `image/image.sh` | M | +102/-37 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `image/mcp-s3` | M | +13/-1 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `image/ollama` | D | +0/-2 |  | 52519071 2026-12-04 Close the minor findings of the audit |
 | `image/ops-prereq-error.patch` | A | +84/-0 |  | bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3 |
@@ -2465,7 +2465,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>... and 4 more |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
-| `legal/COMPONENTS.json` | A | +7868/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 27 more |
+| `legal/COMPONENTS.json` | A | +7868/-0 |  | 274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 28 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 12 more |
@@ -2474,7 +2474,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +60/-27 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 23 more |
 | `legal/deps.py` | M | +114/-28 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +490/-0 |  | 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races<br>fb1ca713 2026-12-08 Legal: triage the upstream commits of 2026-12-08<br>... and 33 more |
+| `legal/upstream_compare.py` | A | +493/-0 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races<br>... and 34 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2541,7 +2541,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +230/-53 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 30 more |
-| `setup_test.go` | M | +513/-64 | **yes** | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>... and 17 more |
+| `setup_test.go` | M | +524/-64 | **yes** | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 18 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
 | `skills.go` | M | +119/-28 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 3 more |
@@ -2574,7 +2574,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/authentication.md` | M | +293/-6 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 19 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/build.md` | M | +124/-76 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>... and 13 more |
+| `spec/build.md` | M | +151/-80 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 14 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/install.md` | M | +14/-7 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 3 more |
 | `spec/issue98-action-workflow-e2e.svg` | D | +0/-50 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -2589,7 +2589,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 9 more |
 | `spec/setup.md` | M | +107/-51 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>41648af6 2026-12-06 Spec: npm's allowScripts notice in setup is not a block (#236)<br>... and 15 more |
-| `spec/start.md` | M | +174/-106 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>... and 20 more |
+| `spec/start.md` | M | +199/-106 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 21 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
 | `spec/trustant-pi-runtime.md` | M | +15/-18 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
@@ -2598,7 +2598,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +21/-19 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 1 more |
-| `start.sh` | M | +295/-207 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>055c3c15 2026-12-08 Start: stage and retry the ollama extraction (upstream c5e98d7b)<br>... and 15 more |
+| `start.sh` | M | +316/-215 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 16 more |
 | `start_script_test.go` | M | +491/-7 | **yes** | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>1038306b 2026-12-05 Make doctor, deploy and undeploy of the runtime work on a real cluster<br>... and 7 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
@@ -2624,6 +2624,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/e2e_regolo_app.sh` | D | +0/-23 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/envtable.test.mjs` | A | +111/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>11151d96 2026-12-04 Variables: warn about values ops alters, fix the vendored deploy task<br>... and 1 more |
 | `tests/fixtures/hostile-skill.md` | A | +37/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
+| `tests/fresh-install-hostports.md` | A | +25/-0 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds |
 | `tests/gated-frames.spec.mjs` | A | +109/-0 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>... and 1 more |
 | `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
