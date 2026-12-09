@@ -2337,7 +2337,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 640 commits upstream lacks, upstream has 98 the fork lacks.
+- Merge base `b901510`; the fork has 642 commits upstream lacks, upstream has 98 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2449,7 +2449,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `gitignore_test.go` | M | +53/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
 | `gitssh_test.go` | A | +41/-0 |  | cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
 | `go.mod` | M | +4/-2 | **yes** | 2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
-| `hardening_exposure_test.go` | A | +187/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>379a8fd3 2026-12-03 Resolve code scanning findings on local redirects and error replies<br>... and 1 more |
+| `hardening_exposure_test.go` | A | +219/-0 |  | ecfc40cc 2026-12-09 Tests: the Vite and TruACP proxies pass WebSocket upgrades<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 2 more |
 | `hardening_test.go` | A | +145/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>... and 1 more |
 | `headroom_experiment_plan.md` | D | +0/-30 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
