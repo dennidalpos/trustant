@@ -637,8 +637,14 @@ func TestTerminalUnreadInputDoesNotBlockTeardown(t *testing.T) {
 func TestTerminalKeepaliveEndsSessionOfDeadClient(t *testing.T) {
 	requirePTYSpawn(t)
 
+	// A session reads both values when it starts. WHY two timeouts: under
+	// -race with the whole suite running, a pong of a client that does answer
+	// can take longer than half a second, which closed the live session. The
+	// live phase therefore allows 2 s per pong and watches for 3 s: a client
+	// that did not answer would still lose its session inside the window
+	// (interval + timeout = 2.1 s). The dead client keeps the short timeout.
 	interval, timeout := terminalPingInterval, terminalPingTimeout
-	terminalPingInterval, terminalPingTimeout = 100*time.Millisecond, 500*time.Millisecond
+	terminalPingInterval, terminalPingTimeout = 100*time.Millisecond, 2*time.Second
 	t.Cleanup(func() { terminalPingInterval, terminalPingTimeout = interval, timeout })
 	server := newTerminalTestServer(t, "goodapp")
 
@@ -655,12 +661,14 @@ func TestTerminalKeepaliveEndsSessionOfDeadClient(t *testing.T) {
 	select {
 	case err := <-pinged:
 		t.Fatalf("the session of a client that answers was closed: %v", err)
-	case <-time.After(1500 * time.Millisecond):
+	case <-time.After(3 * time.Second):
 	}
 	alive.Close(websocket.StatusNormalClosure, "closing")
 	expectTerminalReleased(t)
 
 	// This one never reads, so it never answers, and its connection stays open.
+	// Releasing the lock above orders this write after the first session's read.
+	terminalPingTimeout = 500 * time.Millisecond
 	dialTerminal(t, server, "goodapp")
 	expectTerminalReleased(t)
 }
