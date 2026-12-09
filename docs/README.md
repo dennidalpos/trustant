@@ -24,6 +24,7 @@ flowchart TD
 ## Then
 
 - [Configure AI and publish an application](publish-with-ai.md): provider setup for Private AI, Cloud AI and Sovereign AI, with a checklist for publishing to production.
+- [Example apps to build with the assistant](../demo/README.md): prompt sets (guide, shop, voice switchboard) that the assistant turns into working apps.
 - [How it works](how-it-works.md): components, hostnames, data layout, a chat turn, providers, publishing and authentication, with diagrams.
 - [Ollama and Trustant](ollama.md): using an Ollama outside the environment, what the two need from each other, and more time for slow computers.
 - [Operations runbook](operations.md): checklists to start and stop the environment, find the logs, recognize expected errors, release, hotfix and roll back.

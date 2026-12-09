@@ -66,7 +66,7 @@ flowchart TD
 1. **Download and start.** Clone the repository and run the start script for your system (see above).
 2. **Choose a provider.** On first run pick Cloud AI, Private AI or, when enabled, Sovereign AI, and let Trustant test the model. See [configure AI and publish](docs/publish-with-ai.md).
 3. **Create an application** from the app list: from a starter, from a template, or by importing a repository.
-4. **Build it.** Press **Edit**, describe the change to the assistant and check the preview. Use **Open Dev** to test on the local development cluster. Add backend services and share secrets between applications as needed ([use cases](docs/use-cases.md)).
+4. **Build it.** Press **Edit**, describe the change to the assistant and check the preview. Use **Open Dev** to test on the local development cluster. Add backend services and share secrets between applications as needed ([use cases](docs/use-cases.md)). To learn the cycle first, have the assistant build one of the [example apps](demo/README.md) from its ready-made prompts.
 5. **Save.** **Commit** saves your changes to the local app repository and redeploys to the development cluster. Git push sends the saved changes to your configured remote. See [saving and switching apps](docs/use-cases.md#leave-the-workbench-or-switch-apps).
 6. **Publish.** Have the production OpenServerless API host, user and password ready, install a valid license under **Configuration** that covers the destination host, then use **Publish** from the app list and wait for **Published successfully**.
 7. **Verify.** Open the production URL and test the app's main flow, including services and model calls.
