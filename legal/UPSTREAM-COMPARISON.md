@@ -10,9 +10,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `e7d98ed` | directory | `9786f79` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
+| `acp` | `f34cc80` | directory | `9786f79` | baseline is 6 commit(s) behind and 0 commit(s) ahead of it |
 | `mcp` | `baf1400` | directory | `baf1400` | same commit |
-| `oplugins` | `455258e` | directory | `27b281e` | baseline is 0 commit(s) behind and 47 commit(s) ahead of it |
+| `oplugins` | `27b281e` | directory | `27b281e` | same commit |
 | `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
 | `skills` | `56d349b` | directory | `56d349b` | same commit |
 
@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (25 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (28 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported 13.
+Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported 13, untriaged 7.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -88,12 +88,19 @@ Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported
 | `387e9ff3` | 2026-12-08 | MCP views: notice when the host refuses view tool calls; detect the Store build of Claude Desktop (#292) | not ported | MCP views show a notice when the host refuses view tool calls, and trumcp/start.ps1 detect the Microsoft Store build of Claude Desktop (#292); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
 | `0b5e4ea9` | 2026-12-08 | start.sh: prune stale CNI host-port rules before waiting for OpenWhisk (#294) | ported | start.sh prunes stale CNI-HOSTPORT-DNAT rules left by k3s's node-IP self-restart on a fresh install (#294); ported 2026-12-09 by running the fork's existing prune_stale_hostport_chains (#93) between rounds of 10 stage-1 probes instead of a second copy in the guest script; spec/start.md and tests/fresh-install-hostports.md adapted. |
 | `25df65bb` | 2026-12-08 | start.ps1: install trumcp.exe over a running one by renaming it aside (#296) | not ported | start.ps1 installs trumcp.exe over a running one by renaming it aside (#296); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
+| `873676a7` | 2026-12-09 | install: boxed next steps; start.sh/start.ps1 open the browser when Trustant is up (#298) | untriaged |  |
+| `9af6e1bb` | 2026-12-09 | install: update an existing checkout (git pull + submodules) and show the next steps again (#298) | untriaged |  |
+| `1c445ef1` | 2026-12-09 | updated screenshow and refs | untriaged |  |
+| `bab00904` | 2026-12-09 | install: add step 6 on publishing requirements | untriaged |  |
+| `321480e8` | 2026-12-09 | install: add step 7 pointing to the support forum | untriaged |  |
+| `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | untriaged |  |
+| `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | untriaged |  |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `e7d98ed165ef4f6fde8602e95d94c61b6bb3bb04`; baseline is 1 commit(s) behind and 0 commit(s) ahead of it
+- Gitlink in the original repository: `f34cc806659508b0f3483a32cb2372cc64d1bb4e`; baseline is 6 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 149; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -1113,7 +1120,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
-- Gitlink in the original repository: `455258e93971cab00d1811d409f172b9260a2761`; baseline is 0 commit(s) behind and 47 commit(s) ahead of it
+- Gitlink in the original repository: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c`; same commit
 - Files changed since the baseline: 19; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -2329,7 +2336,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 625 commits upstream lacks, upstream has 87 the fork lacks.
+- Merge base `b901510`; the fork has 627 commits upstream lacks, upstream has 97 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2405,8 +2412,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +50/-37 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 1 more |
 | `debug_test.go` | A | +166/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive |
-| `demo/centralino/PROMPTS.md` | A | +637/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>... and 15 more |
-| `demo/centralino/README.md` | A | +476/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>6bcf516f 2026-12-08 Demo centralino: record the erpdemo fixes and the S5/S7 re-run<br>... and 18 more |
+| `demo/centralino/PROMPTS.md` | A | +643/-0 |  | d0ba5414 2026-12-09 Demo centralino: imperative ticket confirmations and no false ticket claims in B3<br>9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>... and 16 more |
+| `demo/centralino/README.md` | A | +481/-0 |  | d0ba5414 2026-12-09 Demo centralino: imperative ticket confirmations and no false ticket claims in B3<br>9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>... and 19 more |
 | `demo/guide/PROMPTS.md` | A | +31/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 4 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
 | `demo/shop/PROMPTS.md` | A | +124/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 3 more |
