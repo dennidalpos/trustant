@@ -297,7 +297,17 @@ func TestRemoveOpsConfigTreatsAMissingFileAsSuccess(t *testing.T) {
 // loses its removal leaves another app's service blocks in place — a wrong
 // service binding, not noise.
 func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
-	for _, file := range []string{"launch.go", "publish.go", "shared.go"} {
+	launchFiles, err := filepath.Glob("launch*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := []string{"publish.go", "shared.go"}
+	for _, file := range launchFiles {
+		if !strings.HasSuffix(file, "_test.go") {
+			files = append(files, file)
+		}
+	}
+	for _, file := range files {
 		body, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatalf("read %s: %s", file, err)

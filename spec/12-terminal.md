@@ -30,7 +30,7 @@ Then:
 - **The working directory is server-chosen.** The client never sends a path, so
   the browser cannot turn shell access into arbitrary-directory access.
 - The process gets its own process group (`Setpgid`), the same discipline
-  `launch.go` applies via `pgid`.
+  `launch_process.go` applies via `pgid`.
   Some hardened environments deny that `fork/exec` outright ("operation not
   permitted"); rather than leave the terminal unusable there, `startTerminalShell`
   retries without `Setpgid`. The downgrade is logged **once** per process, not
@@ -224,7 +224,7 @@ Two mechanisms place the shell:
   the global one, and `terminalEnvironment` exports a matching `PWD`.
 - **`.bashrc`** in the image (`image/Dockerfile`) then `cd`s into the currently
   launched app's checkout, read from `$WORKBENCH_DIR/current` — the file
-  `launch.go`'s `writeCurrentApp` rewrites on every launch. This is what the
+  `launch_process.go`'s `writeCurrentApp` rewrites on every launch. This is what the
   **global** terminal needs, since its `cmd.Dir` is the workbench root; for a
   per-app terminal it resolves to the directory the shell is already in.
 

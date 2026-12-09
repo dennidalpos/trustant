@@ -106,7 +106,7 @@ fi
 
 # --- 4. Resolve the current app ---
 #
-# launch.go's writeCurrentApp rewrites $WORKBENCH_DIR/current on every launch, so
+# launch_process.go's writeCurrentApp rewrites $WORKBENCH_DIR/current on every launch, so
 # re-reading it each iteration is what lets the loop follow an app switch.
 APP=""
 APP_DIR=""

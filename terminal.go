@@ -554,7 +554,7 @@ func applyTerminalResize(ptmx *os.File, control terminalControl) {
 
 // startTerminalShell starts the interactive shell on a PTY in workbenchPath.
 //
-// The shell normally gets its own process group — the same discipline launch.go
+// The shell normally gets its own process group — the same discipline launch_process.go
 // applies via pgid. Some hardened environments deny that fork/exec outright
 // ("operation not permitted"), which would make the terminal unusable there, so
 // a denial falls back to starting without Setpgid. Teardown follows the session,

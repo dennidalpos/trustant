@@ -269,7 +269,7 @@ would scroll the terminal continuously while the user does nothing. Any action
 that prints above the prompt clears `LAST_PROMPT` to force one redraw.
 
 The **current app is re-read from `$WORKBENCH_DIR/current` on every iteration**,
-not once at startup. `writeCurrentApp` in `launch.go` rewrites that file whenever
+not once at startup. `writeCurrentApp` in `launch_process.go` rewrites that file whenever
 an app is launched from the UI, so launching a different app mid-session makes
 the next capture land in the new app's folder; the switch is announced.
 
@@ -296,7 +296,7 @@ produce a bare trailing slash.
 # Capture
 
 `http://localhost:5173` — the in-VM Vite origin, matching the `DevelopmentURL`
-that `launch.go` declares. It is reached directly rather than through
+that `launch_pi.go` declares. It is reached directly rather than through
 `vite.<domain>`, which would add an ingress hop and the auth middleware for no
 benefit when the tool already runs in the VM. Override with
 `TRUSTANT_SCREENSHOT_URL`.

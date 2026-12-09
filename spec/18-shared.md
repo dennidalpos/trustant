@@ -337,7 +337,7 @@ first one of a new package; files outside a package and dotfiles beside the
 actions are skipped), and `ops ide clean`, `deploy` and `undeploy` of any app
 terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`). So the
 operations that run `ops` while an app is in Edit take charge of it
-(`pausedWatcher` in [launch.go](../launch.go)), under the lifecycle lock:
+(`pausedWatcher` in [launch_watcher.go](../launch_watcher.go)), under the lifecycle lock:
 
 | Operation | Watcher and preview of the app in Edit |
 |---|---|
@@ -355,7 +355,7 @@ when it starts (`opsIDECommand` in [ops_command.go](../ops_command.go)), and the
 tasks then skip `.env`. A value saved while it runs therefore reaches the actions
 only through a new watcher, while Vite already reloads `.env`. The full deploy
 gives the actions already deployed the new value at once, not only the next file
-saved (`redeployWithNewVariables` in [launch.go](../launch.go)). A failure leaves
+saved (`redeployWithNewVariables` in [launch_watcher.go](../launch_watcher.go)). A failure leaves
 the values saved and returns a `warning` with the advice to run
 **Utils > Redeploy**, which the app configuration page and the import popups show.
 

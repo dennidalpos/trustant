@@ -17,16 +17,33 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
+	// launch.go holds handleLaunchGet; the legacy check covers every launch file.
 	data, err := os.ReadFile("launch.go")
 	if err != nil {
 		t.Fatalf("read launch.go: %s", err)
 	}
 	source := string(data)
+	launchFiles, err := filepath.Glob("launch*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	allLaunch := ""
+	for _, file := range launchFiles {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("read %s: %s", file, err)
+		}
+		allLaunch += string(body)
+	}
 	// WHY: launch must derive MCPs and companion wrappers from the same
 	// post-login config snapshot; the old helper re-read config independently.
 	for _, required := range []string{
@@ -52,7 +69,7 @@ func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
 		`writeTrustantRuntimeManifest`,
 		`writePiGlobalConfig(`,
 	} {
-		if strings.Contains(source, removed) {
+		if strings.Contains(allLaunch, removed) {
 			t.Fatalf("legacy OpenCode runtime path is still active: %q", removed)
 		}
 	}

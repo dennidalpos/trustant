@@ -125,7 +125,7 @@ func TestBashrcGuardsTargetDirectory(t *testing.T) {
 	}
 }
 
-// WHY: the file is written by launch.go's writeCurrentApp with os.WriteFile and
+// WHY: the file is written by launch_process.go's writeCurrentApp with os.WriteFile and
 // carries whatever trailing newline the name arrived with. An untrimmed read
 // builds a path with an embedded newline, which fails the -d test and silently
 // leaves the terminal in $HOME. screenshot.sh trims for the same reason.
