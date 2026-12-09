@@ -102,8 +102,10 @@ Development setup uses [kubefwd](https://github.com/txn2/kubefwd) and
 Development lint uses [Biome](https://biomejs.dev) (MIT or Apache-2.0),
 [Ruff](https://github.com/astral-sh/ruff) (MIT),
 [ShellCheck](https://github.com/koalaman/shellcheck) and
-[Hadolint](https://github.com/hadolint/hadolint) (GPL-3.0-only), and
-[PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) (MIT).
+[Hadolint](https://github.com/hadolint/hadolint) (GPL-3.0-only),
+[PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) (MIT),
+[Staticcheck](https://staticcheck.dev) (MIT), and
+[govulncheck](https://go.dev/doc/security/vuln/) (BSD-3-Clause).
 
 ## License compatibility notes
 

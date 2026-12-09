@@ -45,6 +45,36 @@ jobs:
           GOOS=windows go vet .
           GOOS=darwin go vet .
 
+  go-analysis:
+    name: Go analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install analyzers
+        # Pinned; update both together with the Go toolchain.
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      - name: Staticcheck
+        # The root package only: acp/pi-acp/node_modules holds a Go package.
+        # Exceptions are in staticcheck.conf.
+        run: |
+          printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
+          for goos in linux windows darwin; do
+            GOOS=$goos "$(go env GOPATH)/bin/staticcheck" .
+          done
+      - name: Govulncheck
+        run: |
+          printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
+          "$(go env GOPATH)/bin/govulncheck" .
+
   node:
     name: Node (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}

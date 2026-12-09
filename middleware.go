@@ -70,12 +70,11 @@ func guardWorkbenchActivity(next http.Handler) http.HandlerFunc {
 }
 
 // newSilentProxy creates a reverse proxy that silently returns 502 when the backend is unavailable
+// The request keeps the Host the browser sent.
 func newSilentProxy(host string) *httputil.ReverseProxy {
-	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: host})
-	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-		w.WriteHeader(http.StatusBadGateway)
-	}
-	return proxy
+	return newLoopbackProxy(host, func(pr *httputil.ProxyRequest) {
+		pr.Out.Host = pr.In.Host
+	})
 }
 
 // newAssistantProxy is newSilentProxy for TruACP, which listens on loopback and
@@ -83,16 +82,39 @@ func newSilentProxy(host string) *httputil.ReverseProxy {
 // machine is refused. The name the browser used travels in X-Forwarded-Host,
 // which TruACP compares with the Origin (acp/server/request-guard.ts).
 func newAssistantProxy(host string) *httputil.ReverseProxy {
-	proxy := newSilentProxy(host)
-	director := proxy.Director
-	proxy.Director = func(r *http.Request) {
-		if forwardedClientHost(r) == "" {
-			r.Header.Set("X-Forwarded-Host", r.Host)
+	return newLoopbackProxy(host, func(pr *httputil.ProxyRequest) {
+		if forwardedClientHost(pr.In) == "" {
+			pr.Out.Header.Set("X-Forwarded-Host", pr.In.Host)
 		}
-		director(r)
-		r.Host = host
+		pr.Out.Host = host
+	})
+}
+
+// newLoopbackProxy forwards to http://host and answers 502 when the backend
+// is unavailable. It keeps the forwarding headers of the former
+// NewSingleHostReverseProxy Director: Rewrite strips Forwarded and
+// X-Forwarded-* from the outbound request, so they are copied back and the
+// client address is appended to X-Forwarded-For.
+func newLoopbackProxy(host string, rewrite func(*httputil.ProxyRequest)) *httputil.ReverseProxy {
+	target := &url.URL{Scheme: "http", Host: host}
+	return &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			for _, name := range []string{"Forwarded", "X-Forwarded-Host", "X-Forwarded-Proto"} {
+				if values := pr.In.Header.Values(name); len(values) > 0 {
+					pr.Out.Header[name] = append([]string(nil), values...)
+				}
+			}
+			if clientIP, _, err := net.SplitHostPort(pr.In.RemoteAddr); err == nil {
+				chain := append(append([]string{}, pr.In.Header.Values("X-Forwarded-For")...), clientIP)
+				pr.Out.Header.Set("X-Forwarded-For", strings.Join(chain, ", "))
+			}
+			rewrite(pr)
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			w.WriteHeader(http.StatusBadGateway)
+		},
 	}
-	return proxy
 }
 
 // developmentApplicationHost reports whether a host label names a registered

@@ -123,6 +123,32 @@ func TestAssistantProxySendsLoopbackHost(t *testing.T) {
 	}
 }
 
+// The Vite proxy keeps the forwarding headers the Director-based proxy sent.
+func TestSilentProxyKeepsHostAndForwardingHeaders(t *testing.T) {
+	var got *http.Request
+	backend := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r }))
+	defer backend.Close()
+	req := httptest.NewRequest(http.MethodGet, "http://vite.example.test:8910/src/main.ts?v=1", nil)
+	req.RemoteAddr = "192.0.2.7:5000"
+	req.Header.Set("X-Forwarded-For", "198.51.100.1")
+	req.Header.Set("X-Forwarded-Host", "vite.example.test")
+	req.Header.Set("X-Forwarded-Proto", "https")
+	newSilentProxy(strings.TrimPrefix(backend.URL, "http://")).ServeHTTP(httptest.NewRecorder(), req)
+	if got == nil {
+		t.Fatal("backend not reached")
+	}
+	if got.Host != "vite.example.test:8910" || got.URL.RequestURI() != "/src/main.ts?v=1" ||
+		got.Header.Get("X-Forwarded-For") != "198.51.100.1, 192.0.2.7" ||
+		got.Header.Get("X-Forwarded-Host") != "vite.example.test" || got.Header.Get("X-Forwarded-Proto") != "https" {
+		t.Fatalf("host %q uri %q headers %v", got.Host, got.URL.RequestURI(), got.Header)
+	}
+	rec := httptest.NewRecorder()
+	newSilentProxy("127.0.0.1:1").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://vite.example.test/", nil))
+	if rec.Code != http.StatusBadGateway || rec.Body.Len() != 0 {
+		t.Fatalf("unavailable backend: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
 func TestAuthSecretsLeaveManagedEnvironment(t *testing.T) {
 	got := withoutAuthEnvironment([]string{"PATH=/bin", authSessionKeyEnv + "=x", authPasswordHashEnv + "_FILE=/f"})
 	if len(got) != 1 || got[0] != "PATH=/bin" {

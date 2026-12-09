@@ -663,6 +663,7 @@ air                                   1.67.4   GPL-3.0-only                     
 Biome                                 2.6.8    MIT OR Apache-2.0                       https://biomejs.dev
 ffmpeg (screenshot.sh)                distro   LGPL-2.1-or-later AND GPL-2.0-or-later  https://ffmpeg.org
 g (Go version manager)                1.8.0    MIT                                     https://github.com/voidint/g
+govulncheck (CI)                      1.10.0   BSD-3-Clause                            https://github.com/golang/vuln
 Hadolint                              2.15.1   GPL-3.0-only                            https://github.com/hadolint/hadolint
 k3s                                   via ops  Apache-2.0                              https://github.com/k3s-io/k3s
 kubefwd                               1.25.18  Apache-2.0                              https://github.com/txn2/kubefwd
@@ -671,6 +672,7 @@ Lima                                  latest   Apache-2.0                       
 PSScriptAnalyzer                      1.25.0   MIT                                     https://github.com/PowerShell/PSScriptAnalyzer
 Ruff                                  0.14.14  MIT                                     https://github.com/astral-sh/ruff
 ShellCheck                            0.11.0   GPL-3.0-only                            https://github.com/koalaman/shellcheck
+Staticcheck (CI)                      0.8.2    MIT                                     https://github.com/dominikh/go-tools
 undici-types (TruACP)                 7.24.6   MIT                                     https://github.com/nodejs/undici
 WSL2 / Ubuntu-24.04 distro (Windows)  -        LicenseRef-Debian-Copyright             https://ubuntu.com
 

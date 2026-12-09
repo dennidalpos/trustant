@@ -5,6 +5,7 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 | Job | Runs on | What it checks |
 |---|---|---|
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
+| Go analysis | `ubuntu-24.04` | Staticcheck 0.8.2 on the root package for Linux, Windows and macOS (exceptions in `staticcheck.conf`) and govulncheck 1.10.0 |
 | Node | `ubuntu-24.04`, `macos-15-intel` (arm64 macOS runners were not being assigned) | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
 | Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.15.1 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 

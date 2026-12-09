@@ -126,10 +126,10 @@ func TestRedeployOnlyRestartsTheActiveAppsWatcher(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	const active = "viteapp"
 	const inactive = "otherapp"
-	activePath := makeWorkbench(t, active)
+	makeWorkbench(t, active)
 	makeWorkbench(t, inactive)
 	setDevelopmentSession(t, active)
-	activePath, err = canonicalWorkbenchPath(active)
+	activePath, err := canonicalWorkbenchPath(active)
 	if err != nil {
 		t.Fatal(err)
 	}

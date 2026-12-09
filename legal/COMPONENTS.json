@@ -681,6 +681,17 @@
     },
     {
       "section": "dev",
+      "name": "govulncheck (CI)",
+      "version": "1.10.0",
+      "license": "BSD-3-Clause",
+      "homepage": "https://github.com/golang/vuln",
+      "source": "-",
+      "status": "development-only",
+      "obligation": "Development input; not identified as a shipped runtime by this inventory.",
+      "evidence": []
+    },
+    {
+      "section": "dev",
       "name": "Hadolint",
       "version": "2.15.1",
       "license": "GPL-3.0-only",
@@ -762,6 +773,17 @@
       "version": "0.11.0",
       "license": "GPL-3.0-only",
       "homepage": "https://github.com/koalaman/shellcheck",
+      "source": "-",
+      "status": "development-only",
+      "obligation": "Development input; not identified as a shipped runtime by this inventory.",
+      "evidence": []
+    },
+    {
+      "section": "dev",
+      "name": "Staticcheck (CI)",
+      "version": "0.8.2",
+      "license": "MIT",
+      "homepage": "https://github.com/dominikh/go-tools",
       "source": "-",
       "status": "development-only",
       "obligation": "Development input; not identified as a shipped runtime by this inventory.",
