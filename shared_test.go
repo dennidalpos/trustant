@@ -22,6 +22,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -296,30 +297,31 @@ func TestRemoveOpsConfigTreatsAMissingFileAsSuccess(t *testing.T) {
 // the sources: ops ide login MERGES into ~/.ops/config.json, so a call site that
 // loses its removal leaves another app's service blocks in place — a wrong
 // service binding, not noise.
+//
+// Every non-test Go file is scanned for the ways a login is built today:
+// opsIDECommand(dir, "login", ...), an args slice starting with "login" passed
+// to opsIDECommand, or a literal "ide", "login" argument pair. The known call
+// sites must be found, so a refactor that changes the call form fails here
+// instead of leaving the test matching nothing.
 func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
-	launchFiles, err := filepath.Glob("launch*.go")
+	loginCall := regexp.MustCompile(`opsIDECommand\([^)\n]*"login"|\[\]string\{"login"|"ide", "login"`)
+	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := []string{"publish.go", "shared.go"}
-	for _, file := range launchFiles {
-		if !strings.HasSuffix(file, "_test.go") {
-			files = append(files, file)
-		}
-	}
+	found := map[string]int{}
 	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
 		body, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatalf("read %s: %s", file, err)
 		}
 		src := string(body)
-		idx := 0
-		for {
-			at := strings.Index(src[idx:], `"ide", "login"`)
-			if at < 0 {
-				break
-			}
-			at += idx
+		for _, loc := range loginCall.FindAllStringIndex(src, -1) {
+			at := loc[0]
+			found[file]++
 			// The removal must appear in the lines immediately preceding the
 			// command construction, not merely somewhere in the file.
 			start := at - 500
@@ -327,9 +329,15 @@ func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
 				start = 0
 			}
 			if !strings.Contains(src[start:at], "removeOpsConfig()") {
-				t.Fatalf("%s: an ops ide login at offset %d is not preceded by removeOpsConfig()", file, at)
+				t.Errorf("%s: an ops ide login at offset %d is not preceded by removeOpsConfig()", file, at)
 			}
-			idx = at + 1
+		}
+	}
+	// The launch login (runOpsIDELogin), the production deploy and
+	// opsLoginForApp.
+	for _, file := range []string{"launch_ops.go", "publish.go", "shared.go"} {
+		if found[file] == 0 {
+			t.Errorf("%s: no ops ide login found; update the patterns above if the call form changed", file)
 		}
 	}
 }
