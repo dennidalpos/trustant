@@ -35,6 +35,7 @@ CLAUDE.md.removed
 .claude
 .claude.removed
 .openserverless-contract.md
+packages/**/*.zip.tmp
 # >>> end trustant managed <<<
 ```
 
@@ -46,6 +47,11 @@ Rules:
 - When the block already matches, the function reports `changed == false` and
   launch makes no commit. Launch must not produce a commit on every run.
 - `!.env.dist` must follow `.env`, or Git keeps ignoring the template file.
+
+`packages/**/*.zip.tmp` keeps packaging temporaries out of app commits: action
+packaging leaves `<name>.zip.tmp` while it writes a zip (the deploy watcher in
+`oplugins/ide/deploy/watch.js` already ignores `*.tmp`), so a Commit that landed
+mid-write recorded the half-written file.
 
 `AGENTS.md` and `.agents/` are deliberately **absent** from the block. They are
 real committed content, and revert must be free to restore them from HEAD.
@@ -115,7 +121,10 @@ output, nothing to keep), and is idempotent: notes already present in
 
 Adding a path to `.gitignore` does nothing while Git still tracks it. Apps
 created before this change have `.env`, `.mcp.json`, `CLAUDE.md` and
-`.openserverless-contract.md` committed, so launch untracks them once:
+`.openserverless-contract.md` committed, and some carry a
+`packages/**/*.zip.tmp` caught mid-write, so launch untracks them once (the
+temporaries with the pathspec `packages/*.zip.tmp`, where `*` also matches
+`/`):
 
 ```
 git rm --cached -r --quiet -- <path>

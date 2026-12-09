@@ -164,6 +164,36 @@ func TestUntrackManagedGeneratedFilesLeavesWorkingTree(t *testing.T) {
 	}
 }
 
+// A packaging temporary committed mid-write is untracked at any depth under
+// packages/, and new ones are ignored, while the finished zip and the action
+// sources stay tracked.
+func TestEnsureWorkbenchGitignoreHandlesZipTemporaries(t *testing.T) {
+	dir := gitignoreTestRepo(t)
+	writeTestFile(t, filepath.Join(dir, "packages", "v1", "asr.zip.tmp"), "half\n")
+	writeTestFile(t, filepath.Join(dir, "packages", "v1", "asr", "__main__.py"), "def main(a): return a\n")
+	writeTestFile(t, filepath.Join(dir, "packages", "v1", "keep.zip"), "zip\n")
+	gitRun(t, dir, "add", "-A")
+	gitRun(t, dir, "commit", "-m", "initial")
+
+	ensureWorkbenchGitignore(dir)
+
+	if gitPathIsTracked(dir, "packages/v1/asr.zip.tmp") {
+		t.Fatal("committed .zip.tmp must be untracked")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "packages", "v1", "asr.zip.tmp")); err != nil {
+		t.Fatalf("untracking must leave the file on disk: %s", err)
+	}
+	for _, keep := range []string{"packages/v1/asr/__main__.py", "packages/v1/keep.zip"} {
+		if !gitPathIsTracked(dir, keep) {
+			t.Fatalf("%s must stay tracked", keep)
+		}
+	}
+	writeTestFile(t, filepath.Join(dir, "packages", "v2", "deep", "x.zip.tmp"), "half\n")
+	if status := gitRun(t, dir, "status", "--porcelain"); strings.TrimSpace(status) != "" {
+		t.Fatalf("new .zip.tmp must be ignored, got:\n%s", status)
+	}
+}
+
 // The managed-.gitignore commit holds the ignore file and the untracked
 // generated files only: work the user had staged stays staged, uncommitted.
 func TestEnsureWorkbenchGitignoreCommitsOnlyItsOwnPaths(t *testing.T) {

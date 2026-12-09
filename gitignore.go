@@ -49,13 +49,18 @@ var trustantGitignoreEntries = []string{
 	".claude",
 	".claude.removed",
 	".openserverless-contract.md",
+	// Action packaging leaves <name>.zip.tmp while it writes a zip (the deploy
+	// watcher already ignores *.tmp); a Commit that lands mid-write recorded
+	// the half-written temporary.
+	"packages/**/*.zip.tmp",
 }
 
 // trustantUntrackPaths are the managed entries that older workbenches committed
 // before this block existed. Adding a path to .gitignore does nothing while Git
 // still tracks it, so launch untracks them once. Negations and the .removed
 // backups are excluded: the former is not a path, the latter never existed
-// before this change.
+// before this change. Entries are Git pathspecs: in "packages/*.zip.tmp" the
+// '*' also matches '/', so it covers zips at any depth under packages/.
 var trustantUntrackPaths = []string{
 	".acp-data",
 	".env",
@@ -64,6 +69,7 @@ var trustantUntrackPaths = []string{
 	".mcp.json",
 	"CLAUDE.md",
 	".openserverless-contract.md",
+	"packages/*.zip.tmp",
 }
 
 func managedGitignoreBlock() string {
