@@ -129,5 +129,7 @@ hand-written status (`ported`, `equivalent`, `not ported`, `not applicable`; `un
 `UPSTREAM_COMMITS`). The original moved its tree to `main/` and renamed its module on 2026-11-27; the script
 finds the directory holding its `go.mod` and compares paths relative to it. Unknown arguments exit with the
 usage instead of rewriting the report. Run it with `legal/vendored_changes.py` whenever `acp/`, `oplugins/`,
-`oplugins-truinst/`, `skills/` or `mcp/` change and after an upstream sync; `--check` exits 1 when the report is out of date and `--offline` skips the
+`oplugins-truinst/`, `skills/` or `mcp/` change, after an upstream sync, and once before each push, as one commit
+that touches only the report (it lists each file's latest commits and excludes only itself, so any other commit
+makes it stale again); `--check` exits 1 when the report is out of date and `--offline` skips the
 network. Reasons are hand-written in `REASONS` inside the script.
