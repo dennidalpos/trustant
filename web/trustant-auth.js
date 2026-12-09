@@ -37,7 +37,7 @@
         }
         if (details.method !== 'GET') return false;
         return details.url.pathname.startsWith('/api/launch/') ||
-            ['/api/configure', '/api/ollama-connect', '/api/redeploy'].includes(details.url.pathname);
+            ['/api/configure', '/api/ollama-connect', '/api/redeploy', '/api/testmodel'].includes(details.url.pathname);
     }
 
     async function loadSession(force) {

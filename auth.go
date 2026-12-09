@@ -312,8 +312,10 @@ func effectfulAuthRequest(r *http.Request) bool {
 	if strings.HasPrefix(r.URL.Path, "/api/launch/") {
 		return true
 	}
+	// /api/testmodel sends a chat completion to the configured provider, which
+	// spends the user's credit: another page must not be able to trigger it.
 	switch r.URL.Path {
-	case "/api/configure", "/api/ollama-connect", "/api/redeploy":
+	case "/api/configure", "/api/ollama-connect", "/api/redeploy", "/api/testmodel":
 		return true
 	default:
 		return false

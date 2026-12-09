@@ -320,7 +320,7 @@ func TestAuthRateLimitIdentityDoesNotTrustForwardedClientHeaders(t *testing.T) {
 }
 
 func TestEffectfulAuthRoutes(t *testing.T) {
-	for _, path := range []string{"/api/launch/demo", "/api/configure", "/api/ollama-connect", "/api/redeploy"} {
+	for _, path := range []string{"/api/launch/demo", "/api/configure", "/api/ollama-connect", "/api/redeploy", "/api/testmodel"} {
 		req := authRequest(http.MethodGet, "http://trustant.example.test"+path, nil)
 		if !effectfulAuthRequest(req) {
 			t.Errorf("GET %s should require CSRF", path)

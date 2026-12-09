@@ -107,7 +107,8 @@ token, so `authManager.middleware` wraps the mux in `crossSiteGuard`
 (`crosssite.go`) instead. For every request that `effectfulAuthRequest`
 classifies as effectful (any method other than GET, HEAD and OPTIONS except the
 login, plus the effectful GETs `/api/launch/*`, `/api/configure`,
-`/api/ollama-connect` and `/api/redeploy`), it answers `403` with
+`/api/ollama-connect`, `/api/redeploy` and `/api/testmodel`, which spends
+provider credit), it answers `403` with
 `{"error":"cross-site request rejected"}` when the request is a cross-site
 browser request:
 
@@ -303,7 +304,8 @@ when browsers omit `Origin` on a same-origin GET) for:
 - `GET /api/launch/<app>`;
 - `GET /api/configure`;
 - `GET /api/ollama-connect`;
-- `GET /api/redeploy`.
+- `GET /api/redeploy`;
+- `GET /api/testmodel` (it sends a chat completion to the configured provider).
 
 Login is the only exception because no session exists yet; it still requires a
 same-origin `Origin`. API clients must obtain a session and send the CSRF header

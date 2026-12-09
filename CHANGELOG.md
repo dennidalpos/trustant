@@ -7,6 +7,13 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- The memory editor and the Skills dialog read `AGENTS.md` and `SKILL.md`
+  confined to the workbench, like the file viewer: a symlink the assistant
+  plants there can no longer show a file from outside it (`~/.ssh`, the host
+  `.env`).
+- `GET /api/testmodel` sends a paid chat completion, so it now needs the CSRF
+  token (and is refused cross-site with authentication off), like the other
+  effectful GETs.
 - The terminal accepts a WebSocket upgrade without `Sec-Fetch-Site` only from
   the exact host it was opened on; an app page on a sibling host can no longer
   open a shell.
@@ -47,6 +54,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- An upload over the size limit answers `413` and a malformed form `400`,
+  instead of `500`.
 - The OpenWhisk invoker pool is sized to the node's memory, both by `run.sh`
   and by the server at startup (also in the release image), so action pods no
   longer wait Pending for minutes after a deploy on an 8 GB node. Set
