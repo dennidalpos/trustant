@@ -969,7 +969,15 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	// Parse multipart form (max 32MB)
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		http.Error(w, "Failed to parse multipart form", http.StatusInternalServerError)
+		// A chunked body over maxUploadBody is cut by limitBody's MaxBytesReader
+		// and surfaces here; anything else is a malformed request, not a
+		// server fault.
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		http.Error(w, "Failed to parse multipart form", http.StatusBadRequest)
 		return
 	}
 	// net/http removes the temporary files only from its own *Request; the auth

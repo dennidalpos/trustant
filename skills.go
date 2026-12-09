@@ -225,9 +225,14 @@ func ensureSkills(appName string) bool {
 	return true
 }
 
-// parseSkillMd parses a SKILL.md file into front matter and body
-func parseSkillMd(path string) (map[string]string, string, error) {
-	data, err := os.ReadFile(path)
+// maxSkillFileSize bounds one SKILL.md returned by GET /api/skills/<name>.
+const maxSkillFileSize = 1 << 20
+
+// parseSkillMd parses the SKILL.md at rel below workbenchPath into front matter
+// and body. The workbench is writable by the assistant, so the file is read
+// with readWorkbenchFile: a SKILL.md symlinked out of the workbench is refused.
+func parseSkillMd(workbenchPath, rel string) (map[string]string, string, error) {
+	data, err := readWorkbenchFile(workbenchPath, rel, maxSkillFileSize)
 	if err != nil {
 		return nil, "", err
 	}
@@ -280,8 +285,7 @@ func listSkills(appName string) ([]SkillInfo, error) {
 			continue
 		}
 
-		skillMdPath := filepath.Join(skillsDir, entry.Name(), "SKILL.md")
-		fm, body, err := parseSkillMd(skillMdPath)
+		fm, body, err := parseSkillMd(workbenchPath, ".agents/skills/"+entry.Name()+"/SKILL.md")
 		if err != nil {
 			log.Printf("Warning: could not read SKILL.md for %s: %s", entry.Name(), err)
 			continue

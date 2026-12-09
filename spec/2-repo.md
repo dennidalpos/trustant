@@ -241,4 +241,6 @@ return an array of
 - create the upload folder if necessary,
 - overwrite exiting files with the same name
 - return the complete absolute path of the uloaded file 200
-- or 500 if any errpor
+- 413 when the body exceeds the upload limit (512 MiB, also for a chunked body),
+  400 for a malformed form, a missing field, an invalid name or a destination
+  that is a symlink, 404 when the workbench does not exist, 500 for any other error

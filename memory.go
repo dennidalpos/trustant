@@ -46,15 +46,23 @@ func handleMemory(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
-		content, err := os.ReadFile(agentsPath)
+		// The workbench is writable by the assistant: AGENTS.md may be a
+		// symlink, which must not expose a file outside the workbench. The
+		// limit is the one a save is held to.
+		content, err := readWorkbenchFile(workbenchPath, "AGENTS.md", maxRequestBody)
 		if err != nil {
-			if os.IsNotExist(err) {
+			switch {
+			case os.IsNotExist(err):
 				// File doesn't exist yet, return empty content
 				w.Header().Set("Content-Type", "application/json")
 				json.NewEncoder(w).Encode(map[string]string{"content": ""})
-				return
+			case errors.Is(err, errInvalidPath), errors.Is(err, errWorkbenchNotRegular):
+				http.Error(w, "Invalid path", http.StatusBadRequest)
+			case errors.Is(err, errWorkbenchFileTooLarge):
+				http.Error(w, "AGENTS.md is too large to edit here", http.StatusRequestEntityTooLarge)
+			default:
+				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
-			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

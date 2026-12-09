@@ -16,6 +16,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 )
@@ -69,6 +70,63 @@ func writeWorkbenchFile(root, rel string, data []byte, perm os.FileMode) error {
 		return err
 	}
 	return file.Close()
+}
+
+// errWorkbenchFileTooLarge is returned by readWorkbenchFile for a file over its
+// limit; errWorkbenchNotRegular for a directory, FIFO or device.
+var (
+	errWorkbenchFileTooLarge = errors.New("file too large")
+	errWorkbenchNotRegular   = errors.New("not a regular file")
+)
+
+// readWorkbenchFile is the read side of openWorkbenchFile, for content a
+// handler returns to the browser: rel must resolve inside root, so a generated
+// symlink named AGENTS.md or SKILL.md cannot turn a UI read into a disclosure of
+// ~/.ssh or a host .env. Symlinks that stay inside are followed. The open goes
+// through os.Root on the resolved root, as in serveFileContent, so a link
+// swapped in after the check cannot leave it either. Only regular files of at
+// most limit bytes are read; a missing file keeps os.IsNotExist.
+func readWorkbenchFile(root, rel string, limit int64) ([]byte, error) {
+	target, err := resolveWorkbenchPath(root, rel)
+	if err != nil {
+		return nil, err
+	}
+	rootPath, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, err
+	}
+	inside, err := filepath.Rel(rootPath, target)
+	if err != nil || !filepath.IsLocal(inside) {
+		return nil, errInvalidPath
+	}
+	confined, err := os.OpenRoot(rootPath)
+	if err != nil {
+		return nil, err
+	}
+	defer confined.Close()
+	file, err := confined.OpenFile(inside, os.O_RDONLY|nonBlockFlag, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errWorkbenchNotRegular
+	}
+	if info.Size() > limit {
+		return nil, errWorkbenchFileTooLarge
+	}
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, errWorkbenchFileTooLarge
+	}
+	return data, nil
 }
 
 // writeFileNoFollow is writeWorkbenchFile for a file that sits directly in its
