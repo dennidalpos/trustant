@@ -2329,7 +2329,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 623 commits upstream lacks, upstream has 87 the fork lacks.
+- Merge base `b901510`; the fork has 625 commits upstream lacks, upstream has 87 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2405,12 +2405,12 @@ No file differs from the baseline: the directory is identical to the original gi
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +50/-37 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 1 more |
 | `debug_test.go` | A | +166/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive |
-| `demo/centralino/PROMPTS.md` | A | +614/-0 |  | 03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 14 more |
-| `demo/centralino/README.md` | A | +471/-0 |  | 6bcf516f 2026-12-08 Demo centralino: record the erpdemo fixes and the S5/S7 re-run<br>3f212b2c 2026-12-08 Demo centralino: record the 2026-12-08 build run and the cold action call after redeploy<br>... and 17 more |
-| `demo/guide/PROMPTS.md` | A | +30/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 3 more |
+| `demo/centralino/PROMPTS.md` | A | +637/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>03cba27e 2026-12-08 Demo centralino: split B1 and B4 into one-turn steps, dated figures in the README<br>... and 15 more |
+| `demo/centralino/README.md` | A | +476/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>6bcf516f 2026-12-08 Demo centralino: record the erpdemo fixes and the S5/S7 re-run<br>... and 18 more |
+| `demo/guide/PROMPTS.md` | A | +31/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 4 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
-| `demo/shop/PROMPTS.md` | A | +122/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 2 more |
-| `demo/shop/README.md` | A | +53/-0 |  | a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 1 more |
+| `demo/shop/PROMPTS.md` | A | +124/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 3 more |
+| `demo/shop/README.md` | A | +59/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 2 more |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
 | `dockerfile_test.go` | M | +34/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
