@@ -36,8 +36,9 @@ supplier. In this step build only the data, with PostgreSQL and Redis, using the
 Use only the fictitious fixtures specified here or synthetic data the installer supplies. Start
 with this app's empty stores and leave other apps and their stores alone. Never import data,
 settings or credentials from the author's Demo profile or another installation.
-Setup actions (idempotent, fictitious seed data, every name invented, emails ending with
-.invalid): customers (code, company name, contact person, phone, email, city, postal code),
+Setup actions (idempotent, fictitious seed data, every name invented; every email in any table
+is a well-formed lowercase address with no spaces whose domain ends with .invalid, for example
+info@rossi-impianti.invalid): customers (code, company name, contact person, phone, email, city, postal code),
 orders (number, customer code, status: processing, shipped, delivered, cancelled; tracking
 code, carrier, estimated delivery date, delivery postal code, total in cents, created at),
 invoices (number, customer code, amount in cents, due date, paid), products (sku, name, price
@@ -45,8 +46,9 @@ in cents, stock), employees (staff number, first name, last name, role, departme
 stored as a SHA-256 hash, active), tickets (number, customer code or staff number, order
 number, subject, description, status, source, created at) and call_log (time, caller app,
 tool, request, outcome, milliseconds).
-Seed 10 customers (CL-1001 to CL-1010), at least 20 orders (ORD-2025-0001 onwards, tracking
-codes EF-TRK-0001 onwards for the shipped and delivered ones), open and paid invoices, 15
+Seed 10 customers (CL-1001 to CL-1010), at least 20 orders (ORD-2025-0001 onwards; a shipped or
+delivered order ORD-2025-NNNN has the tracking code EF-TRK-NNNN with the same four digits, so
+every tracking code is unique and belongs to one order only), open and paid invoices, 15
 products and exactly these employees:
 M-0042 Laura Bianchi, role commerciale, department Vendite, passcode 4821;
 M-0107 Paolo Verdi, role magazzino, department Logistica, passcode 7395;
@@ -55,9 +57,11 @@ M-0003 Marco Gallo, role direzione, department Direzione, passcode 9150.
 Fixed reference case: customer CL-1001 "Rossi Impianti S.r.l." (contact Mario Rossi, Milano,
 postal code 20121) has order ORD-2025-0001 shipped with tracking EF-TRK-0001 (carrier and an
 estimated delivery date), order ORD-2025-0002 processing with no tracking yet, order
-ORD-2025-0003 delivered, and one open invoice. Customer CL-1002 "Bianco Costruzioni S.p.A."
-(Torino, postal code 10121) has order ORD-2025-0004 shipped with tracking EF-TRK-0004.
-Verify the seed with queries and report the counts and the reference case.
+ORD-2025-0003 delivered with tracking EF-TRK-0003, and one open invoice. Customer CL-1002
+"Bianco Costruzioni S.p.A." (Torino, postal code 10121) has order ORD-2025-0004 shipped with
+tracking EF-TRK-0004.
+Verify the seed with queries and report the counts, the reference case, that no tracking code
+appears on two orders and that every email matches the format above.
 ```
 
 ### A2. Identification and query API
@@ -257,7 +261,9 @@ when the result comes back with a token, the code stores token, level, role and 
 the model never decides who the caller is. Every other tool call of the model, after a
 validation against the catalog, becomes a need_erp call request with the session token, and
 the erp decides whether it is allowed. A refused outcome becomes a natural sentence, never a
-lecture.
+lecture. A refused order or tracking reference is not a "not found": the agent says it can only
+help with the orders of the person identified on this call, without confirming or denying that
+the reference exists, and never asks the caller to check it again.
 Persona: a human first name and the company (from the settings, defaults "Giulia" and
 "ElettroFutura"). It speaks like a real, friendly operator: one to three short spoken sentences,
 no lists, no markdown, no technical words, the caller's language. It does not announce that it
@@ -518,7 +524,8 @@ identification; 3) EF-TRK-0001, then 20121: shipped, carrier, date; 4) the same 
 ("e effe ti erre cappa zero zero zero uno", "venti uno due uno"); 5) ORD-2025-0001 with the
 company name "rossi impianti"; 6) EF-TRK-0001 with 10121 is not identified and the reply does
 not say which value is wrong; three failures offer a colleague; 7) the CL-1001 caller asks about
-ORD-2025-0004: refused naturally and the erp logs a refused call; 8) Laura Bianchi M-0042 4821
+ORD-2025-0004: refused naturally, without saying whether the order exists or asking to check the
+number again, and the erp logs a refused call; 8) Laura Bianchi M-0042 4821
 across three turns, greeted as commerciale, asks for orders for "ci elle mille e uno", and the
 ERP receives customer_orders with customer_code CL-1001; 9) Paolo Verdi M-0107 7395
 asks for overdue invoices: refused, pointing to administration; the stock of a product works;
