@@ -26,6 +26,7 @@ flowchart TD
 - [Configure AI and publish an application](publish-with-ai.md): provider setup for Private AI, Cloud AI and Sovereign AI, with a checklist for publishing to production.
 - [How it works](how-it-works.md): components, hostnames, data layout, a chat turn, providers, publishing and authentication, with diagrams.
 - [Ollama and Trustant](ollama.md): using an Ollama outside the environment, what the two need from each other, and more time for slow computers.
+- [Operations runbook](operations.md): checklists to start and stop the environment, find the logs, recognize expected errors, release, hotfix and roll back.
 - [Testing other operating systems in CI](ci-environments.md): the checks every push runs, the on-demand workflow that checks the scripts and the Ubuntu install, and what it cannot prove on macOS and Windows.
 - [Use cases](use-cases.md): first run, creating and building an application, a local model with Ollama, backend services, shared secrets, publishing, restricting access, updating.
 
