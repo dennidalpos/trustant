@@ -2336,7 +2336,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 627 commits upstream lacks, upstream has 97 the fork lacks.
+- Merge base `b901510`; the fork has 630 commits upstream lacks, upstream has 97 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2373,7 +2373,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 37 more |
-| `CHANGELOG.md` | A | +527/-0 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 57 more |
+| `CHANGELOG.md` | A | +536/-0 |  | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>... and 58 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +68/-9 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 13 more |
 | `CREDITS.md` | A | +134/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 22 more |
@@ -2388,11 +2388,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `app-agents.md => assets/prompts/app-agents.md` | ? | +24/-0 |  |  |
 | `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `assets/styles/tailwind.input.css` | A | +9/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `auth.go` | M | +180/-41 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 9 more |
+| `auth.go` | M | +183/-42 | **yes** | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 10 more |
 | `auth_host.go` | A | +476/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 10 more |
 | `auth_host_test.go` | A | +488/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 6 more |
 | `auth_proxy_test.go` | A | +89/-0 |  | ceda923a 2026-11-24 Chiave del limite di login affidabile dietro un proxy (#120) |
-| `auth_test.go` | M | +51/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
+| `auth_test.go` | M | +52/-1 | **yes** | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `auth_warning_test.go` | A | +20/-0 |  | 2daaf7e2 2026-11-24 Avvisa all'avvio quando l'autenticazione e disattivata (#121) |
 | `bind.go` | M | +281/-77 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 8 more |
 | `bind_test.go` | M | +229/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 2 more |
@@ -2492,7 +2492,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `main.go` | M | +94/-12 | **yes** | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 10 more |
 | `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
-| `memory.go` | M | +6/-1 | **yes** | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
+| `memory.go` | M | +18/-5 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
 | `middleware.go` | M | +155/-16 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>6579a736 2026-12-01 Gate the Vite preview and application hosts, and harden the HTTP server<br>... and 5 more |
 | `milvus_cli.tmpl => assets/templates/milvus_cli.tmpl` | ? | +0/-0 |  |  |
@@ -2528,7 +2528,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +55/-51 | **yes** | 0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 3 more |
 | `react-mcp/package.json` | M | +2/-2 | **yes** | 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `repo.go` | M | +361/-99 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 15 more |
+| `repo.go` | M | +370/-100 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 16 more |
 | `repo_user_test.go` | A | +174/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
@@ -2536,8 +2536,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
 | `runtime_log.go` | M | +44/-1 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
 | `runtime_log_test.go` | M | +35/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
-| `safefile.go` | A | +79/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `safefile_test.go` | A | +75/-0 |  | 120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
+| `safefile.go` | A | +137/-0 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>... and 1 more |
+| `safefile_test.go` | A | +167/-0 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_unix.go` | A | +25/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_windows.go` | A | +21/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `screenshot.sh => scripts/screenshot.sh` | ? | +11/-10 |  |  |
@@ -2551,7 +2551,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup_test.go` | M | +524/-64 | **yes** | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 18 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
-| `skills.go` | M | +119/-28 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>... and 3 more |
+| `skills.go` | M | +128/-33 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +42/-19 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 5 more |
 | `spec/1-applist.md` | M | +155/-58 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 17 more |
@@ -2566,7 +2566,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
 | `spec/18-shared.md` | M | +83/-11 |  | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 7 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
-| `spec/2-repo.md` | M | +70/-22 |  | d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user<br>... and 6 more |
+| `spec/2-repo.md` | M | +73/-23 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 7 more |
 | `spec/20-legal.md` | M | +73/-9 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 7 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `spec/2a-config.md` | M | +263/-68 |  | 6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 20 more |
@@ -2579,7 +2579,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +293/-6 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 19 more |
+| `spec/authentication.md` | M | +296/-7 |  | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 20 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +151/-80 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 14 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
@@ -2683,6 +2683,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/logo-trustant.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `web/tailwind.css` | A | +2/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/tailwind.js` | D | +0/-8 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `web/trustant-auth.js` | M | +1/-1 | **yes** | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token |
 | `web/trustant-logo-small.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `web/trustant-logo.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `web/trustant-ui.css` | M | +274/-14 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>bc8983d9 2026-12-02 UI/UX audit fixes: text contrast, form labels, targets and narrow layout<br>... and 11 more |
