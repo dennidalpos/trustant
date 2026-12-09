@@ -452,6 +452,11 @@ MOCK and real mode, slowest turn 14.0 s. Run from the development preview, the c
 `vite`; from the switchboard's own host it reads `centralino`. Prompts A2 and A3 now ask for these
 three behaviours from the start, so a new installation does not need that corrective prompt.
 
+Run of 2026-12-09: a live check found that "Sì, apri pure." after the ticket read-back was not taken as a
+clear yes, so no ticket was created, while the model said the report was registered. Two prompts to the
+`centralino` assistant fixed it: imperative confirmations count as yes, and a code check stops any reply
+that announces a ticket without a number from the `erpdemo`. B3 and scenario 15 of B8 now ask for both.
+
 Voice catalog read from the DashScope documentation on 2026-11-30. Paste it after prompt B4b only if
 the assistant cannot reach the documentation:
 
