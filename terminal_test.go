@@ -758,11 +758,14 @@ func TestTerminalShellResolution(t *testing.T) {
 	}
 
 	uid := os.Getuid()
+	// The decoy entry must never carry the running uid: a hard-coded root
+	// line (uid 0) matched first when the suite ran as root, e.g. in a WSL
+	// distro whose default user is root, and every passwd case got /bin/bash.
 	writePasswd := func(t *testing.T, shell string) string {
 		t.Helper()
 		path := filepath.Join(t.TempDir(), "passwd")
 		body := "# comment line\n" +
-			"root:x:0:0:root:/root:/bin/bash\n" +
+			fmt.Sprintf("other:x:%d:%d:Other:/home/other:/bin/bash\n", uid+1, uid+1) +
 			"malformed:line\n" +
 			fmt.Sprintf("tester:x:%d:1000:Tester:/home/tester:%s\n", uid, shell)
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
