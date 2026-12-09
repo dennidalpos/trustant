@@ -1,0 +1,249 @@
+# check.ps1 - runs the project checks in one go on Windows, then prints one
+# PASS/FAIL/SKIP line per step. The Windows counterpart of scripts/check.sh.
+# Copyright 2025-2026 Nuvolaris Inc
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+#   ./scripts/check.ps1          everything: gofmt, go vet (Linux, Windows,
+#                                macOS), staticcheck, govulncheck, Go tests in
+#                                WSL with -race -shuffle=on, npm run lint, the
+#                                UI helper tests and the Playwright E2E specs
+#   ./scripts/check.ps1 -Quick   no Playwright, no govulncheck (network), Go
+#                                tests without -race
+#
+# The Go tests need Linux (PTYs, process groups). They run in WSL on a copy of
+# the tracked and untracked, not ignored files, sent through stdin, so the
+# distribution needs Go on its PATH or in /usr/local/go/bin (and gcc for
+# -race), but no access to this folder. The distribution is
+# $env:TRUSTANT_WSL_DISTRO when set, otherwise the default WSL distribution;
+# without WSL the step is reported as SKIP. A step whose tool is missing is a
+# SKIP with the reason; a failing step does not stop the others. Exit status: 0
+# when nothing failed, 1 otherwise. See CONTRIBUTING.md and spec/8-e2e.md.
+
+[CmdletBinding()]
+param(
+    [switch]$Quick
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $root
+
+$results = [System.Collections.Generic.List[object]]::new()
+
+function Add-Result([string]$Name, [string]$Result, [double]$Seconds, [string]$Note) {
+    $results.Add([pscustomobject]@{ Check = $Name; Result = $Result; Time = ('{0:N0}s' -f $Seconds); Note = $Note })
+}
+
+# Invoke-Step runs a script block that returns $true on success.
+function Invoke-Step([string]$Name, [scriptblock]$Body) {
+    Write-Host "`n--- $Name ---"
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $ok = $false
+    $note = ''
+    try {
+        $ok = [bool](& $Body | Select-Object -Last 1)
+        if (-not $ok) { $note = 'failed' }
+    } catch {
+        $note = $_.Exception.Message
+        Write-Host $note
+    }
+    Add-Result $Name ($(if ($ok) { 'PASS' } else { 'FAIL' })) $watch.Elapsed.TotalSeconds $note
+}
+
+function Skip-Step([string]$Name, [string]$Reason) {
+    Write-Host "`n--- $Name ---`nSKIP: $Reason"
+    Add-Result $Name 'SKIP' 0 $Reason
+}
+
+function Test-Command([string]$Name) {
+    [bool](Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue)
+}
+
+# Find-GoTool returns the tool on PATH or in $(go env GOPATH)\bin, or $null.
+function Find-GoTool([string]$Name) {
+    $found = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found) { return $found.Source }
+    $candidate = Join-Path (Join-Path (& go env GOPATH) 'bin') "$Name.exe"
+    if (Test-Path -LiteralPath $candidate) { return $candidate }
+    return $null
+}
+
+# Invoke-Native runs a program and returns $true when it exits with 0.
+function Invoke-Native([string]$Program, [string[]]$Arguments) {
+    & $Program @Arguments | Out-Host
+    return $LASTEXITCODE -eq 0
+}
+
+function Invoke-ForEachGoos([string]$Label, [string]$Program, [string[]]$Arguments) {
+    $ok = $true
+    foreach ($goos in 'linux', 'windows', 'darwin') {
+        Write-Host "GOOS=$goos $Label"
+        $env:GOOS = $goos
+        $env:CGO_ENABLED = '0'
+        try {
+            if (-not (Invoke-Native $Program $Arguments)) { $ok = $false }
+        } finally {
+            Remove-Item Env:GOOS, Env:CGO_ENABLED -ErrorAction SilentlyContinue
+        }
+    }
+    return $ok
+}
+
+# Get-WslDistro returns the distribution for the Go tests, or $null.
+function Get-WslDistro {
+    if (-not (Test-Command 'wsl.exe')) { return $null }
+    if ($env:TRUSTANT_WSL_DISTRO) { return $env:TRUSTANT_WSL_DISTRO }
+    # wsl.exe -l prints UTF-16; the default distribution is marked "(Default)"
+    # or with a localized label, so ask the distribution for its own name.
+    $name = & wsl.exe -e sh -c 'printf %s "$WSL_DISTRO_NAME"' 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $name) { return $null }
+    return ($name | Select-Object -First 1).Trim()
+}
+
+# Invoke-WslGoTest copies the checkout into a temporary folder of the
+# distribution through stdin and runs go test there.
+function Invoke-WslGoTest([string]$Distro) {
+    $list = New-TemporaryFile
+    $archive = New-TemporaryFile
+    try {
+        $files = (& git ls-files -z --cached --others --exclude-standard) -split "`0" |
+            Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
+        if (Test-Path -LiteralPath '_build.txt') { $files += '_build.txt' }
+        [System.IO.File]::WriteAllText($list.FullName, (($files | Select-Object -Unique) -join "`0"))
+        & tar.exe --null -T $list.FullName -cf $archive.FullName
+        if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+
+        $race = if ($Quick) { '' } else { '-race' }
+        $script = @'
+set -u
+dir=$(mktemp -d) || exit 1
+trap 'rm -rf "$dir"' EXIT
+tar -x -C "$dir" || exit 1
+cd "$dir" || exit 1
+export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
+command -v go >/dev/null || { echo "go not found in the WSL distribution"; exit 1; }
+[ -e _build.txt ] || printf 'Version: check\n' > _build.txt
+if [ "$1" = -race ]; then
+  command -v gcc >/dev/null || { echo "-race needs gcc in the WSL distribution (or use -Quick)"; exit 1; }
+  CGO_ENABLED=1 go test -race -count=1 -shuffle=on .
+else
+  go test -count=1 -shuffle=on .
+fi
+'@ -replace "`r", ''
+
+        $start = [System.Diagnostics.ProcessStartInfo]::new('wsl.exe')
+        foreach ($argument in @('-d', $Distro, '-e', 'bash', '-c', $script, 'check', "$(if ($race) { $race } else { '-' })")) {
+            $start.ArgumentList.Add($argument)
+        }
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $process = [System.Diagnostics.Process]::Start($start)
+        $stream = [System.IO.File]::OpenRead($archive.FullName)
+        try {
+            $stream.CopyTo($process.StandardInput.BaseStream)
+        } finally {
+            $stream.Dispose()
+            $process.StandardInput.Close()
+        }
+        $process.WaitForExit()
+        return $process.ExitCode -eq 0
+    } finally {
+        Remove-Item -LiteralPath $list.FullName, $archive.FullName -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# gofmt, the lint and the WSL copy pick their files from Git; a copy without
+# .git would check nothing and still pass.
+& git rev-parse --is-inside-work-tree *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Error 'check.ps1: run it in a Git checkout (git ls-files lists the files to check)' -ErrorAction Continue
+    exit 2
+}
+
+$createdBuild = $false
+if (-not (Test-Path -LiteralPath '_build.txt')) {
+    # main.go embeds this ignored file; a placeholder lives only for this run.
+    [System.IO.File]::WriteAllText((Join-Path $root '_build.txt'), "Version: check`n")
+    $createdBuild = $true
+}
+try {
+    if ((Test-Command 'go') -and (Test-Command 'git')) {
+        Invoke-Step 'gofmt' {
+            $goFiles = (& git ls-files -z '*.go') -split "`0" | Where-Object { $_ }
+            $unformatted = & gofmt -l @goFiles
+            if ($unformatted) { Write-Host 'gofmt needed:'; $unformatted | Out-Host; return $false }
+            return $LASTEXITCODE -eq 0
+        }
+        Invoke-Step 'go vet' { Invoke-ForEachGoos 'go vet .' 'go' @('vet', '.') }
+        $staticcheck = Find-GoTool 'staticcheck'
+        if ($staticcheck) {
+            Invoke-Step 'staticcheck' { Invoke-ForEachGoos 'staticcheck .' $staticcheck @('.') }
+        } else {
+            Skip-Step 'staticcheck' 'not installed (go install honnef.co/go/tools/cmd/staticcheck@v0.8.2)'
+        }
+        $govulncheck = Find-GoTool 'govulncheck'
+        if ($Quick) {
+            Skip-Step 'govulncheck' '-Quick'
+        } elseif ($govulncheck) {
+            Invoke-Step 'govulncheck' { Invoke-Native $govulncheck @('.') }
+        } else {
+            Skip-Step 'govulncheck' 'not installed (go install golang.org/x/vuln/cmd/govulncheck@v1.10.0)'
+        }
+    } else {
+        Skip-Step 'Go' 'go or git not found'
+    }
+
+    $distro = Get-WslDistro
+    if (-not $distro) {
+        Skip-Step 'go test (WSL)' 'no WSL distribution (set TRUSTANT_WSL_DISTRO or install one)'
+    } elseif (-not ((Test-Command 'git') -and (Test-Command 'tar.exe'))) {
+        Skip-Step 'go test (WSL)' 'git or tar.exe not found'
+    } else {
+        Invoke-Step "go test (WSL $distro)" { Invoke-WslGoTest $distro }
+    }
+
+    if ((Test-Command 'node') -and (Test-Command 'npm')) {
+        if (Test-Path -LiteralPath 'node_modules/@biomejs/biome') {
+            Invoke-Step 'npm run lint' { Invoke-Native 'npm' @('run', '--silent', 'lint') }
+        } else {
+            Skip-Step 'npm run lint' 'run npm ci first'
+        }
+        Invoke-Step 'node tests' {
+            $scripts = (Get-Content -Raw -LiteralPath 'package.json' | ConvertFrom-Json).scripts.PSObject.Properties.Name |
+                Where-Object { $_ -like 'test:*' -and $_ -ne 'test:e2e' }
+            $ok = $true
+            foreach ($name in $scripts) {
+                Write-Host "npm run $name"
+                if (-not (Invoke-Native 'npm' @('run', '--silent', $name))) { $ok = $false }
+            }
+            return $ok
+        }
+        if ($Quick) {
+            Skip-Step 'Playwright' '-Quick'
+        } elseif (Test-Path -LiteralPath 'node_modules/@playwright/test') {
+            Invoke-Step 'Playwright' { Invoke-Native 'npm' @('run', '--silent', 'test:e2e') }
+        } else {
+            Skip-Step 'Playwright' 'run npm ci and npx playwright install chromium-headless-shell'
+        }
+    } else {
+        Skip-Step 'Node' 'node or npm not found'
+    }
+} finally {
+    if ($createdBuild) { Remove-Item -LiteralPath (Join-Path $root '_build.txt') -Force -ErrorAction SilentlyContinue }
+}
+
+$results | Format-Table -AutoSize | Out-Host
+exit $(if ($results.Result -contains 'FAIL') { 1 } else { 0 })

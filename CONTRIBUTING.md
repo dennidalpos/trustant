@@ -52,12 +52,19 @@ downloaded binary, an ops prerequisite or a package in the image — update
 
 ## Before you open a pull request
 
+Run `./scripts/check.sh` (Linux, WSL, macOS) or `./scripts/check.ps1`
+(Windows; the Go tests run in WSL, in `$env:TRUSTANT_WSL_DISTRO` or the default
+distribution). It runs every check below that can run locally and ends with a
+summary table; `--quick` / `-Quick` skips Playwright, govulncheck and `-race`.
+See [spec/8-e2e.md](spec/8-e2e.md).
+
 - `npm run lint` passes.
 - `gofmt -l` reports nothing, and `go vet ./...` and `go test -race ./...` pass
   in the Ubuntu environment (CI also vets the Windows and macOS targets).
 - The CI workflow [tests.yml](.github/workflows/tests.yml) is green: Go, Node
-  (TruACP, Pi ACP, React MCP, MCP, UI helpers) and Lint (Biome, Ruff, legal
-  tooling tests, Hadolint, PSScriptAnalyzer).
+  (TruACP, Pi ACP, React MCP, MCP, UI helpers), Go analysis (staticcheck,
+  govulncheck) and Lint (Biome, Ruff, legal tooling tests, Hadolint,
+  PSScriptAnalyzer).
 - `./scripts/deps.sh` was rerun if dependencies changed.
 - Specs under [spec/](spec/) are updated when behaviour changes — the spec is
   the source of truth, and is iterated on before the code.
