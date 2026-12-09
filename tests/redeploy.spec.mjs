@@ -125,3 +125,38 @@ test("a server error event is shown in red", async ({ page }) => {
   const frame = await startRedeploy(page);
   await expect(frame.getByText("ops ide deploy failed")).toBeVisible();
 });
+
+test("the status page escapes the route cookie in the OK link", async ({ page }) => {
+  // A sibling app host can set ROUTE for the parent domain; a quote in it must
+  // not break out of the href in a page that runs with the editor's origin.
+  await page.context().addCookies([
+    { name: "ROUTE", value: encodeURIComponent('/x"><img src=x onerror="parent.injected=1">'), url: origin },
+  ]);
+  await openApp(page, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: "event: done\ndata: ok\n\n",
+    }),
+  );
+  const frame = await startRedeploy(page);
+  await expect(frame.getByText("Redeploy complete")).toBeVisible();
+  await expect(frame.locator("img")).toHaveCount(0);
+  await expect(frame.getByRole("link", { name: "OK" })).toHaveAttribute("href", /\/x"><img src=x/);
+  expect(await page.evaluate(() => window.injected)).toBeUndefined();
+});
+
+test("the status page uses the UI colour tokens", async ({ page }) => {
+  await openApp(page, (route) =>
+    route.fulfill({ status: 200, contentType: "text/event-stream", body: "event: error\ndata: boom\n\n" }),
+  );
+  const frame = await startRedeploy(page);
+  await expect(frame.getByText("boom")).toBeVisible();
+  const [msgColor, dangerColor] = await frame.locator("#msg").evaluate((el) => {
+    const probe = el.ownerDocument.createElement("span");
+    probe.style.color = "var(--nu-danger)";
+    el.ownerDocument.body.append(probe);
+    return [getComputedStyle(el).color, getComputedStyle(probe).color];
+  });
+  expect(msgColor).toBe(dangerColor);
+});

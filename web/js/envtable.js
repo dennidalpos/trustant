@@ -180,7 +180,7 @@
         const id = this.instanceId();
         this.tbody.innerHTML = this.vars.map((v, i) => {
             const flag = this.highlightMissing && isMissing(v);
-            const devClass = flag ? 'nu-input w-full px-2 py-1 text-xs border-red-500' : 'nu-input w-full px-2 py-1 text-xs';
+            const devClass = flag ? 'nu-input w-full px-2 py-1 text-xs border-[color:var(--nu-danger)]' : 'nu-input w-full px-2 py-1 text-xs';
             const label = escapeHtml(v.name || `Variable ${i + 1}`);
             const secret = isSecret(v);
             const shown = (value) => escapeHtml(secret ? maskValue(value) : value);
@@ -262,7 +262,7 @@
         if (this.highlightMissing && field === 'dev_value') {
             const stillMissing = isMissing(this.vars[index]);
             const input = this.tbody.querySelectorAll('tr')[index]?.querySelectorAll('input')[field === 'name' ? 0 : 1];
-            if (input) input.classList.toggle('border-red-500', stillMissing);
+            if (input) input.classList.toggle('border-[color:var(--nu-danger)]', stillMissing);
         }
         this.onChange(this);
     };

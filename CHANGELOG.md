@@ -7,6 +7,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- The Redeploy status page escapes the route and query it puts in the OK link:
+  a `ROUTE` cookie set by a sibling app host can no longer inject markup into a
+  page that runs with the editor's origin.
 - The memory editor and the Skills dialog read `AGENTS.md` and `SKILL.md`
   confined to the workbench, like the file viewer: a symlink the assistant
   plants there can no longer show a file from outside it (`~/.ssh`, the host
@@ -40,6 +43,20 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- The editor loads xterm (about 0.5 MB) only when the terminal opens, through
+  the new `web/js/load-resource.js` shared with the application list.
+- Clean asks for confirmation: it removes `node_modules` and stops the preview
+  until a redeploy.
+- The Redeploy and Clean status pages, status dots, progress bars and warning
+  boxes use the `--nu-*` colour tokens instead of hard-coded or raw Tailwind
+  colours; new tokens `--nu-danger-soft`, `--nu-danger-line`,
+  `--nu-signal-soft` and `--nu-signal-line`. Warnings in the import and shared
+  pickers move from amber-500 (about 2:1 on white) to `--nu-signal-text`
+  (4.5:1).
+- `prefers-reduced-motion` turns off transitions and slows the spinners.
+- `favicon.ico` (109 KB to 5 KB) and the provider logos (235 KB to 36 KB in
+  total) are re-encoded; `legal/REVIEW.md` records the new hashes.
+- Decorative icons in the application list are hidden from screen readers.
 - Configure shows the context size and maximum output that the provider
   reports for each model (OpenRouter, vLLM, Groq, Mistral, LiteLLM,
   Gemini-style endpoints and Ollama), offers context presets capped at the
@@ -54,6 +71,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The activation log explains a refused connection (expired session, unknown
+  app) and stops, instead of showing "Disconnected" while the browser retries.
 - An upload over the size limit answers `413` and a malformed form `400`,
   instead of `500`.
 - The OpenWhisk invoker pool is sized to the node's memory, both by `run.sh`

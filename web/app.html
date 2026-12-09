@@ -28,11 +28,9 @@
     <script src="js/envtable.js"></script>
     <script src="js/marked.min.js"></script>
     <script src="js/sanitize-html.js"></script>
-    <script src="js/xterm.min.js"></script>
-    <script src="js/xterm-addon-fit.min.js"></script>
+    <script src="js/load-resource.js"></script>
     <script src="js/tutorial.js" defer></script>
     <script src="js/toolbar-collapse.js" defer></script>
-    <link rel="stylesheet" href="js/xterm.css">
     <link rel="stylesheet" href="trustant-ui.css">
     <style>
         html, body {
@@ -156,7 +154,7 @@
                         <svg aria-hidden="true" class="w-4 h-4 text-[color:var(--nu-brand)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-6.463 0 4.493 4.493 0 006.463 0zm8.1-2.093a4.493 4.493 0 00-.052-6.32 4.493 4.493 0 00-6.32-.052"/></svg>
                         Redeploy<span class="nu-help" tabindex="0" role="img" aria-label="Full server-side redeploy" title="Full server-side redeploy">?</span>
                     </button>
-                    <button id="utilsClean" onclick="closeToolbarMenu('utils'); cleanWorkbench()"
+                    <button id="utilsClean" onclick="closeToolbarMenu('utils'); showCleanModal()"
                         class="nu-menu-item">
                         <svg aria-hidden="true" class="w-4 h-4 text-[color:var(--nu-brand)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-6.714 2.143L12 21l-2.286-6.857L3 12l6.714-2.143L12 3z"/></svg>
                         Clean
@@ -184,7 +182,7 @@
         <!-- Right group: git status, commit, device toggle, route, query, back -->
         <div class="toolbar-group flex items-center gap-2 shrink-0">
             <div id="gitStatus" class="nu-status-pill flex items-center gap-1 px-2 py-1 text-xs">
-                <span id="gitDot" class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span>
+                <span id="gitDot" class="w-2.5 h-2.5 rounded-full bg-[color:var(--nu-success)] inline-block"></span>
                 <span id="gitText">No changes</span>
             </div>
             <button id="saveBtn" onclick="showSaveModal()" disabled title="Commit your changes to this app's repository" aria-label="Commit"
@@ -244,7 +242,8 @@
             </div>
         </div>
         <div id="terminalDivider" class="h-1.5 bg-[color:var(--nu-rule)] hover:bg-[color:var(--nu-brand)] cursor-row-resize flex-shrink-0 transition-colors hidden"></div>
-        <div id="terminalPane" class="hidden flex-shrink-0 bg-black" style="height: 260px; min-height: 80px;">
+        <div id="terminalPane" class="hidden relative flex-shrink-0 bg-black" style="height: 260px; min-height: 80px;">
+            <div id="terminalPaneStatus" role="status" aria-live="polite" class="absolute top-2 left-3 text-sm text-[color:var(--nu-rule)]"></div>
             <div id="terminalHost" class="w-full h-full"></div>
         </div>
     </main>
@@ -298,7 +297,7 @@
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <h3 id="unsavedTitle" class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Uncommitted Changes</h3>
             <p id="unsavedMessage" class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
-            <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-red-700 nu-code nu-output p-3 whitespace-pre-wrap"></p>
+            <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-[color:var(--nu-danger)] nu-code nu-output p-3 whitespace-pre-wrap"></p>
             <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
                 <input type="checkbox" class="autoCommitToggle" onchange="setAutoCommitOnBack(this.checked)">
                 Commit automatically when going back
@@ -344,7 +343,7 @@
                         </svg>
                     </button>
                 </div>
-                <p id="copyFeedback" class="text-green-700 text-sm mb-2 hidden">Copied to clipboard!</p>
+                <p id="copyFeedback" class="text-[color:var(--nu-success)] text-sm mb-2 hidden">Copied to clipboard!</p>
                 <button onclick="hideUploadModal()"
                     class="nu-btn nu-btn-primary">
                     Close
@@ -352,10 +351,28 @@
             </div>
             <div id="uploadError" class="hidden">
                 <h3 class="text-lg font-medium mb-2 text-[color:var(--nu-danger)]">Upload Failed</h3>
-                <div id="uploadErrorText" class="text-red-700 mb-4 max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap"></div>
+                <div id="uploadErrorText" class="text-[color:var(--nu-danger)] mb-4 max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap"></div>
                 <button onclick="hideUploadModal()"
                     class="nu-btn nu-btn-secondary">
                     Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clean Confirmation Modal -->
+    <div id="cleanModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
+        <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
+            <h3 id="cleanTitle" class="text-lg font-medium mb-2">Clean Build Artifacts</h3>
+            <p id="cleanMessage" class="text-[color:var(--nu-muted)] mb-4">Clean removes build artifacts and node_modules and stops the preview until you redeploy.</p>
+            <div class="flex gap-3">
+                <button onclick="hideCleanModal()"
+                    class="nu-btn nu-btn-secondary flex-1">
+                    Cancel
+                </button>
+                <button id="cleanConfirmBtn" onclick="confirmClean()"
+                    class="nu-btn nu-btn-danger flex-1">
+                    Clean
                 </button>
             </div>
         </div>
@@ -406,7 +423,7 @@
                 <div id="skillsBody" class="flex-1 overflow-y-auto p-4"></div>
             </div>
             <div id="skillsEmpty" class="hidden p-8 text-center text-[color:var(--nu-muted)]">No skills found. Click "Update Skills to Latest" to install.</div>
-            <div id="skillsError" class="hidden p-4 text-left text-red-700 text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
+            <div id="skillsError" class="hidden p-4 text-left text-[color:var(--nu-danger)] text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
         </div>
     </div>
 
@@ -417,7 +434,7 @@
                 <h3 class="text-lg font-medium">Environment Variables</h3>
                 <button onclick="hideEnvModal()" class="nu-close text-2xl leading-none">&times;</button>
             </div>
-            <div id="envMissingBanner" class="hidden mx-4 mt-4 p-3 text-sm border border-red-500 text-red-700 rounded"></div>
+            <div id="envMissingBanner" class="hidden mx-4 mt-4 p-3 text-sm border border-[color:var(--nu-danger)] text-[color:var(--nu-danger)] rounded"></div>
             <div id="envLoading" class="p-8 text-center text-[color:var(--nu-muted)]">Loading...</div>
             <div id="envContent" class="hidden flex-1 overflow-y-auto p-4">
                 <table class="nu-table text-sm min-w-[720px]">
@@ -432,7 +449,7 @@
                     <tbody id="envTableBody"></tbody>
                 </table>
             </div>
-            <div id="envError" class="hidden p-4 text-left text-red-700 text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
+            <div id="envError" class="hidden p-4 text-left text-[color:var(--nu-danger)] text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
             <div class="flex gap-3 p-4 border-t border-[color:var(--nu-rule)]">
                 <button onclick="hideEnvModal()" class="nu-btn nu-btn-secondary flex-1">Close</button>
             </div>
@@ -518,7 +535,7 @@
                     </button>
                 </div>
             </div>
-            <div id="memoryError" class="hidden p-4 text-left text-red-700 text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
+            <div id="memoryError" class="hidden p-4 text-left text-[color:var(--nu-danger)] text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
         </div>
     </div>
 
@@ -549,7 +566,7 @@
                     <div id="filesContent" class="flex-1 overflow-auto p-4 text-sm nu-code" style="white-space: pre-wrap;"></div>
                 </div>
             </div>
-            <div id="filesError" class="hidden p-4 text-left text-red-700 text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
+            <div id="filesError" class="hidden p-4 text-left text-[color:var(--nu-danger)] text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
             <div class="flex justify-end p-4 border-t border-[color:var(--nu-rule)]">
                 <button onclick="hideFilesModal()" class="nu-btn nu-btn-secondary">Close</button>
             </div>
@@ -767,10 +784,10 @@
                 // Revert restores the files; it does not undo commits.
                 revertBtn.disabled = data.clean;
                 if (nothingToSave(status)) {
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-green-500 inline-block';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[color:var(--nu-success)] inline-block';
                     text.textContent = 'No changes';
                 } else {
-                    dot.className = 'w-2.5 h-2.5 rounded-full bg-orange-500 inline-block';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-[color:var(--nu-signal)] inline-block';
                     const parts = [];
                     if (data.changed > 0) parts.push(data.changed + ' changed');
                     if (data.added > 0) parts.push(data.added + ' added');
@@ -849,19 +866,36 @@
                 const saveBaseClasses = ' max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
                 if (data.error) {
                     document.getElementById('saveResultText').textContent = data.error;
-                    document.getElementById('saveResultText').className = 'mb-4 text-red-700' + saveBaseClasses;
+                    document.getElementById('saveResultText').className = 'mb-4 text-[color:var(--nu-danger)]' + saveBaseClasses;
                 } else {
                     document.getElementById('saveResultText').textContent = data.message || 'Committed successfully';
-                    document.getElementById('saveResultText').className = 'mb-4 text-green-700' + saveBaseClasses;
+                    document.getElementById('saveResultText').className = 'mb-4 text-[color:var(--nu-success)]' + saveBaseClasses;
                     refreshGitStatus();
                 }
                 document.getElementById('saveResult').classList.remove('hidden');
             } catch (error) {
                 document.getElementById('saveSpinner').classList.add('hidden');
                 document.getElementById('saveResultText').textContent = error.message;
-                document.getElementById('saveResultText').className = 'mb-4 text-red-700 max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
+                document.getElementById('saveResultText').className = 'mb-4 text-[color:var(--nu-danger)] max-h-48 overflow-y-auto text-left text-sm nu-code nu-output p-3 whitespace-pre-wrap';
                 document.getElementById('saveResult').classList.remove('hidden');
             }
+        }
+
+        // Clean modal functions. Clean deletes node_modules and stops the
+        // preview until a redeploy, so it asks first.
+        function showCleanModal() {
+            document.getElementById('cleanModal').classList.remove('hidden');
+            document.getElementById('cleanModal').classList.add('flex');
+        }
+
+        function hideCleanModal() {
+            document.getElementById('cleanModal').classList.add('hidden');
+            document.getElementById('cleanModal').classList.remove('flex');
+        }
+
+        function confirmClean() {
+            hideCleanModal();
+            cleanWorkbench();
         }
 
         // Revert modal functions
@@ -900,17 +934,17 @@
 
                 if (response.ok && !data.error) {
                     document.getElementById('revertResultText').textContent = data.output || 'Revert completed successfully';
-                    document.getElementById('revertResultText').className = 'mb-4 text-green-700' + revertBaseClasses;
+                    document.getElementById('revertResultText').className = 'mb-4 text-[color:var(--nu-success)]' + revertBaseClasses;
                     refreshGitStatus();
                 } else {
                     document.getElementById('revertResultText').textContent = data.error || data.output || 'Revert failed';
-                    document.getElementById('revertResultText').className = 'mb-4 text-red-700' + revertBaseClasses;
+                    document.getElementById('revertResultText').className = 'mb-4 text-[color:var(--nu-danger)]' + revertBaseClasses;
                 }
                 document.getElementById('revertResult').classList.remove('hidden');
             } catch (error) {
                 document.getElementById('revertSpinner').classList.add('hidden');
                 document.getElementById('revertResultText').textContent = error.message;
-                document.getElementById('revertResultText').className = 'mb-4 text-red-700' + revertBaseClasses;
+                document.getElementById('revertResultText').className = 'mb-4 text-[color:var(--nu-danger)]' + revertBaseClasses;
                 document.getElementById('revertResult').classList.remove('hidden');
             }
         }
@@ -1220,6 +1254,7 @@
                     hideRevertModal();
                 }
                 hideUnsavedModal();
+                hideCleanModal();
                 hideEnvModal();
                 hideSkillsModal();
                 hideSkillsUpdateModal();
@@ -1247,6 +1282,10 @@
                     hideUploadModal();
                 }
             }
+        });
+
+        document.getElementById('cleanModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) hideCleanModal();
         });
 
         document.getElementById('revertModal').addEventListener('click', (e) => {
@@ -1425,6 +1464,10 @@
             let term = null;
             let fit = null;
             let socket = null;
+            // xterm (about 0.5 MB) is loaded on the first open, not with the page.
+            // A newer open or a close makes an older load's result stale.
+            let openGeneration = 0;
+            const status = document.getElementById('terminalPaneStatus');
 
             const storedHeight = parseInt(localStorage.getItem(TERMINAL_HEIGHT_KEY) || '', 10);
             if (!isNaN(storedHeight) && storedHeight >= 80) {
@@ -1490,6 +1533,24 @@
                 if (term) term.clear();
             }
 
+            async function startTerminal() {
+                const generation = ++openGeneration;
+                const stale = () => generation !== openGeneration || pane.classList.contains('hidden');
+                if (!window.Terminal) status.textContent = 'Loading terminal…';
+                try {
+                    await window.loadTerminalAssets();
+                } catch (error) {
+                    if (stale()) return;
+                    console.error('Failed to load terminal:', error);
+                    status.textContent = 'Could not load the terminal. Close and open it to try again.';
+                    return;
+                }
+                if (stale()) return;
+                status.textContent = '';
+                openTerminal();
+                setTimeout(sendResize, 50);
+            }
+
             window.toggleTerminal = function() {
                 const opening = pane.classList.contains('hidden');
                 pane.classList.toggle('hidden', !opening);
@@ -1498,9 +1559,10 @@
                 button.classList.toggle('nu-btn-secondary', !opening);
 
                 if (opening) {
-                    openTerminal();
-                    setTimeout(sendResize, 50);
+                    startTerminal();
                 } else {
+                    openGeneration++;
+                    status.textContent = '';
                     closeTerminal();
                 }
             };
@@ -1828,16 +1890,16 @@
 
                 if (data.error) {
                     document.getElementById('skillsUpdateResultText').textContent = data.error;
-                    document.getElementById('skillsUpdateResultText').className = 'mb-4 text-red-700' + skillsBaseClasses;
+                    document.getElementById('skillsUpdateResultText').className = 'mb-4 text-[color:var(--nu-danger)]' + skillsBaseClasses;
                 } else {
                     document.getElementById('skillsUpdateResultText').textContent = 'Skills updated successfully';
-                    document.getElementById('skillsUpdateResultText').className = 'mb-4 text-green-700' + skillsBaseClasses;
+                    document.getElementById('skillsUpdateResultText').className = 'mb-4 text-[color:var(--nu-success)]' + skillsBaseClasses;
                 }
                 document.getElementById('skillsUpdateResult').classList.remove('hidden');
             } catch (error) {
                 document.getElementById('skillsUpdateSpinner').classList.add('hidden');
                 document.getElementById('skillsUpdateResultText').textContent = error.message;
-                document.getElementById('skillsUpdateResultText').className = 'mb-4 text-red-700' + skillsBaseClasses;
+                document.getElementById('skillsUpdateResultText').className = 'mb-4 text-[color:var(--nu-danger)]' + skillsBaseClasses;
                 document.getElementById('skillsUpdateResult').classList.remove('hidden');
             }
         }
@@ -2123,18 +2185,51 @@
             }
         }
 
+        // Escapes text for HTML content and double- or single-quoted attributes.
+        function escapeStatusHTML(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // The status page Redeploy and Clean write into the preview frame. It
+        // loads the UI stylesheets (srcdoc resolves relative URLs against this
+        // page), so it uses the same colour tokens and buttons as the rest of the
+        // UI. While a run streams, #spinner and #msg are updated in place.
+        // tone: 'busy' (spinner), 'ok' or 'error'. actionHTML is trusted markup
+        // built by the caller; every other value is escaped here.
+        function statusPage({ tone = 'busy', title = '', note = '', output = '', actionHTML = '' }) {
+            const titleClass = tone === 'ok' ? 'status-title status-ok'
+                : tone === 'error' ? 'status-title status-error' : 'status-msg';
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<link rel="stylesheet" href="tailwind.css"><link rel="stylesheet" href="trustant-ui.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.status-box{text-align:center;max-width:700px;width:100%;padding:20px;box-sizing:border-box}
+.status-spinner{width:40px;height:40px;margin:0 auto 16px;border:4px solid var(--nu-rule);border-top-color:var(--nu-brand);border-radius:50%;animation:status-spin 1s linear infinite}
+@keyframes status-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.status-spinner{animation-duration:3s}}
+.status-msg{font-size:1.1rem;margin:0 0 16px;color:var(--nu-ink)}
+.status-title{font-size:1.2rem;font-weight:600;margin:0 0 16px}
+.status-ok{color:var(--nu-success)}
+.status-error{color:var(--nu-danger)}
+.status-note{color:var(--nu-muted);margin:0 0 12px}
+.status-output{text-align:left;padding:12px;overflow:auto;font-size:.85rem;max-height:300px;margin:0 0 16px;white-space:pre-wrap}
+</style></head><body><div class="status-box">
+${tone === 'busy' ? '<div id="spinner" class="status-spinner" aria-hidden="true"></div>' : ''}
+<p id="msg" class="${titleClass}" role="status">${escapeStatusHTML(title)}</p>
+${output ? `<pre class="nu-code nu-output status-output">${escapeStatusHTML(output)}</pre>` : ''}
+${note ? `<p class="status-note">${escapeStatusHTML(note)}</p>` : ''}
+${actionHTML}
+</div></body></html>`;
+        }
+
         async function redeploy() {
             setBusy(true);
 
             // Replace right iframe content with a status page
             const rf = document.getElementById('rightFrame');
-            rf.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;background:#f3f4f6;">
-                <div style="text-align:center;">
-                    <div id="spinner" style="border:4px solid #e5e7eb;border-top:4px solid #4f46e5;border-radius:50%;width:40px;height:40px;animation:spin 1s linear infinite;margin:0 auto 16px;"></div>
-                    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-                    <p id="msg" style="color:#374151;font-size:1.1rem;">Redeploying...</p>
-                </div>
-            </body></html>`;
+            rf.srcdoc = statusPage({ title: 'Redeploying...' });
 
             // WHY: fetch, not EventSource. With local authentication on,
             // /api/redeploy needs the X-Trustant-CSRF header, which
@@ -2148,24 +2243,25 @@
                     doc.getElementById('spinner').style.display = 'none';
                     const msg = doc.getElementById('msg');
                     msg.textContent = message;
-                    msg.style.color = '#dc2626';
+                    msg.className = 'status-title status-error';
                 } catch(ex) {}
             };
 
             const showDone = (data) => {
                 setBusy(false);
-                const actions = (data || 'No actions found').replace(/&/g,'&amp;').replace(/</g,'&lt;');
                 const route = getCookie('ROUTE') || '/';
                 const queryStr = getCookie('QUERY') || '';
                 const q = queryStr ? '?' + queryStr + '&_t=' + Date.now() : '?_t=' + Date.now();
                 const iframeUrl = rightURL + route + q + '#' + route;
-                rf.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;background:#f3f4f6;">
-                    <div style="text-align:center;max-width:700px;width:100%;padding:20px;">
-                        <p style="color:#059669;font-size:1.2rem;font-weight:bold;margin-bottom:16px;">Redeploy complete</p>
-                        <pre style="text-align:left;background:#1f2937;color:#d1d5db;padding:12px;border-radius:8px;overflow:auto;font-size:0.85rem;max-height:300px;margin-bottom:16px;">${actions}</pre>
-                        <a href="${iframeUrl}" target="_self" style="color:#4f46e5;font-size:1rem;text-decoration:underline;">OK</a>
-                    </div>
-                </body></html>`;
+                // ROUTE and QUERY are cookies a sibling app host can also set:
+                // the URL is escaped, or a quote would break out of the attribute
+                // in a page that runs with this page's origin.
+                rf.srcdoc = statusPage({
+                    tone: 'ok',
+                    title: 'Redeploy complete',
+                    output: data || 'No actions found',
+                    actionHTML: `<a href="${escapeStatusHTML(iframeUrl)}" target="_self" class="nu-btn nu-btn-primary">OK</a>`
+                });
             };
 
             let finished = false;
@@ -2228,15 +2324,7 @@
             setBusy(true);
 
             const rf = document.getElementById('rightFrame');
-            rf.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;background:#f3f4f6;">
-                <div style="text-align:center;">
-                    <div style="border:4px solid #e5e7eb;border-top:4px solid #4f46e5;border-radius:50%;width:40px;height:40px;animation:spin 1s linear infinite;margin:0 auto 16px;"></div>
-                    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-                    <p style="color:#374151;font-size:1.1rem;">Cleaning...</p>
-                </div>
-            </body></html>`;
-
-            const escape = (s) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            rf.srcdoc = statusPage({ title: 'Cleaning...' });
 
             try {
                 const response = await fetch('/api/clean', {
@@ -2249,23 +2337,17 @@
                 const title = ok ? (data.message || 'Clean complete') : (data.error || 'Clean failed');
                 // Clean stops the dev server, so only a redeploy brings the
                 // preview back — offer it inline instead of naming a menu path.
-                const note = ok
-                    ? `<p style="color:#374151;font-size:0.95rem;margin-bottom:12px;">The preview is stopped. Redeploy to bring it back.</p>
-                       <button onclick="parent.postMessage('redeploy-now','*')" style="font:inherit;font-size:0.95rem;background:#4f46e5;color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer;">Redeploy</button>`
-                    : '';
-                rf.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;background:#f3f4f6;">
-                    <div style="text-align:center;max-width:700px;width:100%;padding:20px;">
-                        <p style="color:${ok ? '#059669' : '#dc2626'};font-size:1.2rem;font-weight:bold;margin-bottom:16px;">${escape(title)}</p>
-                        ${data.output ? `<pre style="text-align:left;background:#1f2937;color:#d1d5db;padding:12px;border-radius:8px;overflow:auto;font-size:0.85rem;max-height:300px;margin-bottom:16px;">${escape(data.output)}</pre>` : ''}
-                        ${note}
-                    </div>
-                </body></html>`;
+                rf.srcdoc = statusPage({
+                    tone: ok ? 'ok' : 'error',
+                    title,
+                    output: data.output || '',
+                    note: ok ? 'The preview is stopped. Redeploy to bring it back.' : '',
+                    actionHTML: ok
+                        ? `<button onclick="parent.postMessage('redeploy-now','*')" class="nu-btn nu-btn-primary">Redeploy</button>`
+                        : ''
+                });
             } catch (error) {
-                rf.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;background:#f3f4f6;">
-                    <div style="text-align:center;padding:20px;">
-                        <p style="color:#dc2626;font-size:1.2rem;font-weight:bold;">${escape(error.message)}</p>
-                    </div>
-                </body></html>`;
+                rf.srcdoc = statusPage({ tone: 'error', title: error.message });
             } finally {
                 setBusy(false);
             }

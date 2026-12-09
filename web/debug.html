@@ -120,7 +120,15 @@
                     closeStream();
                     return;
                 }
-                setStatus('Disconnected', 'text-[color:var(--nu-signal)]');
+                // A refused stream (no session, unknown app, cross-site) is
+                // closed by the browser for good; a dropped one is retried.
+                if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+                    appendLine('The server refused the connection. Your session may have expired or the app may no longer exist: sign in again or reopen the log from the app, then press Restart.', 'text-[color:var(--nu-danger)]');
+                    setStatus('Connection refused', 'text-[color:var(--nu-danger)]');
+                    closeStream();
+                    return;
+                }
+                setStatus('Reconnecting...', 'text-[color:var(--nu-signal-text)]');
             });
         }
 

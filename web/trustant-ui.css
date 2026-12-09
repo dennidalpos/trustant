@@ -33,6 +33,12 @@
     /* Signal colour for TEXT: --nu-signal is only 2.7:1 on paper; this one passes 4.5:1. */
     --nu-signal-text: oklch(47% .13 47);
     --nu-danger: oklch(50% .22 27);
+    /* Tinted backgrounds and borders for danger and warning boxes. Text on them
+       uses --nu-danger and --nu-signal-text, which keep 4.5:1. */
+    --nu-danger-soft: oklch(96% .025 27);
+    --nu-danger-line: oklch(86% .07 27);
+    --nu-signal-soft: oklch(97% .03 75);
+    --nu-signal-line: oklch(88% .07 70);
     --nu-success: oklch(52% .13 150);
     --nu-label-size: .75rem;
     --nu-label-weight: 500;
@@ -973,4 +979,21 @@ input[type="radio"] {
 
 .tutorial-link:hover {
     color: var(--nu-ink);
+}
+
+/* Motion for people who ask for less: no transitions, no smooth scrolling, and
+   spinners turn slowly instead of stopping, since they still mean "wait". */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0s !important;
+        scroll-behavior: auto !important;
+    }
+
+    .animate-spin,
+    .animate-pulse,
+    .tutorial-spinner {
+        animation-duration: 3s !important;
+    }
 }

@@ -586,3 +586,53 @@ test("registration answers count only from the registration frame", async ({ pag
     return done;
   })).toBe(false);
 });
+
+// ---- UI/UX pass 2026-12-09
+
+test("Clean asks for confirmation before it runs", async ({ page }) => {
+  let cleans = 0;
+  await open(page, "/app.html", (url) => {
+    if (url.pathname === "/api/clean") {
+      cleans++;
+      return { json: { message: "clean completed" } };
+    }
+    return null;
+  });
+  await page.locator("#utilsBtn").click();
+  await page.locator("#utilsClean").click();
+  await expect(page.locator("#cleanModal")).toBeVisible();
+  await page.locator("#cleanModal").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("#cleanModal")).toBeHidden();
+  await page.locator("#utilsBtn").click();
+  await page.locator("#utilsClean").click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#cleanModal")).toBeHidden();
+  expect(cleans).toBe(0);
+  await page.locator("#utilsBtn").click();
+  await page.locator("#utilsClean").click();
+  await page.locator("#cleanConfirmBtn").click();
+  await expect(page.frameLocator("#rightFrame").getByText("clean completed")).toBeVisible();
+  await expect(page.frameLocator("#rightFrame").getByRole("button", { name: "Redeploy" })).toBeVisible();
+  expect(cleans).toBe(1);
+});
+
+test("the editor loads xterm only when the terminal opens", async ({ page }) => {
+  const requests = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  await open(page, "/app.html", () => null);
+  await page.waitForLoadState("networkidle");
+  expect(requests.filter((p) => p.includes("xterm"))).toHaveLength(0);
+  await page.locator("#terminalBtn").click();
+  await expect(page.locator("#terminalHost .xterm")).toBeVisible();
+  await expect(page.locator("#terminalPaneStatus")).toHaveText("");
+  expect(requests.filter((p) => p.endsWith("xterm.min.js"))).toHaveLength(1);
+  expect(requests.filter((p) => p.endsWith("xterm.css"))).toHaveLength(1);
+});
+
+test("the activation log explains a refused connection instead of retrying", async ({ page }) => {
+  await open(page, "/debug.html?app=demo", (url) =>
+    url.pathname === "/api/activations/poll" ? text(401, "authentication required") : null,
+  );
+  await expect(page.getByText("Connection refused")).toBeVisible();
+  await expect(page.getByText(/session may have expired/)).toBeVisible();
+});

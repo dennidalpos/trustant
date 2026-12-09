@@ -298,3 +298,32 @@ test('a notice kept across navigation is shown once on the next page', () => {
     assert.equal(document.getElementById('pageNoticeText').textContent, 'Connected. 3 models found');
     assert.deepEqual(next.store, {});
 });
+
+// ---- Design tokens and asset loading (UI/UX pass 2026-12-09)
+
+const RAW_PALETTE = /(?<![\w-])(?:hover:|focus:)?(?:text|bg|border|ring|fill|stroke|from|to|divide|outline|placeholder)-(?:red|green|gray|blue|yellow|amber|indigo|slate|emerald|orange|purple|teal|zinc|neutral|sky|rose|lime|cyan|violet|pink|fuchsia|stone)-\d+(?:\/\d+)?(?![\w-])/;
+
+test('pages and their modules use the colour tokens, not the raw Tailwind palette', () => {
+    const modules = ['js/bind.js', 'js/envtable.js', 'js/shared.js', 'js/github-account.js',
+        'js/ollama-instances.js', 'js/ollama-local.js', 'js/model-limits.js', 'js/page-notice.js'];
+    for (const path of [...PAGES, 'debug.html', 'login.html', ...modules]) {
+        const match = withoutComments(read(path)).match(RAW_PALETTE);
+        assert.equal(match, null, `${path}: ${match && match[0]} — use a --nu-* token`);
+    }
+});
+
+test('the redeploy and clean status pages carry no hard-coded colours', () => {
+    const page = read('app.html');
+    const start = page.indexOf('function statusPage(');
+    assert.ok(start > 0, 'statusPage() not found');
+    const builder = page.slice(start, page.indexOf('async function redeploy()', start));
+    assert.doesNotMatch(builder, /#[0-9a-fA-F]{3,8}\b/);
+    assert.match(builder, /var\(--nu-brand\)/);
+    assert.equal((page.match(/rf\.srcdoc = `/g) || []).length, 0, 'every status page goes through statusPage()');
+});
+
+test('the editor loads xterm only when the terminal opens', () => {
+    const head = read('app.html').split('</head>')[0];
+    assert.doesNotMatch(head, /xterm/);
+    assert.match(head, /<script src="js\/load-resource\.js"><\/script>/);
+});

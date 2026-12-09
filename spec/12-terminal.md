@@ -306,6 +306,12 @@ with plain `<script>` tags, and xterm.js follows that convention:
 - `web/js/xterm-addon-fit.min.js` — `@xterm/addon-fit@0.11.0` (exposes
   `window.FitAddon.FitAddon`)
 
+Neither page loads them with the page: `web/js/load-resource.js`
+(`loadTerminalAssets()`) adds the three files on the first open of the editor
+pane or the Terminal modal, once per page, and a failed load is retried on the
+next open. While they load the terminal shows "Loading terminal…"; a failure
+shows "Could not load the terminal. Close and open it to try again."
+
 No npm dependency is added to the frontend.
 
 # Dependencies

@@ -444,7 +444,8 @@ contract in [12-terminal.md](12-terminal.md).
   top, then a horizontal divider and the terminal pane below. Opening the
   terminal shrinks the iframe row; neither frame is replaced.
 - The pane runs xterm.js in a `<div>`, connected to `/api/terminal/<name>` — a
-  real PTY-backed shell in the app's workbench directory.
+  real PTY-backed shell in the app's workbench directory. xterm is loaded on the
+  first open, not with the page ([12-terminal.md](12-terminal.md), Vendoring).
 - The pane is resizable with the same drag behaviour as the vertical divider,
   and its height persists in `localStorage`. Visibility does **not** persist:
   closing the pane terminates the shell.
@@ -526,7 +527,10 @@ current application by running `ops ide clean` — and nothing else. It does **n
 redeploy. `ops ide clean` stops the devel watcher and removes any generated build directories,
 `node_modules`, and `*.zip` artifacts. **Note:** Assistants must never create virtualenvs or `requirements.txt` files; Python dependencies come exclusively through the `action-requirements` tool. The preview stays down until the user redeploys. A plain Reload cannot bring it back.
 
-When clicked:
+When clicked, a confirmation dialog explains that Clean removes build artifacts and
+`node_modules` and stops the preview until a redeploy, with **Cancel** and **Clean**
+buttons; Escape, a click on the backdrop or Cancel close it without calling the API.
+After **Clean**:
 
 - Disable the Utils and Reload buttons and replace the right iframe content with a
   spinner and the status message "Cleaning...".

@@ -179,12 +179,12 @@
             const res = this.resolutions[b.name];
             let hint;
             if (count === 0) {
-                hint = '<span class="text-red-500">no match</span>';
+                hint = '<span class="text-[color:var(--nu-danger)]">no match</span>';
             } else if (count === 1) {
                 const source = res && res.source ? ' — ' + escapeHTML(res.source) : '';
                 hint = '<span class="text-[color:var(--nu-muted)]">1 match' + source + '</span>';
             } else {
-                hint = '<span class="text-amber-500">' + count + ' matches — you will be asked to choose</span>';
+                hint = '<span class="text-[color:var(--nu-signal-text)]">' + count + ' matches — you will be asked to choose</span>';
             }
             return `
                 <div class="nu-card p-2 mb-2">
@@ -233,11 +233,11 @@
                 if (!hints[i]) return;
                 const count = this.matchCount(b);
                 if (count === 0) {
-                    hints[i].innerHTML = '<span class="text-red-500">no match</span>';
+                    hints[i].innerHTML = '<span class="text-[color:var(--nu-danger)]">no match</span>';
                 } else if (count === 1) {
                     hints[i].innerHTML = '<span class="text-[color:var(--nu-muted)]">1 match</span>';
                 } else {
-                    hints[i].innerHTML = '<span class="text-amber-500">' + count +
+                    hints[i].innerHTML = '<span class="text-[color:var(--nu-signal-text)]">' + count +
                         ' matches — you will be asked to choose</span>';
                 }
             });
@@ -573,7 +573,7 @@
                         oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="No shared variable matches — enter the value"
                         class="nu-input nu-mono text-xs w-full" />
-                    <div class="text-[11px] text-amber-500 mt-1">
+                    <div class="text-[11px] text-[color:var(--nu-signal-text)] mt-1">
                       nothing matches <span class="nu-code">${escapeHTML(row.pattern)}</span>
                     </div>`;
             } else if (row.pending) {
@@ -612,7 +612,7 @@
             }
 
             const flag = row.pending
-                ? `<span class="text-[11px] text-amber-500 ml-2">${row.suggested ? 'confirm' : 'needs a value'}</span>`
+                ? `<span class="text-[11px] text-[color:var(--nu-signal-text)] ml-2">${row.suggested ? 'confirm' : 'needs a value'}</span>`
                 : '';
             const help = VARIABLE_HELP[row.name];
             const helpIcon = help
@@ -625,7 +625,7 @@
             // host yet. Publishing it there first is the usual way out.
             if (row.producer) {
                 control += `
-                    <div class="text-[11px] text-amber-500 mt-1">
+                    <div class="text-[11px] text-[color:var(--nu-signal-text)] mt-1">
                       publish <strong>${escapeHTML(row.producer)}</strong> to this host first, or enter the value
                     </div>`;
             }
@@ -724,7 +724,7 @@
                   imported from another application are filled from the shared variable
                   you choose here.
                 </div>
-                <div id="${prefix}Error" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-red-500/10 text-red-500"></div>
+                <div id="${prefix}Error" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-[color:var(--nu-danger-soft)] text-[color:var(--nu-danger)]"></div>
                 <div id="${prefix}Body" class="flex-1 overflow-y-auto p-5"></div>
                 <div class="flex gap-2 px-5 py-4 border-t border-[color:var(--nu-border)]">
                   <button onclick="${globalName}.confirm()" class="nu-btn nu-btn-primary flex-1">Continue</button>

@@ -209,7 +209,7 @@
                     <select id="piDefault" aria-describedby="privateModelDiscoveryStatus"
                         class="nu-input w-full px-3 py-2 text-sm bg-white">
                     </select>
-                    <p id="privateModelDiscoveryStatus" role="status" class="mt-2 empty:mt-0 break-words text-sm text-red-700"></p>
+                    <p id="privateModelDiscoveryStatus" role="status" class="mt-2 empty:mt-0 break-words text-sm text-[color:var(--nu-danger)]"></p>
                 </div>
             </div>
         </div>
@@ -953,7 +953,7 @@
                 const policy = piModelPolicy(name, models[name]);
                 const badgeClass = policy.allowed && !policy.overridden
                     ? 'border-[color:var(--nu-rule)] bg-white text-[color:var(--nu-ink)]'
-                    : 'border-amber-200 bg-amber-50 text-amber-800';
+                    : 'border-[color:var(--nu-signal-line)] bg-[color:var(--nu-signal-soft)] text-[color:var(--nu-signal-text)]';
                 const badgeText = policy.overridden ? 'Used anyway' : policy.allowed ? 'Available' : 'Hidden';
                 const statusNote = policy.overridden
                     ? 'Smaller than recommended: it may follow instructions or call tools poorly.'
@@ -1397,9 +1397,9 @@
 
         function setSaveStatus(msg, kind) {
             const el = document.getElementById('saveStatus');
-            el.classList.remove('hidden', 'text-[color:var(--nu-muted)]', 'text-green-700', 'text-red-700', 'bg-red-50', 'border-red-200');
+            el.classList.remove('hidden', 'text-[color:var(--nu-muted)]', 'text-[color:var(--nu-success)]', 'text-[color:var(--nu-danger)]', 'bg-[color:var(--nu-danger-soft)]', 'border-[color:var(--nu-danger-line)]');
             if (kind === 'error') {
-                el.classList.add('text-red-700', 'bg-red-50', 'border-red-200');
+                el.classList.add('text-[color:var(--nu-danger)]', 'bg-[color:var(--nu-danger-soft)]', 'border-[color:var(--nu-danger-line)]');
                 el.innerHTML = '';
                 const span = document.createElement('span');
                 span.textContent = msg;
@@ -1411,7 +1411,7 @@
                 retry.onclick = saveAndConfigure;
                 el.appendChild(retry);
             } else if (kind === 'ok') {
-                el.classList.add('text-green-700');
+                el.classList.add('text-[color:var(--nu-success)]');
                 el.textContent = msg;
             } else {
                 el.classList.add('text-[color:var(--nu-muted)]');
@@ -1723,10 +1723,10 @@
         function setPredefinedEnvStatus(message, kind) {
             const el = document.getElementById('predefinedEnvStatus');
             el.textContent = message;
-            el.classList.remove('text-green-700', 'text-red-700', 'text-[color:var(--nu-muted)]');
+            el.classList.remove('text-[color:var(--nu-success)]', 'text-[color:var(--nu-danger)]', 'text-[color:var(--nu-muted)]');
             if (!message) return;
-            el.classList.add(kind === 'error' ? 'text-red-700'
-                : kind === 'ok' ? 'text-green-700' : 'text-[color:var(--nu-muted)]');
+            el.classList.add(kind === 'error' ? 'text-[color:var(--nu-danger)]'
+                : kind === 'ok' ? 'text-[color:var(--nu-success)]' : 'text-[color:var(--nu-muted)]');
         }
 
         // Resolves to whether the palette was read.

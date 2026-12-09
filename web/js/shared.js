@@ -291,10 +291,10 @@
             const valid = hasVarPrefix(name, this.appName);
             const inputClass = valid
                 ? 'nu-input nu-code w-full px-2 py-1 text-xs'
-                : 'nu-input nu-code w-full px-2 py-1 text-xs border-red-500';
+                : 'nu-input nu-code w-full px-2 py-1 text-xs border-[color:var(--nu-danger)]';
             const note = valid
                 ? ''
-                : `<div class="text-xs text-red-500 mt-1">must start with ${escapeHtml(prefix)}</div>`;
+                : `<div class="text-xs text-[color:var(--nu-danger)] mt-1">must start with ${escapeHtml(prefix)}</div>`;
             return `
                 <div class="py-2 border-b border-[color:var(--nu-border)] last:border-0">
                     <div class="nu-code text-xs text-[color:var(--nu-muted)] truncate">${escapeHtml(path)}</div>
@@ -404,7 +404,7 @@
                       class="nu-btn nu-btn-secondary nu-btn-compact rounded-b-none">Export</button>
                 </div>
 
-                <div id="${prefix}Error" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-red-500/10 text-red-500"></div>
+                <div id="${prefix}Error" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-[color:var(--nu-danger-soft)] text-[color:var(--nu-danger)]"></div>
 
                 <!-- Export pane -->
                 <div id="${prefix}PaneExport" class="hidden flex-1 flex-col overflow-hidden">
@@ -438,7 +438,7 @@
                        <span class="nu-code">*__POSTGRESDB</span> matches whichever application
                        exports it. Written to <span class="nu-code">.env.dist</span> and committed.</p>
                   </div>
-                  <div id="${prefix}ImportError" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-red-500/10 text-red-500"></div>
+                  <div id="${prefix}ImportError" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-[color:var(--nu-danger-soft)] text-[color:var(--nu-danger)]"></div>
                   <div class="flex-1 overflow-y-auto p-5">
                     <div id="${prefix}ImportBody"></div>
                     <button type="button" onclick="${globalName}.importEditor.add()"
@@ -503,7 +503,7 @@
             this.production = data.production || {};
             this.render();
         } catch (err) {
-            this.el('Body').innerHTML = `<div class="text-xs text-red-500 py-4">${escapeHtml('Failed to load: ' + err.message)}</div>`;
+            this.el('Body').innerHTML = `<div class="text-xs text-[color:var(--nu-danger)] py-4">${escapeHtml('Failed to load: ' + err.message)}</div>`;
         }
     };
 

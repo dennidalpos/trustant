@@ -29,6 +29,7 @@
     <script src="js/bind.js"></script>
     <script src="js/shared.js"></script>
     <script src="js/github-account.js"></script>
+    <script src="js/load-resource.js"></script>
     <!-- Resumes any tutorial that crosses over from app.html. -->
     <script src="js/tutorial.js" defer></script>
     <link rel="stylesheet" href="trustant-ui.css">
@@ -53,7 +54,7 @@
                 </button>
                 <button id="terminalBtn" onclick="showTerminalModal()" title="Open a shell in the workspace"
                     class="nu-btn nu-btn-secondary flex items-center gap-1">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M4 19h16a1 1 0 001-1V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1z"/></svg>
+                    <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M4 19h16a1 1 0 001-1V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1z"/></svg>
                     Terminal
                 </button>
                 <a href="configure.html#sharedVariables" title="Edit the environment variables shared between all applications"
@@ -111,7 +112,7 @@
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
                     <div class="relative flex-1 lg:w-80">
-                        <svg class="absolute left-3 top-2.5 h-4 w-4 text-[color:var(--nu-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="absolute left-3 top-2.5 h-4 w-4 text-[color:var(--nu-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
                         </svg>
                         <input id="appSearch" type="search" name="app-search" autocomplete="off" aria-label="Search apps or repositories" placeholder="Search apps or repositories"
@@ -142,7 +143,7 @@
                 <p class="text-[color:var(--nu-muted)] text-center py-4">Loading...</p>
             </div>
         </div>
-        <p class="text-sm text-slate-500 text-center mt-2">
+        <p class="text-sm text-[color:var(--nu-muted)] text-center mt-2">
             <span id="buildText"></span>
             <span id="taskText"></span>
         </p>
@@ -294,7 +295,7 @@
                                 class="nu-btn nu-btn-secondary nu-btn-compact">
                                 Copy Key
                             </button>
-                            <span id="addAppSshCopied" class="text-green-700 text-xs hidden">Copied!</span>
+                            <span id="addAppSshCopied" class="text-[color:var(--nu-success)] text-xs hidden">Copied!</span>
                         </div>
                     </div>
                 </div>
@@ -350,7 +351,7 @@
                             class="nu-btn nu-btn-secondary nu-btn-compact">
                             Copy Key
                         </button>
-                        <span id="ownStarterSshCopied" class="text-green-700 text-xs hidden">Copied!</span>
+                        <span id="ownStarterSshCopied" class="text-[color:var(--nu-success)] text-xs hidden">Copied!</span>
                     </div>
                 </div>
             </div>
@@ -364,7 +365,7 @@
     <div id="undeployModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="undeploySpinner" class="mb-4 hidden">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-signal)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-signal)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -395,7 +396,7 @@
     <div id="deleteModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="deleteSpinner" class="mb-4 hidden">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-danger)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-danger)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -436,7 +437,7 @@
     <div id="gitPullModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="gitPullSpinner" class="mb-4 hidden">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -469,16 +470,16 @@
     <div id="gitPushModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="gitPushSpinner" class="mb-4 hidden">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
                 <p id="gitPushStatusMessage" class="mt-2 text-[color:var(--nu-muted)]">Pushing to production...</p>
                 <div id="gitPushProgress" class="mt-4 text-left" aria-live="polite">
-                    <div id="gitPushProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Git push progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                        <div id="gitPushProgressBar" class="h-full rounded-full bg-cyan-500 transition-[width] duration-500 ease-out" style="width: 0%"></div>
+                    <div id="gitPushProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--nu-rule)]" role="progressbar" aria-label="Git push progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="gitPushProgressBar" class="h-full rounded-full bg-[color:var(--nu-brand)] transition-[width] duration-500 ease-out" style="width: 0%"></div>
                     </div>
-                    <div class="mt-2 flex items-center justify-between text-xs text-gray-500">
+                    <div class="mt-2 flex items-center justify-between text-xs text-[color:var(--nu-muted)]">
                         <span id="gitPushProgressStep">Starting...</span><span id="gitPushProgressPercent">0%</span>
                     </div>
                 </div>
@@ -529,7 +530,7 @@
                                     class="nu-btn nu-btn-secondary nu-btn-compact">
                                     Copy Key
                                 </button>
-                                <span id="gitPushSshCopied" class="text-green-700 text-xs hidden">Copied!</span>
+                                <span id="gitPushSshCopied" class="text-[color:var(--nu-success)] text-xs hidden">Copied!</span>
                             </div>
                         </div>
                     </div>
@@ -578,16 +579,16 @@
     <div id="publishModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="publishSpinner" class="mb-4 hidden">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
                 <p id="publishStatusMessage" class="mt-2 text-[color:var(--nu-muted)]">Publishing to production...</p>
                 <div id="publishProgress" class="mt-4 text-left" aria-live="polite">
-                    <div id="publishProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Publish progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                        <div id="publishProgressBar" class="h-full rounded-full bg-cyan-500 transition-[width] duration-500 ease-out" style="width: 0%"></div>
+                    <div id="publishProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--nu-rule)]" role="progressbar" aria-label="Publish progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="publishProgressBar" class="h-full rounded-full bg-[color:var(--nu-brand)] transition-[width] duration-500 ease-out" style="width: 0%"></div>
                     </div>
-                    <div class="mt-2 flex items-center justify-between text-xs text-gray-500">
+                    <div class="mt-2 flex items-center justify-between text-xs text-[color:var(--nu-muted)]">
                         <span id="publishProgressStep">Starting...</span><span id="publishProgressPercent">0%</span>
                     </div>
                 </div>
@@ -666,7 +667,7 @@
     <div id="creatingModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="creatingSpinner" class="mb-4">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -687,7 +688,7 @@
     <div id="launchModal" class="fixed inset-0 nu-modal-scrim hidden items-center justify-center z-50">
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <div id="launchSpinner" class="mb-4">
-                <svg class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg aria-hidden="true" class="animate-spin h-12 w-12 text-[color:var(--nu-brand)] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -695,10 +696,10 @@
             <h3 id="launchTitle" class="text-lg font-medium mb-2">Launching <span id="launchAppName"></span></h3>
             <p id="launchMessage" class="text-[color:var(--nu-muted)] mb-4">Preparing launch...</p>
                     <div id="launchProgress" class="mb-4 text-left" aria-live="polite">
-                        <div id="launchProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Application launch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                            <div id="launchProgressBar" class="h-full rounded-full bg-cyan-500 transition-[width] duration-500 ease-out" style="width: 0%"></div>
+                        <div id="launchProgressTrack" class="h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--nu-rule)]" role="progressbar" aria-label="Application launch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div id="launchProgressBar" class="h-full rounded-full bg-[color:var(--nu-brand)] transition-[width] duration-500 ease-out" style="width: 0%"></div>
                         </div>
-                        <div class="mt-2 flex items-center justify-between text-xs text-gray-500">
+                        <div class="mt-2 flex items-center justify-between text-xs text-[color:var(--nu-muted)]">
                             <span id="launchProgressStep">Starting...</span><span id="launchProgressPercent">0%</span>
                         </div>
                     </div>
@@ -722,7 +723,7 @@
                 <h3 class="text-lg font-medium">Environment Variables for <span id="missingEnvAppName"></span></h3>
                 <button onclick="cancelMissingEnv()" class="nu-close text-2xl leading-none">&times;</button>
             </div>
-            <div id="missingEnvBanner" class="hidden mx-4 mt-4 p-3 text-sm border border-red-500 text-red-700 rounded"></div>
+            <div id="missingEnvBanner" class="hidden mx-4 mt-4 p-3 text-sm border border-[color:var(--nu-danger)] text-[color:var(--nu-danger)] rounded"></div>
             <div id="missingEnvLoading" class="p-8 text-center text-[color:var(--nu-muted)]">Loading...</div>
             <div id="missingEnvContent" class="hidden flex-1 overflow-y-auto p-4">
                 <table class="nu-table text-sm min-w-[720px]">
@@ -746,7 +747,7 @@
                     <span id="missingEnvPredefinedStatus" class="text-sm text-[color:var(--nu-muted)]"></span>
                 </div>
             </div>
-            <div id="missingEnvError" class="hidden p-4 text-left text-red-700 text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
+            <div id="missingEnvError" class="hidden p-4 text-left text-[color:var(--nu-danger)] text-sm nu-code nu-output mx-4 mb-4 max-h-48 overflow-y-auto whitespace-pre-wrap"></div>
             <div class="flex gap-3 p-4 border-t border-[color:var(--nu-rule)]">
                 <button id="missingEnvSaveBtn" onclick="saveMissingEnv()" class="nu-btn nu-btn-primary flex-1">Save</button>
                 <button onclick="cancelMissingEnv()" class="nu-btn nu-btn-secondary flex-1">Cancel</button>
@@ -2755,39 +2756,39 @@
         }
 
         function editIcon(cls) {
-            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>`;
+            return `<svg aria-hidden="true" class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>`;
         }
 
         function shareIcon() {
-            return `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7a3 3 0 100 2.6m0-2.6l6.6-3.4m-6.6 6l6.6 3.4M18 7a3 3 0 11-2.7-1.7A3 3 0 0118 7zm0 10a3 3 0 11-2.7-1.7A3 3 0 0118 17z"/></svg>`;
+            return `<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7a3 3 0 100 2.6m0-2.6l6.6-3.4m-6.6 6l6.6 3.4M18 7a3 3 0 11-2.7-1.7A3 3 0 0118 7zm0 10a3 3 0 11-2.7-1.7A3 3 0 0118 17z"/></svg>`;
         }
 
         function gearIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.573-1.066z"/><circle cx="12" cy="12" r="3"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.573-1.066z"/><circle cx="12" cy="12" r="3"/></svg>';
         }
 
         function uploadIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/></svg>';
         }
 
         function globeIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
         }
 
         function undeployIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6H16a4 4 0 011.6 7.663"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 11v7m0 0l-3-3m3 3l3-3"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6H16a4 4 0 011.6 7.663"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 11v7m0 0l-3-3m3 3l3-3"/></svg>';
         }
 
         function weblinkIcon(cls = 'w-3.5 h-3.5') {
-            return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2v-4.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 14L20 4m0 0h-6m6 0v6"/></svg>`;
+            return `<svg aria-hidden="true" class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2v-4.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 14L20 4m0 0h-6m6 0v6"/></svg>`;
         }
 
         function trashIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
         }
 
         function downloadIcon() {
-            return '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>';
+            return '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>';
         }
 
         // "Open dev" goes through the trustant host when a login is required: the
@@ -3386,35 +3387,14 @@
             let term = null;
             let fit = null;
             let socket = null;
-            let resourceLoads = {};
             let openGeneration = 0;
             const status = document.getElementById('terminalStatus');
-
-            function loadResource(url, stylesheet = false) {
-                if (resourceLoads[url]) return resourceLoads[url];
-                resourceLoads[url] = new Promise((resolve, reject) => {
-                    const element = document.createElement(stylesheet ? 'link' : 'script');
-                    if (stylesheet) { element.rel = 'stylesheet'; element.href = url; }
-                    else element.src = url;
-                    element.onload = resolve;
-                    element.onerror = () => {
-                        element.remove();
-                        delete resourceLoads[url];
-                        reject(new Error('Could not load ' + url));
-                    };
-                    document.head.appendChild(element);
-                });
-                return resourceLoads[url];
-            }
 
             async function loadTerminal() {
                 const generation = ++openGeneration;
                 status.textContent = 'Loading terminal…';
                 try {
-                    await Promise.all([
-                        loadResource('js/xterm.css', true),
-                        loadResource('js/xterm.min.js').then(() => loadResource('js/xterm-addon-fit.min.js'))
-                    ]);
+                    await window.loadTerminalAssets();
                     if (generation !== openGeneration || !window.terminalModalOpen()) return;
                     status.textContent = '';
                     openTerminal();
