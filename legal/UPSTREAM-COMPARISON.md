@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (28 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported 13, untriaged 8.
+Summary: equivalent 3, not applicable 12, not ported 40, partly ported 2, ported 13.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -88,14 +88,14 @@ Summary: equivalent 3, not applicable 11, not ported 33, partly ported 2, ported
 | `387e9ff3` | 2026-12-08 | MCP views: notice when the host refuses view tool calls; detect the Store build of Claude Desktop (#292) | not ported | MCP views show a notice when the host refuses view tool calls, and trumcp/start.ps1 detect the Microsoft Store build of Claude Desktop (#292); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
 | `0b5e4ea9` | 2026-12-08 | start.sh: prune stale CNI host-port rules before waiting for OpenWhisk (#294) | ported | start.sh prunes stale CNI-HOSTPORT-DNAT rules left by k3s's node-IP self-restart on a fresh install (#294); ported 2026-12-09 by running the fork's existing prune_stale_hostport_chains (#93) between rounds of 10 stage-1 probes instead of a second copy in the guest script; spec/start.md and tests/fresh-install-hostports.md adapted. |
 | `25df65bb` | 2026-12-08 | start.ps1: install trumcp.exe over a running one by renaming it aside (#296) | not ported | start.ps1 installs trumcp.exe over a running one by renaming it aside (#296); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-09). |
-| `873676a7` | 2026-12-09 | install: boxed next steps; start.sh/start.ps1 open the browser when Trustant is up (#298) | untriaged |  |
-| `9af6e1bb` | 2026-12-09 | install: update an existing checkout (git pull + submodules) and show the next steps again (#298) | untriaged |  |
-| `1c445ef1` | 2026-12-09 | updated screenshow and refs | untriaged |  |
-| `bab00904` | 2026-12-09 | install: add step 6 on publishing requirements | untriaged |  |
-| `321480e8` | 2026-12-09 | install: add step 7 pointing to the support forum | untriaged |  |
-| `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | untriaged |  |
-| `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | untriaged |  |
-| `c1002b09` | 2026-12-09 | removed old image.png | untriaged |  |
+| `873676a7` | 2026-12-09 | install: boxed next steps; start.sh/start.ps1 open the browser when Trustant is up (#298) | not ported | install ends with a boxed next-steps message built around Claude Desktop/Codex and the trumcp MCP server, and start.sh/start.ps1 open the browser once :8910 answers (#298); the box does not apply (no MCP server in the fork) and the browser opener was not ported: triage only (owner decision, 2026-12-09, #291). |
+| `9af6e1bb` | 2026-12-09 | install: update an existing checkout (git pull + submodules) and show the next steps again (#298) | not ported | install updates an existing checkout (git pull + git submodule update) and shows the next steps again (#298); the fork has no submodules and its install still refuses an existing checkout: triage only (owner decision, 2026-12-09, #291). |
+| `1c445ef1` | 2026-12-09 | updated screenshow and refs | not ported | Upstream README screenshot (image.png, mcp.jpg instead of mcp.png) and acp/oplugins gitlink bumps; the fork's README is written separately and it vendors acp/ and oplugins/ (see their sections). |
+| `bab00904` | 2026-12-09 | install: add step 6 on publishing requirements | not ported | Step 6 of upstream's boxed install message (publishing needs TruServerless or Apache OpenServerless); the fork's install has no boxed message (see 873676a7): triage only (owner decision, 2026-12-09, #291). |
+| `321480e8` | 2026-12-09 | install: add step 7 pointing to the support forum | not ported | Step 7 of upstream's boxed install message (support forum link); the fork's install has no boxed message (see 873676a7): triage only (owner decision, 2026-12-09, #291). |
+| `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | not ported | uninstall.sh/uninstall.ps1 and spec/uninstall.md (#300): they check upstream's main/ layout, run start -k and start -c (trumcp deregistration) and delete the checkout; the fork has the flat layout, no -c and no MCP server, so they would need adapting: triage only (owner decision, 2026-12-09, #291). |
+| `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | not ported | start.sh/start.ps1 open the browser only after trumcp --up has finished (#300); refines 873676a7's browser opener, which the fork does not have, and the fork has no trumcp: triage only (owner decision, 2026-12-09, #291). |
+| `c1002b09` | 2026-12-09 | removed old image.png | not applicable | Removes image.png added by 1c445ef1; the fork never had it. |
 
 ## `acp/`
 
@@ -2337,7 +2337,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 645 commits upstream lacks, upstream has 98 the fork lacks.
+- Merge base `b901510`; the fork has 651 commits upstream lacks, upstream has 98 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2406,8 +2406,20 @@ No file differs from the baseline: the directory is identical to the original gi
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
-| `configure.go` | M | +981/-382 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>... and 26 more |
-| `configure_test.go` | M | +611/-69 | **yes** | 1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 12 more |
+| `configure.go` | M | +432/-2820 | **yes** | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 27 more |
+| `configure_appenv.go` | A | +630/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_appenv_test.go` | A | +110/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_assets.go` | A | +710/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_assets_test.go` | A | +430/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_checker_test.go` | A | +1137/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_models.go` | A | +616/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_models_test.go` | A | +463/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_pi.go` | A | +435/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_pi_test.go` | A | +407/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_predefined.go` | A | +296/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_test.go` | M | +236/-2398 | **yes** | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves)<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>... and 13 more |
+| `configure_testmodel.go` | A | +468/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_testmodel_test.go` | A | +187/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +141/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
@@ -2422,7 +2434,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `demo/shop/README.md` | A | +59/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 2 more |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
-| `dockerfile_test.go` | M | +34/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
+| `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +40/-0 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>34a15f09 2026-12-09 Docs: operations runbook<br>... and 5 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 8 more |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
@@ -2446,8 +2458,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `git_save_test.go` | M | +135/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 1 more |
 | `github.go` | M | +67/-26 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
 | `github_test.go` | M | +78/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
-| `gitignore.go` | M | +53/-7 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
-| `gitignore_test.go` | M | +53/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
+| `gitignore.go` | M | +60/-8 | **yes** | b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 3 more |
+| `gitignore_test.go` | M | +83/-0 | **yes** | b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `gitssh_test.go` | A | +41/-0 |  | cfc7b215 2026-11-24 Abilita la verifica della host key SSH per git (#117) |
 | `go.mod` | M | +4/-2 | **yes** | 2aa7d7f9 2026-11-24 Imposta go 1.27 con toolchain go1.27.4 e allinea setup.sh (#113)<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
 | `hardening_exposure_test.go` | A | +219/-0 |  | ecfc40cc 2026-12-09 Tests: the Vite and TruACP proxies pass WebSocket upgrades<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 2 more |
@@ -2470,11 +2482,19 @@ No file differs from the baseline: the directory is identical to the original gi
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
-| `launch.go` | M | +931/-206 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>... and 25 more |
+| `launch.go` | M | +195/-1449 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 26 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 5 more |
+| `launch_ops.go` | A | +397/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_ops_test.go` | A | +138/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `launch_pi.go` | A | +249/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
+| `launch_redeploy.go` | A | +289/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_services.go` | A | +260/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
+| `launch_watcher.go` | A | +481/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `legal/COMPONENTS.json` | A | +7890/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>... and 29 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
@@ -2484,7 +2504,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +62/-27 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 24 more |
 | `legal/deps.py` | M | +114/-28 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +494/-0 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 35 more |
+| `legal/upstream_compare.py` | A | +502/-0 |  | fc310a85 2026-12-09 Legal: triage the 8 upstream commits of 2026-12-09 (install box, uninstall scripts, browser opener)<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 36 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2543,7 +2563,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `safefile_test.go` | A | +167/-0 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_unix.go` | A | +25/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `safefile_windows.go` | A | +21/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
-| `screenshot.sh => scripts/screenshot.sh` | ? | +11/-10 |  |  |
+| `screenshot.sh => scripts/screenshot.sh` | ? | +12/-11 |  |  |
 | `screenshot_script_test.go` | M | +3/-3 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `scripts/apt.sh` | A | +54/-0 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start |
 | `scripts/check.ps1` | A | +249/-0 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1 |
@@ -2555,33 +2575,33 @@ No file differs from the baseline: the directory is identical to the original gi
 | `setup.sh` | M | +230/-53 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 30 more |
 | `setup_test.go` | M | +524/-64 | **yes** | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 18 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
-| `shared_test.go` | M | +92/-2 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 2 more |
+| `shared_test.go` | M | +103/-3 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 3 more |
 | `skills.go` | M | +128/-33 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
 | `spec/0-preflight.md` | M | +42/-19 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 5 more |
 | `spec/1-applist.md` | M | +155/-58 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 17 more |
 | `spec/1-index.md` | M | +47/-18 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 8 more |
 | `spec/11-files.md` | M | +3/-2 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>47fd99b1 2026-11-19 fix(files,proxy): stop caching the file tree and document the stream timeout chain |
-| `spec/12-terminal.md` | M | +66/-50 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
-| `spec/13-gitignore.md` | M | +12/-3 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
+| `spec/12-terminal.md` | M | +67/-51 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 5 more |
+| `spec/13-gitignore.md` | M | +22/-4 |  | b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `spec/14-license.md` | M | +9/-6 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 3 more |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
-| `spec/16-screenshot.md` | M | +5/-5 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/17-proxy.md` | M | +44/-5 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 5 more |
-| `spec/18-shared.md` | M | +83/-11 |  | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>fc238bb8 2026-12-06 Report the Share picker's outcome on the app list, not with alert() (#232)<br>... and 7 more |
+| `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
+| `spec/18-shared.md` | M | +83/-11 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 8 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +73/-23 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 7 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
-| `spec/2a-config.md` | M | +263/-68 |  | 6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 20 more |
+| `spec/2a-config.md` | M | +265/-70 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>... and 21 more |
 | `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
-| `spec/4-launch.md` | M | +183/-63 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 26 more |
+| `spec/4-launch.md` | M | +189/-64 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>... and 27 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
 | `spec/8-e2e.md` | M | +23/-445 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
-| `spec/README.md` | A | +74/-0 |  | af20aaf2 2026-12-09 Spec: index mapping each spec to its code and tests |
+| `spec/README.md` | A | +74/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>af20aaf2 2026-12-09 Spec: index mapping each spec to its code and tests |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -2621,7 +2641,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `status_test.go` | M | +53/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `switch.sh` | D | +0/-23 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `sync-branch.sh` | D | +0/-41 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
-| `terminal.go` | M | +275/-76 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 5 more |
+| `terminal.go` | M | +275/-76 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 6 more |
 | `terminal_test.go` | M | +291/-9 | **yes** | 00486f4f 2026-12-09 Tests: terminal keepalive test tolerates slow pongs under -race<br>de78f75d 2026-12-09 Tests: keep the passwd fixture's decoy entry off the running uid<br>... and 3 more |
 | `test-prompt.md` | D | +0/-26 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `tests/active-app.spec.mjs` | A | +88/-0 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239) |
@@ -2661,7 +2681,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `timeouts.go` | A | +57/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +46/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `tools/lint.mjs` | A | +104/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
-| `truacp_runtime_test.go` | M | +2/-1 | **yes** | 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
+| `truacp_runtime_test.go` | M | +20/-2 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential<br>... and 1 more |
 | `tweaks.txt => docs/notes/tweaks.txt` | ? | +0/-0 |  |  |
 | `update-tree.sh` | D | +0/-19 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `version.txt` | M | +1/-1 | **yes** | 93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>bd1d1307 2026-11-22 Rebuild ops from the CLI fork and bump Trustant to v1.1.3<br>... and 3 more |
@@ -2680,7 +2700,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/js/github-account.js` | M | +9/-4 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/load-resource.js` | A | +49/-0 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
-| `web/js/model-limits.js` | A | +197/-0 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets |
+| `web/js/model-limits.js` | A | +197/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 1 more |
 | `web/js/ollama-instances.js` | A | +370/-0 |  | 1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 5 more |
 | `web/js/ollama-local.js` | A | +131/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `web/js/page-notice.js` | A | +114/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235) |
