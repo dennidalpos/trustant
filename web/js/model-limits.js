@@ -20,7 +20,7 @@
 (function () {
     'use strict';
 
-    // Must match piDefaultContextWindow / piDefaultMaxOutput in configure.go:
+    // Must match piDefaultContextWindow / piDefaultMaxOutput in configure_pi.go:
     // the Go side applies them whenever a model has no value.
     const DEFAULT_CONTEXT = 128000;
     const DEFAULT_MAX_OUTPUT = 32768;
