@@ -25,8 +25,9 @@ so you can see the traffic from both sides.
    OpenServerless instructions shipped with Trustant, so the prompts only name the pieces.
 2. Open `vetrinadb`'s page `/` and check that PostgreSQL, Redis and S3 are green. Press
    **Commit**, close Edit and check that `http://vetrinadb.<domain>:8910/api/my/v1/status`
-   still answers (use the scheme and domain of your installation); if it does not, publish
-   `vetrinadb` before going on, because the shop calls it while `vetrina` is open in Edit.
+   still answers (use the scheme and domain of your installation): the app host keeps serving
+   the development deploy, which the shop calls while `vetrina` is open in Edit. If it does not
+   answer, reopen Edit on `vetrinadb` and use **Utils > Redeploy**.
 3. **Add App** with the starter `trureact`, name `vetrina`. Press **Edit**, then paste prompt 3
    and then prompt 4.
    Only one app is open in Edit at a time: opening the other one stops this one's preview.
@@ -36,7 +37,8 @@ so you can see the traffic from both sides.
    creates it with the email and password **you** type. Add a product with an image (up to
    700 KB; larger photos are shrunk in the browser. The gateway refuses request bodies above
    1 MiB) and move an order to *shipped* with a tracking code.
-6. Publish both apps when you want them outside development.
+6. Publish both apps when you want them outside development. Publish needs a valid Trustant
+   license, and the apps are not hardened for production (see the notes).
 
 ## Test data
 
@@ -51,3 +53,7 @@ so you can see the traffic from both sides.
 - Output differs per run and per model. The prompts are written so that the assistant checks
   its own work with `curl` and redeploys; if it stops early, use the corrective prompts.
 - The apps are learning material: keep them apart from your real applications.
+- In development the web actions of a registered app answer without a Trustant sign-in, so
+  anyone who can reach port 8910 can call the `vetrinadb` API. Until an admin exists, the first
+  `/admin` sign-in creates it: create yours as soon as the shop's `/admin` page works (step 5),
+  and keep the installation off the public Internet.

@@ -257,7 +257,11 @@ set in the app, in **Settings**.
 
 Names only: you type the key in Trustant (**Env** on the app in the application list, then
 **Utils > Redeploy**), never in a prompt. The assistant must also bind the name to the actions
-(prompt B1b, `action-add-secret`): typing it in Env is not enough.
+(prompt B1b, `secret_bind`): typing it in Env is not enough. Set the key in Env **before** B1b if
+you want the Env route: the binding tool refuses a name with no value, so a key added later needs
+the corrective prompt about an unbound key. A bound name makes its actions fail at every call if
+its value is emptied, so to remove a key from Env ask the assistant to unbind it (`secret_unbind`)
+and redeploy. Without an Env key, use the key field in **Settings** or MOCK mode.
 
 App `centralino`:
 
@@ -298,8 +302,8 @@ prompt: wait for it to stop before the next one. Only one app is open in **Edit*
 |---|---|---|---|
 | 1 | Application list | **Add App**, starter `trureact`, name `erpdemo` (the call page looks for exactly this name) | The app is listed |
 | 2 | `erpdemo`, **Edit** | Paste A1, A2, A3 | The assistant reports the seed counts, the tools verified and the cross-origin check |
-| 3 | `erpdemo` | Press **Commit**; publish it if `http://erpdemo.localhost:8910/` does not answer with Edit closed | The console page opens at `http://erpdemo.localhost:8910/` |
-| 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set `PROVIDER_API_KEY` (or nothing, for MOCK mode) | The variable is saved |
+| 3 | `erpdemo` | Press **Commit** and close Edit; the app host keeps serving its development deploy | The console page opens at `http://erpdemo.localhost:8910/`; if not, reopen Edit on `erpdemo` and use **Utils > Redeploy** (Publish is for production and needs a valid license) |
+| 4 | Application list | **Add App**, starter `trureact`, name `centralino`; press **Env** and set `PROVIDER_API_KEY` now if you use the Env route (or nothing: key in Settings later, or MOCK mode) | The variable is saved |
 | 5 | `centralino`, **Edit** | Paste B1a, B1b, B1c, B2, B3, B4a, B4b | The assistant's test script identifies a customer and an employee and gets one refusal |
 | 6 | `centralino`, **Edit** | Paste B5 | A call in text works and the `erpdemo` console shows the same requests |
 | 7 | `centralino`, **Edit** | Paste B6, then B7 | The assistant lists the Italian voices found; push to talk works |
@@ -316,7 +320,7 @@ these addresses, in Chrome or Edge on the computer where the microphone is conne
 
 | Address | When | Microphone |
 |---|---|---|
-| `http://centralino.localhost:8910/` | Published app, while the Demo runs | Works |
+| `http://centralino.localhost:8910/` | App host, serving the app's development deploy, while the Demo runs | Works |
 | `http://vite.localhost:8910/` | Development preview, only while **Edit** is open on the app (otherwise 502) | Works |
 | `http://centralino.<node-ip>.nip.io:8910/` | Address printed at start | Disabled: not a secure context |
 
@@ -445,7 +449,8 @@ compared without case, punctuation or legal suffix, an existing order of another
 and logged as refused, and `call_log` takes the calling app from the `caller` field or else from the
 first label of the Origin host (the console shows it in a "From" column). S5 and S7 then passed in
 MOCK and real mode, slowest turn 14.0 s. Run from the development preview, the calling app reads
-`vite`; from the published switchboard it reads `centralino`.
+`vite`; from the switchboard's own host it reads `centralino`. Prompts A2 and A3 now ask for these
+three behaviours from the start, so a new installation does not need that corrective prompt.
 
 Voice catalog read from the DashScope documentation on 2026-11-30. Paste it after prompt B4b only if
 the assistant cannot reach the documentation:

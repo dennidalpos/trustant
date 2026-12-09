@@ -82,19 +82,27 @@ model, a JSON input schema, the access level and, for employees, the roles allow
   customer or employee: inserts one row in tickets (number TK-2025-000001 onwards from a
   sequence, source "voice-agent", status "open"), never updates or deletes.
 v1/identify takes either {kind: customer, order_or_tracking, check_value} where check_value is
-the delivery postal code or the company name (case and punctuation insensitive), or {kind:
-employee, first_name, last_name, staff_number, passcode} (all matching one active employee,
-passcode compared as SHA-256). On success it returns an opaque random token stored in Redis
-for 30 minutes with level, role, department, display name and customer code, and also recorded
-in one Redis set under REDIS_PREFIX so a reset can revoke the tokens without SCAN or KEYS; on failure
-{ok: false} without saying which value is wrong. Cap the inputs (company name 120, names 60,
-codes and references 40, search text 80, ticket subject 120, ticket description 2000) and refuse
-longer values with a clear message. Rate limit in Redis: at most 10 failed identifications per
-minute per caller key, then a refusal. Escape % and _ in every LIKE search and compare order
+the delivery postal code or the company name, compared without case, punctuation, spacing or the
+legal suffix (S.r.l., S.p.A., S.n.c., S.a.s., srl, spa: "rossi impianti" matches "Rossi Impianti
+S.r.l."), or {kind: employee, first_name, last_name, staff_number, passcode} (all matching one
+active employee, passcode compared as SHA-256). On success it returns an opaque random token stored
+in Redis for 30 minutes with level, role, department, display name and customer code, and also
+recorded in one Redis set under REDIS_PREFIX so a reset can revoke the tokens without SCAN or KEYS;
+when a token is found expired, remove it from the set too (SREM), so the set does not grow without
+bound. On failure {ok: false} without saying which value is wrong. Cap the inputs (company name
+120, names 60, codes and references 40, search text 80, ticket subject 120, ticket description 2000)
+and refuse longer values with a clear message. Rate limit in Redis: at most 10 failed
+identifications per minute per caller key, then a refusal; the caller key is derived on the server
+from the request (the caller's IP address from the request headers, falling back to the Origin
+host), never from a value in the body. Escape % and _ in every LIKE search and compare order
 references and tracking codes case-insensitively.
 v1/call takes {token optional, tool, args, caller}. THIS app decides: it checks that the tool
 exists, that the token's level and role allow it and that the arguments concern the identified
-customer; then it waits a simulated latency of 200 to 800 ms BEFORE opening the database
+customer. An order or tracking code that exists but belongs to another customer is a refusal
+(outcome refused, logged as refused, the reply says nothing about the order); only a reference
+that does not exist at all is not_found. In call_log the caller app is the caller field when
+given, otherwise the first label of the Origin host (vite when the page runs in the development
+preview). Then it waits a simulated latency of 200 to 800 ms BEFORE opening the database
 connection (never while holding it), runs a parameterized query (no free-form SQL anywhere) and returns {tool, request, response, outcome: ok, refused or
 not_found, ms}. A refusal is a normal answer, never an exception or a 500. Every call, allowed
 or refused, is written to call_log. Verify every tool and one refusal per level with curl and
@@ -107,8 +115,8 @@ report what you verified.
 Build the page / of this React/Vite app as the console of the internal server, meant to be
 shown next to the switchboard during the demo. Top: the server name "ERP ElettroFutura
 (simulated)" and a short line saying it answers the switchboard. Main area: the live list of
-the last 50 calls from call_log, refreshed every 2 seconds, newest first, each with time, tool,
-request, outcome (ok, refused, not found, with a word and a colour) and milliseconds; a click
+the last 50 calls from call_log, refreshed every 2 seconds, newest first, each with time, the
+calling app (a "From" column), tool, request, outcome (ok, refused, not found, with a word and a colour) and milliseconds; a click
 opens the response. Side area: tabs with a read-only preview of customers, orders, employees
 (without passcodes) and tickets, so the audience sees that a ticket created by voice appears
 here. Add the small public action v1/console this page needs to read call_log and the previews; on a
@@ -158,7 +166,8 @@ The session keeps the pending request ids and accepts only results for them; the
 at 4 steps per caller sentence. Session state lives in this app's Redis for 30 minutes: the erp
 token, level, role, the identification data already given, the pending requests, the ticket
 draft, the last 20 turns and the last agent sentences. Record every session id also in one Redis set
-under REDIS_PREFIX (removed when the call ends) so a reset can delete the sessions without SCAN or KEYS.
+under REDIS_PREFIX (removed when the call ends, or when the session is found expired) so a reset can
+delete the sessions without SCAN or KEYS and the set does not grow without bound.
 Until a model is configured, run in a clearly labelled MOCK mode with rule-based replies that call
 the same erp tools, with several phrasings per situation.
 For a test without the page, add a small script in the repository (not an action) that plays
@@ -197,9 +206,15 @@ only offline instead of guessing. The code keeps deciding identification, normal
 every provider: an adapter only carries messages.
 Key: the ONLY variable in Env is the key, PROVIDER_API_KEY (plus the optional PROVIDER_AUDIO_API_KEY when the
 voice provider is a different one; it defaults to the first). The installer sets it from the app's Env button in
-the Trustant application list; a name typed in Env reaches an action only after you bind those NAMES to the
-actions that read them with the action-add-secret tool, so do it now. After the installer configures a provider
-that requires a key, check with v1/settings read that key configured is true and mock false. Never read,
+the Trustant application list; a name typed in Env reaches an action only after you bind that NAME to the
+actions that read it (v1/turn and v1/settings) with the secret_bind tool (action_add_secret for one action).
+Check first with secret_status which names have a value: bind only those, because the tool refuses a name with
+no value, and a bound name makes the action fail at every call if its value is later emptied. If neither name
+has a value, bind nothing and say so in the report: the agent then uses the key typed in the Settings page, or
+none (MOCK mode, a local Ollama). Code that reads the key uses getattr(ctx, "PROVIDER_API_KEY", "") so it works
+bound or not. If the installer later removes a key from Env, the binding must go too: secret_unbind on the same
+actions, then redeploy. After the installer configures a provider that requires a key, check with v1/settings
+read that key configured is true and mock false. Never read,
 create or edit .env files, never set or ask for a value, never put a value in the
 sources, test fixtures, logs or your answers: each installer types their own key in their own Trustant
 workspace, either in Env or in the Settings page, which has a write-only key field (one key for the
@@ -225,8 +240,8 @@ saved in ag_settings and edited in the Settings panel (see B4a). Use only librar
 (requests). Ask for minimal or no reasoning if the model allows it and keep a budget of 20 seconds per turn;
 when it runs out answer naturally ("one moment, the system is slow today"), never with a technical error text.
 Without a base URL the agent stays in the MOCK mode of B1a.
-Verify: the adapter unit tests, the key-safety tests and, if the key is bound, the model with one short call
-(report outcome and latency, never the key). Report what you verified.
+Verify: the adapter unit tests, the key-safety tests, which key names are bound (secret_status) and, if a key is
+configured, the model with one short call (report outcome and latency, never the key). Report what you verified.
 ```
 
 #### B1c. Tools, persona and spoken codes
@@ -265,7 +280,7 @@ part ("mille e uno" is 1001, "quattromilaottocentoventuno" is 4821, "venti uno d
 ("emme quarantadue", "M42" and "M0042" all become M-0042), the only form the erp accepts. Add
 unit tests for these.
 Verify with the test script and the fictitious test data of B1a: a few turns in MOCK mode and, if
-the key is bound, with the model, including one identification and one refused request. Report
+a key is configured, with the model, including one identification and one refused request. Report
 what you verified.
 ```
 
@@ -403,8 +418,10 @@ sent to the erp, newest first, as cards with tool, request, short readable respo
 (ok, refused, not found, network error, with a word and a colour) and the latency measured by
 the browser. This is the real traffic between the two apps.
 A "Settings" panel opened by a button: a form bound to v1/settings for every setting, the lines
-"model key configured: yes/no" and MOCK when active, NO field for the key, "Test model" with
-outcome and latency, Save that refetches. Read greeting, agent name, company and language from
+"model key configured: yes/no" with its source (env, ui or none), whether the current base URL
+receives it, and MOCK when active; the write-only key field of B1b (type a key and save, or clear it;
+the value is never shown again, never logged and never kept in the page state after saving); "Test
+model" with outcome and latency, Save that refetches. Read greeting, agent name, company and language from
 v1/settings. Accessible: landmarks, one h1, labelled controls, visible focus, aria-live on the
 transcript, narrow mobile width. Show every text as plain text, never as HTML. Build, redeploy
 with your own tool, then run in text a call as customer (EF-TRK-0001 and 20121, parcel status,
@@ -417,8 +434,10 @@ CL-1001), check that the erp console shows the same calls, and report.
 ```text
 Add the provider voice, the default voice mode, through an audio adapter chosen by the audio provider type
 setting. The audio base URL, models and voice are settings (B4a, B4b); the key is PROVIDER_AUDIO_API_KEY or, if empty,
-PROVIDER_API_KEY, already bound, never read, printed or written, and it goes to the audio base URL only under the
-key-safety rule of B1b (official hosts of the audio provider type: DashScope, OpenAI, Google). Protocols:
+PROVIDER_API_KEY, or the key typed in the Settings page; it is never read, printed or written, and it goes to
+the audio base URL only under the key-safety rule of B1b (official hosts of the audio provider type: DashScope,
+OpenAI, Google). Bind to v1/asr and v1/tts (and to v1/settings for test_voice) only the key names that have a
+value, checked with secret_status, with secret_bind as in B1b. Protocols:
 - dashscope (verified live): synthesis is a POST to <audio base URL>/services/audio/tts/SpeechSynthesizer with
   Bearer key and body {model, input: {text, voice, format: "mp3", language_hints: [two-letter code], rate}},
   answering output.audio.url (valid 24 hours). Recognition is a POST to <audio base URL>/services/aigc/
@@ -483,8 +502,10 @@ Review your own work and fix what you find, then redeploy with your tool and re-
 endpoint answers 200 or a clear JSON error, never 500; no datetime or Decimal in JSON; no Redis
 SCAN; no credential in sources, files or answers; no action of this app calls the erp. Run these
 scenarios with the test script that plays the page's role (and the first three also in the
-browser), in MOCK mode first. Verify on a clean installation that ERP contains only the demo fixtures,
-both provider base URLs and the model fields are empty, and neither provider key is configured. Run
+browser), in MOCK mode first. Before the MOCK run, check that the ERP contains only the demo fixtures
+and that both provider base URLs and the model fields are empty, so v1/settings read reports MOCK true; a
+key already set in Env is expected and does not matter, because without a base URL the agent stays in MOCK
+mode. Run
 the real-model scenarios only after the installer has entered their own settings and key, and
 report the two runs separately with the reply and the erp requests of each:
 1) opening hours answered without identification; 2) "where is my parcel?" starts the
@@ -531,8 +552,8 @@ the identification scenarios.
 
 ```text
 The provider is not seen as configured although the key is in Env (key configured false, MOCK on). Check that
-the name PROVIDER_API_KEY is bound to v1/turn and v1/settings with action-add-secret (a name typed in Env but
-not bound never reaches the action), redeploy, and confirm with v1/settings read and test_model. Never read or
+with secret_status that PROVIDER_API_KEY has a value and is bound to v1/turn and v1/settings; if not bound, bind
+it with secret_bind (a name typed in Env but not bound never reaches the action), redeploy, and confirm with v1/settings read and test_model. Never read or
 print the key.
 ```
 
@@ -608,7 +629,9 @@ call starts anonymous) and report briefly.
   documentation.
 - Claude and Gemini adapters are prepared from the providers' documentation and verified offline; run them
   live only with a key of that provider.
-- Enter provider keys only in the Env panel of the installation that uses them (see
-  [README.md](README.md)). Keep keys, private endpoints, real records, and data from the author's
+- Enter provider keys only in the installation that uses them, in the app's Env panel or in the
+  write-only key field of the Settings page (see [README.md](README.md)), never in a prompt. Keep keys, private endpoints, real records, and data from the author's
   Demo profile out of shared prompts, seed files and verification reports. The staff numbers and
-  passcodes in these prompts are fictitious demo fixtures.
+  passcodes in these prompts are fictitious demo fixtures. Their plain SHA-256 hash is recovered at
+  once for a four-digit code: acceptable only for fictitious values; a real system needs a salted, slow
+  hash and a real verification channel.

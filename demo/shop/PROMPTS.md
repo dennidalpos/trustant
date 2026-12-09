@@ -18,9 +18,11 @@ confirms, GET reads an order; payment is SIMULATED: test card 4242 4242 4242 424
 4000 0000 0000 0002 declined, bank transfer and cash on delivery stay pending; store no card
 number beyond the last 4 digits; decrement stock); v1/status (db, s3 and redis state and the
 latest calls from the log). Admin area with opaque Redis sessions (auth_setup); record every
-session token also in one Redis set under REDIS_PREFIX (added at login, removed at logout) so
-the sessions can be revoked later without SCAN or KEYS: v1/admin-login
-(if no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
+session token also in one Redis set under REDIS_PREFIX (added at login, removed at logout or
+when the session is found expired, so the set does not grow without bound) so the sessions can
+be revoked later without SCAN or KEYS: v1/admin-login (a GET answers {has_admin, bootstrap}:
+has_admin true once an admin exists, bootstrap true while the next POST creates the admin; if
+no admin exists the first sign-in creates it, password hashed with bcrypt), v1/admin-me,
 v1/admin-logout, v1/admin-products (list, create, update, delete), v1/admin-images (upload a
 product image as base64 to the public S3_WEB bucket, png/jpeg/webp only, 700 KB max decoded:
 the gateway rejects request bodies above 1 MiB before the action runs, so the client must
