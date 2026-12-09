@@ -150,13 +150,13 @@ in this register, are no longer tracked and were removed from it. So are
 |---|---|---|
 | `web/trustant-head.png` | `6843d0682cbfb3deee6439bdb8211adb24b2a61b5b7e82a5c4eb7643c77a0540` | First-party Trustant mark (hexagon with a T). Confirmed by the owner. |
 | `web/trustant-logo.svg` | `4634c3087e71f577325131fab2dd4faa285f1d6a679d66bd563b982c93a4990b` | First-party Trustant artwork, confirmed by the owner. |
-| `web/favicon.ico` | `5cc2560eddb2d9f841e425f3dfc701a47b0fedf3d2b969730bcead80bfee06e6` | First-party project asset, confirmed by the owner. |
+| `web/favicon.ico` | `2fbe24d9549c597d3ef7bd777bce12d27043a7e99cc40db3ef827643b8241424` | First-party project asset, confirmed by the owner. Re-encoded on 2026-12-09 (favicon: 16/32/48 px; logos: 256-colour PNG, visually identical) to shrink the page; content and use unchanged. |
 | `spec/git-pull-flow.svg` | `e565c6ced55777c900e0705d05e965b78aa2062ff9ce22fb055d3f9f116c270e` | First-party diagram of the project, confirmed by the owner. |
 | `spec/trustant-auth-flow.svg` | `d3fd788f4551af8551fecca55f87692253633d07143f01a84aae6cb1a5000b55` | First-party diagram of the project, confirmed by the owner. |
 | `spec/trustant-code-integration.svg` | `82ec9ac5cefd329ecb1994147da56cc2314b754ae473fa4e7c66705584ef22f4` | First-party diagram of the project, confirmed by the owner. |
-| `web/ollama-head.png` | `c1f0bce3a7363d8030142943098889466f5bb21d67759963ece662a73ab6f105` | Logo of Ollama. Third-party mark of its owner; shown only to identify the Ollama Cloud option. No rights over it are granted by this project's license. |
-| `web/regolo-head.png` | `dc654fa1a66ee1919d4656b67723c81dd80bc65bbebb09001a2d6cdb8a7efadb` | Logo of Regolo.AI. Third-party mark of its owner; shown only to identify the Regolo.AI option. No rights over it are granted by this project's license. |
-| `web/privateai-head.png` | `8e428a3e82ddee0e13b0f0ed7e008f81ec5bf50eb93294b2ab8b0f06bfd57411` | Wordmark "Private AI" with a drawing of a device. Shown to identify the Private AI option. The author and source are not recorded in the repository; treated as a third-party mark, with no rights granted by this project's license, until the owner records its author. |
+| `web/ollama-head.png` | `a7924537e2887706baeba1556fa976d72576cc7f90265ff66ed2bb4cf6583825` | Logo of Ollama. Third-party mark of its owner; shown only to identify the Ollama Cloud option. No rights over it are granted by this project's license. Re-encoded on 2026-12-09 (favicon: 16/32/48 px; logos: 256-colour PNG, visually identical) to shrink the page; content and use unchanged. |
+| `web/regolo-head.png` | `d134adfc9f3361d8780394d13ff4e010f3bc6b3f5f88670f86cbaeae31a05beb` | Logo of Regolo.AI. Third-party mark of its owner; shown only to identify the Regolo.AI option. No rights over it are granted by this project's license. Re-encoded on 2026-12-09 (favicon: 16/32/48 px; logos: 256-colour PNG, visually identical) to shrink the page; content and use unchanged. |
+| `web/privateai-head.png` | `91abf5bdcfe2230ed51f267c49d5164f343f3c00d53fa803605e9fccb46c35b8` | Wordmark "Private AI" with a drawing of a device. Shown to identify the Private AI option. The author and source are not recorded in the repository; treated as a third-party mark, with no rights granted by this project's license, until the owner records its author. Re-encoded on 2026-12-09 (favicon: 16/32/48 px; logos: 256-colour PNG, visually identical) to shrink the page; content and use unchanged. |
 
 ## Artwork reviewed on 2026-11-25
 
