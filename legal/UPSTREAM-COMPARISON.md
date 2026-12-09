@@ -2337,7 +2337,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 642 commits upstream lacks, upstream has 98 the fork lacks.
+- Merge base `b901510`; the fork has 645 commits upstream lacks, upstream has 98 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2382,7 +2382,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
 | `LICENSE` | M | +75/-17 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 16 more |
 | `NOTICE` | M | +22591/-1507 |  | 274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 24 more |
-| `README.md` | M | +81/-301 |  | 34a15f09 2026-12-09 Docs: operations runbook<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 50 more |
+| `README.md` | M | +81/-301 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>34a15f09 2026-12-09 Docs: operations runbook<br>... and 51 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +50/-0 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>... and 1 more |
@@ -2413,7 +2413,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
 | `debug.go` | M | +50/-37 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 1 more |
 | `debug_test.go` | A | +166/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive |
-| `demo/centralino/PROMPTS.md` | A | +643/-0 |  | d0ba5414 2026-12-09 Demo centralino: imperative ticket confirmations and no false ticket claims in B3<br>9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>... and 16 more |
+| `demo/README.md` | A | +39/-0 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts |
+| `demo/centralino/PROMPTS.md` | A | +650/-0 |  | aa2b98d6 2026-12-09 Demo centralino: unique tracking codes, valid seed emails, clear refusal wording<br>d0ba5414 2026-12-09 Demo centralino: imperative ticket confirmations and no false ticket claims in B3<br>... and 17 more |
 | `demo/centralino/README.md` | A | +481/-0 |  | d0ba5414 2026-12-09 Demo centralino: imperative ticket confirmations and no false ticket claims in B3<br>9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>... and 19 more |
 | `demo/guide/PROMPTS.md` | A | +31/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>... and 4 more |
 | `demo/guide/README.md` | A | +40/-0 |  | 96b0ae3b 2026-11-30 Fix the demo guide and shop prompts after a hands-on audit<br>1ee14757 2026-11-29 Limit the Demo guide to the two Trustant catalog starters<br>... and 6 more |
@@ -2422,7 +2423,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
 | `dockerfile_test.go` | M | +34/-0 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
-| `docs/README.md` | A | +39/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 4 more |
+| `docs/README.md` | A | +40/-0 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>34a15f09 2026-12-09 Docs: operations runbook<br>... and 5 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 8 more |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
