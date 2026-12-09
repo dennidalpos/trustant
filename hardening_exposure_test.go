@@ -17,6 +17,7 @@ package main
 
 import (
 	"compress/gzip"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -25,6 +26,8 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/coder/websocket"
 )
 
 func TestApplicationActionRejectsDotSegments(t *testing.T) {
@@ -146,6 +149,35 @@ func TestSilentProxyKeepsHostAndForwardingHeaders(t *testing.T) {
 	newSilentProxy("127.0.0.1:1").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://vite.example.test/", nil))
 	if rec.Code != http.StatusBadGateway || rec.Body.Len() != 0 {
 		t.Fatalf("unavailable backend: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+// Vite HMR and the assistant upgrade to WebSocket through these proxies.
+func TestLoopbackProxiesPassWebSocketUpgrades(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"vite-hmr"}, InsecureSkipVerify: true})
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		_ = conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"connected"}`))
+	}))
+	defer backend.Close()
+	target := strings.TrimPrefix(backend.URL, "http://")
+	for name, proxy := range map[string]http.Handler{"vite": newSilentProxy(target), "truacp": newAssistantProxy(target)} {
+		front := httptest.NewServer(proxy)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(front.URL, "http"), &websocket.DialOptions{Subprotocols: []string{"vite-hmr"}})
+		if err != nil {
+			t.Errorf("%s: dial through proxy: %v", name, err)
+		} else {
+			if _, data, err := conn.Read(ctx); err != nil || string(data) != `{"type":"connected"}` {
+				t.Errorf("%s: read %q, %v", name, data, err)
+			}
+			conn.CloseNow()
+		}
+		cancel()
+		front.Close()
 	}
 }
 
