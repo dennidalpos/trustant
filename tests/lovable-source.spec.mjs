@@ -19,7 +19,7 @@ import { test, expect } from "@playwright/test";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Add App offers "Lovable project repo": a repository field that also takes a
+// Add App offers an "Import from Lovable" mode (#263): a repository field that also takes a
 // GitHub URL and @branch, a warning dialog, source "lovable" in POST /api/repo,
 // and the import report in the result dialog (spec/21-lovable.md).
 const origin = "http://trustant.example.test";
@@ -64,7 +64,7 @@ async function openAddApp(page, onRepo) {
   await page.goto(`${origin}/applist.html`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.showAddModal());
-  await page.getByText("Lovable project repo").waitFor();
+  await page.locator('[data-add-app-mode="lovable"]').waitFor();
   return created;
 }
 
@@ -79,10 +79,10 @@ test("the Lovable source takes a URL with a branch and sends source lovable", as
       },
     }),
   );
-  // Lovable is never preselected: with no published starter the form still
-  // opens on "My Application Starter".
+  // The modal opens on New application: with no published starter the form
+  // is on "My Application Starter".
   await expect(page.locator("#appName")).toHaveValue("myapp");
-  await page.getByText("Lovable project repo").click();
+  await page.locator('[data-add-app-mode="lovable"]').click();
   await expect(page.locator("#lovableStarterIntro")).toBeVisible();
   await expect(page.locator("#ownStarterIntro")).toBeHidden();
   await page.getByRole("button", { name: "Understood" }).click();
@@ -117,7 +117,7 @@ test("a repository that is not a Lovable project is reported, escaped", async ({
       body: "Not a Lovable project: <b>no markers</b>",
     }),
   );
-  await page.getByText("Lovable project repo").click();
+  await page.locator('[data-add-app-mode="lovable"]').click();
   await page.getByRole("button", { name: "Understood" }).click();
   await page.locator("#appRepo").fill("someone/plain-app");
   await page.locator("#addAppForm button[type=submit]").click();

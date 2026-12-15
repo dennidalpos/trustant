@@ -17,7 +17,7 @@ package main
 
 // Lovable project import (issue #246, spec/21-lovable.md).
 //
-// "Lovable project repo" in Add App clones a Lovable (TanStack Start SSR)
+// "Import from Lovable" in Add App clones a Lovable (TanStack Start SSR)
 // repository and converts it so it runs as a Trustant app. The conversion is
 // split in two:
 //

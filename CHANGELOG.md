@@ -43,6 +43,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- Add App has an **Import from Lovable** button beside New application and From
+  a template, always shown, instead of the "Lovable project repo" starter row;
+  each form keeps what you typed when you switch (upstream #263).
 - The editor loads xterm (about 0.5 MB) only when the terminal opens, through
   the new `web/js/load-resource.js` shared with the application list.
 - Clean asks for confirmation: it removes `node_modules` and stops the preview
