@@ -169,6 +169,28 @@ func TestManagedAppAgentsPreservesExistingNotesWithoutDuplication(t *testing.T) 
 	}
 }
 
+// Text written above the managed block moves under App-local notes instead of
+// being dropped, and a second merge changes nothing (upstream 6745ffba, #22).
+func TestManagedAppAgentsKeepsTextAboveTheBlock(t *testing.T) {
+	block := managedAppAgentsContent()
+	notes := "\n## App-local notes\n\n"
+	for sent, want := range map[string]string{
+		"above\n\n" + block:                                       block + notes + "above\n",
+		"above\n\n" + block + notes + "below\n":                   block + notes + "above\n\nbelow\n",
+		"above\n" + block + "below\n":                             block + notes + "above\n\nbelow\n",
+		"## App-local notes\n\nabove\n" + block + notes + "below": block + notes + "above\n\nbelow\n",
+		block + notes + "below\n":                                 block + notes + "below\n",
+	} {
+		if got := mergeManagedAppAgents(sent); got != want {
+			t.Errorf("merge of %q:\n got %q\nwant %q", sent, got, want)
+			continue
+		}
+		if again := mergeManagedAppAgents(want); again != want {
+			t.Errorf("a second merge changed the file: %q", again)
+		}
+	}
+}
+
 // When a supported Vite config imports and invokes Agentic React, the standard
 // project MCP config includes the Vite-served endpoint as eager HTTP for Pi.
 func TestGenerateProjectAssetsAddsAgenticReactWhenViteConfigOptsIn(t *testing.T) {

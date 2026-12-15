@@ -263,7 +263,7 @@ UPSTREAM_COMMITS = {
     "a592a653": ("not ported", "Files panel edits files in the window and deletes them from the tree (#22); belongs to the Files panel redesign, not ported."),
     "9e3f2b6e": ("not ported", "spec/3-app.md link to the Files section of the redesign (#22); not ported with it."),
     "3cff172b": ("not ported", "Code tab: files and editor beside the Chat with their own themes (#22); built on the panel workspace of 99eaccf8, not ported."),
-    "6745ffba": ("not ported", "Code tab indentation, plus a fix in mergeManagedAppAgents: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22). The fork's configure_assets.go still drops that text; the backend fix applies on its own and could be ported separately: triage only (2026-12-16)."),
+    "6745ffba": ("partly ported", "Only the mergeManagedAppAgents fix: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22; ported 2026-12-16 to the fork's configure_assets.go, configure_assets_test.go and spec/4-launch.md). The Code tab indentation does not apply: the fork has no Code tab."),
     "86e04672": ("ported", "acp bump to 520da7a: a template step is marked run only when it really ran, its empty placeholder is dropped, Run controls wait for a live turn and the activity bar clears on return or idle reconnect (#315; ported 2026-12-16 into the vendored acp/). The pi-acp half (f4af654: wait across willRetry for agent_settled) was already equivalent in the fork's acp/pi-acp; spec/315-notebook-run-state.md and spec/notebook.md are upstream's issue notes and are not copied."),
 }
 

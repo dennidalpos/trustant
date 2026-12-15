@@ -384,7 +384,9 @@ What launch writes into `<workbenchdir>/<app>/` is:
   attempted when the Pi session starts;
 - `AGENTS.md` — the Trustant-managed instruction block. The long assistant
   guidance is folded into the managed
-  block. Existing app-local notes outside the markers are preserved.
+  block. Existing app-local notes outside the markers are preserved: the
+  block always comes first, and text found above it moves under "App-local
+  notes", before the notes already there (upstream 6745ffba).
   `CLAUDE.md` is **not** generated: launch links it to `AGENTS.md`
   (see [13-gitignore.md](13-gitignore.md));
 - `.openserverless-contract.md` — the short critical action/DB recovery
@@ -876,7 +878,7 @@ assistant guidance folded into its managed block). `CLAUDE.md` is a symlink to
 it and `.claude` a symlink to `.agents`, so Pi, Codex, and Claude Code read the
 same instructions and the same skills. If an app already has `AGENTS.md`,
 Trustant updates only its managed block and preserves app-local notes below
-it. The action tools come from the
+it; text written above the block moves below it instead of being dropped. The action tools come from the
 `openserverless` MCP server, not from an embedded `tools/` folder.
 
 `.mcp.json` is written in credential-free standard `mcpServers` form (see "MCP servers"

@@ -74,6 +74,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Text written above the Trustant-managed block of an app's `AGENTS.md` is
+  kept under "App-local notes" when the block is refreshed, instead of being
+  dropped (upstream 6745ffba).
 - TruACP templates no longer mark a step Run when nothing ran: a cancelled,
   refused or empty turn fails the step and stops Run all, Run is disabled while
   a turn is live, and the activity bar no longer sticks on "Working" after a
