@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (38 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 3, not applicable 12, not ported 40, partly ported 2, ported 16, untriaged 37.
+Summary: equivalent 4, not applicable 16, not ported 72, partly ported 2, ported 16.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -96,45 +96,45 @@ Summary: equivalent 3, not applicable 12, not ported 40, partly ported 2, ported
 | `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | not ported | uninstall.sh/uninstall.ps1 and spec/uninstall.md (#300): they check upstream's main/ layout, run start -k and start -c (trumcp deregistration) and delete the checkout; the fork has the flat layout, no -c and no MCP server, so they would need adapting: triage only (owner decision, 2026-12-09, #291). |
 | `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | not ported | start.sh/start.ps1 open the browser only after trumcp --up has finished (#300); refines 873676a7's browser opener, which the fork does not have, and the fork has no trumcp: triage only (owner decision, 2026-12-09, #291). |
 | `c1002b09` | 2026-12-09 | removed old image.png | not applicable | Removes image.png added by 1c445ef1; the fork never had it. |
-| `f3910a29` | 2026-11-18 | Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (#230) | untriaged |  |
+| `f3910a29` | 2026-11-18 | Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (#230) | not ported | Trustant never uses MongoDB: drops the MongoDB MCP server, action_add_mongodb, the Mongo checker rules and prompt guidance in favour of PostgreSQL JSONB or Redis (#230; with acp c0e75b4 and mcp bf184de). A product decision across about 30 files (image, prompts, acp, mcp, legal); the fork still ships MongoDB support: triage only (2026-12-16). |
 | `080f6b1b` | 2026-12-03 | Add App: Import from Lovable button instead of the starter radio (#263) | ported | Add App: Import from Lovable is a mode button beside New application and From a template, always visible, instead of the "Lovable project repo" starter row; the starter and Lovable forms keep their own drafts (#263; ported 2026-12-16 to the fork's web/applist.html, applist_lovable_test.go, tests/lovable-source.spec.mjs, spec/1-applist.md, spec/21-lovable.md and spec/github.md). |
 | `1fbd3767` | 2026-12-03 | Add App: shrink the mode button subtitles so they don't overflow (#263) | ported | Add App mode button subtitles are small, not uppercase, and wrap (#263; ported 2026-12-16 to web/applist.html and spec/1-applist.md). |
-| `72ae7883` | 2026-11-30 | Add Test Suite workflow running trustant-testsuite against a branch (#253) | untriaged |  |
-| `954778e3` | 2026-11-30 | testsuite: use start.sh -n, it already runs setup.sh and would block on run.sh (#253) | untriaged |  |
-| `74b99dee` | 2026-11-30 | testsuite: drop the temporary push trigger used for validation (#253) | untriaged |  |
-| `aea8ec56` | 2026-12-10 | testsuite: follow the main/ layout for truserverless.txt and .env (#253) | untriaged |  |
-| `99eaccf8` | 2026-12-08 | Workbench: icon sidebars and a panel workspace (#286, phase A) | untriaged |  |
-| `d97c21dd` | 2026-12-08 | Data browsers: PostgreSQL, Redis, Milvus, Web, Data as MCP Apps and panels (#286, phase B) | untriaged |  |
-| `a688a543` | 2026-12-08 | Workbench: data browsers as tabs of the Chat panel (#286) | untriaged |  |
-| `0f9c0952` | 2026-12-08 | Workbench: Chat tab strip in the chat header gray (#286) | untriaged |  |
-| `5396ed4f` | 2026-12-10 | Data browsers: review fixes (#286) | untriaged |  |
-| `72dcaccb` | 2026-12-10 | Workbench: white frame of borderless bars, right rail full height (#286) | untriaged |  |
-| `bb9c5661` | 2026-12-10 | Workbench: light and dark mode (#286) | untriaged |  |
-| `1f86848f` | 2026-12-10 | Workbench: neutral greys instead of blue-greys (#286) | untriaged |  |
-| `c174aa68` | 2026-12-10 | Workbench: light/dark toggle at the end of the left rail (#286) | untriaged |  |
-| `4f4ffa68` | 2026-12-10 | acp: chat in neutral greys (#286) | untriaged |  |
-| `fc3c29e1` | 2026-12-10 | Chat and data browsers: selection and message backgrounds grey (#286) | untriaged |  |
-| `b45e2077` | 2026-12-10 | Workbench: remember the theme in a cookie too (#286) | untriaged |  |
-| `c4fffcba` | 2026-12-11 | Review fixes: Redis reply byte budget, tutorial test theme step (#286) | untriaged |  |
-| `eac42a7c` | 2026-12-11 | Data browsers: primary and danger buttons keep their fill on hover (#286) | untriaged |  |
-| `0d7556ff` | 2026-12-11 | Data browsers: re-review fixes (#286) | untriaged |  |
-| `37002bb9` | 2026-12-11 | Data browsers: never cancel a write at the PostgreSQL row cap (#286) | untriaged |  |
-| `ed86a189` | 2026-12-10 | start.sh: silence the missing ha.pid error in kill_stale_vms | untriaged |  |
-| `b7bffc28` | 2026-12-13 | uninstall | untriaged |  |
-| `737cbbce` | 2026-12-13 | save | untriaged |  |
-| `fbc7c0ae` | 2026-12-13 | setup-ssl.sh: wildcard certificate through Cloudflare (#309) | untriaged |  |
-| `a84031aa` | 2026-12-13 | Move setup-ssl.sh to util/ (#309) | untriaged |  |
-| `0537607d` | 2026-11-21 | Files viewer: always show the current disk state (#22) | untriaged |  |
-| `07115da9` | 2026-12-13 | Files panel: discard stale responses, keep scroll on Refresh (#22) | untriaged |  |
-| `675f84b8` | 2026-12-13 | Files panel: move the script to js/files-panel.js, run node tests in CI (#22) | untriaged |  |
-| `7de4972b` | 2026-12-13 | Files panel: mark files with a circle, folders keep the arrows (#22) | untriaged |  |
-| `4cbe3add` | 2026-12-13 | Files panel: only the tree; file content opens in a themed window (#22) | untriaged |  |
-| `bdc6a4ae` | 2026-12-13 | Files listing: tree order, files under their own directory (#22) | untriaged |  |
-| `a592a653` | 2026-12-13 | Files panel: edit files in the window, delete them from the tree (#22) | untriaged |  |
-| `9e3f2b6e` | 2026-12-13 | Spec: fix the reference to the Files section (#22) | untriaged |  |
-| `3cff172b` | 2026-12-13 | Code tab: files and editor beside the Chat, with its own themes (#22) | untriaged |  |
-| `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | untriaged |  |
-| `6b7718e1` | 2026-12-14 | Redis browser: list the app's keys inside its prefix (#312) | untriaged |  |
+| `72ae7883` | 2026-11-30 | Add Test Suite workflow running trustant-testsuite against a branch (#253) | not ported | Test Suite workflow that runs the external trustant-testsuite repository against a branch (#253); the fork has its own CI and does not use that repository: triage only (2026-12-16). |
+| `954778e3` | 2026-11-30 | testsuite: use start.sh -n, it already runs setup.sh and would block on run.sh (#253) | not ported | Test Suite workflow uses start.sh -n (#253); belongs to 72ae7883, not ported. |
+| `74b99dee` | 2026-11-30 | testsuite: drop the temporary push trigger used for validation (#253) | not ported | Test Suite workflow drops its temporary push trigger (#253); belongs to 72ae7883, not ported. |
+| `aea8ec56` | 2026-12-10 | testsuite: follow the main/ layout for truserverless.txt and .env (#253) | not applicable | Test Suite workflow follows the main/ layout for truserverless.txt and .env (#253); the fork has neither the workflow nor the main/ layout. |
+| `99eaccf8` | 2026-12-08 | Workbench: icon sidebars and a panel workspace (#286, phase A) | not ported | Workbench phase A: icon sidebars and a panel workspace replacing the editor layout (#286); a UI redesign of app.html and the CSS that the later data browsers, Files panel and Code tab build on: triage only (2026-12-16). |
+| `d97c21dd` | 2026-12-08 | Data browsers: PostgreSQL, Redis, Milvus, Web, Data as MCP Apps and panels (#286, phase B) | not ported | Data browsers phase B: PostgreSQL, Redis, Milvus, Web and Data (S3) browsers served as MCP Apps and panels (#286); they run on the MCP view host of the MCP server (#266/#268), which the fork does not have (owner decision, 2026-12-08). |
+| `a688a543` | 2026-12-08 | Workbench: data browsers as tabs of the Chat panel (#286) | not ported | Data browsers as tabs of the Chat panel (#286); depends on 99eaccf8 and d97c21dd, not ported. |
+| `0f9c0952` | 2026-12-08 | Workbench: Chat tab strip in the chat header gray (#286) | not ported | Chat tab strip colour in the panel workspace (#286); depends on 99eaccf8, not ported. |
+| `5396ed4f` | 2026-12-10 | Data browsers: review fixes (#286) | not ported | Review fixes of the data browsers (Redis, S3, view host) (#286); depends on d97c21dd, not ported. |
+| `72dcaccb` | 2026-12-10 | Workbench: white frame of borderless bars, right rail full height (#286) | not ported | Panel workspace frame and full-height right rail (#286); depends on 99eaccf8, not ported. |
+| `bb9c5661` | 2026-12-10 | Workbench: light and dark mode (#286) | not ported | Light and dark mode for the workbench, the data browsers and the acp chat (acp a31d803) (#286); written for the panel workspace of 99eaccf8, so it would need rewriting for the fork's layout: triage only (2026-12-16). |
+| `1f86848f` | 2026-12-10 | Workbench: neutral greys instead of blue-greys (#286) | not ported | Neutral greys instead of blue-greys in the workbench and data browsers (#286); depends on 99eaccf8 and d97c21dd, not ported. |
+| `c174aa68` | 2026-12-10 | Workbench: light/dark toggle at the end of the left rail (#286) | not ported | Light/dark toggle at the end of the left rail (#286); depends on bb9c5661 and the panel workspace, not ported. |
+| `4f4ffa68` | 2026-12-10 | acp: chat in neutral greys (#286) | not ported | acp gitlink bump to 98c7392: the chat in neutral greys (#286); belongs to the theme work of bb9c5661, not ported into the vendored acp/. |
+| `fc3c29e1` | 2026-12-10 | Chat and data browsers: selection and message backgrounds grey (#286) | not ported | Grey selection and message backgrounds in the chat (acp 8a6d7b0) and data browsers (#286); belongs to the theme work, not ported. |
+| `b45e2077` | 2026-12-10 | Workbench: remember the theme in a cookie too (#286) | not ported | The workbench theme is remembered in a cookie too (#286); depends on bb9c5661, not ported. |
+| `c4fffcba` | 2026-12-11 | Review fixes: Redis reply byte budget, tutorial test theme step (#286) | not ported | Review fixes: Redis reply byte budget, tutorial test theme step (#286); depends on d97c21dd and bb9c5661, not ported. |
+| `eac42a7c` | 2026-12-11 | Data browsers: primary and danger buttons keep their fill on hover (#286) | not ported | Data browser buttons keep their fill on hover (#286); depends on d97c21dd, not ported. |
+| `0d7556ff` | 2026-12-11 | Data browsers: re-review fixes (#286) | not ported | Re-review fixes of the data browsers (#286); depends on d97c21dd, not ported. |
+| `37002bb9` | 2026-12-11 | Data browsers: never cancel a write at the PostgreSQL row cap (#286) | not ported | PostgreSQL browser never cancels a write at the row cap (#286); depends on d97c21dd, not ported. |
+| `ed86a189` | 2026-12-10 | start.sh: silence the missing ha.pid error in kill_stale_vms | not applicable | Silences the missing ha.pid error in kill_stale_vms; the fork did not port kill_stale_vms (see 8db31df5). |
+| `b7bffc28` | 2026-12-13 | uninstall | not ported | uninstall.sh also purges truserverless, ~/.ops and ~/.local/bin/ops on Linux, and the mcp gitlink moves to bf184de (MongoDB removal, see f3910a29); the fork has no uninstall scripts (see 9ad1008c) and keeps MongoDB: triage only (2026-12-16). |
+| `737cbbce` | 2026-12-13 | save | not applicable | acp gitlink change only; the fork vendors acp/ (see the acp section). |
+| `fbc7c0ae` | 2026-12-13 | setup-ssl.sh: wildcard certificate through Cloudflare (#309) | not ported | setup-ssl.sh: a wildcard certificate through Cloudflare DNS for the Trustant domain, with spec/309-setup-ssl.md and a script test (#309); a self-contained script the fork could take if it uses its own domain on Cloudflare: triage only (2026-12-16). |
+| `a84031aa` | 2026-12-13 | Move setup-ssl.sh to util/ (#309) | not applicable | Moves setup-ssl.sh to util/ (#309); the fork has neither the script nor util/. |
+| `0537607d` | 2026-11-21 | Files viewer: always show the current disk state (#22) | equivalent | Files viewer no-store responses: the fork sends Cache-Control: no-store for the file tree on its own (47fd99b1). Not in the fork: Refresh re-syncing the open file, and listing node_modules/dist/build without descending (the fork skips them) (#22). |
+| `07115da9` | 2026-12-13 | Files panel: discard stale responses, keep scroll on Refresh (#22) | not ported | Files viewer discards stale responses and keeps the scroll position on Refresh (#22); applicable to the fork's viewer on its own, not ported: triage only (2026-12-16). |
+| `675f84b8` | 2026-12-13 | Files panel: move the script to js/files-panel.js, run node tests in CI (#22) | not ported | Moves the Files panel script to js/files-panel.js and adds a node-tests CI workflow (#22); the panel belongs to the later Files redesign, and the fork's CI already runs its node tests (1f614636). |
+| `7de4972b` | 2026-12-13 | Files panel: mark files with a circle, folders keep the arrows (#22) | not ported | Files panel marks files with a circle (#22); belongs to the Files panel redesign, not ported. |
+| `4cbe3add` | 2026-12-13 | Files panel: only the tree; file content opens in a themed window (#22) | not ported | Files panel shows only the tree; file content opens in a themed window (#22); belongs to the Files panel redesign, not ported. |
+| `bdc6a4ae` | 2026-12-13 | Files listing: tree order, files under their own directory (#22) | not ported | GET /api/files lists entries in tree order (treeLess: each directory followed by its own contents) instead of directories first (#22); made for the redesigned panel, the fork's viewer builds its tree from the old order: triage only (2026-12-16). |
+| `a592a653` | 2026-12-13 | Files panel: edit files in the window, delete them from the tree (#22) | not ported | Files panel edits files in the window and deletes them from the tree (#22); belongs to the Files panel redesign, not ported. |
+| `9e3f2b6e` | 2026-12-13 | Spec: fix the reference to the Files section (#22) | not ported | spec/3-app.md link to the Files section of the redesign (#22); not ported with it. |
+| `3cff172b` | 2026-12-13 | Code tab: files and editor beside the Chat, with its own themes (#22) | not ported | Code tab: files and editor beside the Chat with their own themes (#22); built on the panel workspace of 99eaccf8, not ported. |
+| `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | not ported | Code tab indentation, plus a fix in mergeManagedAppAgents: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22). The fork's configure_assets.go still drops that text; the backend fix applies on its own and could be ported separately: triage only (2026-12-16). |
+| `6b7718e1` | 2026-12-14 | Redis browser: list the app's keys inside its prefix (#312) | not ported | Redis browser lists the app's keys inside its prefix (#312); depends on the data browsers of d97c21dd, not ported. |
 | `86e04672` | 2026-12-15 | TruACP templates: steps marked Run without running (#315) | ported | acp bump to 520da7a: a template step is marked run only when it really ran, its empty placeholder is dropped, Run controls wait for a live turn and the activity bar clears on return or idle reconnect (#315; ported 2026-12-16 into the vendored acp/). The pi-acp half (f4af654: wait across willRetry for agent_settled) was already equivalent in the fork's acp/pi-acp; spec/315-notebook-run-state.md and spec/notebook.md are upstream's issue notes and are not copied. |
 
 ## `acp/`
@@ -2380,7 +2380,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 656 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 658 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2548,7 +2548,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +62/-27 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 24 more |
 | `legal/deps.py` | M | +114/-28 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +508/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>c233d2db 2026-12-16 TruACP: a template step is run only when it really ran (upstream #315)<br>... and 38 more |
+| `legal/upstream_compare.py` | A | +545/-0 |  | 3dd3e6b1 2026-12-16 Legal: triage the 37 remaining upstream commits (to 2026-12-15)<br>81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>... and 39 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
