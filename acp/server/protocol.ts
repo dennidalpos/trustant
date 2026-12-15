@@ -94,6 +94,16 @@ export interface PromptRequest {
 	content: PromptContent[];
 }
 
+/**
+ * POST /api/session/prompt response. `stopReason` is the agent's ACP stop
+ * reason: template steps read it so a cancelled prompt is not counted as run
+ * (trustant/trustant#315).
+ */
+export interface PromptResponse {
+	ok: true;
+	stopReason: string;
+}
+
 /** POST /api/session/cancel */
 export interface CancelRequest {
 	sessionId: string;

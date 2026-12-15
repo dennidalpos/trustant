@@ -657,11 +657,15 @@ export class AcpClient {
 
 	/**
 	 * Send a message to the agent in a specific session.
+	 *
+	 * Resolves with the agent's stop reason. Callers that only need completion
+	 * can ignore it; template steps use it so a cancelled prompt is not marked
+	 * run (trustant/trustant#315).
 	 */
 	async sendPrompt(
 		sessionId: string,
 		content: PromptContent[],
-	): Promise<void> {
+	): Promise<string> {
 		const connection = this.requireConnection();
 
 		this.handler.resetUpdateCount();
@@ -715,10 +719,12 @@ export class AcpClient {
 					);
 				}
 			}
+			return promptResult.stopReason;
 		} catch (error: unknown) {
-			if (isEmptyResponseError(error) || isUserAbortedError(error)) {
-				return;
-			}
+			// These stay non-fatal for the chat, but are reported as what they
+			// are so a template step is not marked run.
+			if (isUserAbortedError(error)) return "cancelled";
+			if (isEmptyResponseError(error)) return "end_turn";
 			this.logger.error("[AcpClient] Prompt Error:", error);
 			throw error;
 		}

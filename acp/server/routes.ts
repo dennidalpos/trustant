@@ -70,6 +70,7 @@ import type {
 	NewSessionRequest,
 	SessionResponse,
 	PromptRequest,
+	PromptResponse,
 	CancelRequest,
 	ShellRequest,
 	SessionByIdRequest,
@@ -174,10 +175,13 @@ export const routes = {
 	"POST /api/session/prompt": async (
 		ctx: RouteContext,
 		body: PromptRequest,
-	): Promise<{ ok: true }> => {
+	): Promise<PromptResponse> => {
 		const client = ctx.host.clientForSession(body.sessionId);
-		await client.sendPrompt(body.sessionId, body.content);
-		return { ok: true };
+		const stopReason = await client.sendPrompt(
+			body.sessionId,
+			body.content,
+		);
+		return { ok: true, stopReason };
 	},
 
 	"POST /api/session/cancel": async (

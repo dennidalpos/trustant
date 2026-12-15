@@ -19,11 +19,13 @@ import { describe, expect, it } from "vitest";
 import {
 	addNotebookIndexEntry,
 	advanceNotebookSelection,
+	dropEmptyAssistantOutput,
 	insertAdHocNode,
 	moveNotebookNode,
 	normalizeNotebookSessionState,
 	notebookPromptSummary,
 	notebookPromptsForSave,
+	notebookStepOutcome,
 	parseNotebookIndex,
 	parseNotebookMarkdown,
 	parseTemplateDocument,
@@ -336,6 +338,79 @@ describe("notebook workflow", () => {
 			title: "t".repeat(2_000),
 			status: "s".repeat(200),
 		});
+	});
+});
+
+// trustant/trustant#315: a step only counts as run when the agent finished the
+// turn and streamed something for it.
+describe("notebookStepOutcome", () => {
+	it("is ok when the turn ended and streamed content", () => {
+		expect(
+			notebookStepOutcome({
+				stopReason: "end_turn",
+				cancelRequested: false,
+				contentUpdates: 3,
+			}),
+		).toEqual({ result: "ok", error: null });
+	});
+
+	it("is cancelled, without an error, on a stop or a cancelled turn", () => {
+		for (const input of [
+			{ stopReason: "end_turn", cancelRequested: true, contentUpdates: 2 },
+			{ stopReason: "cancelled", cancelRequested: false, contentUpdates: 0 },
+		]) {
+			expect(notebookStepOutcome(input)).toEqual({
+				result: "cancelled",
+				error: null,
+			});
+		}
+	});
+
+	it("fails with a message when the turn streamed nothing", () => {
+		const outcome = notebookStepOutcome({
+			stopReason: "end_turn",
+			cancelRequested: false,
+			contentUpdates: 0,
+		});
+		expect(outcome.result).toBe("failed");
+		expect(outcome.error).toMatch(/not run/);
+	});
+
+	it("fails on a refusal", () => {
+		expect(
+			notebookStepOutcome({
+				stopReason: "refusal",
+				cancelRequested: false,
+				contentUpdates: 1,
+			}).result,
+		).toBe("failed");
+	});
+});
+
+describe("dropEmptyAssistantOutput", () => {
+	const step = (outputs: NotebookNode["outputs"]): NotebookNode => ({
+		id: "n1",
+		kind: "notebook",
+		prompt: "p",
+		outputs,
+	});
+
+	it("removes the empty placeholder so the step reads as not run", () => {
+		const [result] = dropEmptyAssistantOutput(
+			[step([{ kind: "assistant", id: "o1", text: "", thoughts: "" }])],
+			"n1",
+			"o1",
+		);
+		expect(result.outputs).toEqual([]);
+	});
+
+	it("keeps a placeholder that received text, and other outputs", () => {
+		const outputs: NotebookNode["outputs"] = [
+			{ kind: "assistant", id: "o0", text: "", thoughts: "" },
+			{ kind: "assistant", id: "o1", text: "partial", thoughts: "" },
+		];
+		const [result] = dropEmptyAssistantOutput([step(outputs)], "n1", "o1");
+		expect(result.outputs).toEqual(outputs);
 	});
 });
 

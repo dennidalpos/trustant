@@ -297,6 +297,64 @@ export function shouldContinueRunAll(
 	return result === "ok";
 }
 
+/**
+ * Classify a step whose prompt request returned. A step only counts as run when
+ * the agent finished the turn and streamed something for it: a cancelled turn,
+ * or one that came back without a single message, thought or tool call (pi
+ * refused the prompt, or the updates were lost), would otherwise show the step
+ * as "Run" while nothing ran (trustant/trustant#315).
+ */
+export function notebookStepOutcome(input: {
+	stopReason: string;
+	cancelRequested: boolean;
+	contentUpdates: number;
+}): { result: NotebookRunResult; error: string | null } {
+	if (input.cancelRequested || input.stopReason === "cancelled") {
+		return { result: "cancelled", error: null };
+	}
+	if (input.stopReason === "refusal") {
+		return {
+			result: "failed",
+			error: "The agent refused to run this step.",
+		};
+	}
+	if (input.contentUpdates === 0) {
+		return {
+			result: "failed",
+			error: "The agent returned nothing for this step, so it was not run. Run it again.",
+		};
+	}
+	return { result: "ok", error: null };
+}
+
+/**
+ * Remove a step's placeholder assistant output when nothing was streamed into
+ * it. The placeholder is added before the prompt is sent; left behind by a
+ * step that did not run, it would make the step read as already run.
+ */
+export function dropEmptyAssistantOutput(
+	nodes: NotebookNode[],
+	nodeId: string,
+	outputId: string,
+): NotebookNode[] {
+	return nodes.map((node) =>
+		node.id === nodeId
+			? {
+					...node,
+					outputs: node.outputs.filter(
+						(output) =>
+							!(
+								output.kind === "assistant" &&
+								output.id === outputId &&
+								!output.text &&
+								!output.thoughts
+							),
+					),
+				}
+			: node,
+	);
+}
+
 /** Select the next persisted notebook node, skipping unpinned input nodes. */
 export function advanceNotebookSelection(
 	nodes: NotebookNode[],

@@ -1109,12 +1109,24 @@ between two steps, where no turn is running but the sequence is still live.
 Selection remains on the stopped step so Run all resumes from there, and no
 error banner is shown — a deliberate stop is not a failure.
 
-The run loop cannot rely on the step's own outcome to detect this: a cancelled
-turn resolves successfully (`agent.ts` returns `{stopReason:'cancelled'}` as a
-normal result, and `acp-client.ts` swallows abort errors). The browser therefore
-records the cancel intent locally when Stop is pressed. That is strictly more
-reliable than plumbing `stopReason` through the wire — which is discarded at
-three layers today — and it keeps the server contract untouched.
+A cancelled turn resolves successfully, so the browser records the cancel
+intent locally when Stop is pressed. It also reads the turn's stop reason:
+`AcpClient.sendPrompt` returns it and `POST /api/session/prompt` answers
+`{ok, stopReason}` (trustant/trustant#315).
+
+A step counts as **ok** only when its turn ended and streamed at least one
+message, thought or tool call (`notebookStepOutcome` in
+`src/services/notebook.ts`). Otherwise the step fails with an error, Run all
+stops, and the empty placeholder output is removed (`dropEmptyAssistantOutput`),
+so the step is not shown as already run. The pi-acp fork keeps `session/prompt`
+open until pi's whole run is over (`willRetry` on `agent_end`, then
+`agent_settled`), and fails the request when pi refuses the prompt or the run
+ends on a provider error. Step Run, Run next and Run all are disabled while
+`running`, because pi queues a prompt sent during a turn. A Run before the
+session exists, or during another step, reports an error. The activity bar is
+cleared when a step's prompt returns, and on a WebSocket reconnect with no
+prompt in flight, because updates missed while the socket was down are not
+replayed.
 
 Notebook cards show a bounded task title derived from the first Markdown
 heading or meaningful line. Full prompt text is collapsed under **Task

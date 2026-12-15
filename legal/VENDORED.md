@@ -450,9 +450,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 57 unmodified, 58 modified, 23 added, 62 removed
+- Files: 54 unmodified, 61 modified, 23 added, 62 removed
 
-#### Modified (58)
+#### Modified (61)
 
 - `.gitignore`
 - `.vscode/extensions.json`
@@ -480,6 +480,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `server/index.ts`
 - `server/managed-runtime.ts`
 - `server/notebook-local.ts`
+- `server/protocol.ts`
 - `server/routes.ts`
 - `server/session-host.ts`
 - `server/session-store.ts`
@@ -490,6 +491,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `src/acp/acp-handler.ts`
 - `src/acp/permission-handler.ts`
 - `src/acp/type-converter.ts`
+- `src/services/notebook.ts`
 - `src/types/session.ts`
 - `test/acp-client-delete.test.ts`
 - `test/acp-handler-activity.test.ts`
@@ -497,6 +499,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/header-action-button.test.tsx`
 - `test/managed-runtime.test.ts`
 - `test/notebook-ui.test.ts`
+- `test/notebook.test.ts`
 - `test/pi-config.test.ts`
 - `test/setup-script.test.ts`
 - `test/shell-executor.test.ts`

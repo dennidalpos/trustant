@@ -70,11 +70,13 @@ import type {
 import type { NotebookRunResult } from "../src/services/notebook";
 import {
 	advanceNotebookSelection,
+	dropEmptyAssistantOutput,
 	EMPTY_TEMPLATE_FRONT_MATTER,
 	insertAdHocNode,
 	moveNotebookNode,
 	notebookPromptsForSave,
 	pinNotebookNode,
+	notebookStepOutcome,
 	removeNotebookNode,
 	shouldContinueRunAll,
 } from "../src/services/notebook";
@@ -313,6 +315,12 @@ export function ChatApp(): React.ReactElement {
 	// True while a step's prompt is in flight. Guards re-entry within a single
 	// render, which the `busy` state cannot do during a sequential run-all.
 	const notebookRunningRef = useRef(false);
+	// Messages, thoughts and tool calls streamed into the running step. A step
+	// that returns with none did not run (trustant/trustant#315).
+	const notebookContentUpdatesRef = useRef(0);
+	// True while an ordinary chat prompt is in flight, so a WebSocket reconnect
+	// knows whether a missed "idle" can be cleared.
+	const chatPromptInFlightRef = useRef(false);
 
 	// Session config options (model/mode/…) exposed by the agent after connect.
 	const [configOptions, setConfigOptions] = useState<SessionConfigOption[]>(
@@ -518,6 +526,26 @@ export function ChatApp(): React.ReactElement {
 		return () => window.clearInterval(timer);
 	}, [running]);
 
+	// WHY (trustant/trustant#315): updates sent while the socket was down are
+	// lost, including the final "idle" of a turn, which left the activity bar
+	// on "Working" and every Run control disabled. With no prompt of this page
+	// in flight there is no turn to wait for, so clear it.
+	useEffect(
+		() =>
+			transport.onReconnect(() => {
+				if (
+					notebookRunningRef.current ||
+					chatPromptInFlightRef.current
+				) {
+					return;
+				}
+				setRunning(false);
+				setStopping(false);
+				setActivity(null);
+			}),
+		[],
+	);
+
 	const applyUpdate = useCallback((u: SessionUpdate) => {
 		const notebookNodeId = activeNotebookNodeRef.current;
 		lastTurnUpdateAtRef.current = Date.now();
@@ -547,6 +575,7 @@ export function ChatApp(): React.ReactElement {
 				break;
 			case "agent_message_chunk":
 				if (notebookNodeId) {
+					notebookContentUpdatesRef.current++;
 					appendNotebookAssistant(notebookNodeId, u.text, "text");
 				} else {
 					appendAssistant(u.text, "text");
@@ -554,6 +583,7 @@ export function ChatApp(): React.ReactElement {
 				break;
 			case "agent_thought_chunk":
 				if (notebookNodeId) {
+					notebookContentUpdatesRef.current++;
 					appendNotebookAssistant(notebookNodeId, u.text, "thoughts");
 				} else {
 					appendAssistant(u.text, "thoughts");
@@ -561,6 +591,7 @@ export function ChatApp(): React.ReactElement {
 				break;
 			case "tool_call":
 				if (notebookNodeId) {
+					notebookContentUpdatesRef.current++;
 					setNotebook((state) =>
 						state
 							? {
@@ -1072,8 +1103,23 @@ export function ChatApp(): React.ReactElement {
 			advance: boolean,
 		): Promise<NotebookRunResult> => {
 			const sessionId = sessionRef.current;
-			if (!sessionId || notebookRunningRef.current) return "failed";
+			// WHY (trustant/trustant#315): these refusals used to be silent, so a
+			// Run click before the agent connected, or during another step,
+			// looked like a step that ran and did nothing.
+			if (!sessionId) {
+				setError(
+					"The agent is not connected yet. Run the step again once it is.",
+				);
+				return "failed";
+			}
+			if (notebookRunningRef.current) {
+				setError(
+					"Another step is still running. Wait for it, or press Stop.",
+				);
+				return "failed";
+			}
 			notebookRunningRef.current = true;
+			notebookContentUpdatesRef.current = 0;
 			const outputId = nextId("notebook-output");
 			activeNotebookNodeRef.current = nodeId;
 			activeNotebookOutputRef.current = outputId;
@@ -1106,18 +1152,39 @@ export function ChatApp(): React.ReactElement {
 			// A stop from a previous step must not be read as cancelling this
 			// one.
 			cancelRequestedRef.current = false;
+			// Drop the placeholder output when nothing streamed into it, so a step
+			// that did not run is not shown as already run.
+			const dropPlaceholder = () =>
+				setNotebook((state) =>
+					state
+						? {
+								...state,
+								nodes: dropEmptyAssistantOutput(
+									state.nodes,
+									nodeId,
+									outputId,
+								),
+							}
+						: state,
+				);
 			try {
-				await transport.sendPrompt(sessionId, [
+				const stopReason = await transport.sendPrompt(sessionId, [
 					{ type: "text", text: prompt },
 				]);
-				// A cancelled turn resolves normally — pi-acp returns
-				// {stopReason:'cancelled'} as a successful result and the client
-				// swallows abort errors — so the only reliable signal that this
-				// turn was stopped is the intent stop() recorded.
-				if (cancelRequestedRef.current) {
+				// A cancelled turn resolves normally, so stop()'s recorded intent
+				// counts as well as the stop reason. A turn that streamed nothing
+				// did not run (pi refused it, or its updates were lost).
+				const outcome = notebookStepOutcome({
+					stopReason,
+					cancelRequested: cancelRequestedRef.current,
+					contentUpdates: notebookContentUpdatesRef.current,
+				});
+				if (outcome.result !== "ok") {
+					dropPlaceholder();
+					if (outcome.error) setError(outcome.error);
 					// Leave the selection where it is, so Run all resumes from
-					// the stopped step.
-					return "cancelled";
+					// the stopped or failed step.
+					return outcome.result;
 				}
 				if (advance) {
 					setNotebook((state) =>
@@ -1136,6 +1203,7 @@ export function ChatApp(): React.ReactElement {
 			} catch (e) {
 				// A stop can also surface as a rejection depending on where the
 				// turn was aborted; that is still a cancel, not a failure.
+				dropPlaceholder();
 				if (cancelRequestedRef.current) return "cancelled";
 				setError(String((e as Error).message ?? e));
 				return "failed";
@@ -1145,6 +1213,14 @@ export function ChatApp(): React.ReactElement {
 				notebookRunningRef.current = false;
 				setRunningNotebookNode(null);
 				setBusy(false);
+				// WHY (trustant/trustant#315): the activity bar is driven only by
+				// streamed updates. If the final "idle" was lost on the
+				// WebSocket, it stayed on "Working" and blocked every Run
+				// control. The prompt request returning is the authoritative end
+				// of the turn, as in send().
+				setRunning(false);
+				setStopping(false);
+				setActivity(null);
 			}
 		},
 		[],
@@ -1187,6 +1263,7 @@ export function ChatApp(): React.ReactElement {
 			{ kind: "user", id: `u-${prev.length}`, text },
 		]);
 		setRunning(true);
+		chatPromptInFlightRef.current = true;
 		setShellRunning(submission.kind === "shell");
 		setActivity({
 			state: submission.kind === "shell" ? "shell" : "thinking",
@@ -1233,6 +1310,7 @@ export function ChatApp(): React.ReactElement {
 				setError(message);
 			}
 		} finally {
+			chatPromptInFlightRef.current = false;
 			setRunning(false);
 			setShellRunning(false);
 			setStopping(false);
@@ -2407,9 +2485,12 @@ export function ChatApp(): React.ReactElement {
 					// runAllActive is checked alongside busy, which flickers false
 					// between steps and would otherwise let a sequence be
 					// restarted on top of itself.
+					// `running` too: pi queues a prompt sent during a turn, so a step
+					// started then would wait silently behind it (#315).
 					disabled={
 						!ready ||
 						busy ||
+						running ||
 						runAllActive ||
 						notebookBusy ||
 						!notebook?.selectedNodeId
@@ -2424,6 +2505,7 @@ export function ChatApp(): React.ReactElement {
 					disabled={
 						!ready ||
 						busy ||
+						running ||
 						runAllActive ||
 						notebookBusy ||
 						!notebook?.nodes.some((node) => node.kind === "notebook")
@@ -2839,7 +2921,9 @@ export function ChatApp(): React.ReactElement {
 						editing={editingNotebookNode === node.id}
 						running={runningNotebookNode === node.id}
 						moving={movingNotebookNode === node.id}
-						busy={busy || notebookBusy}
+						// `running` disables step Run while an agent turn is live,
+						// which pi would otherwise queue behind it (#315).
+						busy={busy || notebookBusy || running}
 						onSelect={() =>
 							setNotebook((state) =>
 								state

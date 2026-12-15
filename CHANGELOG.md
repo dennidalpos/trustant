@@ -71,6 +71,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- TruACP templates no longer mark a step Run when nothing ran: a cancelled,
+  refused or empty turn fails the step and stops Run all, Run is disabled while
+  a turn is live, and the activity bar no longer sticks on "Working" after a
+  reconnect (upstream #315).
 - The activation log explains a refused connection (expired session, unknown
   app) and stops, instead of showing "Disconnected" while the browser retries.
 - An upload over the size limit answers `413` and a malformed form `400`,
