@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (38 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 16, not ported 72, partly ported 2, ported 16.
+Summary: equivalent 4, not applicable 16, not ported 71, partly ported 3, ported 16.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@ Summary: equivalent 4, not applicable 16, not ported 72, partly ported 2, ported
 | `a592a653` | 2026-12-13 | Files panel: edit files in the window, delete them from the tree (#22) | not ported | Files panel edits files in the window and deletes them from the tree (#22); belongs to the Files panel redesign, not ported. |
 | `9e3f2b6e` | 2026-12-13 | Spec: fix the reference to the Files section (#22) | not ported | spec/3-app.md link to the Files section of the redesign (#22); not ported with it. |
 | `3cff172b` | 2026-12-13 | Code tab: files and editor beside the Chat, with its own themes (#22) | not ported | Code tab: files and editor beside the Chat with their own themes (#22); built on the panel workspace of 99eaccf8, not ported. |
-| `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | not ported | Code tab indentation, plus a fix in mergeManagedAppAgents: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22). The fork's configure_assets.go still drops that text; the backend fix applies on its own and could be ported separately: triage only (2026-12-16). |
+| `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | partly ported | Only the mergeManagedAppAgents fix: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22; ported 2026-12-16 to the fork's configure_assets.go, configure_assets_test.go and spec/4-launch.md). The Code tab indentation does not apply: the fork has no Code tab. |
 | `6b7718e1` | 2026-12-14 | Redis browser: list the app's keys inside its prefix (#312) | not ported | Redis browser lists the app's keys inside its prefix (#312); depends on the data browsers of d97c21dd, not ported. |
 | `86e04672` | 2026-12-15 | TruACP templates: steps marked Run without running (#315) | ported | acp bump to 520da7a: a template step is marked run only when it really ran, its empty placeholder is dropped, Run controls wait for a live turn and the activity bar clears on return or idle reconnect (#315; ported 2026-12-16 into the vendored acp/). The pi-acp half (f4af654: wait across willRetry for agent_settled) was already equivalent in the fork's acp/pi-acp; spec/315-notebook-run-state.md and spec/notebook.md are upstream's issue notes and are not copied. |
 
@@ -2380,7 +2380,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 658 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 660 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2417,7 +2417,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 38 more |
-| `CHANGELOG.md` | A | +562/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>c233d2db 2026-12-16 TruACP: a template step is run only when it really ran (upstream #315)<br>... and 61 more |
+| `CHANGELOG.md` | A | +565/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>... and 62 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +75/-9 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 14 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -2453,8 +2453,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `configure.go` | M | +432/-2820 | **yes** | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 27 more |
 | `configure_appenv.go` | A | +630/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
 | `configure_appenv_test.go` | A | +110/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
-| `configure_assets.go` | A | +710/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
-| `configure_assets_test.go` | A | +430/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_assets.go` | A | +720/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_assets_test.go` | A | +452/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_checker_test.go` | A | +1137/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_models.go` | A | +616/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
 | `configure_models_test.go` | A | +463/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
@@ -2548,7 +2548,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +62/-27 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 24 more |
 | `legal/deps.py` | M | +114/-28 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +545/-0 |  | 3dd3e6b1 2026-12-16 Legal: triage the 37 remaining upstream commits (to 2026-12-15)<br>81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>... and 39 more |
+| `legal/upstream_compare.py` | A | +545/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>3dd3e6b1 2026-12-16 Legal: triage the 37 remaining upstream commits (to 2026-12-15)<br>... and 40 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2640,7 +2640,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/2a-config.md` | M | +265/-70 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>... and 21 more |
 | `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
-| `spec/4-launch.md` | M | +189/-64 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>... and 27 more |
+| `spec/4-launch.md` | M | +193/-66 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 28 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
