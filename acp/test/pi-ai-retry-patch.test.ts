@@ -76,8 +76,8 @@ describe("setup.sh pi-ai session usage limit patch", () => {
 	let script: string;
 	let nodeModules: string;
 
-	const runPatch = () =>
-		spawnSync(process.execPath, [script, nodeModules, "1.8.0"], {
+	const runPatch = (version = "1.8.0") =>
+		spawnSync(process.execPath, [script, nodeModules, version], {
 			encoding: "utf8",
 		});
 
@@ -169,7 +169,13 @@ describe("setup.sh pi-ai session usage limit patch", () => {
 			const retryJs = join(dir, "dist", "utils", "retry.js");
 			const cases = [SESSION_LIMIT, ...TRANSIENT];
 			expect(classify(retryJs, cases)).toEqual([true, true, true]);
-			const run = runPatch();
+			// setup.sh patches only the version pinned in pi.version; CI extracts
+			// that exact package, so pass its own version rather than the
+			// synthetic fixture's 1.8.0.
+			const { version } = JSON.parse(
+				await readFile(join(dir, "package.json"), "utf8"),
+			);
+			const run = runPatch(version);
 			expect(run.status, run.stderr).toBe(0);
 			expect(classify(retryJs, cases)).toEqual([false, true, true]);
 		},
