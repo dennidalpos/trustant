@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (38 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 16, not ported 70, partly ported 3, ported 17.
+Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported 18.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -122,8 +122,8 @@ Summary: equivalent 4, not applicable 16, not ported 70, partly ported 3, ported
 | `ed86a189` | 2026-12-10 | start.sh: silence the missing ha.pid error in kill_stale_vms | not applicable | Silences the missing ha.pid error in kill_stale_vms; the fork did not port kill_stale_vms (see 8db31df5). |
 | `b7bffc28` | 2026-12-13 | uninstall | not ported | uninstall.sh also purges truserverless, ~/.ops and ~/.local/bin/ops on Linux, and the mcp gitlink moves to bf184de (MongoDB removal, see f3910a29); the fork has no uninstall scripts (see 9ad1008c) and keeps MongoDB: triage only (2026-12-16). |
 | `737cbbce` | 2026-12-13 | save | not applicable | acp gitlink change only; the fork vendors acp/ (see the acp section). |
-| `fbc7c0ae` | 2026-12-13 | setup-ssl.sh: wildcard certificate through Cloudflare (#309) | not ported | setup-ssl.sh: a wildcard certificate through Cloudflare DNS for the Trustant domain, with spec/309-setup-ssl.md and a script test (#309); a self-contained script the fork could take if it uses its own domain on Cloudflare: triage only (2026-12-16). |
-| `a84031aa` | 2026-12-13 | Move setup-ssl.sh to util/ (#309) | not applicable | Moves setup-ssl.sh to util/ (#309); the fork has neither the script nor util/. |
+| `fbc7c0ae` | 2026-12-13 | setup-ssl.sh: wildcard certificate through Cloudflare (#309) | ported | setup-ssl.sh: a wildcard certificate through Cloudflare DNS, with spec/309-setup-ssl.md and a script test (#309); ported 2026-12-17 with one change: the token is read from CLOUDFLARE_API_TOKEN (the four-argument form still works), and the test sits in the root package as setup_ssl_script_test.go. |
+| `a84031aa` | 2026-12-13 | Move setup-ssl.sh to util/ (#309) | not applicable | Moves setup-ssl.sh to util/ (#309); the fork has no util/ and keeps the ported script in the repository root next to setup.sh. |
 | `0537607d` | 2026-11-21 | Files viewer: always show the current disk state (#22) | equivalent | Files viewer no-store responses: the fork sends Cache-Control: no-store for the file tree on its own (47fd99b1). Refresh re-syncing the open file came with the 07115da9 port (2026-12-16); not in the fork: listing node_modules/dist/build without descending (the fork skips them) (#22). |
 | `07115da9` | 2026-12-13 | Files panel: discard stale responses, keep scroll on Refresh (#22) | ported | Files viewer discards stale responses and keeps the scroll position on Refresh; Refresh re-fetches the open file (#22; ported 2026-12-16 to the fork's modal viewer in web/app.html, with tests/files-viewer.test.mjs adapted from upstream's files-panel.test.mjs and spec/11-files.md). |
 | `675f84b8` | 2026-12-13 | Files panel: move the script to js/files-panel.js, run node tests in CI (#22) | not ported | Moves the Files panel script to js/files-panel.js and adds a node-tests CI workflow (#22); the panel belongs to the later Files redesign, and the fork's CI already runs its node tests (1f614636). |
@@ -2409,7 +2409,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 677 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 680 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2437,7 +2437,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/PULL_REQUEST_TEMPLATE.md` | A | +16/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/dependabot.yml` | A | +39/-0 |  | 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>9f6723d5 2026-11-30 Dependabot: cover pip and docker manifests<br>... and 1 more |
-| `.github/workflows/environments.yml` | A | +224/-0 |  | 9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
+| `.github/workflows/environments.yml` | A | +225/-0 |  | 6eef0fe1 2026-12-17 CI: run the Scripts job on macos-15 instead of macos-15-intel<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 2 more |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +45/-22 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `.github/workflows/tests.yml` | A | +180/-0 |  | 8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 13 more |
@@ -2446,7 +2446,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +593/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 68 more |
+| `CHANGELOG.md` | A | +602/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 69 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -2509,7 +2509,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
-| `docs/ci-environments.md` | A | +42/-0 |  | 8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 9 more |
+| `docs/ci-environments.md` | A | +42/-0 |  | 6eef0fe1 2026-12-17 CI: run the Scripts job on macos-15 instead of macos-15-intel<br>8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>... and 10 more |
 | `docs/development-setup.md` | A | +146/-0 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>0453cf5d 2026-12-16 Docs: development setup on a new computer |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
@@ -2579,7 +2579,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +63/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 25 more |
 | `legal/deps.py` | M | +114/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +547/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 44 more |
+| `legal/upstream_compare.py` | A | +547/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 45 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2646,8 +2646,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `scripts/macos-check.sh` | A | +344/-0 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac |
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
+| `setup-ssl.sh` | A | +169/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
 | `setup.sh` | M | +259/-61 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>... and 34 more |
+| `setup_ssl_script_test.go` | A | +235/-0 | **yes** | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `setup_test.go` | M | +524/-64 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 19 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +120/-12 | **yes** | 576560fe 2026-12-09 Tests: the ops login guard matches today's opsIDECommand call forms and fails when it finds none<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 4 more |
@@ -2671,12 +2673,13 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/2a-config.md` | M | +265/-70 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>... and 21 more |
 | `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
+| `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +198/-68 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>... and 29 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
 | `spec/8-e2e.md` | M | +23/-445 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
-| `spec/README.md` | A | +74/-0 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 1 more |
+| `spec/README.md` | A | +75/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 2 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
