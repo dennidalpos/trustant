@@ -267,7 +267,7 @@ Summary: equivalent 4, not applicable 16, not ported 70, partly ported 3, ported
 | `test/notebook-ui.test.ts` | modified | +4/-3 | (auto) f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint; da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `test/notebook.test.ts` | modified | +75/-0 | Tests for notebookStepOutcome and dropEmptyAssistantOutput (ported from upstream trustant/trustant#315, acp 520da7a). |
 | `test/permission-queue.test.ts` | added | +87/-0 | (auto) 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles |
-| `test/pi-ai-retry-patch.test.ts` | added | +177/-0 | (auto) 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
+| `test/pi-ai-retry-patch.test.ts` | added | +183/-0 | (auto) 81f92f45 2026-12-16 TruACP test: patch the real pi-ai at its own pinned version; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/pi-config.test.ts` | modified | +8/-5 | Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform. |
 | `test/platform.test.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `test/provider-stream.integration.ts` | added | +178/-0 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
@@ -2409,7 +2409,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 674 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 677 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2440,7 +2440,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.github/workflows/environments.yml` | A | +224/-0 |  | 9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +45/-22 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
-| `.github/workflows/tests.yml` | A | +180/-0 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 12 more |
+| `.github/workflows/tests.yml` | A | +180/-0 |  | 8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 13 more |
 | `.gitignore` | M | +25/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 5 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
@@ -2509,7 +2509,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
-| `docs/ci-environments.md` | A | +42/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 8 more |
+| `docs/ci-environments.md` | A | +42/-0 |  | 8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 9 more |
 | `docs/development-setup.md` | A | +146/-0 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>0453cf5d 2026-12-16 Docs: development setup on a new computer |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
