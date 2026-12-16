@@ -231,22 +231,30 @@ ok "ops resolves the Trustant task source ($OPS_SOURCE_EXPECTED)"
 echo "--- Checking ops bin dir and uv ---"
 add_to_path "$HOME/.ops/linux-${ARCH}/bin"
 
-if ! command -v uv &>/dev/null; then
-  warn "uv not found, installing for the local user..."
-  # WHY pinned: the versioned installer downloads that release and checks the
-  # SHA-256 of the archive. Keep it in step with image/Dockerfile.
-  UV_VERSION="0.13.16"
-  UV_INSTALLER_SHA256="dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a"
+# WHY pinned: the versioned installer downloads that release and checks the
+# SHA-256 of the archive. Keep it in step with image/Dockerfile.
+UV_VERSION="0.13.16"
+UV_INSTALLER_SHA256="dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a"
+# WHY the version of ~/.local/bin/uv and not of any uv on PATH: ops ships its
+# own older uv in ~/.ops/linux-<arch>/bin (oplugins/prereq.yml), and an earlier
+# run may have left an older pinned release here. Either one used to satisfy a
+# bare `command -v uv`, so a version bump never reached existing machines.
+# ~/.local/bin comes first on PATH (step 6); the ops copy is left alone.
+UV_LOCAL="$HOME/.local/bin/uv"
+UV_LOCAL_VERSION="$("$UV_LOCAL" --version 2>/dev/null | awk '{print $2}')"
+if [[ "$UV_LOCAL_VERSION" != "$UV_VERSION" ]]; then
+  warn "installing uv ${UV_VERSION} for the local user (found: ${UV_LOCAL_VERSION:-none})..."
   uv_installer=$(curl -fsSL --proto '=https' --proto-redir '=https' "https://astral.sh/uv/${UV_VERSION}/install.sh") \
     || fail "could not download the uv ${UV_VERSION} installer"
   [[ "$(printf '%s\n' "$uv_installer" | sha256sum | cut -d' ' -f1)" == "$UV_INSTALLER_SHA256" ]] \
     || fail "uv installer checksum mismatch (expected $UV_INSTALLER_SHA256)"
   env UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1 sh <<< "$uv_installer" \
     || fail "uv install failed"
-  add_to_path "$HOME/.local/bin"
 fi
-command -v uv &>/dev/null || fail "uv not found in PATH"
-ok "uv is available"
+add_to_path "$HOME/.local/bin"
+[[ "$(uv --version 2>/dev/null | awk '{print $2}')" == "$UV_VERSION" ]] \
+  || fail "uv ${UV_VERSION} is not the uv on PATH ($(command -v uv || echo none))"
+ok "uv ${UV_VERSION} is available"
 
 # --- 4. Check Go (install via g if missing), activate version from go.mod, air ---
 echo "--- Checking Go ---"

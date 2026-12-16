@@ -79,6 +79,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- `setup.sh` installs the pinned uv in `~/.local/bin` when the one there is
+  missing or of another version. Before, any uv on PATH, including the older
+  one `ops` ships, skipped the install, so a version bump never reached
+  existing environments.
 - `setup.sh` installs the Go release named by the `toolchain` line of `go.mod`
   with `g` after a toolchain bump. Before, the automatic toolchain download hid
   the old release, and the development build failed with "compile: version

@@ -125,7 +125,8 @@ The downloaded tasks only serve the installation; the server runs the copy in
 `oplugins/` ([start.md](start.md)).
 
 3. Add to the path ~/.ops/linux-<arch>/bin (<arch> from dpkg --print-architecture:
-arm64/amd64) and check uv is in path. If uv is missing, install it for the user:
+arm64/amd64) and ensure the pinned uv. When `~/.local/bin/uv` is missing or
+reports another version, install it for the user:
 
 curl -fsSL https://astral.sh/uv/0.13.16/install.sh, run with UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1
 
@@ -133,6 +134,12 @@ The script is downloaded in full and run only if its SHA-256 is
 `dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a`; it installs uv
 0.13.16 and checks the SHA-256 of the archive. `image/Dockerfile` installs the
 same version: update version and hash in both files together.
+
+Only `~/.local/bin/uv` is checked: `ops` ships an older uv of its own in
+`~/.ops/linux-<arch>/bin` (`oplugins/prereq.yml`), which stays untouched, and
+any uv on PATH would otherwise hide a version bump. `~/.local/bin` is then put
+first on PATH, and setup fails unless the uv found on PATH reports the pinned
+version.
 
 4. if g is not in the path, install it — even when another `go` (apt,
 /usr/local/go) is already on the path; g's toolchain is prepended so it wins:
