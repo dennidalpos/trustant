@@ -1974,6 +1974,9 @@
         let filesCurrentContent = '';
         let filesCollapsed = new Set();
         let filesEntries = [];
+        // Bumped whenever the content pane changes hands; a response whose
+        // number is no longer current is stale and must not be shown.
+        let filesOpenSeq = 0;
 
         function showFilesModal() {
             document.getElementById('filesAppName').textContent = appName;
@@ -1995,11 +1998,16 @@
             delete document.getElementById('filesCurrentPath').dataset.path;
             document.getElementById('filesCopyBtn').classList.add('hidden');
             filesCurrentContent = '';
+            filesOpenSeq++;
         }
 
         async function loadFileTree() {
-            document.getElementById('filesLoading').classList.remove('hidden');
-            document.getElementById('filesBody').classList.add('hidden');
+            // With a file open, keep the body visible: hiding it would lose the
+            // scroll position of the content pane.
+            if (!document.getElementById('filesCurrentPath').dataset.path) {
+                document.getElementById('filesLoading').classList.remove('hidden');
+                document.getElementById('filesBody').classList.add('hidden');
+            }
             document.getElementById('filesError').classList.add('hidden');
 
             try {
@@ -2012,15 +2020,22 @@
                 // moved or renamed file is not shown under its old name.
                 const livePaths = new Set(filesEntries.map(e => e.path));
                 for (const p of Array.from(filesCollapsed)) if (!livePaths.has(p)) filesCollapsed.delete(p);
-                const shownPath = document.getElementById('filesCurrentPath').dataset.path;
-                if (shownPath && !livePaths.has(shownPath)) resetFileContentPane();
                 document.getElementById('filesTruncated').classList.toggle('hidden', !data.truncated);
                 renderFileTree();
+
+                // Re-sync the open file: reload it if it still exists, clear it if
+                // it was moved or deleted.
+                const shownPath = document.getElementById('filesCurrentPath').dataset.path;
+                if (shownPath) {
+                    if (livePaths.has(shownPath)) openFile(shownPath, { refresh: true });
+                    else resetFileContentPane();
+                }
 
                 document.getElementById('filesLoading').classList.add('hidden');
                 document.getElementById('filesBody').classList.remove('hidden');
             } catch (error) {
                 document.getElementById('filesLoading').classList.add('hidden');
+                document.getElementById('filesBody').classList.add('hidden');
                 document.getElementById('filesError').textContent = error.message;
                 document.getElementById('filesError').classList.remove('hidden');
             }
@@ -2069,14 +2084,21 @@
             }
         }
 
-        async function openFile(path) {
+        // With refresh, the current content stays on screen, at the same scroll
+        // position, until the new content arrives.
+        async function openFile(path, { refresh = false } = {}) {
+            const seq = ++filesOpenSeq;
+            const copyBtn = document.getElementById('filesCopyBtn');
             const pathEl = document.getElementById('filesCurrentPath');
             const contentEl = document.getElementById('filesContent');
             pathEl.textContent = path;
             pathEl.dataset.path = path;
-            contentEl.textContent = 'Loading...';
-            document.getElementById('filesCopyBtn').classList.add('hidden');
-            filesCurrentContent = '';
+            const showMessage = (text) => {
+                contentEl.textContent = text;
+                copyBtn.classList.add('hidden');
+                filesCurrentContent = '';
+            };
+            if (!refresh) showMessage('Loading...');
 
             // Highlight the selected row.
             for (const row of document.querySelectorAll('#filesTree [data-path]')) {
@@ -2087,11 +2109,11 @@
                 const resp = await fetch(`/api/files/${encodeURIComponent(appName)}?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
                 if (!resp.ok) throw new Error(await resp.text());
                 const data = await resp.json();
-                // Another file was opened while this one was loading.
-                if (pathEl.dataset.path !== path) return;
+                // Another file, or a newer load of this one, was started meanwhile.
+                if (seq !== filesOpenSeq) return;
 
                 if (data.binary) {
-                    contentEl.textContent = 'Binary file — not shown.';
+                    showMessage('Binary file — not shown.');
                     return;
                 }
 
@@ -2100,11 +2122,13 @@
                 // with the config and publish APIs, so rendering them as markup
                 // would be an XSS vector. Markdown is shown as its source.
                 filesCurrentContent = data.content || '';
+                const top = refresh ? contentEl.scrollTop : 0;
                 contentEl.textContent = filesCurrentContent;
-                document.getElementById('filesCopyBtn').classList.remove('hidden');
+                contentEl.scrollTop = top;
+                copyBtn.classList.remove('hidden');
             } catch (error) {
-                if (pathEl.dataset.path !== path) return;
-                contentEl.textContent = error.message;
+                if (seq !== filesOpenSeq) return;
+                showMessage(error.message);
             }
         }
 

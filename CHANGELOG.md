@@ -74,6 +74,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The file viewer's Refresh reloads the open file, keeping its content and
+  scroll position on screen until the new content arrives, and a response for
+  a file that is no longer selected, or an older load of the same file, is
+  discarded (upstream 07115da9).
 - Text written above the Trustant-managed block of an app's `AGENTS.md` is
   kept under "App-local notes" when the block is refreshed, instead of being
   dropped (upstream 6745ffba).

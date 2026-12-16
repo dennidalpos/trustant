@@ -105,7 +105,11 @@ Binary and oversize files show a plain message in place of content.
 
 The tree is fetched when the modal opens; there is no polling. A **Refresh**
 control re-fetches it for when the assistant has written new files while the
-modal is open.
+modal is open. Refresh also re-syncs the content pane: if the open file still
+exists it is re-fetched, so edits show up, and the old content stays on screen
+at the same scroll position until the new one arrives; if it was moved or
+deleted the pane is cleared. A response that arrives after another file was
+selected, or after a newer load of the same file, is discarded.
 
 The modal closes via the X button, the Close button, Escape, or a backdrop
 click.

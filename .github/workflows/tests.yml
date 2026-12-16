@@ -102,6 +102,7 @@ jobs:
           npm run test:envtable
           npm run test:web-modules
           npm run test:tailwind-css
+          npm run test:files-viewer
       - name: Test and build TruACP
         working-directory: acp
         run: |

@@ -29,7 +29,7 @@ point to them.
 | [7-skills.md](7-skills.md) | Initial skill setup and memory | `skills.go`, `memory.go` | `skills_test.go`, `memory_test.go` |
 | [8-e2e.md](8-e2e.md) | Test runners and the one-command check | `tests/playwright.config.mjs`, `scripts/check.sh`, `scripts/check.ps1` | the `tests/*.spec.mjs` specs |
 | [9-util.md](9-util.md) | base64url helper (reference snippet) | — | — |
-| [11-files.md](11-files.md) | Read-only file viewer | `files.go`, `safefile.go` | `files_test.go`, `files_fifo_unix_test.go`, `safefile_test.go`, `workbench_symlink_test.go` |
+| [11-files.md](11-files.md) | Read-only file viewer | `files.go`, `safefile.go` | `files_test.go`, `files_fifo_unix_test.go`, `safefile_test.go`, `workbench_symlink_test.go`, `tests/files-viewer.test.mjs` |
 | [12-terminal.md](12-terminal.md) | Terminal (PTY over WebSocket) | `terminal.go` | `terminal_test.go`, `tests/inventory-terminal.spec.mjs` |
 | [13-gitignore.md](13-gitignore.md) | Managed `.gitignore` and shared agent configuration | `gitignore.go`, `git.go` | `gitignore_test.go` |
 | [14-license.md](14-license.md) | License and publishing authorization | `license.go`, `publish.go`, `provision.go` | `license_test.go` |
