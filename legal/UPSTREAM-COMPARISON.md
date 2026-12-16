@@ -2403,7 +2403,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 669 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 671 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2440,7 +2440,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +578/-0 |  | 7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 65 more |
+| `CHANGELOG.md` | A | +582/-0 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>... and 66 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -2641,7 +2641,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +237/-55 |  | 7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 32 more |
+| `setup.sh` | M | +250/-60 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>... and 33 more |
 | `setup_test.go` | M | +524/-64 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 19 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +120/-12 | **yes** | 576560fe 2026-12-09 Tests: the ops login guard matches today's opsIDECommand call forms and fails when it finds none<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 4 more |
@@ -2691,7 +2691,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 9 more |
-| `spec/setup.md` | M | +107/-51 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 16 more |
+| `spec/setup.md` | M | +115/-52 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 17 more |
 | `spec/start.md` | M | +199/-106 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 21 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
