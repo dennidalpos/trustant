@@ -79,6 +79,15 @@ Each project has its own lockfile. Run `npm ci` in every directory you work on:
 | `mcp/` | OpenServerless MCP server | `npm test`, `npx tsc --noEmit` |
 | `react-mcp/` | React MCP server | `npm test`, `npx tsc --noEmit` |
 
+npm 11 warns about dependency install scripts that no `allowScripts` entry
+approves, and a later npm release will block them. Each `package.json` approves
+the scripts its dependencies need by name (`@parcel/watcher` at the root,
+`esbuild` elsewhere): add a dependency with an install script with
+`npm approve-scripts --no-allow-scripts-pin <pkg>`. Global installs have no
+`package.json`, so `setup.sh`, `acp/setup.sh` and `image/Dockerfile` pass
+`--allow-scripts=<pkgs>` instead; update those lists when an install prints
+`npm warn install-scripts`.
+
 ### Go tests run in Linux only
 
 `go test ./...` is not supported on the Windows host. `scripts/check.ps1`

@@ -48,6 +48,13 @@ All notable changes to Trustant are listed here. The latest release tag is
   2.107.0, uv 0.13.16, mcp-s3 1.5.1, mongodb-mcp-server 3.6.0, ACP SDK 2.15.0,
   TypeScript 6.0.3 in pi-acp, mcp and react-mcp, and Tailwind CSS 4.3.5 (the
   stylesheet is regenerated).
+- npm install scripts are approved explicitly: `allowScripts` in each
+  `package.json` (`@parcel/watcher`, `esbuild`) and `--allow-scripts` on the
+  global installs of `setup.sh`, `acp/setup.sh` and the image (protobufjs,
+  esbuild, kerberos, mongodb-client-encryption, ssh2,
+  `@modelcontextprotocol/ext-apps`). npm 11 no longer prints install-script
+  warnings for them, and they keep running when npm starts blocking unapproved
+  scripts.
 - Add App has an **Import from Lovable** button beside New application and From
   a template, always shown, instead of the "Lovable project repo" starter row;
   each form keeps what you typed when you switch (upstream #263).

@@ -685,7 +685,12 @@ done
 # global npm install. --force lets a re-run overwrite bin links left by a
 # previously-installed adapter.
 # Run from $HOME so npm's git fetch does not stumble into this repo's submodules.
-( cd "$HOME" && npm install -g --force --prefix "$NPM_GLOBAL_PREFIX" "${PI_PACKAGES[@]}" ) \
+# --allow-scripts approves the dependency install scripts this install runs
+# (npm 11 warns about unapproved ones and will later block them); global
+# installs have no package.json, so allowScripts cannot record them. Keep each
+# list in step with `npm warn install-scripts` after a dependency bump.
+( cd "$HOME" && npm install -g --force --prefix "$NPM_GLOBAL_PREFIX" \
+    --allow-scripts=protobufjs "${PI_PACKAGES[@]}" ) \
   || fail "npm install of the pi toolchain failed"
 
 hash -r
@@ -770,7 +775,9 @@ OPENSERVERLESS_MCP_PACK_DIR=$(mktemp -d)
   || fail "packing local openserverless-mcp failed"
 OPENSERVERLESS_MCP_PACKAGE=$(find "$OPENSERVERLESS_MCP_PACK_DIR" -maxdepth 1 -name 'openserverless-mcp-*.tgz' -print -quit)
 [[ -n "$OPENSERVERLESS_MCP_PACKAGE" ]] || fail "local openserverless-mcp package was not created"
-( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.16 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@3.6.0 ) \
+( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" \
+    --allow-scripts=esbuild,kerberos,mongodb-client-encryption,ssh2,@modelcontextprotocol/ext-apps \
+    tsx@4.23.16 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@3.6.0 ) \
   || fail "npm install of openserverless-mcp/mongodb-mcp-server failed"
 rm -rf "$OPENSERVERLESS_MCP_PACK_DIR"
 grep -qF 'secret-unbind' "$NPM_GLOBAL_PREFIX/lib/node_modules/openserverless-mcp/src/index.ts" \
@@ -785,7 +792,8 @@ REACT_MCP_PACK_DIR=$(mktemp -d)
   || fail "packing trustant-react-mcp failed"
 REACT_MCP_PACKAGE=$(find "$REACT_MCP_PACK_DIR" -maxdepth 1 -name 'trustant-react-mcp-*.tgz' -print -quit)
 [[ -n "$REACT_MCP_PACKAGE" ]] || fail "trustant-react-mcp package was not created"
-( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.16 "$REACT_MCP_PACKAGE" ) \
+( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" --allow-scripts=esbuild \
+    tsx@4.23.16 "$REACT_MCP_PACKAGE" ) \
   || fail "installing trustant-react-mcp failed"
 rm -rf "$REACT_MCP_PACK_DIR"
 command -v trustant-react-mcp &>/dev/null || fail "trustant-react-mcp is not in PATH"

@@ -202,8 +202,11 @@ echo
 # One global install resolves the CLI/ACP dependency set once. Pi extensions
 # are deliberately excluded because only `pi install` registers them with Pi.
 # --force keeps re-runs idempotent when stale adapter bin links are present.
+# --allow-scripts approves protobufjs's postinstall (a Pi dependency): npm 11
+# warns about unapproved install scripts and will later block them, and a
+# global install has no package.json for an allowScripts entry.
 # shellcheck disable=SC2086 # Both variables are deliberately word-split specs.
-npm install -g --force $PREFIX_ARGS $GLOBAL_PACKAGES
+npm install -g --force --allow-scripts=protobufjs $PREFIX_ARGS $GLOBAL_PACKAGES
 
 # Install the exact nested Trustant fork instead of resolving upstream
 # pi-acp from npm. In source/VM mode setup builds a package from the checked-out

@@ -194,8 +194,11 @@ RUN set -eu ;\
 COPY openserverless-mcp /tmp/openserverless-mcp
 COPY trustant-react-mcp /tmp/trustant-react-mcp
 # The language server needs the JavaScript tsserver shipped with TypeScript 6.
+# --allow-scripts approves the dependency install scripts of tsx and
+# mongodb-mcp-server, as setup.sh does (npm 11 warns about unapproved ones).
 RUN set -eu ;\
-    npm install -g typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.16 mongodb-mcp-server@3.6.0 ;\
+    npm install -g --allow-scripts=esbuild,kerberos,mongodb-client-encryption,ssh2,@modelcontextprotocol/ext-apps \
+        typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.16 mongodb-mcp-server@3.6.0 ;\
     npm pack --pack-destination /tmp /tmp/openserverless-mcp ;\
     npm install -g /tmp/openserverless-mcp-*.tgz ;\
     npm pack --pack-destination /tmp /tmp/trustant-react-mcp ;\

@@ -22,5 +22,8 @@
     "@playwright/test": "1.66.0",
     "@tailwindcss/cli": "4.3.5",
     "tailwindcss": "4.3.5"
+  },
+  "allowScripts": {
+    "@parcel/watcher": true
   }
 }
