@@ -313,7 +313,7 @@ func TestSetupInstallsCheckedOutOpenServerlessMCP(t *testing.T) {
 	if !strings.Contains(setup, `secret-unbind`) {
 		t.Fatal("setup.sh must verify a Trustant-only MCP registration")
 	}
-	if !strings.Contains(setup, `mongodb-mcp-server@1.14.0`) {
+	if !strings.Contains(setup, `mongodb-mcp-server@3.6.0`) {
 		t.Fatal("setup.sh must install the MongoDB MCP version compatible with the pinned parser")
 	}
 	// WHY: the browser MCP and its Playwright/Chromium runtime were removed.
@@ -582,7 +582,7 @@ func TestGitHubCLIIsPinnedForVMAndImage(t *testing.T) {
 	// install the same verified GitHub CLI. Asserting the literal in both files
 	// would force exactly the drift this contract exists to prevent.
 	for _, required := range []string{
-		"ARG GH_VERSION=2.105.0",
+		"ARG GH_VERSION=2.107.0",
 		"ARG GH_SHA_AMD64=",
 		"ARG GH_SHA_ARM64=",
 	} {
@@ -600,7 +600,7 @@ func TestGitHubCLIIsPinnedForVMAndImage(t *testing.T) {
 			t.Fatalf("setup.sh must read the GitHub CLI pin from image/Dockerfile, missing %q", required)
 		}
 	}
-	if strings.Contains(setup, "GH_VERSION=2.105.0") {
+	if strings.Contains(setup, "GH_VERSION=2.107.0") {
 		t.Fatal("setup.sh must not hardcode GH_VERSION; it reads the pin from image/Dockerfile")
 	}
 

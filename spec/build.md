@@ -178,17 +178,17 @@ lifecycle uses it to reclaim listeners left without a valid process-group
 marker; image behavior must not depend on an undeclared base-package accident.
 
 Both environments also install the official GitHub CLI from the pinned
-`GH_VERSION=2.105.0` Linux archive. The Dockerfile owns checked-in SHA-256 values
+`GH_VERSION=2.107.0` Linux archive. The Dockerfile owns checked-in SHA-256 values
 for amd64 and arm64; both the image and repository-root setup verify the
 matching checksum before installing `/usr/local/bin/gh`. Builds never resolve a
 floating GitHub CLI release or copy a host developer's GitHub configuration.
 
 ## Go directive and toolchain
 
-`go.mod` declares `go 1.27` (language minimum) and `toolchain go1.27.4` (exact
+`go.mod` declares `go 1.27` (language minimum) and `toolchain go1.27.5` (exact
 release). CI reads both through `go-version-file`, which prefers the `toolchain`
 line, and `setup.sh` installs the `toolchain` release. The `ops` builder in
-`image/Dockerfile` pins `golang:1.27.4` with `GOTOOLCHAIN=local`; it builds the
+`image/Dockerfile` pins `golang:1.27.5` with `GOTOOLCHAIN=local`; it builds the
 OpenServerless CLI fork, not this module, so move it together with the
 `toolchain` line. Native ARM64 execution is not verified by this decision.
 

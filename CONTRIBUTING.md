@@ -115,7 +115,7 @@ it in development).
 Run `go env GOROOT` from the repository root so the Go command resolves the
 project toolchain. Putting that toolchain on `PATH` also makes it available to
 the scanner when it loads the packages. This procedure was verified with
-Go 1.27.4 and govulncheck v1.10.0.
+Go 1.27.5 and govulncheck v1.10.0.
 
 Findings in toolchain or module code reachable from Trustant are fixed or
 tracked as tasks; do not bump unrelated dependencies to silence a report.

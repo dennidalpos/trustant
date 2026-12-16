@@ -1,9 +1,9 @@
-ARG OLLAMA_VERSION=0.40.18
-ARG OLLAMA_SHA_AMD64=b82649006cb5b54ed1237fa2d1a26a7f939a4fd03150033759acbff7ff315adf
-ARG OLLAMA_SHA_ARM64=63f01dae3b65641866991e75e2aecb7aed8a4041f4c2c3c7d92862c5a47ebed6
-ARG MCP_S3_VERSION=1.3.0
-ARG MCP_S3_SHA_AMD64=3e23549332ae1a8d0637836c673cd6bbeac5796822b9b961bc5c7dc01e1b3ab8
-ARG MCP_S3_SHA_ARM64=ac16bfa878998dcf24079aabe801e6c4f1299abc3a4ddcbed1da98010ea87683
+ARG OLLAMA_VERSION=0.40.22
+ARG OLLAMA_SHA_AMD64=6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2
+ARG OLLAMA_SHA_ARM64=4bb660af9bfc4314f88ee6645860b95c261be56a1c8eaf1614cc97330dbaad1a
+ARG MCP_S3_VERSION=1.5.1
+ARG MCP_S3_SHA_AMD64=456ab1798289f1aefca565b1c45e8618c75fa6d736a40466654df2414e645ae3
+ARG MCP_S3_SHA_ARM64=c698765c1488091f945a691ada7aae4e08d16da08ced6b590c41e446775c6b0b
 # NOTE: there is deliberately no OPS_REPO/OPS_BRANCH here. `ops` takes the source
 # of the tasks it downloads during this build from the binary (the Trustant fork
 # embeds trustable-ai/openserverless-task). Both variables still override that
@@ -13,12 +13,12 @@ ARG MCP_S3_SHA_ARM64=ac16bfa878998dcf24079aabe801e6c4f1299abc3a4ddcbed1da98010ea
 # cannot drift back to the upstream Milvus MCP or a floating branch.
 ARG MILVUS_MCP_REPO=https://github.com/trustable-ai/mcp-server-milvus.git
 ARG MILVUS_MCP_REF=a7e624f3057a0d739528bca3ed92504943224ceb
-ARG GH_VERSION=2.105.0
-ARG GH_SHA_AMD64=79e7ab5db738c48777b696e374f8b428f0647debfb424f44d2f426370407fe2f
-ARG GH_SHA_ARM64=b1278c75107423d818f1937fd92cafc9e5e9b606631568f68d7fb816f5885a02
+ARG GH_VERSION=2.107.0
+ARG GH_SHA_AMD64=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270
+ARG GH_SHA_ARM64=2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f
 
 ########################################################## ops-build
-FROM --platform=$BUILDPLATFORM golang:1.27.4@sha256:205c7636d74e0ffbe3d007162df7d74f859f5a8c8322dfb9f907977686c126cf AS ops-build
+FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS ops-build
 ARG TARGETARCH
 WORKDIR /src/ops
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -154,8 +154,8 @@ RUN set -eu ;\
 # hadolint ignore=SC2086
 RUN set -eu ;\
     echo 'pglast==7.21' > /tmp/uv-overrides.txt ;\
-    uv_version=0.13.12 ;\
-    uv_sha256=7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5 ;\
+    uv_version=0.13.16 ;\
+    uv_sha256=dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a ;\
     curl -fsSL -o /tmp/uv-install.sh "https://astral.sh/uv/${uv_version}/install.sh" ;\
     echo "${uv_sha256}  /tmp/uv-install.sh" | sha256sum -c - ;\
     env UV_INSTALL_DIR="/usr/bin" INSTALLER_NO_MODIFY_PATH=1 sh /tmp/uv-install.sh ;\
@@ -195,7 +195,7 @@ COPY openserverless-mcp /tmp/openserverless-mcp
 COPY trustant-react-mcp /tmp/trustant-react-mcp
 # The language server needs the JavaScript tsserver shipped with TypeScript 6.
 RUN set -eu ;\
-    npm install -g typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.15 mongodb-mcp-server@1.14.0 ;\
+    npm install -g typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.16 mongodb-mcp-server@3.6.0 ;\
     npm pack --pack-destination /tmp /tmp/openserverless-mcp ;\
     npm install -g /tmp/openserverless-mcp-*.tgz ;\
     npm pack --pack-destination /tmp /tmp/trustant-react-mcp ;\

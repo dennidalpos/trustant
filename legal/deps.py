@@ -168,7 +168,7 @@ def go_mod():
             goversion = line.split()[1]
         elif line.startswith("toolchain "):
             # WHY: `go 1.27` is a language level, not a release: the runtime and
-            # standard library that ship are the toolchain's (go1.27.4), and only
+            # standard library that ship are the toolchain's (go1.27.5), and only
             # that tag has a LICENSE to fetch (go1.27 does not exist upstream).
             toolchain = line.split()[1].removeprefix("go")
         elif line.startswith("require ("):

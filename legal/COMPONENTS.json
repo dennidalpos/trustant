@@ -316,10 +316,10 @@
     {
       "section": "binary",
       "name": "gh (GitHub CLI)",
-      "version": "2.105.0",
+      "version": "2.107.0",
       "license": "MIT",
       "homepage": "https://github.com/cli/cli",
-      "source": "url:https://raw.githubusercontent.com/cli/cli/v2.105.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/cli/cli/v2.107.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -496,10 +496,10 @@
     {
       "section": "binary",
       "name": "mcp-s3",
-      "version": "1.3.0",
+      "version": "1.5.1",
       "license": "Apache-2.0",
       "homepage": "https://github.com/txn2/mcp-s3",
-      "source": "url:https://raw.githubusercontent.com/txn2/mcp-s3/v1.3.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/txn2/mcp-s3/v1.5.1/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -528,10 +528,10 @@
     {
       "section": "binary",
       "name": "ollama",
-      "version": "0.40.18",
+      "version": "0.40.22",
       "license": "MIT",
       "homepage": "https://github.com/ollama/ollama",
-      "source": "url:https://raw.githubusercontent.com/ollama/ollama/v0.40.18/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/ollama/ollama/v0.40.22/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -596,10 +596,10 @@
     {
       "section": "binary",
       "name": "uv (/usr/bin/uv)",
-      "version": "0.13.12",
+      "version": "0.13.16",
       "license": "Apache-2.0 OR MIT",
       "homepage": "https://github.com/astral-sh/uv",
-      "source": "url:https://raw.githubusercontent.com/astral-sh/uv/0.13.12/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/0.13.12/LICENSE-APACHE",
+      "source": "url:https://raw.githubusercontent.com/astral-sh/uv/0.13.16/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/0.13.16/LICENSE-APACHE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -609,7 +609,7 @@
         },
         {
           "file": "LICENSE-MIT",
-          "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
+          "sha256": "1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3"
         }
       ]
     },
@@ -814,10 +814,10 @@
     {
       "section": "go",
       "name": "github.com/coder/websocket",
-      "version": "1.8.15",
+      "version": "1.8.16",
       "license": "ISC",
       "homepage": "https://github.com/coder/websocket",
-      "source": "gomod:github.com/coder/websocket@v1.8.15",
+      "source": "gomod:github.com/coder/websocket@v1.8.16",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -846,10 +846,10 @@
     {
       "section": "go",
       "name": "Go standard library and runtime",
-      "version": "1.27.4",
+      "version": "1.27.5",
       "license": "BSD-3-Clause",
       "homepage": "https://go.dev",
-      "source": "url:https://raw.githubusercontent.com/golang/go/go1.27.4/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/golang/go/go1.27.5/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -873,7 +873,7 @@
     {
       "section": "npm-acp",
       "name": "@agentclientprotocol/sdk",
-      "version": "2.9.1",
+      "version": "2.15.0",
       "license": "Apache-2.0",
       "homepage": "https://www.npmjs.com/package/@agentclientprotocol/sdk",
       "source": "path:acp/node_modules/@agentclientprotocol/sdk",
@@ -905,7 +905,7 @@
     {
       "section": "npm-acp",
       "name": "@types/estree",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/@types/estree",
       "source": "path:acp/node_modules/@types/estree",
@@ -1657,7 +1657,7 @@
     {
       "section": "npm-acp",
       "name": "mdast-util-to-markdown",
-      "version": "2.2.4",
+      "version": "2.2.6",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/mdast-util-to-markdown",
       "source": "path:acp/node_modules/mdast-util-to-markdown",
@@ -2553,7 +2553,7 @@
     {
       "section": "npm-acp",
       "name": "ws",
-      "version": "8.23.0",
+      "version": "8.23.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ws",
       "source": "path:acp/node_modules/ws",
@@ -4089,7 +4089,7 @@
     {
       "section": "npm-piacp",
       "name": "@agentclientprotocol/sdk",
-      "version": "2.9.1",
+      "version": "2.15.0",
       "license": "Apache-2.0",
       "homepage": "https://www.npmjs.com/package/@agentclientprotocol/sdk",
       "source": "path:acp/pi-acp/node_modules/@agentclientprotocol/sdk",
@@ -4121,7 +4121,7 @@
     {
       "section": "npm-reactmcp",
       "name": "@hono/node-server",
-      "version": "2.1.9",
+      "version": "2.1.13",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/@hono/node-server",
       "source": "path:react-mcp/node_modules/@hono/node-server",
@@ -4265,7 +4265,7 @@
     {
       "section": "npm-reactmcp",
       "name": "content-disposition",
-      "version": "1.1.0",
+      "version": "2.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/content-disposition",
       "source": "path:react-mcp/node_modules/content-disposition",
@@ -4297,26 +4297,10 @@
     {
       "section": "npm-reactmcp",
       "name": "content-type",
-      "version": "2.0.0",
-      "license": "MIT",
-      "homepage": "https://www.npmjs.com/package/content-type",
-      "source": "path:react-mcp/node_modules/type-is/node_modules/content-type",
-      "status": "license-files-collected",
-      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
-      "evidence": [
-        {
-          "file": "LICENSE",
-          "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38"
-        }
-      ]
-    },
-    {
-      "section": "npm-reactmcp",
-      "name": "content-type",
       "version": "2.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/content-type",
-      "source": "path:react-mcp/node_modules/body-parser/node_modules/content-type",
+      "source": "path:react-mcp/node_modules/type-is/node_modules/content-type",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4457,7 +4441,7 @@
     {
       "section": "npm-reactmcp",
       "name": "encodeurl",
-      "version": "2.0.0",
+      "version": "2.0.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/encodeurl",
       "source": "path:react-mcp/node_modules/encodeurl",
@@ -4569,7 +4553,7 @@
     {
       "section": "npm-reactmcp",
       "name": "eventsource-parser",
-      "version": "3.1.0",
+      "version": "3.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/eventsource-parser",
       "source": "path:react-mcp/node_modules/eventsource-parser",
@@ -4585,7 +4569,7 @@
     {
       "section": "npm-reactmcp",
       "name": "express",
-      "version": "5.2.1",
+      "version": "5.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/express",
       "source": "path:react-mcp/node_modules/express",
@@ -4601,7 +4585,7 @@
     {
       "section": "npm-reactmcp",
       "name": "express-rate-limit",
-      "version": "8.6.0",
+      "version": "8.7.6",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/express-rate-limit",
       "source": "path:react-mcp/node_modules/express-rate-limit",
@@ -4609,8 +4593,8 @@
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
         {
-          "file": "license.md",
-          "sha256": "90021adfb24b0a7af5754cebc6085e2560555f74d29a6d44a7f9a32125f8b348"
+          "file": "license",
+          "sha256": "a752c164b45840ef677e68c738aefabfd665ee9f112ada4538761301a97118b0"
         }
       ]
     },
@@ -4793,7 +4777,7 @@
     {
       "section": "npm-reactmcp",
       "name": "hono",
-      "version": "4.13.19",
+      "version": "4.13.27",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/hono",
       "source": "path:react-mcp/node_modules/hono",
@@ -4857,7 +4841,7 @@
     {
       "section": "npm-reactmcp",
       "name": "ip-address",
-      "version": "10.7.6",
+      "version": "10.7.7",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ip-address",
       "source": "path:react-mcp/node_modules/ip-address",
@@ -4921,7 +4905,7 @@
     {
       "section": "npm-reactmcp",
       "name": "jose",
-      "version": "6.2.4",
+      "version": "6.3.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/jose",
       "source": "path:react-mcp/node_modules/jose",
@@ -5065,7 +5049,7 @@
     {
       "section": "npm-reactmcp",
       "name": "negotiator",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/negotiator",
       "source": "path:react-mcp/node_modules/negotiator",
@@ -5097,7 +5081,7 @@
     {
       "section": "npm-reactmcp",
       "name": "object-inspect",
-      "version": "1.13.4",
+      "version": "1.14.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/object-inspect",
       "source": "path:react-mcp/node_modules/object-inspect",
@@ -5113,7 +5097,7 @@
     {
       "section": "npm-reactmcp",
       "name": "on-finished",
-      "version": "2.4.1",
+      "version": "2.4.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/on-finished",
       "source": "path:react-mcp/node_modules/on-finished",
@@ -5193,7 +5177,7 @@
     {
       "section": "npm-reactmcp",
       "name": "pkce-challenge",
-      "version": "5.0.1",
+      "version": "5.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/pkce-challenge",
       "source": "path:react-mcp/node_modules/pkce-challenge",
@@ -5225,7 +5209,7 @@
     {
       "section": "npm-reactmcp",
       "name": "qs",
-      "version": "6.17.1",
+      "version": "6.17.2",
       "license": "BSD-3-Clause",
       "homepage": "https://www.npmjs.com/package/qs",
       "source": "path:react-mcp/node_modules/qs",
@@ -5289,7 +5273,7 @@
     {
       "section": "npm-reactmcp",
       "name": "router",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/router",
       "source": "path:react-mcp/node_modules/router",
@@ -5513,7 +5497,7 @@
     {
       "section": "npm-reactmcp",
       "name": "typescript",
-      "version": "5.9.3",
+      "version": "6.0.3",
       "license": "Apache-2.0",
       "homepage": "https://www.npmjs.com/package/typescript",
       "source": "path:react-mcp/node_modules/typescript",
@@ -5629,10 +5613,10 @@
     {
       "section": "npmglobal",
       "name": "@agentclientprotocol/codex-acp",
-      "version": "2.12.0",
+      "version": "2.16.1",
       "license": "Apache-2.0",
       "homepage": "https://github.com/agentclientprotocol/codex-acp",
-      "source": "npm:@agentclientprotocol/codex-acp@2.12.0",
+      "source": "npm:@agentclientprotocol/codex-acp@2.16.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5645,10 +5629,10 @@
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-agent-core",
-      "version": "1.8.0",
+      "version": "1.10.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.10.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5661,10 +5645,10 @@
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-ai",
-      "version": "1.8.0",
+      "version": "1.10.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.10.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5677,10 +5661,10 @@
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-coding-agent",
-      "version": "1.8.0",
+      "version": "1.10.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.10.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5693,10 +5677,10 @@
     {
       "section": "npmglobal",
       "name": "@earendil-works/pi-tui",
-      "version": "1.8.0",
+      "version": "1.10.0",
       "license": "MIT",
       "homepage": "https://github.com/earendil-works/pi",
-      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.8.0/LICENSE",
+      "source": "url:https://raw.githubusercontent.com/earendil-works/pi/v1.10.0/LICENSE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5709,10 +5693,10 @@
     {
       "section": "npmglobal",
       "name": "@openai/codex",
-      "version": "0.171.0",
+      "version": "0.178.0",
       "license": "Apache-2.0",
       "homepage": "https://github.com/openai/codex",
-      "source": "url:https://raw.githubusercontent.com/openai/codex/rust-v0.171.0/LICENSE,https://raw.githubusercontent.com/openai/codex/rust-v0.171.0/NOTICE",
+      "source": "url:https://raw.githubusercontent.com/openai/codex/rust-v0.178.0/LICENSE,https://raw.githubusercontent.com/openai/codex/rust-v0.178.0/NOTICE",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5745,10 +5729,10 @@
     {
       "section": "npmglobal",
       "name": "mongodb-mcp-server",
-      "version": "1.14.0",
+      "version": "3.6.0",
       "license": "Apache-2.0",
       "homepage": "https://github.com/mongodb-js/mongodb-mcp-server",
-      "source": "npm:mongodb-mcp-server@1.14.0",
+      "source": "npm:mongodb-mcp-server@3.6.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5793,10 +5777,10 @@
     {
       "section": "npmglobal",
       "name": "tsx",
-      "version": "4.23.15",
+      "version": "4.23.16",
       "license": "MIT",
       "homepage": "https://github.com/privatenumber/tsx",
-      "source": "npm:tsx@4.23.15",
+      "source": "npm:tsx@4.23.16",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -7841,10 +7825,10 @@
     {
       "section": "web",
       "name": "tailwindcss (generated stylesheet web/tailwind.css)",
-      "version": "4.1.18",
+      "version": "4.3.5",
       "license": "MIT",
       "homepage": "https://github.com/tailwindlabs/tailwindcss",
-      "source": "npm:tailwindcss@4.1.18",
+      "source": "npm:tailwindcss@4.3.5",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [

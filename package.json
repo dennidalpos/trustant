@@ -18,9 +18,9 @@
     "build:css": "tailwindcss -i assets/styles/tailwind.input.css -o web/tailwind.css --minify"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@playwright/test": "1.65.1",
-    "@tailwindcss/cli": "4.1.18",
-    "tailwindcss": "4.1.18"
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
   }
 }

@@ -235,8 +235,8 @@ if ! command -v uv &>/dev/null; then
   warn "uv not found, installing for the local user..."
   # WHY pinned: the versioned installer downloads that release and checks the
   # SHA-256 of the archive. Keep it in step with image/Dockerfile.
-  UV_VERSION="0.13.12"
-  UV_INSTALLER_SHA256="7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
+  UV_VERSION="0.13.16"
+  UV_INSTALLER_SHA256="dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a"
   uv_installer=$(curl -fsSL --proto '=https' --proto-redir '=https' "https://astral.sh/uv/${UV_VERSION}/install.sh") \
     || fail "could not download the uv ${UV_VERSION} installer"
   [[ "$(printf '%s\n' "$uv_installer" | sha256sum | cut -d' ' -f1)" == "$UV_INSTALLER_SHA256" ]] \
@@ -757,7 +757,7 @@ OPENSERVERLESS_MCP_PACK_DIR=$(mktemp -d)
   || fail "packing local openserverless-mcp failed"
 OPENSERVERLESS_MCP_PACKAGE=$(find "$OPENSERVERLESS_MCP_PACK_DIR" -maxdepth 1 -name 'openserverless-mcp-*.tgz' -print -quit)
 [[ -n "$OPENSERVERLESS_MCP_PACKAGE" ]] || fail "local openserverless-mcp package was not created"
-( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.15 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@1.14.0 ) \
+( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.16 "$OPENSERVERLESS_MCP_PACKAGE" mongodb-mcp-server@3.6.0 ) \
   || fail "npm install of openserverless-mcp/mongodb-mcp-server failed"
 rm -rf "$OPENSERVERLESS_MCP_PACK_DIR"
 grep -qF 'secret-unbind' "$NPM_GLOBAL_PREFIX/lib/node_modules/openserverless-mcp/src/index.ts" \
@@ -772,7 +772,7 @@ REACT_MCP_PACK_DIR=$(mktemp -d)
   || fail "packing trustant-react-mcp failed"
 REACT_MCP_PACKAGE=$(find "$REACT_MCP_PACK_DIR" -maxdepth 1 -name 'trustant-react-mcp-*.tgz' -print -quit)
 [[ -n "$REACT_MCP_PACKAGE" ]] || fail "trustant-react-mcp package was not created"
-( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.15 "$REACT_MCP_PACKAGE" ) \
+( cd "$HOME" && npm install -g --prefix "$NPM_GLOBAL_PREFIX" tsx@4.23.16 "$REACT_MCP_PACKAGE" ) \
   || fail "installing trustant-react-mcp failed"
 rm -rf "$REACT_MCP_PACK_DIR"
 command -v trustant-react-mcp &>/dev/null || fail "trustant-react-mcp is not in PATH"

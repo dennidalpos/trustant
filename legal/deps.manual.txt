@@ -24,7 +24,7 @@
 go | Go standard library and runtime | * | BSD-3-Clause | https://go.dev | url:https://raw.githubusercontent.com/golang/go/go{v}/LICENSE
 
 # --- 2. Frontend assets vendored in web/ ------------------------------------
-web | tailwindcss (generated stylesheet web/tailwind.css) | 4.1.18 | MIT | https://github.com/tailwindlabs/tailwindcss | npm:tailwindcss@4.1.18
+web | tailwindcss (generated stylesheet web/tailwind.css) | 4.3.5 | MIT | https://github.com/tailwindlabs/tailwindcss | npm:tailwindcss@4.3.5
 web | marked (web/js/marked.min.js) | 15.0.12 | MIT | https://github.com/markedjs/marked | npm:marked@15.0.12
 web | codejar (web/js/codejar.min.js) | 4.3.0 | MIT | https://github.com/antonmedv/codejar | npm:codejar@4.3.0
 web | @xterm/xterm (web/js/xterm.min.js, xterm.css) | 6.0.0 | MIT | https://github.com/xtermjs/xterm.js | npm:@xterm/xterm@6.0.0
@@ -74,9 +74,9 @@ apt | zstd (build stage only) | distro | BSD-3-Clause OR GPL-2.0-only | https://
 
 # --- 6. Container image: downloaded binaries and runtimes -------------------
 binary | Node.js (NodeSource) | 24.x | MIT | https://nodejs.org | url:https://raw.githubusercontent.com/nodejs/node/v24.x/LICENSE
-binary | ollama | 0.40.18 | MIT | https://github.com/ollama/ollama | url:https://raw.githubusercontent.com/ollama/ollama/v{v}/LICENSE
-binary | gh (GitHub CLI) | 2.105.0 | MIT | https://github.com/cli/cli | url:https://raw.githubusercontent.com/cli/cli/v{v}/LICENSE
-binary | uv (/usr/bin/uv) | 0.13.12 | Apache-2.0 OR MIT | https://github.com/astral-sh/uv | url:https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-APACHE
+binary | ollama | 0.40.22 | MIT | https://github.com/ollama/ollama | url:https://raw.githubusercontent.com/ollama/ollama/v{v}/LICENSE
+binary | gh (GitHub CLI) | 2.107.0 | MIT | https://github.com/cli/cli | url:https://raw.githubusercontent.com/cli/cli/v{v}/LICENSE
+binary | uv (/usr/bin/uv) | 0.13.16 | Apache-2.0 OR MIT | https://github.com/astral-sh/uv | url:https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-MIT,https://raw.githubusercontent.com/astral-sh/uv/{v}/LICENSE-APACHE
 binary | ops (Trustant OpenServerless CLI build) | 0.9.0-incubating+26i15n55-snapshot | Apache-2.0 | https://github.com/trustable-ai/openserverless-cli | url:https://raw.githubusercontent.com/trustable-ai/openserverless-cli/bcb9d40abe909747c2c39531f1fbc59923745192/LICENSE,https://raw.githubusercontent.com/trustable-ai/openserverless-cli/bcb9d40abe909747c2c39531f1fbc59923745192/NOTICE
 binary | go-git (ops dependency) | 5.19.3 | Apache-2.0 | https://github.com/go-git/go-git | url:https://raw.githubusercontent.com/go-git/go-git/v{v}/LICENSE
 binary | CIRCL (ops dependency) | 1.6.3 | BSD-3-Clause | https://github.com/cloudflare/circl | url:https://raw.githubusercontent.com/cloudflare/circl/v{v}/LICENSE
@@ -92,7 +92,7 @@ binary | golang.org/x/net (ops dependency) | 0.57.0 | BSD-3-Clause | https://git
 binary | golang.org/x/sync (ops dependency) | 0.20.0 | BSD-3-Clause | https://github.com/golang/sync | url:https://raw.githubusercontent.com/golang/sync/v{v}/LICENSE
 binary | golang.org/x/sys (ops dependency) | 0.47.0 | BSD-3-Clause | https://github.com/golang/sys | url:https://raw.githubusercontent.com/golang/sys/v{v}/LICENSE
 binary | golang.org/x/term (ops dependency) | 0.45.0 | BSD-3-Clause | https://github.com/golang/term | url:https://raw.githubusercontent.com/golang/term/v{v}/LICENSE
-binary | mcp-s3 | 1.3.0 | Apache-2.0 | https://github.com/txn2/mcp-s3 | url:https://raw.githubusercontent.com/txn2/mcp-s3/v{v}/LICENSE
+binary | mcp-s3 | 1.5.1 | Apache-2.0 | https://github.com/txn2/mcp-s3 | url:https://raw.githubusercontent.com/txn2/mcp-s3/v{v}/LICENSE
 
 # --- 7. ops prerequisites (oplugins/prereq.yml, downloaded by `ops`) --------
 prereq | 7zz (7-Zip) | * | LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND LicenseRef-unRAR | https://www.7-zip.org | url:https://raw.githubusercontent.com/ip7z/7zip/24.07/DOC/License.txt
@@ -111,8 +111,8 @@ hostprereq | zip (Windows only) | 3.0-1 | Info-ZIP | https://infozip.sourceforge
 # pi.version entries are added automatically; these come from image/Dockerfile.
 npmglobal | typescript | 6.0.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | npm:typescript@6.0.3
 npmglobal | typescript-language-server | 6.1.0 | Apache-2.0 AND MIT | https://github.com/typescript-language-server/typescript-language-server | npm:typescript-language-server@6.1.0
-npmglobal | tsx | 4.23.15 | MIT | https://github.com/privatenumber/tsx | npm:tsx@4.23.15
-npmglobal | mongodb-mcp-server | 1.14.0 | Apache-2.0 | https://github.com/mongodb-js/mongodb-mcp-server | npm:mongodb-mcp-server@1.14.0
+npmglobal | tsx | 4.23.16 | MIT | https://github.com/privatenumber/tsx | npm:tsx@4.23.16
+npmglobal | mongodb-mcp-server | 3.6.0 | Apache-2.0 | https://github.com/mongodb-js/mongodb-mcp-server | npm:mongodb-mcp-server@3.6.0
 npmglobal | cli-table (transitive, no license metadata) | 0.3.11 | MIT | https://github.com/Automattic/cli-table | npm:cli-table@0.3.11
 
 # pi.version packages whose npm tarball has no LICENSE file: the version comes

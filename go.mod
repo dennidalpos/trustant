@@ -2,9 +2,9 @@ module github.com/trustant/trustant
 
 go 1.27
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
 )

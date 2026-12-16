@@ -347,13 +347,15 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustable-ai/openserverless-task
 - Baseline revision: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c`
 - License: Apache-2.0, Copyright 2024-2026 The Apache Software Foundation
-- Files: 192 unmodified, 16 modified, 2 added, 1 removed upstream files
+- Files: 190 unmodified, 18 modified, 2 added, 1 removed upstream files
 
-### Modified (16)
+### Modified (18)
 
 - `admin/docopts.md`
 - `admin/ingress/opsfile.yml`
 - `admin/opsfile.yml`
+- `admin/usage/usagechecker/package-lock.json`
+- `admin/usage/usagechecker/package.json`
 - `debug/runtime/invoke.py`
 - `ide/deploy/bun.lock`
 - `ide/deploy/deploy.js`
@@ -377,7 +379,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 
 - `util/upload/.env.test`
 
-### Unmodified (192)
+### Unmodified (190)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 

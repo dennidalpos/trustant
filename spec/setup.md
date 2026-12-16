@@ -127,11 +127,11 @@ The downloaded tasks only serve the installation; the server runs the copy in
 3. Add to the path ~/.ops/linux-<arch>/bin (<arch> from dpkg --print-architecture:
 arm64/amd64) and check uv is in path. If uv is missing, install it for the user:
 
-curl -fsSL https://astral.sh/uv/0.13.12/install.sh, run with UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1
+curl -fsSL https://astral.sh/uv/0.13.16/install.sh, run with UV_INSTALL_DIR="$HOME/.local/bin" INSTALLER_NO_MODIFY_PATH=1
 
 The script is downloaded in full and run only if its SHA-256 is
-`7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5`; it installs uv
-0.13.12 and checks the SHA-256 of the archive. `image/Dockerfile` installs the
+`dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a`; it installs uv
+0.13.16 and checks the SHA-256 of the archive. `image/Dockerfile` installs the
 same version: update version and hash in both files together.
 
 4. if g is not in the path, install it — even when another `go` (apt,
@@ -267,7 +267,7 @@ missing (apt via passwordless sudo, the pinned upstream Milvus CLI via uv):
 - lsof, required by Trustant's orphaned TruACP/Vite listener recovery
 - milvus-cli 1.2.1, installed globally with its upstream entry points under
   `/usr/local/bin`
-- GitHub CLI 2.105.0, installed from the official Linux tarball under
+- GitHub CLI 2.107.0, installed from the official Linux tarball under
   `/usr/local/bin/gh`
 
 (uv itself was ensured in step 3. There is no `/opt/homebrew` in the VM.
@@ -363,7 +363,7 @@ the mongodb server using npm (global, under the selected user-owned npm prefix):
 ```
 pack_dir=$(mktemp -d)
 (cd mcp && npm pack --pack-destination "$pack_dir")
-npm install -g tsx@4.23.15 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@1.14.0
+npm install -g tsx@4.23.16 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@3.6.0
 ```
 
 npm 11 prints `npm warn install-scripts N packages have install scripts not yet

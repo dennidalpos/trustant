@@ -15,16 +15,16 @@
 # Codex — CLI + ACP adapter
 # (@zed-industries/codex-acp is deprecated in favour of the
 #  @agentclientprotocol scope; same codex-acp bin, drop-in.)
-@openai/codex@0.171.0
-@agentclientprotocol/codex-acp@2.12.0
+@openai/codex@0.178.0
+@agentclientprotocol/codex-acp@2.16.1
 
 # Pi CLI and core — exact upstream release. setup.sh verifies the four package
 # integrities recorded in pi.integrity before installing them as one lockstep
 # runtime. Trustant-specific stream protection lives in the managed extension.
-@earendil-works/pi-ai@1.8.0
-@earendil-works/pi-tui@1.8.0
-@earendil-works/pi-agent-core@1.8.0
-@earendil-works/pi-coding-agent@1.8.0
+@earendil-works/pi-ai@1.10.0
+@earendil-works/pi-tui@1.10.0
+@earendil-works/pi-agent-core@1.10.0
+@earendil-works/pi-coding-agent@1.10.0
 
 # Pi extensions — setup.sh registers these with `pi install`; a plain global
 # npm installation would put their files on disk without activating them.

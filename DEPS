@@ -24,9 +24,9 @@ Compiled into the single trustant executable.
 
 NAME                             VERSION  LICENSE       HOMEPAGE
 ----                             -------  -------       --------
-github.com/coder/websocket       1.8.15   ISC           https://github.com/coder/websocket
+github.com/coder/websocket       1.8.16   ISC           https://github.com/coder/websocket
 github.com/creack/pty            1.1.24   MIT           https://github.com/creack/pty
-Go standard library and runtime  1.27.4   BSD-3-Clause  https://go.dev
+Go standard library and runtime  1.27.5   BSD-3-Clause  https://go.dev
 
 
 2. FRONTEND ASSETS VENDORED IN web/
@@ -41,7 +41,7 @@ NAME                                                 VERSION  LICENSE  HOMEPAGE
 codejar (web/js/codejar.min.js)                      4.3.0    MIT      https://github.com/antonmedv/codejar
 Heroicons v1 icons (inline SVG in web/*.html)        1.0.6    MIT      https://github.com/tailwindlabs/heroicons
 marked (web/js/marked.min.js)                        15.0.12  MIT      https://github.com/markedjs/marked
-tailwindcss (generated stylesheet web/tailwind.css)  4.1.18   MIT      https://github.com/tailwindlabs/tailwindcss
+tailwindcss (generated stylesheet web/tailwind.css)  4.3.5    MIT      https://github.com/tailwindlabs/tailwindcss
 
 
 3. FONTS LOADED BY THE BROWSER
@@ -83,9 +83,9 @@ and the TruACP web UI.
 
 NAME                                               VERSION  LICENSE       HOMEPAGE
 ----                                               -------  -------       --------
-@agentclientprotocol/sdk                           2.9.1    Apache-2.0    https://www.npmjs.com/package/@agentclientprotocol/sdk
+@agentclientprotocol/sdk                           2.15.0   Apache-2.0    https://www.npmjs.com/package/@agentclientprotocol/sdk
 @types/debug                                       4.1.13   MIT           https://www.npmjs.com/package/@types/debug
-@types/estree                                      1.0.10   MIT           https://www.npmjs.com/package/@types/estree
+@types/estree                                      1.0.11   MIT           https://www.npmjs.com/package/@types/estree
 @types/estree-jsx                                  1.0.5    MIT           https://www.npmjs.com/package/@types/estree-jsx
 @types/hast                                        3.0.5    MIT           https://www.npmjs.com/package/@types/hast
 @types/mdast                                       4.0.4    MIT           https://www.npmjs.com/package/@types/mdast
@@ -132,7 +132,7 @@ mdast-util-mdx-jsx                                 3.2.2    MIT           https:
 mdast-util-mdxjs-esm                               2.0.1    MIT           https://www.npmjs.com/package/mdast-util-mdxjs-esm
 mdast-util-phrasing                                4.1.0    MIT           https://www.npmjs.com/package/mdast-util-phrasing
 mdast-util-to-hast                                 13.2.2   MIT           https://www.npmjs.com/package/mdast-util-to-hast
-mdast-util-to-markdown                             2.2.4    MIT           https://www.npmjs.com/package/mdast-util-to-markdown
+mdast-util-to-markdown                             2.2.6    MIT           https://www.npmjs.com/package/mdast-util-to-markdown
 mdast-util-to-string                               4.0.0    MIT           https://www.npmjs.com/package/mdast-util-to-string
 micromark                                          4.0.3    MIT           https://www.npmjs.com/package/micromark
 micromark-core-commonmark                          2.0.4    MIT           https://www.npmjs.com/package/micromark-core-commonmark
@@ -188,7 +188,7 @@ unist-util-visit                                   5.2.0    MIT           https:
 unist-util-visit-parents                           6.1.0    MIT           https://www.npmjs.com/package/unist-util-visit-parents
 vfile                                              6.0.3    MIT           https://www.npmjs.com/package/vfile
 vfile-message                                      4.0.4    MIT           https://www.npmjs.com/package/vfile-message
-ws                                                 8.23.0   MIT           https://www.npmjs.com/package/ws
+ws                                                 8.23.3   MIT           https://www.npmjs.com/package/ws
 zod                                                4.6.7    MIT           https://www.npmjs.com/package/zod
 zwitch                                             2.0.4    MIT           https://www.npmjs.com/package/zwitch
 
@@ -200,7 +200,7 @@ Full production tree of acp/pi-acp/package-lock.json.
 
 NAME                      VERSION  LICENSE     HOMEPAGE
 ----                      -------  -------     --------
-@agentclientprotocol/sdk  2.9.1    Apache-2.0  https://www.npmjs.com/package/@agentclientprotocol/sdk
+@agentclientprotocol/sdk  2.15.0   Apache-2.0  https://www.npmjs.com/package/@agentclientprotocol/sdk
 zod                       4.6.7    MIT         https://www.npmjs.com/package/zod
 
 
@@ -315,7 +315,7 @@ in the image.
 
 NAME                       VERSION  LICENSE       HOMEPAGE
 ----                       -------  -------       --------
-@hono/node-server          2.1.9    MIT           https://www.npmjs.com/package/@hono/node-server
+@hono/node-server          2.1.13   MIT           https://www.npmjs.com/package/@hono/node-server
 @modelcontextprotocol/sdk  1.32.2   MIT           https://www.npmjs.com/package/@modelcontextprotocol/sdk
 accepts                    2.0.0    MIT           https://www.npmjs.com/package/accepts
 ajv                        8.20.0   MIT           https://www.npmjs.com/package/ajv
@@ -324,9 +324,8 @@ body-parser                2.4.0    MIT           https://www.npmjs.com/package/
 bytes                      3.1.2    MIT           https://www.npmjs.com/package/bytes
 call-bind-apply-helpers    1.0.2    MIT           https://www.npmjs.com/package/call-bind-apply-helpers
 call-bound                 1.0.4    MIT           https://www.npmjs.com/package/call-bound
-content-disposition        1.1.0    MIT           https://www.npmjs.com/package/content-disposition
+content-disposition        2.0.1    MIT           https://www.npmjs.com/package/content-disposition
 content-type               1.0.5    MIT           https://www.npmjs.com/package/content-type
-content-type               2.0.0    MIT           https://www.npmjs.com/package/content-type
 content-type               2.1.0    MIT           https://www.npmjs.com/package/content-type
 cookie                     0.7.2    MIT           https://www.npmjs.com/package/cookie
 cookie-signature           1.2.2    MIT           https://www.npmjs.com/package/cookie-signature
@@ -336,16 +335,16 @@ debug                      4.4.3    MIT           https://www.npmjs.com/package/
 depd                       2.0.0    MIT           https://www.npmjs.com/package/depd
 dunder-proto               1.0.1    MIT           https://www.npmjs.com/package/dunder-proto
 ee-first                   1.1.1    MIT           https://www.npmjs.com/package/ee-first
-encodeurl                  2.0.0    MIT           https://www.npmjs.com/package/encodeurl
+encodeurl                  2.0.3    MIT           https://www.npmjs.com/package/encodeurl
 es-define-property         1.0.1    MIT           https://www.npmjs.com/package/es-define-property
 es-errors                  1.3.0    MIT           https://www.npmjs.com/package/es-errors
 es-object-atoms            1.1.2    MIT           https://www.npmjs.com/package/es-object-atoms
 escape-html                1.0.3    MIT           https://www.npmjs.com/package/escape-html
 etag                       1.8.1    MIT           https://www.npmjs.com/package/etag
 eventsource                3.0.7    MIT           https://www.npmjs.com/package/eventsource
-eventsource-parser         3.1.0    MIT           https://www.npmjs.com/package/eventsource-parser
-express                    5.2.1    MIT           https://www.npmjs.com/package/express
-express-rate-limit         8.6.0    MIT           https://www.npmjs.com/package/express-rate-limit
+eventsource-parser         3.1.1    MIT           https://www.npmjs.com/package/eventsource-parser
+express                    5.3.0    MIT           https://www.npmjs.com/package/express
+express-rate-limit         8.7.6    MIT           https://www.npmjs.com/package/express-rate-limit
 fast-deep-equal            3.1.3    MIT           https://www.npmjs.com/package/fast-deep-equal
 fast-uri                   3.1.9    BSD-3-Clause  https://www.npmjs.com/package/fast-uri
 finalhandler               2.1.1    MIT           https://www.npmjs.com/package/finalhandler
@@ -357,15 +356,15 @@ get-proto                  1.0.1    MIT           https://www.npmjs.com/package/
 gopd                       1.2.0    MIT           https://www.npmjs.com/package/gopd
 has-symbols                1.1.0    MIT           https://www.npmjs.com/package/has-symbols
 hasown                     2.0.4    MIT           https://www.npmjs.com/package/hasown
-hono                       4.13.19  MIT           https://www.npmjs.com/package/hono
+hono                       4.13.27  MIT           https://www.npmjs.com/package/hono
 http-errors                2.0.1    MIT           https://www.npmjs.com/package/http-errors
 iconv-lite                 0.7.3    MIT           https://www.npmjs.com/package/iconv-lite
 inherits                   2.0.4    ISC           https://www.npmjs.com/package/inherits
-ip-address                 10.7.6   MIT           https://www.npmjs.com/package/ip-address
+ip-address                 10.7.7   MIT           https://www.npmjs.com/package/ip-address
 ipaddr.js                  1.9.1    MIT           https://www.npmjs.com/package/ipaddr.js
 is-promise                 4.0.0    MIT           https://www.npmjs.com/package/is-promise
 isexe                      2.0.0    ISC           https://www.npmjs.com/package/isexe
-jose                       6.2.4    MIT           https://www.npmjs.com/package/jose
+jose                       6.3.1    MIT           https://www.npmjs.com/package/jose
 json-schema-traverse       1.0.0    MIT           https://www.npmjs.com/package/json-schema-traverse
 json-schema-typed          8.0.2    BSD-2-Clause  https://www.npmjs.com/package/json-schema-typed
 math-intrinsics            1.1.0    MIT           https://www.npmjs.com/package/math-intrinsics
@@ -374,21 +373,21 @@ merge-descriptors          2.0.0    MIT           https://www.npmjs.com/package/
 mime-db                    1.54.0   MIT           https://www.npmjs.com/package/mime-db
 mime-types                 3.0.2    MIT           https://www.npmjs.com/package/mime-types
 ms                         2.1.3    MIT           https://www.npmjs.com/package/ms
-negotiator                 1.0.0    MIT           https://www.npmjs.com/package/negotiator
+negotiator                 1.1.0    MIT           https://www.npmjs.com/package/negotiator
 object-assign              4.1.1    MIT           https://www.npmjs.com/package/object-assign
-object-inspect             1.13.4   MIT           https://www.npmjs.com/package/object-inspect
-on-finished                2.4.1    MIT           https://www.npmjs.com/package/on-finished
+object-inspect             1.14.0   MIT           https://www.npmjs.com/package/object-inspect
+on-finished                2.4.2    MIT           https://www.npmjs.com/package/on-finished
 once                       1.4.0    ISC           https://www.npmjs.com/package/once
 parseurl                   1.3.3    MIT           https://www.npmjs.com/package/parseurl
 path-key                   3.1.1    MIT           https://www.npmjs.com/package/path-key
 path-to-regexp             8.4.2    MIT           https://www.npmjs.com/package/path-to-regexp
-pkce-challenge             5.0.1    MIT           https://www.npmjs.com/package/pkce-challenge
+pkce-challenge             5.0.2    MIT           https://www.npmjs.com/package/pkce-challenge
 proxy-addr                 2.0.8    MIT           https://www.npmjs.com/package/proxy-addr
-qs                         6.17.1   BSD-3-Clause  https://www.npmjs.com/package/qs
+qs                         6.17.2   BSD-3-Clause  https://www.npmjs.com/package/qs
 range-parser               1.3.0    MIT           https://www.npmjs.com/package/range-parser
 raw-body                   3.0.2    MIT           https://www.npmjs.com/package/raw-body
 require-from-string        2.0.2    MIT           https://www.npmjs.com/package/require-from-string
-router                     2.2.0    MIT           https://www.npmjs.com/package/router
+router                     2.3.0    MIT           https://www.npmjs.com/package/router
 safer-buffer               2.1.2    MIT           https://www.npmjs.com/package/safer-buffer
 send                       1.2.1    MIT           https://www.npmjs.com/package/send
 serve-static               2.2.1    MIT           https://www.npmjs.com/package/serve-static
@@ -402,7 +401,7 @@ side-channel-weakmap       1.0.2    MIT           https://www.npmjs.com/package/
 statuses                   2.0.2    MIT           https://www.npmjs.com/package/statuses
 toidentifier               1.0.1    MIT           https://www.npmjs.com/package/toidentifier
 type-is                    2.1.0    MIT           https://www.npmjs.com/package/type-is
-typescript                 5.9.3    Apache-2.0    https://www.npmjs.com/package/typescript
+typescript                 6.0.3    Apache-2.0    https://www.npmjs.com/package/typescript
 unpipe                     1.0.0    MIT           https://www.npmjs.com/package/unpipe
 vary                       1.1.2    MIT           https://www.npmjs.com/package/vary
 which                      2.0.2    ISC           https://www.npmjs.com/package/which
@@ -455,7 +454,7 @@ NAME                                     VERSION                             LIC
 ----                                     -------                             -------                   --------
 CIRCL (ops dependency)                   1.6.3                               BSD-3-Clause              https://github.com/cloudflare/circl
 filepath-securejoin (ops dependency)     0.6.1                               BSD-3-Clause AND MPL-2.0  https://github.com/cyphar/filepath-securejoin
-gh (GitHub CLI)                          2.105.0                             MIT                       https://github.com/cli/cli
+gh (GitHub CLI)                          2.107.0                             MIT                       https://github.com/cli/cli
 go-billy (ops dependency)                5.9.2                               Apache-2.0                https://github.com/go-git/go-billy
 go-git (ops dependency)                  5.19.3                              Apache-2.0                https://github.com/go-git/go-git
 golang.org/x/crypto (ops dependency)     0.56.0                              BSD-3-Clause              https://github.com/golang/crypto
@@ -466,13 +465,13 @@ golang.org/x/sys (ops dependency)        0.47.0                              BSD
 golang.org/x/term (ops dependency)       0.45.0                              BSD-3-Clause              https://github.com/golang/term
 groupcache (ops dependency)              0.0.0-20241129210726-2c02b8208cf8   Apache-2.0                https://github.com/golang/groupcache
 knownhosts (ops dependency)              1.3.1                               Apache-2.0                https://github.com/skeema/knownhosts
-mcp-s3                                   1.3.0                               Apache-2.0                https://github.com/txn2/mcp-s3
+mcp-s3                                   1.5.1                               Apache-2.0                https://github.com/txn2/mcp-s3
 Node.js (NodeSource)                     24.x                                MIT                       https://nodejs.org
-ollama                                   0.40.18                             MIT                       https://github.com/ollama/ollama
+ollama                                   0.40.22                             MIT                       https://github.com/ollama/ollama
 ops (Trustant OpenServerless CLI build)  0.9.0-incubating+26i15n55-snapshot  Apache-2.0                https://github.com/trustable-ai/openserverless-cli
 ProtonMail go-crypto (ops dependency)    1.1.6                               BSD-3-Clause              https://github.com/ProtonMail/go-crypto
 sha1cd (ops dependency)                  0.7.0                               Apache-2.0                https://github.com/pjbgf/sha1cd
-uv (/usr/bin/uv)                         0.13.12                             Apache-2.0 OR MIT         https://github.com/astral-sh/uv
+uv (/usr/bin/uv)                         0.13.16                             Apache-2.0 OR MIT         https://github.com/astral-sh/uv
 
 
 11. OPS PREREQUISITES (oplugins/prereq.yml)
@@ -515,17 +514,17 @@ tree, with its license files, is installed under the global node_modules.
 
 NAME                                         VERSION  LICENSE             HOMEPAGE
 ----                                         -------  -------             --------
-@agentclientprotocol/codex-acp               2.12.0   Apache-2.0          https://github.com/agentclientprotocol/codex-acp
-@earendil-works/pi-agent-core                1.8.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-ai                        1.8.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-coding-agent              1.8.0    MIT                 https://github.com/earendil-works/pi
-@earendil-works/pi-tui                       1.8.0    MIT                 https://github.com/earendil-works/pi
-@openai/codex                                0.171.0  Apache-2.0          https://github.com/openai/codex
+@agentclientprotocol/codex-acp               2.16.1   Apache-2.0          https://github.com/agentclientprotocol/codex-acp
+@earendil-works/pi-agent-core                1.10.0   MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-ai                        1.10.0   MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-coding-agent              1.10.0   MIT                 https://github.com/earendil-works/pi
+@earendil-works/pi-tui                       1.10.0   MIT                 https://github.com/earendil-works/pi
+@openai/codex                                0.178.0  Apache-2.0          https://github.com/openai/codex
 cli-table (transitive, no license metadata)  0.3.11   MIT                 https://github.com/Automattic/cli-table
-mongodb-mcp-server                           1.14.0   Apache-2.0          https://github.com/mongodb-js/mongodb-mcp-server
+mongodb-mcp-server                           3.6.0    Apache-2.0          https://github.com/mongodb-js/mongodb-mcp-server
 pi-mcp-adapter                               7.0.1    MIT                 https://www.npmjs.com/package/pi-mcp-adapter
 pi-web-access                                0.48.0   MIT                 https://www.npmjs.com/package/pi-web-access
-tsx                                          4.23.15  MIT                 https://github.com/privatenumber/tsx
+tsx                                          4.23.16  MIT                 https://github.com/privatenumber/tsx
 typescript                                   6.0.3    Apache-2.0          https://github.com/microsoft/TypeScript
 typescript-language-server                   6.1.0    Apache-2.0 AND MIT  https://github.com/typescript-language-server/typescript-language-server
 
