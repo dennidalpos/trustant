@@ -15,7 +15,7 @@
 
 - Verify current behavior in code and tests. Use [spec/](spec/) for intended behavior and update the relevant spec when behavior changes. Flag conflicts between the spec and the implementation. For a new API, register its route in [main.go](main.go) and keep its handler with the feature.
 - Use `./start.ps1` from PowerShell on Windows (WSL2) or `./start.sh` on macOS (Lima) and native Ubuntu. Run `./run.sh` in the Ubuntu environment. See [spec/start.md](spec/start.md) and [spec/run.md](spec/run.md). Use [.env.dist](.env.dist) and [spec/0-preflight.md](spec/0-preflight.md) for environment setup.
-- Run relevant checks. The Go suite (`go test ./...`) requires the ignored `_build.txt` embedded by [main.go](main.go). The development loop generates it before starting Air. Node checks and the Playwright E2E entry point (`npm run test:e2e`) are listed in [package.json](package.json). Cluster scenarios may launch apps or call model providers. See [spec/8-e2e.md](spec/8-e2e.md).
+- Run relevant checks. The Go suite (`go test ./...`) runs only in Linux (on Windows, `scripts/check.ps1` runs it in WSL; `go test` on the Windows host is not supported) and requires the ignored `_build.txt` embedded by [main.go](main.go). The development loop generates it before starting Air. Node checks and the Playwright E2E entry point (`npm run test:e2e`) are listed in [package.json](package.json). Cluster scenarios may launch apps or call model providers. See [spec/8-e2e.md](spec/8-e2e.md).
 - Review the diff and `git status --ignored` before handing off. Report checks run, failures, and unverified behavior.
 
 ## Trustant conventions

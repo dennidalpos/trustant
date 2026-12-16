@@ -250,6 +250,13 @@ CGO_ENABLED=1 go test -race ./...
 
 The file is Git-ignored. Existing metadata is preserved by this example. The race detector needs `gcc`; CI ([tests.yml](../.github/workflows/tests.yml)) runs these commands on amd64 and arm64.
 
+The Go test suite runs only in Linux. Running `go test` directly on the
+Windows host is not supported and fails in many tests: they run `bash`
+(which there may resolve to WSL's `bash.exe` and receive Windows paths),
+check POSIX file modes and expect LF line endings. On Windows run
+`./scripts/check.ps1`, which runs the suite in WSL; `go vet` and `gofmt` do run
+on the host.
+
 On Windows, open the checkout in an editor connected to the prepared WSL
 distribution so the Go language server uses the Linux toolchain. In an
 existing checkout with local Go files under `tmp/` or `node_modules/`, use
