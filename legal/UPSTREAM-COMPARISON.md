@@ -168,8 +168,8 @@ Summary: equivalent 4, not applicable 16, not ported 70, partly ported 3, ported
 | `extensions/trustant-runtime.ts` | modified | +264/-25 | Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path). |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2242/-8877 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); ... and 8 more |
-| `package.json` | modified | +18/-33 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 13b52a99 2026-12-04 Build the TruACP web bundle before its tests; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); ... and 11 more |
-| `pi-acp` | removed | +0/-1 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; ba7b3fec 2026-12-05 Update minimatch to 11.0.10 in pi-acp; 52519071 2026-12-04 Close the minor findings of the audit; ... and 17 more |
+| `package.json` | modified | +21/-33 | (auto) bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 13b52a99 2026-12-04 Build the TruACP web bundle before its tests; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); ... and 12 more |
+| `pi-acp` | removed | +0/-1 | (auto) bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; ba7b3fec 2026-12-05 Update minimatch to 11.0.10 in pi-acp; ... and 18 more |
 | `pi.integrity` | modified | +7/-6 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 2 more |
 | `pi.version` | modified | +11/-12 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 2 more |
 | `run.sh` | modified | +2/-2 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
@@ -191,8 +191,8 @@ Summary: equivalent 4, not applicable 16, not ported 70, partly ported 3, ported
 | `server/shell-executor.ts` | modified | +12/-3 | The shell no longer inherits cloud and forge credentials (ACCESS_KEY, PRIVATE_KEY, KEY_ID, *_KEY, PAT, PASSPHRASE names) besides the earlier API key, token and password names. |
 | `server/static-asset.ts` | added | +72/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `setup.md` | modified | +45/-24 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; b83d0fa1 2026-11-28 Trust the managed workbench for Pi project resources; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; ... and 5 more |
-| `setup.sh` | modified | +102/-165 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 1 more |
-| `src/acp/acp-client.ts` | modified | +42/-6 | Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, "cancelled" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). |
+| `setup.sh` | modified | +106/-166 | (auto) bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; 99bbcd9e 2026-11-25 Non mette in stage i percorsi ignorati e completa le note di setup; ... and 2 more |
+| `src/acp/acp-client.ts` | modified | +44/-6 | Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, "cancelled" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit. |
 | `src/acp/acp-handler.ts` | modified | +57/-2 | Trustant activity and replay events, plus: user messages are forwarded only while a history is replayed (#202). |
 | `src/acp/permission-handler.ts` | modified | +3/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `src/acp/terminal-handler.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
@@ -316,7 +316,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `README.md` | modified | +1/-1 | Link fix: the Zed external-agents documentation moved to https://zed.dev/docs/ai/external-agents (the old path returns 404). License and copyright notices are unchanged. |
 | `TRUSTANT_FORK.md` | modified | +11/-0 | Description of the fork and of its changes. |
 | `package-lock.json` | modified | +776/-790 | Lockfile regenerated for the same upgrade; cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 215). |
-| `package.json` | modified | +12/-12 | Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin. |
+| `package.json` | modified | +15/-12 | Dependency bump for the SDK and Pi major upgrade (commit d767604, 'Major fase 3'); repository, bugs and homepage point to trustant/pi-acp, the fork's origin; allowScripts approves the esbuild install script for npm 11. |
 | `src/acp/agent.ts` | modified | +23/-9 | Adapted to the SDK compatibility layer; respawns pi from the persisted session when the process was killed or exited. A restored session keeps the launch configuration, so a respawned Pi runs with the managed policy (#202). |
 | `src/acp/sdk-compat.ts` | added | +108/-0 | New file: compatibility layer for the ACP SDK 2.x API used by the fork. |
 | `src/acp/session.ts` | modified | +265/-47 | Adapted to the SDK compatibility layer; idle watchdog (PI_ACP_TURN_IDLE_TIMEOUT_MS) that abandons a silent turn and kills pi, Stop falls back to killing an unresponsive pi; publishes ACP usage_update (context tokens and window from pi session stats) after each turn. The turn ends on agent_settled, not while Pi retries or compacts, and commands without an agent run end it too (#202). A prompt rejected by pi ends only its own turn and ends the queued prompts. |
@@ -497,7 +497,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -  "homepage": "https://github.com/trustable-ai/pi-acp#readme",
 +  "homepage": "https://github.com/trustant/pi-acp#readme",
    "keywords": [
-@@ -48,15 +48,15 @@
+@@ -48,15 +48,18 @@
    "dependencies": {
 -    "@agentclientprotocol/sdk": "^0.26.0",
 -    "zod": "^3.25.0"
@@ -521,6 +521,9 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -    "typescript-eslint": "^8.18.0"
 +    "typescript": "^6.0.3",
 +    "typescript-eslint": "^8.74.0"
++  },
++  "allowScripts": {
++    "esbuild": true
    }
 ```
 
@@ -1957,7 +1960,7 @@ No file differs from the baseline: the directory is identical to the original gi
 |---|---|---|---|
 | `TRUSTANT-CHANGES.md` | added | +16/-0 | (auto) 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
 | `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216). |
-| `package.json` | modified | +5/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts). |
+| `package.json` | modified | +8/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. |
 | `requirements.txt` | modified | +7/-7 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). |
 | `spec.md` | modified | +5/-2 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. |
 | `src/tools/new.ts` | modified | +16/-0 | Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice. |
@@ -1995,7 +1998,7 @@ No file differs from the baseline: the directory is identical to the original gi
 #### `package.json`
 
 ```diff
-@@ -14,9 +14,9 @@
+@@ -14,9 +14,12 @@
    "dependencies": {
 -    "@modelcontextprotocol/sdk": "^1.12.0",
 -    "zod": "^3.23.8"
@@ -2009,6 +2012,9 @@ No file differs from the baseline: the directory is identical to the original gi
 +    "@types/node": "^26.6.12",
 +    "tsx": "^4.23.16",
 +    "typescript": "^6.0.3"
++  },
++  "allowScripts": {
++    "esbuild": true
    }
 ```
 
@@ -2403,7 +2409,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 671 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 674 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2440,7 +2446,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +582/-0 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>... and 66 more |
+| `CHANGELOG.md` | A | +593/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 68 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -2504,7 +2510,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 8 more |
-| `docs/development-setup.md` | A | +137/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer |
+| `docs/development-setup.md` | A | +146/-0 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>0453cf5d 2026-12-16 Docs: development setup on a new computer |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
@@ -2536,7 +2542,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `headroom_experiment_plan.md` | D | +0/-30 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
 | `hotfix.sh` | M | +40/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
-| `image/Dockerfile` | M | +133/-49 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 11 more |
+| `image/Dockerfile` | M | +136/-49 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 12 more |
 | `image/image.md` | M | +16/-8 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 3 more |
 | `image/image.sh` | M | +102/-37 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `image/mcp-s3` | M | +13/-1 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
@@ -2554,8 +2560,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `launch.go` | M | +195/-1449 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 26 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 5 more |
-| `launch_ops.go` | A | +397/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `launch_ops_test.go` | A | +138/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `launch_ops.go` | A | +402/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_ops_test.go` | A | +161/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `launch_pi.go` | A | +249/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
@@ -2573,7 +2579,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/deps.manual.txt` | M | +63/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 25 more |
 | `legal/deps.py` | M | +114/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +547/-0 |  | 84445b1d 2026-12-16 Legal: reasons for the usagechecker dependency update<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 42 more |
+| `legal/upstream_compare.py` | A | +547/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 44 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2600,7 +2606,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ops_session_test.go` | A | +408/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1346/-26 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 2 more |
-| `package.json` | M | +17/-8 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 11 more |
+| `package.json` | M | +20/-8 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 12 more |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
 | `predefined_env_test.go` | M | +71/-41 | **yes** | 3c5903ae 2026-12-06 Confirm the removal when Remove empties the shared variables (#230)<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `preflight.go` | M | +47/-40 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>... and 3 more |
@@ -2619,7 +2625,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `publish.sh` | M | +36/-25 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +254/-205 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 4 more |
-| `react-mcp/package.json` | M | +3/-3 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102)<br>... and 1 more |
+| `react-mcp/package.json` | M | +6/-3 | **yes** | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 2 more |
 | `repo.go` | M | +370/-100 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 16 more |
 | `repo_user_test.go` | A | +174/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
@@ -2641,7 +2647,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +250/-60 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>... and 33 more |
+| `setup.sh` | M | +259/-61 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>... and 34 more |
 | `setup_test.go` | M | +524/-64 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 19 more |
 | `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
 | `shared_test.go` | M | +120/-12 | **yes** | 576560fe 2026-12-09 Tests: the ops login guard matches today's opsIDECommand call forms and fails when it finds none<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 4 more |
@@ -2665,7 +2671,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/2a-config.md` | M | +265/-70 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>... and 21 more |
 | `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
-| `spec/4-launch.md` | M | +193/-66 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 28 more |
+| `spec/4-launch.md` | M | +198/-68 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>... and 29 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
