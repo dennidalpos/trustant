@@ -41,6 +41,15 @@ All notable changes to Trustant are listed here. The latest release tag is
   image (`build.sh --buildx --stage`, then `--push-staged`), so dependency
   install scripts never run next to the registry write token.
 
+### Added
+
+- `setup-ssl.sh` (ported from upstream #309): on a public Ubuntu 22.04+
+  server it creates the Cloudflare A records for `<host>` and `*.<host>` when
+  missing, gets one Let's Encrypt certificate for both through the DNS-01
+  challenge and renews it from root's crontab. The token is read from
+  `CLOUDFLARE_API_TOKEN`, so it stays out of the process list; upstream's
+  four-argument form still works. See `spec/309-setup-ssl.md`.
+
 ### Changed
 
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp

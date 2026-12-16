@@ -57,6 +57,7 @@ point to them.
 | [install.md](install.md) | Repository-root `install` | `install` | `start_script_test.go` |
 | [start.md](start.md) | `start.sh` and `start.ps1` | `start.sh`, `start.ps1` | `start_script_test.go` |
 | [setup.md](setup.md) | `setup.sh` | `setup.sh` | `setup_test.go` |
+| [309-setup-ssl.md](309-setup-ssl.md) | `setup-ssl.sh`: Cloudflare DNS records and a wildcard Let's Encrypt certificate for a public host | `setup-ssl.sh` | `setup_ssl_script_test.go` |
 | [run.md](run.md) | `run.sh` | `run.sh`, `invoker_pool.go` | `run_invoker_pool_test.go`, `run_k3s_ready_test.go`, `invoker_pool_test.go` |
 | [build.md](build.md) | Build, hotfix and publish scripts | `build.sh`, `hotfix.sh`, `publish.sh`, `image/image.sh` | `build_script_test.go`, `dockerfile_test.go` |
 
