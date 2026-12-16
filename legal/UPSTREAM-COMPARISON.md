@@ -2403,7 +2403,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 667 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 669 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2442,7 +2442,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
 | `CHANGELOG.md` | A | +578/-0 |  | 7d45ea1e 2026-12-16 setup.sh: activate the go.mod toolchain with g after a bump<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 65 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
-| `CONTRIBUTING.md` | M | +75/-9 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>... and 15 more |
+| `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
 | `DEPS` | M | +227/-176 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 30 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
@@ -2502,8 +2502,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
 | `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
-| `docs/README.md` | A | +40/-0 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>34a15f09 2026-12-09 Docs: operations runbook<br>... and 5 more |
+| `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>9485f60b 2026-12-07 Environments: run the macos-15 (arm64) jobs only on request<br>... and 8 more |
+| `docs/development-setup.md` | A | +137/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer |
 | `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
