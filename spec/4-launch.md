@@ -789,7 +789,10 @@ If the official MongoDB capability is absent, the app agent must treat MongoDB
 as `non configurato` rather than asking the user for infrastructure details or
 mapping MongoDB to Milvus/vector search.
 
-`MDB_MCP_CONNECTION_STRING` is private to the generated MongoDB MCP server
+Launch passes the connection string as the `preconfigured` entry of
+`MDB_MCP_CONNECTION_STRINGS`, a JSON object; mongodb-mcp-server 3.x deprecates
+the older `MDB_MCP_CONNECTION_STRING`, which launch no longer sets. Both
+variables are private to the generated MongoDB MCP server
 process. It must not be documented or used as an app action runtime variable.
 When the same official MongoDB capability is present, launch/deploy may expose
 `MONGODB_URI=<resolved mongodb connection string>` only in the internal process
@@ -810,7 +813,7 @@ MongoDB binding.
   "lifecycle": "eager",
   "command": "mongodb-mcp-server",
   "env": {
-    "MDB_MCP_CONNECTION_STRING": "<resolved mongodb connection string>"
+    "MDB_MCP_CONNECTION_STRINGS": "{\"preconfigured\":\"<resolved mongodb connection string>\"}"
   }
 }
 ```

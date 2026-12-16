@@ -275,6 +275,8 @@ export class AcpClient {
 			"TRUSTANT_MCP_CONFIG",
 			"DATABASE_URI",
 			"MDB_MCP_CONNECTION_STRING",
+			// mongodb-mcp-server 3.x replacement of the variable above.
+			"MDB_MCP_CONNECTION_STRINGS",
 			"MONGODB_URI",
 			"REDIS_PWD",
 			"AWS_ACCESS_KEY_ID",

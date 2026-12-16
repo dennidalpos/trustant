@@ -197,11 +197,16 @@ func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
 	}
 
 	if uri := mongodbConnectionString(cfg); uri != "" {
+		// WHY MDB_MCP_CONNECTION_STRINGS: mongodb-mcp-server 3.x deprecates
+		// MDB_MCP_CONNECTION_STRING in favour of the "preconfigured" entry of
+		// this JSON object, which keeps the same connectionId for the tools.
+		// json.Marshal of a string map cannot fail.
+		connectionStrings, _ := json.Marshal(map[string]string{"preconfigured": uri})
 		mcp["mongodb"] = map[string]interface{}{
 			"type":    "local",
 			"command": []string{"mongodb-mcp-server"},
 			"environment": map[string]string{
-				"MDB_MCP_CONNECTION_STRING": uri,
+				"MDB_MCP_CONNECTION_STRINGS": string(connectionStrings),
 			},
 			"enabled": true,
 			"timeout": 30000,

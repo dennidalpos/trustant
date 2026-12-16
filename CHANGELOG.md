@@ -55,6 +55,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   `@modelcontextprotocol/ext-apps`). npm 11 no longer prints install-script
   warnings for them, and they keep running when npm starts blocking unapproved
   scripts.
+- Launch passes the MongoDB connection to mongodb-mcp-server as the
+  `preconfigured` entry of `MDB_MCP_CONNECTION_STRINGS` instead of the
+  `MDB_MCP_CONNECTION_STRING` that 3.x deprecates; TruACP keeps the new
+  variable from the agents too.
 - Add App has an **Import from Lovable** button beside New application and From
   a template, always shown, instead of the "Lovable project repo" starter row;
   each form keeps what you typed when you switch (upstream #263).

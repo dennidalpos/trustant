@@ -16,9 +16,29 @@
 package main
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 )
+
+// preconfiguredMongoDBURI decodes the "preconfigured" entry of the
+// MDB_MCP_CONNECTION_STRINGS JSON object that launch passes to
+// mongodb-mcp-server.
+func preconfiguredMongoDBURI(t *testing.T, env map[string]string) string {
+	t.Helper()
+	raw, ok := env["MDB_MCP_CONNECTION_STRINGS"]
+	if !ok {
+		t.Fatalf("mongodb MCP environment lacks MDB_MCP_CONNECTION_STRINGS: %#v", env)
+	}
+	var strs map[string]string
+	if err := json.Unmarshal([]byte(raw), &strs); err != nil {
+		t.Fatalf("MDB_MCP_CONNECTION_STRINGS is not a JSON object of strings: %s", err)
+	}
+	if len(strs) != 1 {
+		t.Fatalf("MDB_MCP_CONNECTION_STRINGS should hold only the preconfigured entry: %#v", strs)
+	}
+	return strs["preconfigured"]
+}
 
 func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 	var cfg opsConfig
@@ -97,8 +117,11 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 		t.Fatalf("unexpected mongodb command: %#v", mongodb["command"])
 	}
 	mongodbEnv := mongodb["environment"].(map[string]string)
-	if mongodbEnv["MDB_MCP_CONNECTION_STRING"] != "mongodb://app:pw@mongodb:27017/appdb" {
+	if got := preconfiguredMongoDBURI(t, mongodbEnv); got != "mongodb://app:pw@mongodb:27017/appdb" {
 		t.Fatalf("unexpected mongodb connection string: %#v", mongodbEnv)
+	}
+	if _, deprecated := mongodbEnv["MDB_MCP_CONNECTION_STRING"]; deprecated {
+		t.Fatalf("mongodb MCP must not use the deprecated MDB_MCP_CONNECTION_STRING: %#v", mongodbEnv)
 	}
 
 	for _, name := range []string{"redis", "milvus", "mongodb"} {
@@ -126,7 +149,7 @@ func TestBuildLaunchMCPMongoDBFromOfficialConfigOnly(t *testing.T) {
 	mcp := buildMCPFromOpsConfig(&cfg)
 	mongodb := mcp["mongodb"].(map[string]interface{})
 	env := mongodb["environment"].(map[string]string)
-	if got := env["MDB_MCP_CONNECTION_STRING"]; got != "mongodb://app:pw@mongodb:27017/appdb?authSource=admin" {
+	if got := preconfiguredMongoDBURI(t, env); got != "mongodb://app:pw@mongodb:27017/appdb?authSource=admin" {
 		t.Fatalf("unexpected derived mongodb connection string: %s", got)
 	}
 

@@ -131,7 +131,7 @@ REASONS = {
     "acp/pi-acp/.github/workflows/npm-publish.yml": "Removed: npm publishing is not used; Trustant packages the source directly.",
     "acp/server/session-store.ts": "The session index is replaced atomically through a temporary file of its own, a failed write no longer blocks the next ones, and an unreadable index is moved to sessions.json.corrupt (#202).",
     "acp/extensions/trustant-runtime.ts": "Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path).",
-    "acp/src/acp/acp-client.ts": "Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, \"cancelled\" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a).",
+    "acp/src/acp/acp-client.ts": "Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, \"cancelled\" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit.",
     "acp/src/acp/acp-handler.ts": "Trustant activity and replay events, plus: user messages are forwarded only while a history is replayed (#202).",
     "acp/test/acp-client-delete.test.ts": "Tests for session deletion and for a failed load or resume.",
     "acp/test/acp-handler-activity.test.ts": "Tests for activity events and for replayed user messages.",
