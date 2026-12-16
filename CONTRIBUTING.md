@@ -72,6 +72,9 @@ See [spec/8-e2e.md](spec/8-e2e.md).
 
 ## Lint
 
+[docs/development-setup.md](docs/development-setup.md) lists every tool a
+development computer needs and where its version is pinned.
+
 From the repository root, run `npm ci` to install the pinned Biome package,
 then run `npm run lint`. Use the Go version in `go.mod`, Python 3.11 or later
 for TOML validation, and PowerShell 7. Install the other development tools
