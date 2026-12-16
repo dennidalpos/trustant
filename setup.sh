@@ -284,12 +284,17 @@ fi
 
 command -v g &>/dev/null || fail "g not found after installation"
 
-if ! go version 2>/dev/null | grep -qF "go${GO_VERSION}"; then
+# WHY GOTOOLCHAIN=local: with the default `auto`, an older g-installed go reads
+# the `toolchain` line of go.mod, downloads that release into the module cache
+# and reports it, so a toolchain bump would never reach g. Air then builds with
+# the new go but GOROOT still on g's old release ("compile: version ... does
+# not match go tool version").
+if ! GOTOOLCHAIN=local go version 2>/dev/null | grep -qF "go${GO_VERSION}"; then
   warn "Activating Go ${GO_VERSION}..."
   g install "$GO_VERSION" || fail "g install ${GO_VERSION} failed"
   g use "$GO_VERSION" || fail "g use ${GO_VERSION} failed"
 fi
-go version 2>/dev/null | grep -qF "go${GO_VERSION}" || fail "Go ${GO_VERSION} not active after g use"
+GOTOOLCHAIN=local go version 2>/dev/null | grep -qF "go${GO_VERSION}" || fail "Go ${GO_VERSION} not active after g use"
 ok "Go ${GO_VERSION} is available"
 
 # go install drops binaries in GOBIN if set, else GOPATH/bin. Add that dir to

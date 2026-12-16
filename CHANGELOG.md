@@ -79,6 +79,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- `setup.sh` installs the Go release named by the `toolchain` line of `go.mod`
+  with `g` after a toolchain bump. Before, the automatic toolchain download hid
+  the old release, and the development build failed with "compile: version
+  ... does not match go tool version".
 - The file viewer's Refresh reloads the open file, keeping its content and
   scroll position on screen until the new content arrives, and a response for
   a file that is no longer selected, or an older load of the same file, is
