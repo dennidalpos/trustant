@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       macos_arm64:
-        description: "Also run the macOS jobs on macos-15 (arm64); its runners are not assigned to this repository and stay queued"
+        description: "Also run the macOS Lima job on macos-15 (arm64); it has no nested virtualization, so the VM boot is a skip there"
         type: boolean
         default: false
 
@@ -41,8 +41,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15 (arm64) only on request: the label never gets a runner here.
-        runner: ${{ fromJSON(inputs.macos_arm64 && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","macos-15-intel","windows-latest"]' || '["ubuntu-24.04","ubuntu-24.04-arm","macos-15-intel","windows-latest"]') }}
+        # macos-15 (arm64): macos-15-intel went unassigned in most runs of
+        # December 2026, and bash 3.2 and shellcheck behave the same on both.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
