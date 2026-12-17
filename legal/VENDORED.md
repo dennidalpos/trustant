@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 106 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 108 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (106)
+### Added (108)
 
 - `.env.example`
 - `.gitattributes`
@@ -122,6 +122,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/shell-composer.test.ts`
 - `test/shell-executor.test.ts`
 - `test/shell-route.test.ts`
+- `test/theme-bridge.test.ts`
 - `test/tool-status.test.ts`
 - `test/tour-bridge.test.ts`
 - `test/trustant-runtime-extension.test.ts`
@@ -145,6 +146,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `web/session-config.ts`
 - `web/shell-command.ts`
 - `web/styles.css`
+- `web/theme-bridge.ts`
 - `web/tool-status.ts`
 - `web/tour-bridge.ts`
 - `web/transport.ts`
@@ -469,9 +471,9 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 54 unmodified, 61 modified, 23 added, 62 removed
+- Files: 53 unmodified, 62 modified, 25 added, 62 removed
 
-#### Modified (61)
+#### Modified (62)
 
 - `.gitignore`
 - `.vscode/extensions.json`
@@ -530,12 +532,13 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/NotebookNodeView.tsx`
 - `web/NotebookPanel.tsx`
 - `web/index.html`
+- `web/main.tsx`
 - `web/min-width-bridge.ts`
 - `web/prompt-history.ts`
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (23)
+#### Added (25)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
@@ -553,11 +556,13 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/request-guard.test.ts`
 - `test/route-errors.test.ts`
 - `test/session-store.test.ts`
+- `test/theme-bridge.test.ts`
 - `test/turn-diagnostics.test.ts`
 - `test/turn-progress.test.ts`
 - `web/Modal.tsx`
 - `web/ToolOutputDisclosure.tsx`
 - `web/permission-queue.ts`
+- `web/theme-bridge.ts`
 - `web/turn-diagnostics.ts`
 - `web/turn-progress.ts`
 

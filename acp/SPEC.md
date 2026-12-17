@@ -168,6 +168,26 @@ Live ACP tool calls in chat and notebook activity can show plain text in a colla
 
 `web/styles.css` defines the browser UI's theme and component styles.
 
+**Host theme** (`web/theme-bridge.ts`, ported from trustant-acp a31d803,
+trustant/trustant#286). Standalone, the chat follows `prefers-color-scheme`.
+Framed by the Trustant workbench, it takes the workbench's light/dark choice:
+`?theme=light|dark` in the URL (applied before React renders) and
+`{type: "trustant-theme", theme}` messages, heard only from `window.parent`.
+The choice is `data-theme` on `<html>`; `styles.css` maps
+`html[data-theme="light"|"dark"]` to the Trustant palette, which outranks
+`:root` and the `prefers-color-scheme` block: azure for the accent (buttons,
+hover, focus), blue for the notebook, teal green for everything completed
+(`--ok`, `--run-done`: `#0f766e` light, `#2dd4bf` dark), yellow for warnings and
+running steps, red only for errors and danger. Light is white everywhere with
+black text and `#0284c7` buttons (`--accent-ink` `#0369a1` where the accent is
+a text colour); dark is `#141d2b` with a `#1a2332` header, white text and a
+`#38bdf8` accent with dark text. Each theme block also sets the fork's
+`--status-text` and `--field-border`, so the contrast of the status line and
+of form fields does not depend on the OS scheme. In the theme the header
+pickers, header buttons and copy buttons turn azure on hover and focus
+(`--accent-soft` tint), and focus rings are azure. `--ok` and `--danger`
+replace the hard-coded green and red.
+
 ## 9. Build & packaging
 
 - **Builds**: `web` (browser bundle, `index.html` and the shared Trustant `favicon.ico`, embedded into the server) via

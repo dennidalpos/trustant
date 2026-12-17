@@ -23,12 +23,16 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { ChatApp } from "./ChatApp";
 import { installMinWidthBridge } from "./min-width-bridge";
+import { installThemeBridge } from "./theme-bridge";
 import { installTourBridge } from "./tour-bridge";
 import "./styles.css";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("#root not found");
 
+// Framed by Trustant, the host picks light or dark (before React renders,
+// so the first paint already has the right palette).
+installThemeBridge();
 // The embedding Trustant host drives guided tutorials across the origin
 // boundary; the bridge stays dormant until that host asks for target rects.
 installTourBridge();
