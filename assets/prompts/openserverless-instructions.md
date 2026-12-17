@@ -285,6 +285,14 @@ depending on the client. Use the matching exposed tool:
   wiring.
 - `action-add-redis` / `action_add_redis`: add Redis service wiring.
 - `action-add-milvus` / `action_add_milvus`: add Milvus service wiring.
+- `action-add-tika` / `action_add_tika`: add Apache Tika text extraction
+  (`ctx.TIKA.extract(bytes)`) for PDF, Office, HTML and email documents.
+- `action-add-imap` / `action_add_imap`: add a read-only IMAP mailbox client
+  (`ctx.IMAP`); needs `IMAP_HOST`, `IMAP_USER` and `IMAP_PASSWORD` in `.env`.
+- `action-add-database` / `action_add_database`: add a read-only connection
+  to an external PostgreSQL, MySQL, SQL Server, Oracle or SQLite database
+  (`ctx.DB[alias]`) from `<ALIAS>_DB_URL` in `.env`. Engines whose driver the
+  runtime does not ship are refused; tell the user instead of working around it.
 - `secret-unbind` / `secret_unbind`: remove an obsolete generated secret
   binding atomically without reading or deleting its value. Use it to repair a
   legacy invalid managed-variable binding; never edit `__main__.py` manually.

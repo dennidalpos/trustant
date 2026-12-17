@@ -388,7 +388,13 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustable-ai/skills
 - Baseline revision: `56d349b6174e53707723ed839c252995122dc46d`
 - License: Apache-2.0, see skills/LICENSE
-- Files: 5 unmodified, 0 modified, 0 added, 0 removed upstream files
+- Files: 5 unmodified, 0 modified, 3 added, 0 removed upstream files
+
+### Added (3)
+
+- `use-database/SKILL.md`
+- `use-imap/SKILL.md`
+- `use-tika/SKILL.md`
 
 ### Unmodified (5)
 
@@ -399,7 +405,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustant/openserverless-mcp
 - Baseline revision: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`
 - License: Apache-2.0, Copyright 2024 The Apache Software Foundation
-- Files: 19 unmodified, 10 modified, 1 added, 1 removed upstream files
+- Files: 19 unmodified, 10 modified, 6 added, 1 removed upstream files
 
 ### Modified (10)
 
@@ -414,9 +420,14 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `tests/invoke.test.ts`
 - `tests/secrets.test.ts`
 
-### Added (1)
+### Added (6)
 
 - `TRUSTANT-CHANGES.md`
+- `src/tools/add-database.ts`
+- `src/tools/add-imap.ts`
+- `src/tools/add-tika.ts`
+- `tests/connectors.test.ts`
+- `tests/tika.test.ts`
 
 ### Removed (1)
 

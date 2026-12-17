@@ -49,6 +49,16 @@ All notable changes to Trustant are listed here. The latest release tag is
   challenge and renews it from root's crontab. The token is read from
   `CLOUDFLARE_API_TOKEN`, so it stays out of the process list; upstream's
   four-argument form still works. See `spec/309-setup-ssl.md`.
+- Document, email and database import for RAG apps such as truchat
+  (trustable-ai/truchat#2). New action tools: `action_add_tika` (ported from
+  upstream #325) extracts text with the cluster's Apache Tika service;
+  `action_add_imap` reads a mailbox read-only from `IMAP_HOST`, `IMAP_USER`
+  and `IMAP_PASSWORD`; `action_add_database` reads an external PostgreSQL,
+  MySQL, SQL Server, Oracle or SQLite database from `<ALIAS>_DB_URL`. New
+  skills `use-tika`, `use-imap` and `use-database` cover import into
+  PostgreSQL `JSONB` and Milvus BM25 search. MySQL, SQL Server and Oracle stay
+  refused until the action runtime ships `PyMySQL`, `pymssql` and `oracledb`;
+  see `mcp/spec.md`.
 
 ### Changed
 

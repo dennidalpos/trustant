@@ -5,7 +5,7 @@ Rule: an action is stored folder `packages/<package>/<name>`, functions is a syn
 
 Rule: assume the packages referenced by the tools are already available and preinstalled.
 
-Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, and `action-add-milvus` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
+Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, `action-add-milvus`, `action-add-tika`, `action-add-imap`, and `action-add-database` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
 
 Rule: application authentication uses Redis-backed opaque sessions. It never
 uses JWT, an application signing secret, or an MCP-generated environment value.
@@ -361,6 +361,123 @@ def init_milvus(args, ctx):
   ctx.MILVUS = MilvusClient(uri=uri, token=token, db_name=db_name)
 builder.append(init_milvus)
 ```
+
+## returns
+
+Information on the updated context.
+
+# tool action-add-tika
+
+## parameters
+
+Receive an <endpoint> (`name` or `package/name`).
+
+## generation
+
+This tool adds an Apache Tika text-extraction client to an endpoint/action/function, making available:
+- `ctx.TIKA` — a client with `extract(data, content_type=None) -> str`, `metadata(data, content_type=None) -> dict`, `version() -> str`; `data` is the raw document bytes
+- `ctx.TIKA_URL` — the Tika server URL
+
+Tika is an internal truserverless service with no entry in the platform
+config, so the URL defaults to `http://tika:9998` (the in-cluster service).
+`TIKA_URL` in the app environment overrides it; an unset or non-URL value
+falls back to the default. The client uses only `requests`, which the runtime
+ships.
+
+- adds in `__main__.py` after "## build-context ##" the `#--param TIKA_URL "$TIKA_URL"`
+  line, a `TikaClient` class (PUT `/tika` for text, PUT `/meta` for metadata,
+  GET `/version`) and `init_tika`, appended to `builder`.
+
+## returns
+
+Information on the updated context.
+
+# tool action-add-imap
+
+Added by the Trustant project (trustable-ai/truchat#2).
+
+## parameters
+
+Receive an <endpoint> (`name` or `package/name`).
+
+## generation
+
+First checks, without reading the values, that `IMAP_HOST`, `IMAP_USER` and
+`IMAP_PASSWORD` exist in `.env`. If any is absent, return an MCP error naming
+the missing keys and do not modify the endpoint. `IMAP_PORT` is optional and
+defaults to 993.
+
+The tool adds a read-only IMAP client built only on the Python standard
+library (`imaplib` over SSL, `email`), making available:
+- `ctx.IMAP` — a client with `folders() -> list[str]`,
+  `status(folder="INBOX") -> {messages, uidnext, uidvalidity}`,
+  `search(folder="INBOX", since_uid=0, limit=100) -> list[int]` (UIDs above
+  `since_uid`, oldest first) and `fetch(folder, uid) -> dict` (`uid`, `folder`,
+  `message_id`, `subject`, `from`, `to`, `cc`, `date`, `text`, `html`,
+  `attachments` with `filename`, `content_type`, `size`, `data`, and `raw`).
+
+Folders are always selected read-only; the client never deletes, moves or
+flags messages. Each call opens and closes its own connection.
+
+- adds in `__main__.py` after "## build-context ##" the `#--param` lines for
+  `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER` and `IMAP_PASSWORD`, the `ImapClient`
+  class and `init_imap`, appended to `builder`.
+
+## returns
+
+Information on the updated context.
+
+# tool action-add-database
+
+Added by the Trustant project (trustable-ai/truchat#2).
+
+## parameters
+
+Receive an <endpoint> (`name` or `package/name`), an <engine> (`postgresql`,
+`mysql`, `sqlserver`, `oracle` or `sqlite`) and an <alias> (lowercase letters,
+numbers and underscores, starting with a letter, at most 31 characters).
+
+## generation
+
+This tool connects an action to an external relational database to read and
+import its data. The app's own database stays `action-add-postgresql`.
+
+1. The engine's Python driver must be shipped by the action runtime (the
+   vendored `requirements.txt`, as for `action-requirements`): `psycopg` for
+   postgresql, `PyMySQL` for mysql, `pymssql` for sqlserver, `oracledb` (thin
+   mode, no Oracle client) for oracle; sqlite uses the standard library. If
+   the driver is not shipped, return an MCP error that lists the engines
+   supported now and do not modify the endpoint.
+2. `<ALIAS>_DB_URL` must exist in `.env` (value-free presence check). If it is
+   absent, return an MCP error and do not modify the endpoint. URL formats:
+   `postgresql://user:password@host:5432/db`, `mysql://user:password@host:3306/db`,
+   `sqlserver://user:password@host:1433/db`,
+   `oracle://user:password@host:1521/service_name`, `sqlite:///path/file.db`.
+3. Adds in `__main__.py` after "## build-context ##" the
+   `#--param <ALIAS>_DB_URL "$<ALIAS>_DB_URL"` line and `init_db_<alias>`,
+   appended to `builder`, which checks the URL scheme, connects and sets:
+   - `ctx.DB["<alias>"]` — the DB-API connection
+   - `ctx.DB_ENGINE["<alias>"]` — the engine name
+
+Several aliases can be added to the same endpoint; the tool is idempotent per
+alias.
+
+## runtime drivers
+
+The OpenServerless Python 3.12 runtime (`requirements.txt`, refreshed from
+trustable-ai/openserverless-runtimes) ships `psycopg` but not yet the MySQL,
+SQL Server and Oracle drivers. To enable those engines, add to
+`runtime/python/v3.12/requirements.in` in openserverless-runtimes:
+
+```
+oracledb
+pymssql
+PyMySQL
+```
+
+then rebuild the runtime and refresh the vendored `requirements.txt` here. No
+tool change is needed: the engines are accepted as soon as their drivers are
+listed.
 
 ## returns
 

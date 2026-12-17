@@ -21,6 +21,9 @@ Model Context Protocol so any MCP-capable agent can drive them.
 | `action_add_postgresql` | Add PostgreSQL (`ctx.POSTGRESQL`). |
 | `action_add_redis` | Add Redis (`ctx.REDIS`, `ctx.REDIS_PREFIX`) and its Python runtime dependency; use it for opaque authenticated sessions. |
 | `action_add_milvus` | Add Milvus vector DB (`ctx.MILVUS`). |
+| `action_add_tika` | Add Apache Tika text extraction (`ctx.TIKA`). |
+| `action_add_imap` | Add a read-only IMAP mailbox client (`ctx.IMAP`); `IMAP_HOST`, `IMAP_USER` and `IMAP_PASSWORD` must exist in `.env`. |
+| `action_add_database` | Add a read-only connection to an external PostgreSQL, MySQL, SQL Server, Oracle or SQLite database (`ctx.DB[alias]`) from `<ALIAS>_DB_URL` in `.env`; engines whose driver the runtime does not ship are refused. |
 
 There is no MongoDB tool: Trustant never uses MongoDB. Store document data in
 PostgreSQL `JSONB` (`action_add_postgresql`) and use Redis for cache, sessions
@@ -77,6 +80,9 @@ src/
     add-postgresql.ts action_add_postgresql
     add-redis.ts      action_add_redis
     add-milvus.ts     action_add_milvus
+    add-tika.ts       action_add_tika
+    add-imap.ts       action_add_imap
+    add-database.ts   action_add_database
     secret-status.ts  secret_status
     secret-bind.ts    secret_bind
     secret-unbind.ts  secret_unbind

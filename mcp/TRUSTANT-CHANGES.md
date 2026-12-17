@@ -16,5 +16,12 @@ were modified by the Trustant project:
   MongoDB, so the `action_add_mongodb` tool (`src/tools/add-mongodb.ts`, deleted)
   and `pymongo` are removed (ported from trustant/openserverless-mcp bf184de,
   trustant/trustant#230).
+- `src/tools/add-tika.ts`, `tests/tika.test.ts`, `src/index.ts`, `README.md`, `spec.md`:
+  the `action_add_tika` tool (Apache Tika text extraction), ported from
+  trustant/openserverless-mcp#3 (trustant/trustant#324).
+- `src/tools/add-imap.ts`, `src/tools/add-database.ts`, `tests/connectors.test.ts`,
+  `src/index.ts`, `README.md`, `spec.md`: new `action_add_imap` (read-only IMAP
+  mailbox) and `action_add_database` (read-only PostgreSQL, MySQL, SQL Server,
+  Oracle and SQLite, gated on the runtime drivers) tools (trustable-ai/truchat#2).
 
 The per-file registry is [../legal/VENDORED.md](../legal/VENDORED.md).
