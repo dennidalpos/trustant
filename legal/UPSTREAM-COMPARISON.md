@@ -10,7 +10,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `520da7a` | directory | `9786f79` | baseline is 11 commit(s) behind and 0 commit(s) ahead of it |
+| `acp` | `b6e13c6` | directory | `9786f79` | baseline is 13 commit(s) behind and 0 commit(s) ahead of it |
 | `mcp` | `1754714` | directory | `baf1400` | baseline is 2 commit(s) behind and 0 commit(s) ahead of it |
 | `oplugins` | `27b281e` | directory | `27b281e` | same commit |
 | `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (38 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (47 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported 19.
+Summary: equivalent 4, not applicable 16, not ported 65, partly ported 6, ported 19, untriaged 6.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -61,6 +61,7 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `1f58de9f` | 2026-12-04 | MCP proxy: connect with the initialize handshake, no server/discover probe (#268) | not ported | Proxy connects with the initialize handshake (protocol 2025-11-25) (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
 | `863ed2b0` | 2026-12-04 | MCP App shim: keep the app's navigation inside the frame (#268) | not ported | MCP App shim keeps navigation inside the frame (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
 | `1c0eeb30` | 2026-12-04 | air: rebuild when an embedded file at the top of main/ changes (#268) | partly ported | main/.air.toml rebuilds on js/mjs/html/md/sh/tmpl files embedded at the top of main/ (the MCP views). The fork embeds only assets/prompts/*.md that Air can watch (web/ is served from disk), so its .air.toml adds md to include_ext, prunes docs/, demo/, scripts/, tools/ and test-results/ and excludes the top-level .md files (ported 2026-12-08, #249). |
+| `66315e54` | 2026-12-07 | Refuse an app name whose OpenServerless user already exists (#270) | untriaged |  |
 | `521575e7` | 2026-12-07 | trustant screenshot | not ported | README screenshot of upstream's own setup (screenshot.jpg, 432 KiB) and wording; the fork's README is written separately. |
 | `18a81e67` | 2026-12-07 | Split util/mcptest.sh: ./mcp.sh installs trumcp, mcptest.sh runs the Inspector (#273) | not ported | Splits util/mcptest.sh into mcp.sh (installs trumcp) and the Inspector run (MCP server, #266/#268); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md) and keeps the flat layout, so it does not apply until that feature is ported (owner decision). |
 | `dbe0e372` | 2026-12-07 | mcp.sh: check Trustant is reachable before registering, print next steps after (#275) | not ported | mcp.sh checks that Trustant answers before registering trumcp and prints next steps (MCP server, #275); the fork has no MCP server entry point (/mcp, trumcp, spec/22-mcpserver.md), so it does not apply until that feature is ported (owner decision, 2026-12-08). |
@@ -95,6 +96,7 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `321480e8` | 2026-12-09 | install: add step 7 pointing to the support forum | not ported | Step 7 of upstream's boxed install message (support forum link); the fork's install has no boxed message (see 873676a7): triage only (owner decision, 2026-12-09, #291). |
 | `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | not ported | uninstall.sh/uninstall.ps1 and spec/uninstall.md (#300): they check upstream's main/ layout, run start -k and start -c (trumcp deregistration) and delete the checkout; the fork has the flat layout, no -c and no MCP server, so they would need adapting: triage only (owner decision, 2026-12-09, #291). |
 | `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | not ported | start.sh/start.ps1 open the browser only after trumcp --up has finished (#300); refines 873676a7's browser opener, which the fork does not have, and the fork has no trumcp: triage only (owner decision, 2026-12-09, #291). |
+| `6c93647a` | 2026-12-09 | start.sh: skip the ollama tarball download when ollama is already installed (#302) | untriaged |  |
 | `c1002b09` | 2026-12-09 | removed old image.png | not applicable | Removes image.png added by 1c445ef1; the fork never had it. |
 | `f3910a29` | 2026-11-18 | Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (#230) | ported | Trustant never uses MongoDB: drops the MongoDB MCP server, action_add_mongodb, the Mongo checker rules and prompt guidance in favour of PostgreSQL JSONB or Redis (#230; with acp c0e75b4 and mcp bf184de). Ported 2026-12-17 with the fork's differences: appServiceRuntimeEnv stays (it still strips the login secrets), the allow-scripts lists keep only esbuild, and TruACP keeps filtering the MongoDB variables. |
 | `080f6b1b` | 2026-12-03 | Add App: Import from Lovable button instead of the starter radio (#263) | ported | Add App: Import from Lovable is a mode button beside New application and From a template, always visible, instead of the "Lovable project repo" starter row; the starter and Lovable forms keep their own drafts (#263; ported 2026-12-16 to the fork's web/applist.html, applist_lovable_test.go, tests/lovable-source.spec.mjs, spec/1-applist.md, spec/21-lovable.md and spec/github.md). |
@@ -109,9 +111,9 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `0f9c0952` | 2026-12-08 | Workbench: Chat tab strip in the chat header gray (#286) | not ported | Chat tab strip colour in the panel workspace (#286); depends on 99eaccf8, not ported. |
 | `5396ed4f` | 2026-12-10 | Data browsers: review fixes (#286) | not ported | Review fixes of the data browsers (Redis, S3, view host) (#286); depends on d97c21dd, not ported. |
 | `72dcaccb` | 2026-12-10 | Workbench: white frame of borderless bars, right rail full height (#286) | not ported | Panel workspace frame and full-height right rail (#286); depends on 99eaccf8, not ported. |
-| `bb9c5661` | 2026-12-10 | Workbench: light and dark mode (#286) | not ported | Light and dark mode for the workbench, the data browsers and the acp chat (acp a31d803) (#286); written for the panel workspace of 99eaccf8, so it would need rewriting for the fork's layout: triage only (2026-12-16). |
-| `1f86848f` | 2026-12-10 | Workbench: neutral greys instead of blue-greys (#286) | not ported | Neutral greys instead of blue-greys in the workbench and data browsers (#286); depends on 99eaccf8 and d97c21dd, not ported. |
-| `c174aa68` | 2026-12-10 | Workbench: light/dark toggle at the end of the left rail (#286) | not ported | Light/dark toggle at the end of the left rail (#286); depends on bb9c5661 and the panel workspace, not ported. |
+| `bb9c5661` | 2026-12-10 | Workbench: light and dark mode (#286) | partly ported | The workbench's dark palette was rebuilt on the fork's --nu-* tokens and toolbar, and the TruACP bridge was ported from trustant-acp a31d803 (#286; 2026-12-17, task #31). The panel workspace and MCP data-browser themes are not ported. |
+| `1f86848f` | 2026-12-10 | Workbench: neutral greys instead of blue-greys (#286) | partly ported | The dark theme uses neutral surfaces in the workbench (#286; 2026-12-17, task #31). The upstream light-palette neutral-grey changes and MCP data-browser changes remain unported; the fork keeps its existing light palette. |
+| `c174aa68` | 2026-12-10 | Workbench: light/dark toggle at the end of the left rail (#286) | partly ported | The theme toggle was adapted to the fork's existing header toolbar (#286; 2026-12-17, task #31); the upstream left-rail placement depends on the unported panel workspace. |
 | `4f4ffa68` | 2026-12-10 | acp: chat in neutral greys (#286) | not ported | acp gitlink bump to 98c7392: the chat in neutral greys (#286); belongs to the theme work of bb9c5661, not ported into the vendored acp/. |
 | `fc3c29e1` | 2026-12-10 | Chat and data browsers: selection and message backgrounds grey (#286) | not ported | Grey selection and message backgrounds in the chat (acp 8a6d7b0) and data browsers (#286); belongs to the theme work, not ported. |
 | `b45e2077` | 2026-12-10 | Workbench: remember the theme in a cookie too (#286) | not ported | The workbench theme is remembered in a cookie too (#286); depends on bb9c5661, not ported. |
@@ -136,13 +138,17 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | partly ported | Only the mergeManagedAppAgents fix: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22; ported 2026-12-16 to the fork's configure_assets.go, configure_assets_test.go and spec/4-launch.md). The Code tab indentation does not apply: the fork has no Code tab. |
 | `6b7718e1` | 2026-12-14 | Redis browser: list the app's keys inside its prefix (#312) | not ported | Redis browser lists the app's keys inside its prefix (#312); depends on the data browsers of d97c21dd, not ported. |
 | `86e04672` | 2026-12-15 | TruACP templates: steps marked Run without running (#315) | ported | acp bump to 520da7a: a template step is marked run only when it really ran, its empty placeholder is dropped, Run controls wait for a live turn and the activity bar clears on return or idle reconnect (#315; ported 2026-12-16 into the vendored acp/). The pi-acp half (f4af654: wait across willRetry for agent_settled) was already equivalent in the fork's acp/pi-acp; spec/315-notebook-run-state.md and spec/notebook.md are upstream's issue notes and are not copied. |
+| `2248144f` | 2026-12-01 | Show a provider-failure banner in TruACP (#206) | untriaged |  |
+| `cd70ee1a` | 2026-12-17 | Frontend generation: design guidance, frontend loop, benchmark (#307) | untriaged |  |
+| `1fcc84ac` | 2026-12-17 | Address review: install npm deps in app_show, narrow Python-only wording (#307) | untriaged |  |
+| `1208affe` | 2026-12-07 | Find off-PATH Claude Code (~/.local/bin); verbose MCP registration report (#279) | untriaged |  |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `520da7a0e4cdcf820b4ae1e97f273197847657a8`; baseline is 11 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 152; every other file is identical to the baseline.
+- Gitlink in the original repository: `b6e13c6cf38fcb3a98d95e275a344e1f6f508018`; baseline is 13 commit(s) behind and 0 commit(s) ahead of it
+- Files changed since the baseline: 155; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -159,7 +165,7 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) 52519071 2026-12-04 Close the minor findings of the audit; da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +151/-124 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. Documents when a template step counts as run (ported from upstream trustant/trustant#315, acp 520da7a). |
+| `SPEC.md` | modified | +171/-124 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. Documents when a template step counts as run (ported from upstream trustant/trustant#315, acp 520da7a). Documents the parent-controlled Trustant theme bridge and its palette (ported from trustant-acp a31d803, trustant/trustant#286). |
 | `UPSTREAM.md` | added | +68/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
@@ -278,6 +284,7 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `test/shell-executor.test.ts` | modified | +50/-9 | Exercises command execution and environment filtering with native commands for Windows and POSIX shells, and the credential names the shell does not inherit. |
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
 | `test/stubs/obsidian.ts` | removed | +0/-31 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
+| `test/theme-bridge.test.ts` | added | +83/-0 | Tests first-paint URL selection, parent-only messages, invalid values and listener cleanup (ported from trustant-acp a31d803, trustant/trustant#286). |
 | `test/trustant-runtime-extension.test.ts` | modified | +330/-9 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. The manifest and mutation fixtures use postgres instead of mongodb, which Trustant never generates (ported from upstream trustant/trustant#230, acp c0e75b4). |
 | `test/turn-diagnostics.test.ts` | added | +93/-0 | (auto) b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply |
 | `test/turn-progress.test.ts` | added | +77/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
@@ -291,10 +298,12 @@ Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported
 | `web/NotebookNodeView.tsx` | modified | +7/-1 | (auto) b59b684f 2026-11-21 Show live ACP tool output and align Node types |
 | `web/NotebookPanel.tsx` | modified | +21/-3 | (auto) 31698ab6 2026-12-03 Assistant: close the template panel with Escape and keep summaries 24 px tall; f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint |
 | `web/index.html` | modified | +1/-0 | Declares the embedded Trustant favicon for direct browser access. |
+| `web/main.tsx` | modified | +4/-0 | Installs the parent-controlled theme bridge before React renders, so the Trustant workbench's selection reaches the chat without a flash (ported from trustant-acp a31d803, trustant/trustant#286). |
 | `web/min-width-bridge.ts` | modified | +3/-3 | (auto) e4d8961b 2026-11-24 Corregge accessibilità di Inventario, Template e TruACP (UIX02) |
 | `web/permission-queue.ts` | added | +46/-0 | (auto) 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles |
 | `web/prompt-history.ts` | modified | +3/-5 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
-| `web/styles.css` | modified | +78/-8 | (auto) 31698ab6 2026-12-03 Assistant: close the template panel with Escape and keep summaries 24 px tall; f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint; 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line; ... and 2 more |
+| `web/styles.css` | modified | +162/-14 | Adds the Trustant light/dark palette and azure hover/focus states while preserving prefers-color-scheme when the chat runs standalone (ported from trustant-acp a31d803, trustant/trustant#286). |
+| `web/theme-bridge.ts` | added | +56/-0 | Applies ?theme= before the first paint and accepts valid trustant-theme messages from the parent window only (ported from trustant-acp a31d803, trustant/trustant#286). |
 | `web/transport.ts` | modified | +65/-4 | Adds bootstrapNotebook() for the first-launch notebook run, plus the earlier Trustant transport changes. sendPrompt returns the stop reason and onReconnect() reports a reopened update socket (ported from upstream trustant/trustant#315, acp 520da7a; the reconnect hook sits beside the fork's stream status). |
 | `web/turn-diagnostics.ts` | added | +119/-0 | (auto) b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply |
 | `web/turn-progress.ts` | added | +76/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
@@ -1945,31 +1954,139 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustable-ai/skills
 - Baseline vendored by the fork: `56d349b6174e53707723ed839c252995122dc46d` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `56d349b6174e53707723ed839c252995122dc46d`; same commit
-- Files changed since the baseline: 0; every other file is identical to the baseline.
+- Files changed since the baseline: 3; every other file is identical to the baseline.
 
-No file differs from the baseline: the directory is identical to the original gitlink commit.
+| File | Status | +/- | Why |
+|---|---|---|---|
+| `use-database/SKILL.md` | added | +120/-0 | Added by Trustant: the use-database skill (read-only external databases, import into PostgreSQL JSONB, Milvus indexing; trustable-ai/truchat#2). |
+| `use-imap/SKILL.md` | added | +86/-0 | Added by Trustant: the use-imap skill (incremental, read-only mailbox import into Milvus with Tika for HTML and attachments; trustable-ai/truchat#2). |
+| `use-tika/SKILL.md` | added | +141/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported unchanged from upstream trustable-ai/skills#2 (trustant/trustant#325, not yet merged upstream). |
+
+### Line diffs
+
+`use-database/SKILL.md`: 122 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-database/SKILL.md`).
+
+#### `use-imap/SKILL.md`
+
+```diff
++++ b/use-imap/SKILL.md
+@@ -0,0 +1,86 @@
++---
++name: use-imap
++description: how to read a mailbox over IMAP and import its emails and attachments for search and chat
++license: Apache 2.0
++---
++
++<!-- Added by the Trustant project (see legal/VENDORED.md). -->
++
++To read email in an endpoint, first use the tool `add-imap` to add the mailbox client to your endpoint. The user must have set `IMAP_HOST`, `IMAP_USER` and `IMAP_PASSWORD` (and optionally `IMAP_PORT`, default 993) in the Trustant configuration; if the tool reports them missing, ask the user to set them and stop. This makes available:
++- `ctx.IMAP` — a read-only IMAP client over SSL
++
++`ctx.IMAP` has four methods:
++- `ctx.IMAP.folders()` returns the folder names as a `list[str]`
++- `ctx.IMAP.status(folder="INBOX")` returns `{"messages", "uidnext", "uidvalidity"}`
++- `ctx.IMAP.search(folder="INBOX", since_uid=0, limit=100)` returns the UIDs above `since_uid`, oldest first
++- `ctx.IMAP.fetch(folder, uid)` returns a `dict` with `uid`, `folder`, `message_id`, `subject`, `from`, `to`, `cc`, `date` (ISO), `text`, `html`, `attachments` (each `{filename, content_type, size, data}`) and `raw` (the whole message as bytes)
++
++Rules:
++- The client never changes the mailbox: folders are opened read-only and messages are never deleted, moved or flagged.
++- Never return credentials, and never return whole message bodies as proof that the connection works.
++- Import in small batches (`limit`): an action has a time limit.
++- Do not install an IMAP library. The client uses the Python standard library.
++
++## Verifying the mailbox works
++
++```python
++def verify_imap(args, ctx=None):
++    return {"connected": True, "folders": len(ctx.IMAP.folders()), "inbox": ctx.IMAP.status("INBOX")["messages"]}
++```
++
++## Importing new messages incrementally
++
++Remember, per folder, the last imported UID and the folder's `uidvalidity`. When `uidvalidity` changes the UIDs were renumbered, so start again from 0. Use the tool `add-postgresql` for the state table, and create it once in the private setup action:
++
++```python
++def create_mail_state(db):
++    with db.cursor() as cur:
++        cur.execute("""CREATE TABLE IF NOT EXISTS mail_import_state (
++            folder TEXT PRIMARY KEY, uidvalidity BIGINT NOT NULL, last_uid BIGINT NOT NULL)""")
++    db.commit()
++```
++
++Then import one batch per call:
++
++```python
++def import_mail(args, ctx=None):
++    folder = args.get("folder", "INBOX")
++    db = ctx.POSTGRESQL
++    validity = ctx.IMAP.status(folder)["uidvalidity"]
++    with db.cursor() as cur:
++        cur.execute("SELECT uidvalidity, last_uid FROM mail_import_state WHERE folder = %s", (folder,))
++        row = cur.fetchone()
++    last = row[1] if row and row[0] == validity else 0
++    imported = 0
++    for uid in ctx.IMAP.search(folder, since_uid=last, limit=int(args.get("limit", 20))):
++        msg = ctx.IMAP.fetch(folder, uid)
++        index_message(ctx, msg)
++        last = uid
++        imported += 1
++    with db.cursor() as cur:
++        cur.execute("""INSERT INTO mail_import_state (folder, uidvalidity, last_uid) VALUES (%s, %s, %s)
++            ON CONFLICT (folder) DO UPDATE SET uidvalidity = EXCLUDED.uidvalidity, last_uid = EXCLUDED.last_uid""",
++            (folder, validity, last))
++    db.commit()
++    return {"folder": folder, "imported": imported, "last_uid": last}
++```
++
++## Making emails searchable
++
++Use the tools `add-tika` and `add-milvus` too, and follow the skill `use-tika` for `chunk_text`, the `docs` collection and `search_documents`. Prefer the plain text body; extract the HTML body and every attachment with Tika. Give each message and attachment its own `doc` key, so a re-import replaces it:
++
++```python
++def index_message(ctx, msg):
++    key = f"mail:{msg['folder']}:{msg['uid']}"
++    body = msg["text"] or (ctx.TIKA.extract(msg["html"].encode("utf-8"), "text/html") if msg["html"] else "")
++    header = f"From: {msg['from']}\nTo: {msg['to']}\nDate: {msg['date']}\nSubject: {msg['subject']}\n\n"
++    index_document(ctx, key, header + body)
++    for n, att in enumerate(msg["attachments"]):
++        if att["size"] == 0 or att["size"] > 20_000_000:
++            continue
++        text = ctx.TIKA.extract(att["data"], att["content_type"])
++        if text.strip():
++            index_document(ctx, f"{key}:att{n}", f"Attachment {att['filename']} of: {msg['subject']}\n\n{text}")
++```
++
++When answering questions about the mailbox, cite the sender, date and subject of the messages you used.
+```
+
+`use-tika/SKILL.md`: 143 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-tika/SKILL.md`).
 
 ## `mcp/`
 
 - Origin: https://github.com/trustant/openserverless-mcp
 - Baseline vendored by the fork: `baf14007f9106cfd63b1396fd5d374f7dd9b7537` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `17547140a050218eb02346739b484c293635c488`; baseline is 2 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 12; every other file is identical to the baseline.
+- Files changed since the baseline: 17; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `README.md` | modified | +6/-2 | Says there is no MongoDB tool and that document data goes to PostgreSQL JSONB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. |
-| `TRUSTANT-CHANGES.md` | added | +20/-0 | (auto) 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
+| `README.md` | modified | +12/-2 | Says there is no MongoDB tool and that document data goes to PostgreSQL JSONB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. Lists action_add_tika (ported from upstream trustant/trustant#325) and the Trustant action_add_imap and action_add_database tools (trustable-ai/truchat#2). |
+| `TRUSTANT-CHANGES.md` | added | +29/-0 | (auto) d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings; 6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2); 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; ... and 1 more |
 | `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216). |
-| `package.json` | modified | +8/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. |
+| `package.json` | modified | +16/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. Lists the published files (`files`), so npm pack no longer falls back to .gitignore (task #36). |
 | `requirements.txt` | modified | +5/-9 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). Trustant never uses MongoDB: pymongo and its dnspython dependency are removed (ported from upstream trustant/trustant#230, mcp bf184de). |
-| `spec.md` | modified | +12/-31 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). |
-| `src/index.ts` | modified | +1/-2 | Stops registering action_add_mongodb: Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. |
+| `spec.md` | modified | +115/-17 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Adds the action-add-tika section (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action-add-imap and action-add-database sections with the runtime driver note (trustable-ai/truchat#2). |
+| `src/index.ts` | modified | +7/-2 | Stops registering action_add_mongodb: Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. Registers action_add_tika (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action_add_imap and action_add_database tools (trustable-ai/truchat#2). |
+| `src/tools/add-database.ts` | added | +164/-0 | Added by Trustant: the action_add_database tool, read-only ctx.DB[alias] connections to external PostgreSQL, MySQL, SQL Server, Oracle and SQLite databases from <ALIAS>_DB_URL; engines whose driver the vendored runtime requirements.txt lacks are refused (trustable-ai/truchat#2). |
+| `src/tools/add-imap.ts` | added | +175/-0 | Added by Trustant: the action_add_imap tool, a read-only IMAP mailbox client (ctx.IMAP) on the Python standard library; refuses when IMAP_HOST, IMAP_USER or IMAP_PASSWORD is missing from .env (trustable-ai/truchat#2). |
 | `src/tools/add-mongodb.ts` | removed | +0/-54 | Removed: the action_add_mongodb tool, since Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). |
+| `src/tools/add-tika.ts` | added | +80/-0 | Added: the action_add_tika tool (Apache Tika text extraction, ctx.TIKA), ported unchanged from upstream trustant/trustant#325 (openserverless-mcp#3, not yet merged upstream). |
 | `src/tools/new.ts` | modified | +16/-0 | Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice. |
 | `src/tools/secret-unbind.ts` | modified | +2/-1 | The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice. |
+| `tests/connectors.test.ts` | added | +168/-0 | Added by Trustant: tests for action_add_imap and action_add_database, including a Python syntax check of the generated wrapper (trustable-ai/truchat#2). |
 | `tests/invoke.test.ts` | modified | +5/-1 | The test writes a POSIX shebang stub for `ops`, which Windows cannot execute, so it is skipped on win32 (commit 11f03a7, #125 #126). Plus the Apache 4(b) modification notice. |
 | `tests/secrets.test.ts` | modified | +18/-0 | Tests for the two tool changes above. Plus the Apache 4(b) modification notice. |
+| `tests/tika.test.ts` | added | +76/-0 | Added: tests for action_add_tika, ported unchanged from upstream trustant/trustant#325 (openserverless-mcp#3). |
 
 ### Line diffs
 
@@ -1979,18 +2096,24 @@ No file differs from the baseline: the directory is identical to the original gi
 @@ -1 +1,2 @@
 +<!-- Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes). -->
  # openserverless mcp
-@@ -22,3 +23,7 @@ Model Context Protocol so any MCP-capable agent can drive them.
+@@ -22,3 +23,10 @@ Model Context Protocol so any MCP-capable agent can drive them.
  | `action_add_milvus` | Add Milvus vector DB (`ctx.MILVUS`). |
 -| `action_add_mongodb` | Add MongoDB (`ctx.MONGODB_CLIENT`, `ctx.MONGODB`). |
++| `action_add_tika` | Add Apache Tika text extraction (`ctx.TIKA`). |
++| `action_add_imap` | Add a read-only IMAP mailbox client (`ctx.IMAP`); `IMAP_HOST`, `IMAP_USER` and `IMAP_PASSWORD` must exist in `.env`. |
++| `action_add_database` | Add a read-only connection to an external PostgreSQL, MySQL, SQL Server, Oracle or SQLite database (`ctx.DB[alias]`) from `<ALIAS>_DB_URL` in `.env`; engines whose driver the runtime does not ship are refused. |
 +
 +There is no MongoDB tool: Trustant never uses MongoDB. Store document data in
 +PostgreSQL `JSONB` (`action_add_postgresql`) and use Redis for cache, sessions
 +and simple key-value data. `pymongo` is not in the vendored runtime
 +`requirements.txt`, so `action_requirements` refuses it.
 
-@@ -74,3 +79,2 @@ src/
+@@ -74,3 +82,5 @@ src/
      add-milvus.ts     action_add_milvus
 -    add-mongodb.ts    action_add_mongodb
++    add-tika.ts       action_add_tika
++    add-imap.ts       action_add_imap
++    add-database.ts   action_add_database
      secret-status.ts  secret_status
 ```
 
@@ -1998,7 +2121,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,29 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustant/openserverless-mcp
@@ -2017,6 +2140,15 @@ No file differs from the baseline: the directory is identical to the original gi
 +  MongoDB, so the `action_add_mongodb` tool (`src/tools/add-mongodb.ts`, deleted)
 +  and `pymongo` are removed (ported from trustant/openserverless-mcp bf184de,
 +  trustant/trustant#230).
++- `src/tools/add-tika.ts`, `tests/tika.test.ts`, `src/index.ts`, `README.md`, `spec.md`:
++  the `action_add_tika` tool (Apache Tika text extraction), ported from
++  trustant/openserverless-mcp#3 (trustant/trustant#324).
++- `src/tools/add-imap.ts`, `src/tools/add-database.ts`, `tests/connectors.test.ts`,
++  `src/index.ts`, `README.md`, `spec.md`: new `action_add_imap` (read-only IMAP
++  mailbox) and `action_add_database` (read-only PostgreSQL, MySQL, SQL Server,
++  Oracle and SQLite, gated on the runtime drivers) tools (trustable-ai/truchat#2).
++- `package.json`: a `files` list names what `npm pack` publishes, so the image
++  build no longer warns about the `.gitignore` fallback.
 +
 +The per-file registry is [../legal/VENDORED.md](../legal/VENDORED.md).
 ```
@@ -2026,7 +2158,18 @@ No file differs from the baseline: the directory is identical to the original gi
 #### `package.json`
 
 ```diff
-@@ -14,9 +14,12 @@
+@@ -8,2 +8,10 @@
+   },
++  "files": [
++    "src",
++    "requirements.txt",
++    "tsconfig.json",
++    "NOTICE",
++    "TRUSTANT-CHANGES.md",
++    "spec.md"
++  ],
+   "scripts": {
+@@ -14,9 +22,12 @@
    "dependencies": {
 -    "@modelcontextprotocol/sdk": "^1.12.0",
 -    "zod": "^3.23.8"
@@ -2086,68 +2229,7 @@ No file differs from the baseline: the directory is identical to the original gi
      # via beautifulsoup4
 ```
 
-#### `spec.md`
-
-```diff
-@@ -1 +1,2 @@
-+<!-- Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes). -->
- Implement the tools as separate tools in folder tools/
-@@ -6,3 +7,3 @@ Rule: assume the packages referenced by the tools are already available and prei
-
--Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, `action-add-milvus`, and `action-add-mongodb` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
-+Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, and `action-add-milvus` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
-
-@@ -40,2 +41,3 @@ Receive an <endpoint> (`name` or `package/name`, defaults to `v1` package) and a
- - <module> is the name with '-' replaced with '_' (example: 'new-user' becomes 'new_user')
-+- refuse a new endpoint whose <module> is a Python keyword or a name the wrapper itself uses (`args`, `builder`, `ctx`, `e`, `fn`, `main`, `os`, `traceback`, `types`), because the generated `__main__.py` could not load it
-
-@@ -166,4 +168,5 @@ path for legacy invalid bindings of Trustant-managed variables such as
- `OPS_APIHOST`. When a binding is removed, the tool must instruct the caller to
--recreate every changed endpoint with `ops ide undeploy <endpoint>` followed by
--`ops ide deploy <endpoint>`, because updating an existing OpenWhisk action
-+recreate every changed endpoint with `ops ide undeploy <endpoint>` followed by a
-+new deploy (`trustant_runtime_redeploy` in a Trustant workbench, where manual
-+deploys are blocked, `ops ide deploy <endpoint>` elsewhere), because updating an existing OpenWhisk action
- without the parameter does not remove the previously deployed binding.
-@@ -365,31 +368,9 @@ Information on the updated context.
-
--# tool action-add-mongodb
-+# no MongoDB tool
-
--## parameters
--
--Receive an <endpoint> (`name` or `package/name`).
--
--## generation
--
--This tool adds a MongoDB connection to an endpoint/action/function, making available:
--- `ctx.MONGODB_CLIENT` — the MongoClient instance
--- `ctx.MONGODB` — the default MongoDB database from the connection string
--
--- adds in `__main__.py` after "## build-context ##":
--
--```
--#--param MONGODB_URI "$MONGODB_URI"
--from pymongo import MongoClient
--def init_mongodb(args, ctx):
--  uri = args.get("MONGODB_URI", os.getenv("MONGODB_URI"))
--  if not uri:
--    raise RuntimeError("MONGODB_URI is not configured for this action")
--  ctx.MONGODB_CLIENT = MongoClient(uri)
--  ctx.MONGODB = ctx.MONGODB_CLIENT.get_default_database()
--builder.append(init_mongodb)
--```
--
--## returns
--
--Information on the updated context.
-+Trustant never uses MongoDB (trustant issue #230). There is no
-+`action-add-mongodb` tool; document data goes to PostgreSQL `JSONB` via
-+`action-add-postgresql`, and Redis (`action-add-redis`) covers cache, sessions
-+and simple key-value data. `pymongo` is removed from the vendored runtime
-+`requirements.txt`, so `action-requirements` refuses it.
-
-```
+`spec.md`: 157 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- spec.md`).
 
 #### `src/index.ts`
 
@@ -2156,15 +2238,25 @@ No file differs from the baseline: the directory is identical to the original gi
  #!/usr/bin/env -S npx tsx
 +// Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
  // Licensed to the Apache Software Foundation (ASF) under one
-@@ -30,3 +31,2 @@ import actionAddRedis from "./tools/add-redis.ts"
+@@ -30,3 +31,5 @@ import actionAddRedis from "./tools/add-redis.ts"
  import actionAddMilvus from "./tools/add-milvus.ts"
 -import actionAddMongodb from "./tools/add-mongodb.ts"
++import actionAddTika from "./tools/add-tika.ts"
++import actionAddImap from "./tools/add-imap.ts"
++import actionAddDatabase from "./tools/add-database.ts"
  import secretStatus from "./tools/secret-status.ts"
-@@ -45,3 +45,2 @@ const tools: Tool[] = [
+@@ -45,3 +48,5 @@ const tools: Tool[] = [
    actionAddMilvus,
 -  actionAddMongodb,
++  actionAddTika,
++  actionAddImap,
++  actionAddDatabase,
    secretStatus,
 ```
+
+`src/tools/add-database.ts`: 166 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- src/tools/add-database.ts`).
+
+`src/tools/add-imap.ts`: 177 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- src/tools/add-imap.ts`).
 
 #### `src/tools/add-mongodb.ts`
 
@@ -2227,6 +2319,93 @@ No file differs from the baseline: the directory is identical to the original gi
 -})
 ```
 
+#### `src/tools/add-tika.ts`
+
+```diff
++++ b/src/tools/add-tika.ts
+@@ -0,0 +1,80 @@
++// Licensed to the Apache Software Foundation (ASF) under one
++// or more contributor license agreements.  See the NOTICE file
++// distributed with this work for additional information
++// regarding copyright ownership.  The ASF licenses this file
++// to you under the Apache License, Version 2.0 (the
++// "License"); you may not use this file except in compliance
++// with the License.  You may obtain a copy of the License at
++//
++//   http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing,
++// software distributed under the License is distributed on an
++// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++// KIND, either express or implied.  See the License for the
++// specific language governing permissions and limitations
++// under the License.
++
++import { parseEndpoint, injectConnector, error, status, defineTool, endpointArg } from "../lib.ts"
++
++// WHY: Tika is an internal truserverless service with no entry in the
++// platform config, so the URL defaults to the in-cluster service name.
++// TIKA_URL in the app environment overrides it.
++export const TIKA_DEFAULT_URL = "http://tika:9998"
++
++export default defineTool({
++  name: "action_add_tika",
++  config: {
++    description:
++      "Add an Apache Tika text-extraction client to an endpoint's context. Provides ctx.TIKA with extract(data, content_type=None) -> str, metadata(data, content_type=None) -> dict and version() -> str. data is the raw document bytes (PDF, Office, HTML, email, ...), for example the Body of an S3 get_object.",
++    inputSchema: { endpoint: endpointArg },
++  },
++  handler({ endpoint }) {
++    let ep
++    try {
++      ep = parseEndpoint(endpoint)
++    } catch (e) {
++      return error(`Error: ${(e as Error).message}`)
++    }
++    const injection = `
++#--param TIKA_URL "$TIKA_URL"
++import requests
++class TikaClient:
++  def __init__(self, url, timeout=120):
++    self.url = url.rstrip("/")
++    self.timeout = timeout
++  def _put(self, path, data, accept, content_type):
++    headers = {"Accept": accept}
++    if content_type:
++      headers["Content-Type"] = content_type
++    r = requests.put(self.url + path, data=data, headers=headers, timeout=self.timeout)
++    r.raise_for_status()
++    return r
++  def extract(self, data, content_type=None):
++    return self._put("/tika", data, "text/plain", content_type).text
++  def metadata(self, data, content_type=None):
++    return self._put("/meta", data, "application/json", content_type).json()
++  def version(self):
++    r = requests.get(self.url + "/version", timeout=10)
++    r.raise_for_status()
++    return r.text.strip()
++def init_tika(args, ctx):
++  url = args.get("TIKA_URL") or os.getenv("TIKA_URL") or ""
++  if not url.startswith("http"):
++    url = "${TIKA_DEFAULT_URL}"
++  ctx.TIKA = TikaClient(url)
++  ctx.TIKA_URL = url
++builder.append(init_tika)`
++
++    return status(
++      injectConnector({
++        endpoint: ep,
++        label: "Tika",
++        guard: "init_tika",
++        injection,
++        available:
++          `  ctx.TIKA — Apache Tika client: extract(data, content_type=None) -> str, metadata(data, content_type=None) -> dict, version() -> str\n  ctx.TIKA_URL — the Tika server URL (default ${TIKA_DEFAULT_URL}, override with TIKA_URL)\n\nVerification contract:\n  Call ctx.TIKA.version() and extract() on a small known document and compare the returned text. Pass raw bytes, never a file path or a URL.`,
++      }),
++    )
++  },
++})
+```
+
 #### `src/tools/new.ts`
 
 ```diff
@@ -2268,6 +2447,8 @@ No file differs from the baseline: the directory is identical to the original gi
 +      if (result.removed.length > 0) lines.push("Recreate every changed endpoint: run `ops ide undeploy <endpoint>`, then deploy it again. In a Trustant workbench the second step is one `trustant_runtime_redeploy` call (manual deploys are blocked there); elsewhere it is `ops ide deploy <endpoint>`. An action update alone preserves previously deployed parameters.")
        return text(lines.join("\n"))
 ```
+
+`tests/connectors.test.ts`: 170 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- tests/connectors.test.ts`).
 
 #### `tests/invoke.test.ts`
 
@@ -2314,6 +2495,89 @@ No file differs from the baseline: the directory is identical to the original gi
 +    // Manual deploys are blocked in a managed workbench, so the tool names the way that works there.
 +    assert.match(resultText(result), /trustant_runtime_redeploy/)
      assert.equal(readFileSync("packages/v1/stack-status/__main__.py", "utf-8"), original)
+```
+
+#### `tests/tika.test.ts`
+
+```diff
++++ b/tests/tika.test.ts
+@@ -0,0 +1,76 @@
++// Licensed to the Apache Software Foundation (ASF) under one
++// or more contributor license agreements.  See the NOTICE file
++// distributed with this work for additional information
++// regarding copyright ownership.  The ASF licenses this file
++// to you under the Apache License, Version 2.0 (the
++// "License"); you may not use this file except in compliance
++// with the License.  You may obtain a copy of the License at
++//
++//   http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing,
++// software distributed under the License is distributed on an
++// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++// KIND, either express or implied.  See the License for the
++// specific language governing permissions and limitations
++// under the License.
++
++import assert from "node:assert/strict"
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
++import { tmpdir } from "node:os"
++import { join } from "node:path"
++import test from "node:test"
++import actionAddTika, { TIKA_DEFAULT_URL } from "../src/tools/add-tika.ts"
++
++function resultText(result: { content: { text: string }[] }): string {
++  return result.content.map((part) => part.text).join("\n")
++}
++
++function inEndpoint(path: string, run: (mainPath: string) => void): void {
++  const previous = process.cwd()
++  const directory = mkdtempSync(join(tmpdir(), "openserverless-mcp-tika-"))
++  try {
++    process.chdir(directory)
++    const [pkg, name] = path.split("/")
++    const dir = join("packages", pkg, name)
++    mkdirSync(dir, { recursive: true })
++    const mainPath = join(dir, "__main__.py")
++    writeFileSync(mainPath, "#--kind python:default\nimport os\nbuilder = []\n## build-context ##\n")
++    run(mainPath)
++  } finally {
++    process.chdir(previous)
++    rmSync(directory, { recursive: true, force: true })
++  }
++}
++
++test("action_add_tika injects the Tika client and TIKA_URL param", () => {
++  inEndpoint("v1/docs", (mainPath) => {
++    const text = resultText(actionAddTika.handler({ endpoint: "v1/docs" }) as any)
++    assert.match(text, /Added Tika to endpoint 'v1\/docs'/)
++    assert.match(text, /ctx\.TIKA/)
++
++    const main = readFileSync(mainPath, "utf-8")
++    assert.match(main, /#--param TIKA_URL "\$TIKA_URL"/)
++    assert.match(main, /def init_tika\(args, ctx\):/)
++    assert.match(main, /builder\.append\(init_tika\)/)
++    assert.ok(main.includes(`url = "${TIKA_DEFAULT_URL}"`), "default URL is baked in")
++    assert.ok(main.indexOf("## build-context ##") < main.indexOf("init_tika"), "injected after the marker")
++  })
++})
++
++test("action_add_tika is idempotent", () => {
++  inEndpoint("v1/docs", (mainPath) => {
++    actionAddTika.handler({ endpoint: "v1/docs" })
++    const once = readFileSync(mainPath, "utf-8")
++    const text = resultText(actionAddTika.handler({ endpoint: "v1/docs" }) as any)
++    assert.match(text, /already configured/)
++    assert.equal(readFileSync(mainPath, "utf-8"), once)
++  })
++})
++
++test("action_add_tika rejects invalid endpoints", () => {
++  inEndpoint("v1/docs", () => {
++    const text = resultText(actionAddTika.handler({ endpoint: "v1/my_docs" }) as any)
++    assert.match(text, /Error/)
++  })
++})
 ```
 
 ## `oplugins-truinst/`
@@ -2558,7 +2822,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 682 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 687 commits upstream lacks, upstream has 163 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2595,7 +2859,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +606/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>... and 70 more |
+| `CHANGELOG.md` | A | +618/-0 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2)<br>... and 72 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -2608,6 +2872,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +50/-0 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>... and 1 more |
 | `app-agents.md => assets/prompts/app-agents.md` | ? | +30/-8 |  |  |
+| `app_theme_test.go` | A | +79/-0 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench |
 | `applist_lovable_test.go` | A | +42/-0 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263) |
 | `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 1 more |
 | `assets/styles/tailwind.input.css` | A | +9/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
@@ -2692,7 +2957,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
 | `hotfix.sh` | M | +40/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `image/Dockerfile` | M | +138/-50 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 13 more |
-| `image/image.md` | M | +16/-8 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 3 more |
+| `image/image.md` | M | +27/-8 |  | d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings<br>64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>... and 4 more |
 | `image/image.sh` | M | +102/-37 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `image/mcp-s3` | M | +13/-1 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `image/ollama` | D | +0/-2 |  | 52519071 2026-12-04 Close the minor findings of the audit |
@@ -2724,11 +2989,11 @@ No file differs from the baseline: the directory is identical to the original gi
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 13 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +653/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 50 more |
+| `legal/VENDORED.md` | A | +669/-0 |  | 9a8c4e0c 2026-12-17 Sync TruACP with workbench theme<br>6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2)<br>... and 52 more |
 | `legal/deps.manual.txt` | M | +62/-30 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 26 more |
 | `legal/deps.py` | M | +114/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +550/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>... and 46 more |
+| `legal/upstream_compare.py` | A | +562/-0 |  | 9a8c4e0c 2026-12-17 Sync TruACP with workbench theme<br>d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings<br>... and 49 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2749,7 +3014,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
 | `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +6/-18 |  |  |
-| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +78/-46 |  |  |
+| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +86/-46 |  |  |
 | `ops_command.go` | A | +133/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `ops_command_test.go` | A | +194/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
 | `ops_session_test.go` | A | +408/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
@@ -2821,7 +3086,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/2a-config.md` | M | +271/-78 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>... and 22 more |
-| `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
+| `spec/3-app.md` | M | +92/-23 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 9 more |
 | `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +212/-122 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 30 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
@@ -2845,7 +3110,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/issue98-session-enforcement-flow.svg` | D | +0/-58 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/notebook.md` | M | +17/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 1 more |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/openserverless-instructions.md` | M | +113/-266 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>... and 6 more |
+| `spec/openserverless-instructions.md` | M | +121/-266 |  | 6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2)<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 7 more |
 | `spec/pi.md` | M | +50/-44 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 10 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 9 more |
@@ -2888,7 +3153,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `tests/files-viewer.test.mjs` | A | +129/-0 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9) |
 | `tests/fixtures/hostile-skill.md` | A | +37/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `tests/fresh-install-hostports.md` | A | +25/-0 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds |
-| `tests/gated-frames.spec.mjs` | A | +109/-0 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>... and 1 more |
+| `tests/gated-frames.spec.mjs` | A | +116/-0 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 2 more |
 | `tests/import-suggestions.spec.mjs` | A | +92/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `tests/issue98-e2e.md` | D | +0/-175 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -2917,7 +3182,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +80/-0 |  | 21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +769/-292 | **yes** | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 23 more |
+| `web/app.html` | M | +823/-293 | **yes** | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 24 more |
 | `web/appconfig.html` | M | +7/-4 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
 | `web/applist.html` | M | +636/-232 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 28 more |
 | `web/configure.html` | M | +496/-254 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>... and 23 more |
@@ -2945,9 +3210,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `web/tailwind.css` | A | +2/-0 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>... and 2 more |
 | `web/tailwind.js` | D | +0/-8 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/trustant-auth.js` | M | +1/-1 | **yes** | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token |
+| `web/trustant-logo-dark.png` | A | +-/-- | **yes** | 401288dd 2026-12-17 Add persistent dark theme to workbench |
 | `web/trustant-logo-small.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `web/trustant-logo.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
-| `web/trustant-ui.css` | M | +297/-14 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 12 more |
+| `web/trustant-ui.css` | M | +411/-39 | **yes** | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 13 more |
 | `web/trustant.png` | D | +-/-- | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `web/wa-trustant.jpeg` | D | +-/-- | **yes** | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `workbench_symlink_test.go` | A | +70/-0 |  | 5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench |
