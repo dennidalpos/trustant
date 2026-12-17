@@ -23,5 +23,7 @@ were modified by the Trustant project:
   `src/index.ts`, `README.md`, `spec.md`: new `action_add_imap` (read-only IMAP
   mailbox) and `action_add_database` (read-only PostgreSQL, MySQL, SQL Server,
   Oracle and SQLite, gated on the runtime drivers) tools (trustable-ai/truchat#2).
+- `package.json`: a `files` list names what `npm pack` publishes, so the image
+  build no longer warns about the `.gitignore` fallback.
 
 The per-file registry is [../legal/VENDORED.md](../legal/VENDORED.md).

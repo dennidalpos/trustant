@@ -41,3 +41,14 @@ The base image installs the staged TruACP JavaScript bundle and the built
 `pi-acp` tarball. Its installer verifies the upstream Pi packages from
 [`acp/pi.version`](../acp/pi.version) against
 [`acp/pi.integrity`](../acp/pi.integrity) before installing them from npm.
+
+Expected npm warnings in the build log (checked 2026-12-17, task #36):
+- `npm warn using --force` comes from `npm cache clean --force` and is harmless.
+- `deprecated node-domexception@1.0.0` is pulled transitively by the pinned
+  Pi runtime: `@earendil-works/pi-ai@1.10.0` → `@google/genai@3.6.1` →
+  `google-auth-library` → `gaxios` → `node-fetch@3` → `fetch-blob` →
+  `node-domexception`. Global installs cannot override it, and the Pi pins are
+  exact and integrity-checked (`acp/pi.version`, `acp/pi.integrity`), so it is
+  accepted until a Pi release drops it.
+- `openserverless-mcp` lists its published files in `package.json` (`files`),
+  so `npm pack` no longer prints `gitignore-fallback`.

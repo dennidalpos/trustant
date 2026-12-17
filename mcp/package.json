@@ -6,6 +6,14 @@
   "bin": {
     "openserverless-mcp": "./src/index.ts"
   },
+  "files": [
+    "src",
+    "requirements.txt",
+    "tsconfig.json",
+    "NOTICE",
+    "TRUSTANT-CHANGES.md",
+    "spec.md"
+  ],
   "scripts": {
     "start": "tsx src/index.ts",
     "test": "tsx --test tests/*.test.ts",
