@@ -24,6 +24,7 @@ Aligned to the right:
 - the **device preview toggle** (three icon-only segmented buttons: desktop, tablet, phone) — see "Device Preview" below
 - the button "Route: /" (teal, home icon) — displays the current value of the ROUTE cookie (defaults to "/"); opens the combined Route & Query popup (see "Query & Route" below)
 - the button "Reload" (gray, circular-arrow icon), immediately to the right of Route — see "Reload" below
+- the **Theme** button (moon/sun icon, immediately before Back); it switches the workbench between light and dark — see "Theme" below
 - the button "Back" (gray, chevron left icon)
 
 Toolbar buttons use inline SVG icons that inherit the current button text color.
@@ -97,6 +98,31 @@ it does**, rather than repeating its label. A tooltip reading "Clean" on a
 button labelled "Clean" adds nothing; it says what Clean removes. The
 destructive entries (Revert, Clean) say so plainly, so hovering warns before the
 click rather than the modal warning after it.
+
+# Theme
+
+The workbench defaults to **Light**. Its icon-only **Theme** button sits in the
+header immediately before Back: the moon switches to Dark and the sun switches
+to Light. The button has a 44px target, a title and accessible label that name
+the action, and `aria-pressed` reports whether Dark is active.
+
+`app.html` reads `localStorage['trustant-theme']` in the head before loading a
+stylesheet, so a saved choice is applied before the first paint. With no saved
+choice, the page uses Light regardless of the operating-system preference. A
+toggle updates `data-theme` on `<html>` and saves `light` or `dark`; storage
+errors leave the current page usable. The workbench swaps to the white Trustant
+logo in Dark. Other pages and the application's preview keep their own theme.
+
+The assistant iframe receives `?theme=light|dark` in its initial URL so TruACP
+can apply the choice before React renders. The workbench also sends
+`{ type: "trustant-theme", theme }` to the assistant iframe's origin on load
+and after each toggle. TruACP accepts only those two values from its parent;
+when it runs standalone it continues to follow `prefers-color-scheme`.
+
+Dark mode uses the workbench's `--nu-*` tokens: `#141d2b` for the workspace,
+`#1a2332` for the header and raised surfaces, azure for primary actions and
+focus, teal for completed work, orange/yellow for warnings and progress, and red
+for errors and danger. Light retains the existing palette.
 
 # Config Pulldown
 

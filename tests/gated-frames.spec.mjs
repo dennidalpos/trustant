@@ -22,7 +22,8 @@ import { fileURLToPath } from "node:url";
 // app.html loads the assistant (truacp) and preview (vite) frames through
 // openGatedFrame: with local authentication on it trades the login for a
 // one-time host token; with authentication off it asks for no token and the
-// frame loads the plain URL (spec/authentication.md).
+// frame loads the plain URL. The assistant carries the workbench theme in its
+// query string (spec/authentication.md and spec/3-app.md).
 const origin = "http://trustant.example.test";
 const truacp = "http://truacp.example.test";
 const vite = "http://vite.example.test";
@@ -84,7 +85,7 @@ test("each gated frame redeems its own one-time token", async ({ page }) => {
   const right = new URL(await page.locator("#rightFrame").getAttribute("src"));
   expect(left.origin).toBe(truacp);
   expect(left.pathname).toBe("/auth/host");
-  expect(left.searchParams.get("next")).toBe("/");
+  expect(left.searchParams.get("next")).toBe("/?theme=light");
   expect(right.origin).toBe(vite);
   expect(right.searchParams.get("token")).toBe("token-vite");
   await expect.poll(() => requested.length).toBeGreaterThanOrEqual(2);
@@ -96,7 +97,7 @@ test("without authentication the frames load the plain URLs and ask no token", a
     asked.push(host);
     return route.fulfill({ status: 404, body: "not found" });
   }, false);
-  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/`);
+  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/?theme=light`);
   const right = await page.locator("#rightFrame").getAttribute("src");
   expect(right.startsWith(`${vite}/`)).toBe(true);
   expect(right).not.toContain("token=");
@@ -105,5 +106,11 @@ test("without authentication the frames load the plain URLs and ask no token", a
 
 test("a refused token still loads the plain URLs", async ({ page }) => {
   await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }));
-  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/`);
+  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/?theme=light`);
+});
+
+test("the saved workbench theme reaches the assistant's first URL", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("trustant-theme", "dark"));
+  await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }), false);
+  await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/?theme=dark`);
 });

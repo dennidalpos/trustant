@@ -40,6 +40,9 @@
     --nu-signal-soft: oklch(97% .03 75);
     --nu-signal-line: oklch(88% .07 70);
     --nu-success: oklch(52% .13 150);
+    /* Raised surfaces (inputs, menus, cards) and what tints mix with: white in
+       light; the workbench dark theme redefines it (see "Workbench theme"). */
+    --nu-surface: white;
     --nu-label-size: .75rem;
     --nu-label-weight: 500;
 }
@@ -95,18 +98,18 @@ textarea {
 
 .nu-topbar {
     border-bottom: 1px solid var(--nu-rule);
-    background: color-mix(in oklab, var(--nu-paper) 94%, white);
+    background: color-mix(in oklab, var(--nu-paper) 94%, var(--nu-surface));
 }
 
 .nu-panel,
 .nu-card {
     border: 1px solid var(--nu-rule);
-    background: color-mix(in oklab, var(--nu-paper) 92%, white);
+    background: color-mix(in oklab, var(--nu-paper) 92%, var(--nu-surface));
     border-radius: 4px;
 }
 
 .nu-panel {
-    background: color-mix(in oklab, var(--nu-paper) 88%, white);
+    background: color-mix(in oklab, var(--nu-paper) 88%, var(--nu-surface));
 }
 
 .nu-card:hover {
@@ -187,14 +190,14 @@ textarea {
 .nu-modal {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-paper) 92%, white);
+    background: color-mix(in oklab, var(--nu-paper) 92%, var(--nu-surface));
     box-shadow: 0 24px 60px rgb(0 0 0 / .14);
 }
 
 .nu-dropdown {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-paper) 96%, white);
+    background: color-mix(in oklab, var(--nu-paper) 96%, var(--nu-surface));
     box-shadow: 0 16px 36px rgb(0 0 0 / .12);
 }
 
@@ -430,13 +433,13 @@ textarea {
 }
 
 .nu-btn-danger {
-    background: color-mix(in oklab, var(--nu-danger) 7%, white);
-    border-color: color-mix(in oklab, var(--nu-danger) 24%, white);
+    background: color-mix(in oklab, var(--nu-danger) 7%, var(--nu-surface));
+    border-color: color-mix(in oklab, var(--nu-danger) 24%, var(--nu-surface));
     color: var(--nu-danger);
 }
 
 .nu-btn-danger:hover {
-    background: color-mix(in oklab, var(--nu-danger) 12%, white);
+    background: color-mix(in oklab, var(--nu-danger) 12%, var(--nu-surface));
 }
 
 .nu-btn-success {
@@ -452,7 +455,7 @@ textarea {
 .nu-input {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: white;
+    background: var(--nu-surface);
     color: var(--nu-ink);
 }
 
@@ -470,35 +473,35 @@ textarea {
 .nu-output {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-paper) 88%, white);
+    background: color-mix(in oklab, var(--nu-paper) 88%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
 .nu-feedback {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-paper) 90%, white);
+    background: color-mix(in oklab, var(--nu-paper) 90%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
 .nu-feedback-info {
     border-color: color-mix(in oklab, var(--nu-brand) 24%, var(--nu-rule));
-    background: color-mix(in oklab, var(--nu-brand) 7%, white);
+    background: color-mix(in oklab, var(--nu-brand) 7%, var(--nu-surface));
 }
 
 .nu-feedback-success {
     border-color: color-mix(in oklab, var(--nu-success) 30%, var(--nu-rule));
-    background: color-mix(in oklab, var(--nu-success) 8%, white);
+    background: color-mix(in oklab, var(--nu-success) 8%, var(--nu-surface));
 }
 
 .nu-feedback-warning {
     border-color: color-mix(in oklab, var(--nu-signal) 34%, var(--nu-rule));
-    background: color-mix(in oklab, var(--nu-signal) 11%, white);
+    background: color-mix(in oklab, var(--nu-signal) 11%, var(--nu-surface));
 }
 
 .nu-feedback-error {
     border-color: color-mix(in oklab, var(--nu-danger) 26%, var(--nu-rule));
-    background: color-mix(in oklab, var(--nu-danger) 7%, white);
+    background: color-mix(in oklab, var(--nu-danger) 7%, var(--nu-surface));
 }
 
 /* The page notice created by js/page-notice.js on pages without their own
@@ -523,7 +526,7 @@ textarea {
     padding: .25rem .625rem;
     border: 1px solid var(--nu-rule);
     border-radius: 999px;
-    background: color-mix(in oklab, var(--nu-paper) 92%, white);
+    background: color-mix(in oklab, var(--nu-paper) 92%, var(--nu-surface));
     color: var(--nu-muted);
     font-size: var(--nu-label-size);
     font-weight: var(--nu-label-weight);
@@ -769,7 +772,7 @@ input[type="radio"] {
     padding: 0.375rem;
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: white;
+    background: var(--nu-surface);
 }
 
 .nu-app-actions-panel .nu-btn {
@@ -787,16 +790,16 @@ input[type="radio"] {
 }
 
 .nu-banner {
-    border: 1px solid color-mix(in oklab, var(--nu-signal) 30%, white);
+    border: 1px solid color-mix(in oklab, var(--nu-signal) 30%, var(--nu-surface));
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-signal) 10%, white);
+    background: color-mix(in oklab, var(--nu-signal) 10%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
 .nu-debug-log {
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
-    background: color-mix(in oklab, var(--nu-paper) 88%, white);
+    background: color-mix(in oklab, var(--nu-paper) 88%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
@@ -807,7 +810,7 @@ input[type="radio"] {
 }
 
 .nu-avatar-b {
-    background: white;
+    background: var(--nu-surface);
     border-color: var(--nu-rule);
     color: var(--nu-ink);
 }
@@ -819,14 +822,14 @@ input[type="radio"] {
 }
 
 .nu-avatar-d {
-    background: color-mix(in oklab, var(--nu-signal) 12%, white);
-    border-color: color-mix(in oklab, var(--nu-signal) 26%, white);
+    background: color-mix(in oklab, var(--nu-signal) 12%, var(--nu-surface));
+    border-color: color-mix(in oklab, var(--nu-signal) 26%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
 .nu-avatar-e {
-    background: color-mix(in oklab, var(--nu-danger) 8%, white);
-    border-color: color-mix(in oklab, var(--nu-danger) 22%, white);
+    background: color-mix(in oklab, var(--nu-danger) 8%, var(--nu-surface));
+    border-color: color-mix(in oklab, var(--nu-danger) 22%, var(--nu-surface));
     color: var(--nu-ink);
 }
 
@@ -848,7 +851,7 @@ input[type="radio"] {
     position: fixed;
     /* Light enough that the application underneath stays readable, which is
        what tells the user where they are in it. */
-    background: rgb(255 255 255 / 66%);
+    background: color-mix(in oklab, var(--nu-surface) 66%, transparent);
     z-index: 9998;
     /* Deliberately not animated. A transition on the geometry means the hole
        arrives after the card has already invited the click, so the press lands
@@ -872,7 +875,7 @@ input[type="radio"] {
     overflow-y: auto;
     width: 320px;
     max-width: calc(100vw - 16px);
-    background: white;
+    background: var(--nu-surface);
     border: 1px solid var(--nu-rule);
     border-radius: 4px;
     box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
@@ -996,4 +999,90 @@ input[type="radio"] {
     .tutorial-spinner {
         animation-duration: 3s !important;
     }
+}
+
+/* Workbench theme (spec/3-app.md "Theme"). Only the workbench (app.html) sets
+   data-theme on <html>; every other page keeps the light tokens above. Light is
+   the :root palette unchanged; dark redefines the --nu-* tokens, so every rule
+   built on them recolours itself. The palette follows upstream #286: azure main
+   colour, #1a2332 bars, #141d2b workspace, red only for errors. */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --nu-ink: #ffffff;
+    --nu-paper: #141d2b;
+    --nu-muted: #a4b1cd;
+    --nu-rule: #2a3447;
+    --nu-brand: #38bdf8;
+    --nu-brand-soft: rgb(56 189 248 / .3);
+    --nu-accent: #1c3046;
+    --nu-control-bg: #1a2332;
+    --nu-control-border: #3a4a63;
+    --nu-control-hover: rgb(56 189 248 / .16);
+    --nu-signal: #ff9a3c;
+    --nu-signal-text: #ffb066;
+    --nu-danger: #ff5c5c;
+    --nu-danger-soft: #3a1a22;
+    --nu-danger-line: #6b2a35;
+    --nu-signal-soft: #3a2a14;
+    --nu-signal-line: #6b4a1f;
+    --nu-success: #2dd4bf;
+    --nu-surface: #1a2332;
+}
+
+html[data-theme="dark"] .nu-topbar {
+    background: #1a2332;
+}
+
+/* The primary button is the ink colour, white in dark: azure there instead,
+   with dark text, and a lighter azure on hover rather than black. */
+html[data-theme="dark"] .nu-btn-primary {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    color: #111927;
+}
+
+html[data-theme="dark"] .nu-btn-primary:hover {
+    background: #7dd3fc;
+    border-color: #7dd3fc;
+}
+
+html[data-theme="dark"] .tutorial-btn-primary {
+    color: #111927;
+}
+
+.nu-theme-toggle {
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+.nu-theme-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.wb-logo-dark {
+    display: none;
+}
+
+html[data-theme="dark"] .wb-logo-light {
+    display: none;
+}
+
+html[data-theme="dark"] .wb-logo-dark {
+    display: block;
+}
+
+/* Theme toggle: the moon in light, the sun in dark. */
+#themeBtn .wb-sun {
+    display: none;
+}
+
+html[data-theme="dark"] #themeBtn .wb-moon {
+    display: none;
+}
+
+html[data-theme="dark"] #themeBtn .wb-sun {
+    display: block;
 }

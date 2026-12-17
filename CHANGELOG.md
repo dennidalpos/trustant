@@ -59,6 +59,8 @@ All notable changes to Trustant are listed here. The latest release tag is
   PostgreSQL `JSONB` and Milvus BM25 search. MySQL, SQL Server and Oracle stay
   refused until the action runtime ships `PyMySQL`, `pymssql` and `oracledb`;
   see `mcp/spec.md`.
+- The workbench has a persistent dark theme, with Light as the default and a
+  toggle in the header. TruACP follows the selected theme.
 
 ### Changed
 
