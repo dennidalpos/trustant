@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (38 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported 18.
+Summary: equivalent 4, not applicable 16, not ported 68, partly ported 3, ported 19.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -96,7 +96,7 @@ Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported
 | `9ad1008c` | 2026-12-09 | uninstall.sh / uninstall.ps1, and step 8 in the install message (#300) | not ported | uninstall.sh/uninstall.ps1 and spec/uninstall.md (#300): they check upstream's main/ layout, run start -k and start -c (trumcp deregistration) and delete the checkout; the fork has the flat layout, no -c and no MCP server, so they would need adapting: triage only (owner decision, 2026-12-09, #291). |
 | `a9e54d5a` | 2026-12-09 | start.sh/start.ps1: open the browser after trumcp --up has finished (#300) | not ported | start.sh/start.ps1 open the browser only after trumcp --up has finished (#300); refines 873676a7's browser opener, which the fork does not have, and the fork has no trumcp: triage only (owner decision, 2026-12-09, #291). |
 | `c1002b09` | 2026-12-09 | removed old image.png | not applicable | Removes image.png added by 1c445ef1; the fork never had it. |
-| `f3910a29` | 2026-11-18 | Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (#230) | not ported | Trustant never uses MongoDB: drops the MongoDB MCP server, action_add_mongodb, the Mongo checker rules and prompt guidance in favour of PostgreSQL JSONB or Redis (#230; with acp c0e75b4 and mcp bf184de). A product decision across about 30 files (image, prompts, acp, mcp, legal); the fork still ships MongoDB support: triage only (2026-12-16). |
+| `f3910a29` | 2026-11-18 | Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (#230) | ported | Trustant never uses MongoDB: drops the MongoDB MCP server, action_add_mongodb, the Mongo checker rules and prompt guidance in favour of PostgreSQL JSONB or Redis (#230; with acp c0e75b4 and mcp bf184de). Ported 2026-12-17 with the fork's differences: appServiceRuntimeEnv stays (it still strips the login secrets), the allow-scripts lists keep only esbuild, and TruACP keeps filtering the MongoDB variables. |
 | `080f6b1b` | 2026-12-03 | Add App: Import from Lovable button instead of the starter radio (#263) | ported | Add App: Import from Lovable is a mode button beside New application and From a template, always visible, instead of the "Lovable project repo" starter row; the starter and Lovable forms keep their own drafts (#263; ported 2026-12-16 to the fork's web/applist.html, applist_lovable_test.go, tests/lovable-source.spec.mjs, spec/1-applist.md, spec/21-lovable.md and spec/github.md). |
 | `1fbd3767` | 2026-12-03 | Add App: shrink the mode button subtitles so they don't overflow (#263) | ported | Add App mode button subtitles are small, not uppercase, and wrap (#263; ported 2026-12-16 to web/applist.html and spec/1-applist.md). |
 | `72ae7883` | 2026-11-30 | Add Test Suite workflow running trustant-testsuite against a branch (#253) | not ported | Test Suite workflow that runs the external trustant-testsuite repository against a branch (#253); the fork has its own CI and does not use that repository: triage only (2026-12-16). |
@@ -120,7 +120,7 @@ Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported
 | `0d7556ff` | 2026-12-11 | Data browsers: re-review fixes (#286) | not ported | Re-review fixes of the data browsers (#286); depends on d97c21dd, not ported. |
 | `37002bb9` | 2026-12-11 | Data browsers: never cancel a write at the PostgreSQL row cap (#286) | not ported | PostgreSQL browser never cancels a write at the row cap (#286); depends on d97c21dd, not ported. |
 | `ed86a189` | 2026-12-10 | start.sh: silence the missing ha.pid error in kill_stale_vms | not applicable | Silences the missing ha.pid error in kill_stale_vms; the fork did not port kill_stale_vms (see 8db31df5). |
-| `b7bffc28` | 2026-12-13 | uninstall | not ported | uninstall.sh also purges truserverless, ~/.ops and ~/.local/bin/ops on Linux, and the mcp gitlink moves to bf184de (MongoDB removal, see f3910a29); the fork has no uninstall scripts (see 9ad1008c) and keeps MongoDB: triage only (2026-12-16). |
+| `b7bffc28` | 2026-12-13 | uninstall | not ported | uninstall.sh also purges truserverless, ~/.ops and ~/.local/bin/ops on Linux, and the mcp gitlink moves to bf184de (MongoDB removal, ported with f3910a29 on 2026-12-17); the fork has no uninstall scripts (see 9ad1008c): triage only (2026-12-16). |
 | `737cbbce` | 2026-12-13 | save | not applicable | acp gitlink change only; the fork vendors acp/ (see the acp section). |
 | `fbc7c0ae` | 2026-12-13 | setup-ssl.sh: wildcard certificate through Cloudflare (#309) | ported | setup-ssl.sh: a wildcard certificate through Cloudflare DNS, with spec/309-setup-ssl.md and a script test (#309); ported 2026-12-17 with one change: the token is read from CLOUDFLARE_API_TOKEN (the four-argument form still works), and the test sits in the root package as setup_ssl_script_test.go. |
 | `a84031aa` | 2026-12-13 | Move setup-ssl.sh to util/ (#309) | not applicable | Moves setup-ssl.sh to util/ (#309); the fork has no util/ and keeps the ported script in the repository root next to setup.sh. |
@@ -164,8 +164,8 @@ Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `extensions/requirements.txt` | modified | +7/-7 | (auto) 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
-| `extensions/trustant-runtime.ts` | modified | +264/-25 | Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path). |
+| `extensions/requirements.txt` | modified | +5/-9 | (auto) 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
+| `extensions/trustant-runtime.ts` | modified | +269/-28 | Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path). No mongodb managed server or mutation pattern any more; direct mongodb-mcp-server/mongosh launches stay refused (ported from upstream trustant/trustant#230, acp c0e75b4). |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2242/-8877 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); ... and 8 more |
 | `package.json` | modified | +21/-33 | (auto) bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 13b52a99 2026-12-04 Build the TruACP web bundle before its tests; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); ... and 12 more |
@@ -278,7 +278,7 @@ Summary: equivalent 4, not applicable 16, not ported 69, partly ported 3, ported
 | `test/shell-executor.test.ts` | modified | +50/-9 | Exercises command execution and environment filtering with native commands for Windows and POSIX shells, and the credential names the shell does not inherit. |
 | `test/shell-route.test.ts` | modified | +5/-2 | Checks the actual session working directory using commands supported by Windows and POSIX shells. |
 | `test/stubs/obsidian.ts` | removed | +0/-31 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `test/trustant-runtime-extension.test.ts` | modified | +325/-3 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. |
+| `test/trustant-runtime-extension.test.ts` | modified | +330/-9 | Uses private-file fixtures on Windows to exercise the Pi extension's host manifest and MCP checks. The manifest and mutation fixtures use postgres instead of mongodb, which Trustant never generates (ported from upstream trustant/trustant#230, acp c0e75b4). |
 | `test/turn-diagnostics.test.ts` | added | +93/-0 | (auto) b7aa637b 2026-12-02 TruACP: warn about blocked MCP servers and turns that end without a reply |
 | `test/turn-progress.test.ts` | added | +77/-0 | (auto) 11302d2d 2026-12-01 Warn when the assistant context is nearly full and hint at faster settings; 9af89a39 2026-12-01 Show received output and quiet time on the assistant status line |
 | `tsconfig.eslint.json` | removed | +0/-4 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
@@ -1954,15 +1954,18 @@ No file differs from the baseline: the directory is identical to the original gi
 - Origin: https://github.com/trustant/openserverless-mcp
 - Baseline vendored by the fork: `baf14007f9106cfd63b1396fd5d374f7dd9b7537` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `17547140a050218eb02346739b484c293635c488`; baseline is 2 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 9; every other file is identical to the baseline.
+- Files changed since the baseline: 12; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +16/-0 | (auto) 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
+| `README.md` | modified | +6/-2 | Says there is no MongoDB tool and that document data goes to PostgreSQL JSONB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. |
+| `TRUSTANT-CHANGES.md` | added | +20/-0 | (auto) 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b) |
 | `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216). |
 | `package.json` | modified | +8/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. |
-| `requirements.txt` | modified | +7/-7 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). |
-| `spec.md` | modified | +5/-2 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. |
+| `requirements.txt` | modified | +5/-9 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). Trustant never uses MongoDB: pymongo and its dnspython dependency are removed (ported from upstream trustant/trustant#230, mcp bf184de). |
+| `spec.md` | modified | +12/-31 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). |
+| `src/index.ts` | modified | +1/-2 | Stops registering action_add_mongodb: Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. |
+| `src/tools/add-mongodb.ts` | removed | +0/-54 | Removed: the action_add_mongodb tool, since Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). |
 | `src/tools/new.ts` | modified | +16/-0 | Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice. |
 | `src/tools/secret-unbind.ts` | modified | +2/-1 | The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice. |
 | `tests/invoke.test.ts` | modified | +5/-1 | The test writes a POSIX shebang stub for `ops`, which Windows cannot execute, so it is skipped on win32 (commit 11f03a7, #125 #126). Plus the Apache 4(b) modification notice. |
@@ -1970,11 +1973,32 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ### Line diffs
 
+#### `README.md`
+
+```diff
+@@ -1 +1,2 @@
++<!-- Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes). -->
+ # openserverless mcp
+@@ -22,3 +23,7 @@ Model Context Protocol so any MCP-capable agent can drive them.
+ | `action_add_milvus` | Add Milvus vector DB (`ctx.MILVUS`). |
+-| `action_add_mongodb` | Add MongoDB (`ctx.MONGODB_CLIENT`, `ctx.MONGODB`). |
++
++There is no MongoDB tool: Trustant never uses MongoDB. Store document data in
++PostgreSQL `JSONB` (`action_add_postgresql`) and use Redis for cache, sessions
++and simple key-value data. `pymongo` is not in the vendored runtime
++`requirements.txt`, so `action_requirements` refuses it.
+
+@@ -74,3 +79,2 @@ src/
+     add-milvus.ts     action_add_milvus
+-    add-mongodb.ts    action_add_mongodb
+     secret-status.ts  secret_status
+```
+
 #### `TRUSTANT-CHANGES.md`
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,20 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustant/openserverless-mcp
@@ -1989,6 +2013,10 @@ No file differs from the baseline: the directory is identical to the original gi
 +- `src/tools/secret-unbind.ts`, `spec.md`: the redeploy instructions name
 +  `trustant_runtime_redeploy` for Trustant workbenches.
 +- `tests/secrets.test.ts`: tests for the two changes above.
++- `src/index.ts`, `README.md`, `spec.md`, `requirements.txt`: Trustant never uses
++  MongoDB, so the `action_add_mongodb` tool (`src/tools/add-mongodb.ts`, deleted)
++  and `pymongo` are removed (ported from trustant/openserverless-mcp bf184de,
++  trustant/trustant#230).
 +
 +The per-file registry is [../legal/VENDORED.md](../legal/VENDORED.md).
 ```
@@ -2026,32 +2054,32 @@ No file differs from the baseline: the directory is identical to the original gi
 -certifi==2026.7.22
 +certifi==2026.10.18
      # via
-@@ -66,3 +66,3 @@ distro==1.9.0
+@@ -66,4 +66,2 @@ distro==1.9.0
      # via langsmith
 -dnspython==2.8.0
-+dnspython==2.9.2
-     # via pymongo
-@@ -130,3 +130,3 @@ langdetect==1.0.9
+-    # via pymongo
+ feedparser==6.0.14
+@@ -130,3 +128,3 @@ langdetect==1.0.9
      # via -r requirements.in
 -langgraph==1.2.11
 +langgraph==1.2.14
      # via langchain
-@@ -138,3 +138,3 @@ langgraph-prebuilt==1.1.0
+@@ -138,3 +136,3 @@ langgraph-prebuilt==1.1.0
      # via langgraph
 -langgraph-sdk==0.4.4
 +langgraph-sdk==0.4.6
      # via langgraph
-@@ -146,3 +146,3 @@ narwhals==2.26.0
+@@ -146,3 +144,3 @@ narwhals==2.26.0
      # via plotly
 -nltk==3.10.3
 +nltk==3.10.4
      # via -r requirements.in
-@@ -194,3 +194,3 @@ pymilvus==3.0.2
+@@ -194,4 +192,2 @@ pymilvus==3.0.2
      # via -r requirements.in
 -pymongo==4.18.1
-+pymongo==4.18.3
-     # via -r requirements.in
-@@ -234,3 +234,3 @@ sniffio==1.3.1
+-    # via -r requirements.in
+ pyparsing==3.3.2
+@@ -234,3 +230,3 @@ sniffio==1.3.1
      #   openai
 -soupsieve==2.9.2
 +soupsieve==4.0.0
@@ -2064,6 +2092,11 @@ No file differs from the baseline: the directory is identical to the original gi
 @@ -1 +1,2 @@
 +<!-- Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes). -->
  Implement the tools as separate tools in folder tools/
+@@ -6,3 +7,3 @@ Rule: assume the packages referenced by the tools are already available and prei
+
+-Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, `action-add-milvus`, and `action-add-mongodb` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
++Rule: `action-add-secret`, `action-add-s3`, `action-add-redis`, `action-add-postgresql`, and `action-add-milvus` are idempotent — if the secret or service is already present in `__main__.py`, skip the injection silently and return a message saying it is already configured.
+
 @@ -40,2 +41,3 @@ Receive an <endpoint> (`name` or `package/name`, defaults to `v1` package) and a
  - <module> is the name with '-' replaced with '_' (example: 'new-user' becomes 'new_user')
 +- refuse a new endpoint whose <module> is a Python keyword or a name the wrapper itself uses (`args`, `builder`, `ctx`, `e`, `fn`, `main`, `os`, `traceback`, `types`), because the generated `__main__.py` could not load it
@@ -2076,6 +2109,122 @@ No file differs from the baseline: the directory is identical to the original gi
 +new deploy (`trustant_runtime_redeploy` in a Trustant workbench, where manual
 +deploys are blocked, `ops ide deploy <endpoint>` elsewhere), because updating an existing OpenWhisk action
  without the parameter does not remove the previously deployed binding.
+@@ -365,31 +368,9 @@ Information on the updated context.
+
+-# tool action-add-mongodb
++# no MongoDB tool
+
+-## parameters
+-
+-Receive an <endpoint> (`name` or `package/name`).
+-
+-## generation
+-
+-This tool adds a MongoDB connection to an endpoint/action/function, making available:
+-- `ctx.MONGODB_CLIENT` — the MongoClient instance
+-- `ctx.MONGODB` — the default MongoDB database from the connection string
+-
+-- adds in `__main__.py` after "## build-context ##":
+-
+-```
+-#--param MONGODB_URI "$MONGODB_URI"
+-from pymongo import MongoClient
+-def init_mongodb(args, ctx):
+-  uri = args.get("MONGODB_URI", os.getenv("MONGODB_URI"))
+-  if not uri:
+-    raise RuntimeError("MONGODB_URI is not configured for this action")
+-  ctx.MONGODB_CLIENT = MongoClient(uri)
+-  ctx.MONGODB = ctx.MONGODB_CLIENT.get_default_database()
+-builder.append(init_mongodb)
+-```
+-
+-## returns
+-
+-Information on the updated context.
++Trustant never uses MongoDB (trustant issue #230). There is no
++`action-add-mongodb` tool; document data goes to PostgreSQL `JSONB` via
++`action-add-postgresql`, and Redis (`action-add-redis`) covers cache, sessions
++and simple key-value data. `pymongo` is removed from the vendored runtime
++`requirements.txt`, so `action-requirements` refuses it.
+
+```
+
+#### `src/index.ts`
+
+```diff
+@@ -1,2 +1,3 @@
+ #!/usr/bin/env -S npx tsx
++// Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
+ // Licensed to the Apache Software Foundation (ASF) under one
+@@ -30,3 +31,2 @@ import actionAddRedis from "./tools/add-redis.ts"
+ import actionAddMilvus from "./tools/add-milvus.ts"
+-import actionAddMongodb from "./tools/add-mongodb.ts"
+ import secretStatus from "./tools/secret-status.ts"
+@@ -45,3 +45,2 @@ const tools: Tool[] = [
+   actionAddMilvus,
+-  actionAddMongodb,
+   secretStatus,
+```
+
+#### `src/tools/add-mongodb.ts`
+
+```diff
++++ /dev/null
+@@ -1,54 +0,0 @@
+-// Licensed to the Apache Software Foundation (ASF) under one
+-// or more contributor license agreements.  See the NOTICE file
+-// distributed with this work for additional information
+-// regarding copyright ownership.  The ASF licenses this file
+-// to you under the Apache License, Version 2.0 (the
+-// "License"); you may not use this file except in compliance
+-// with the License.  You may obtain a copy of the License at
+-//
+-//   http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing,
+-// software distributed under the License is distributed on an
+-// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+-// KIND, either express or implied.  See the License for the
+-// specific language governing permissions and limitations
+-// under the License.
+-
+-import { parseEndpoint, injectConnector, error, status, defineTool, endpointArg } from "../lib.ts"
+-
+-export default defineTool({
+-  name: "action_add_mongodb",
+-  config: {
+-    description: "Add MongoDB connection to an endpoint's context. Provides ctx.MONGODB_CLIENT and ctx.MONGODB.",
+-    inputSchema: { endpoint: endpointArg },
+-  },
+-  handler({ endpoint }) {
+-    let ep
+-    try {
+-      ep = parseEndpoint(endpoint)
+-    } catch (e) {
+-      return error(`Error: ${(e as Error).message}`)
+-    }
+-    const injection = `
+-#--param MONGODB_URI "$MONGODB_URI"
+-from pymongo import MongoClient
+-def init_mongodb(args, ctx):
+-  uri = args.get("MONGODB_URI", os.getenv("MONGODB_URI"))
+-  if not uri:
+-    raise RuntimeError("MONGODB_URI is not configured for this action")
+-  ctx.MONGODB_CLIENT = MongoClient(uri)
+-  ctx.MONGODB = ctx.MONGODB_CLIENT.get_default_database()
+-builder.append(init_mongodb)`
+-
+-    return status(
+-      injectConnector({
+-        endpoint: ep,
+-        label: "MongoDB",
+-        guard: "init_mongodb",
+-        injection,
+-        available: "  ctx.MONGODB_CLIENT — the MongoClient instance\n  ctx.MONGODB — the default MongoDB database",
+-      }),
+-    )
+-  },
+-})
 ```
 
 #### `src/tools/new.ts`
@@ -2409,7 +2558,7 @@ No file differs from the baseline: the directory is identical to the original gi
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 680 commits upstream lacks, upstream has 148 the fork lacks.
+- Merge base `b901510`; the fork has 682 commits upstream lacks, upstream has 148 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2446,21 +2595,21 @@ No file differs from the baseline: the directory is identical to the original gi
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +602/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 69 more |
+| `CHANGELOG.md` | A | +606/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>... and 70 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
-| `DEPS` | M | +227/-176 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 30 more |
+| `DEPS` | M | +224/-176 | **yes** | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 31 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
-| `LICENSE` | M | +75/-17 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 16 more |
-| `NOTICE` | M | +22706/-1510 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>274aa917 2026-12-09 Legal: regenerate DEPS, NOTICE and COMPONENTS.json<br>... and 25 more |
-| `README.md` | M | +81/-301 |  | 52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>34a15f09 2026-12-09 Docs: operations runbook<br>... and 51 more |
+| `LICENSE` | M | +77/-20 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 17 more |
+| `NOTICE` | M | +22454/-1515 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 26 more |
+| `README.md` | M | +81/-301 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 52 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +50/-0 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>... and 1 more |
-| `app-agents.md => assets/prompts/app-agents.md` | ? | +24/-0 |  |  |
+| `app-agents.md => assets/prompts/app-agents.md` | ? | +30/-8 |  |  |
 | `applist_lovable_test.go` | A | +42/-0 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263) |
-| `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 1 more |
 | `assets/styles/tailwind.input.css` | A | +9/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `auth.go` | M | +183/-42 | **yes** | 2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 10 more |
 | `auth_host.go` | A | +476/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 10 more |
@@ -2473,18 +2622,18 @@ No file differs from the baseline: the directory is identical to the original gi
 | `biome.jsonc` | A | +56/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
 | `build.sh` | M | +57/-24 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `build_script_test.go` | M | +139/-47 | **yes** | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
-| `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +20/-0 |  |  |
+| `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +29/-12 |  |  |
 | `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
 | `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
 | `configure.go` | M | +432/-2820 | **yes** | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 27 more |
-| `configure_appenv.go` | A | +630/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
-| `configure_appenv_test.go` | A | +110/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
-| `configure_assets.go` | A | +720/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_appenv.go` | A | +633/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_appenv_test.go` | A | +109/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_assets.go` | A | +723/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>... and 1 more |
 | `configure_assets_test.go` | A | +452/-0 |  | 95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
-| `configure_checker_test.go` | A | +1137/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_checker_test.go` | A | +1049/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_models.go` | A | +616/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
 | `configure_models_test.go` | A | +463/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_pi.go` | A | +435/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
@@ -2510,8 +2659,8 @@ No file differs from the baseline: the directory is identical to the original gi
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 6eef0fe1 2026-12-17 CI: run the Scripts job on macos-15 instead of macos-15-intel<br>8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>... and 10 more |
-| `docs/development-setup.md` | A | +146/-0 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>0453cf5d 2026-12-16 Docs: development setup on a new computer |
-| `docs/how-it-works.md` | A | +140/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>6ea54813 2026-12-02 Bring the documentation in line with the current code<br>... and 2 more |
+| `docs/development-setup.md` | A | +146/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 1 more |
+| `docs/how-it-works.md` | A | +140/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 3 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
@@ -2519,7 +2668,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `docs/setup-macos.md` | A | +116/-0 |  | ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +184/-0 |  | 50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 6 more |
+| `docs/use-cases.md` | A | +184/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 7 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +196/-28 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -2542,7 +2691,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `headroom_experiment_plan.md` | D | +0/-30 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
 | `hotfix.sh` | M | +40/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
-| `image/Dockerfile` | M | +136/-49 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 12 more |
+| `image/Dockerfile` | M | +138/-50 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 13 more |
 | `image/image.md` | M | +16/-8 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 3 more |
 | `image/image.sh` | M | +102/-37 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `image/mcp-s3` | M | +13/-1 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
@@ -2557,29 +2706,29 @@ No file differs from the baseline: the directory is identical to the original gi
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
-| `launch.go` | M | +195/-1449 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 26 more |
+| `launch.go` | M | +198/-1452 | **yes** | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 27 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +277/-0 | **yes** | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 5 more |
-| `launch_ops.go` | A | +402/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `launch_ops_test.go` | A | +161/-0 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `launch_ops.go` | A | +367/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
+| `launch_ops_test.go` | A | +123/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
 | `launch_pi.go` | A | +249/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_redeploy.go` | A | +289/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `launch_services.go` | A | +260/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_services.go` | A | +212/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `launch_watcher.go` | A | +481/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `legal/COMPONENTS.json` | A | +7874/-0 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 30 more |
+| `legal/COMPONENTS.json` | A | +7826/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 31 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 13 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +647/-0 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>c233d2db 2026-12-16 TruACP: a template step is run only when it really ran (upstream #315)<br>... and 49 more |
-| `legal/deps.manual.txt` | M | +63/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 25 more |
+| `legal/VENDORED.md` | A | +653/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 50 more |
+| `legal/deps.manual.txt` | M | +62/-30 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 26 more |
 | `legal/deps.py` | M | +114/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +547/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 45 more |
+| `legal/upstream_compare.py` | A | +550/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309)<br>... and 46 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -2599,9 +2748,9 @@ No file differs from the baseline: the directory is identical to the original gi
 | `ollama_local.go` | A | +187/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
-| `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +0/-0 |  |  |
-| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +55/-5 |  |  |
-| `ops_command.go` | A | +133/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
+| `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +6/-18 |  |  |
+| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +78/-46 |  |  |
+| `ops_command.go` | A | +133/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `ops_command_test.go` | A | +194/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
 | `ops_session_test.go` | A | +408/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
@@ -2631,7 +2780,7 @@ No file differs from the baseline: the directory is identical to the original gi
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
-| `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +1/-1 |  |  |
+| `runtime-architectures-draft.md => docs/notes/runtime-architectures-draft.md` | ? | +3/-3 |  |  |
 | `runtime_log.go` | M | +44/-1 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>8ceb7876 2026-11-26 Cancellazione app: rimuove la directory dei log runtime dell'app |
 | `runtime_log_test.go` | M | +35/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings |
 | `safefile.go` | A | +137/-0 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>5ef10797 2026-11-24 Estende le scritture senza symlink agli altri file del workbench<br>... and 1 more |
@@ -2648,10 +2797,10 @@ No file differs from the baseline: the directory is identical to the original gi
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-ssl.sh` | A | +169/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `setup-trustant-code.sh` | D | +0/-101 |  | 04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh |
-| `setup.sh` | M | +259/-61 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>... and 34 more |
+| `setup.sh` | M | +266/-65 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 35 more |
 | `setup_ssl_script_test.go` | A | +235/-0 | **yes** | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
-| `setup_test.go` | M | +524/-64 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>... and 19 more |
-| `shared.go` | M | +168/-78 | **yes** | 2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 8 more |
+| `setup_test.go` | M | +528/-65 | **yes** | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 20 more |
+| `shared.go` | M | +169/-79 | **yes** | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 9 more |
 | `shared_test.go` | M | +120/-12 | **yes** | 576560fe 2026-12-09 Tests: the ops login guard matches today's opsIDECommand call forms and fails when it finds none<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 4 more |
 | `skills.go` | M | +128/-33 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `skills_test.go` | A | +222/-0 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123) |
@@ -2666,15 +2815,15 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +83/-11 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>2a3646fc 2026-12-06 Skip git add when an empty Export leaves no .env.shared to record (#233)<br>... and 8 more |
+| `spec/18-shared.md` | M | +84/-12 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 9 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +73/-23 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 7 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/2a-config.md` | M | +265/-70 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>6a51ba41 2026-12-08 Spec: no built-in list of known model limits<br>... and 21 more |
+| `spec/2a-config.md` | M | +271/-78 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>... and 22 more |
 | `spec/3-app.md` | M | +66/-23 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>... and 8 more |
 | `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
-| `spec/4-launch.md` | M | +198/-68 |  | de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>... and 29 more |
+| `spec/4-launch.md` | M | +212/-122 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 30 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +38/-7 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save<br>478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>... and 2 more |
@@ -2696,15 +2845,15 @@ No file differs from the baseline: the directory is identical to the original gi
 | `spec/issue98-session-enforcement-flow.svg` | D | +0/-58 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/notebook.md` | M | +17/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 1 more |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/openserverless-instructions.md` | M | +97/-239 |  | 787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 5 more |
-| `spec/pi.md` | M | +48/-43 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 9 more |
+| `spec/openserverless-instructions.md` | M | +113/-266 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>... and 6 more |
+| `spec/pi.md` | M | +50/-44 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 10 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 9 more |
-| `spec/setup.md` | M | +115/-52 |  | 3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 17 more |
+| `spec/setup.md` | M | +109/-56 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>3d406909 2026-12-16 setup.sh: install the pinned uv when ~/.local/bin/uv is older<br>... and 18 more |
 | `spec/start.md` | M | +199/-106 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 21 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
-| `spec/trustant-pi-runtime.md` | M | +15/-18 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>b8910a38 2026-11-21 Update Trustant tooling and inventory actions |
+| `spec/trustant-pi-runtime.md` | M | +16/-19 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 1 more |
 | `spec/user_provisioning.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `splash.png` | D | +-/-- |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
