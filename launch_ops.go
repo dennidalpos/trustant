@@ -65,18 +65,6 @@ type opsConfig struct {
 			Name string `json:"name"`
 		} `json:"db"`
 	} `json:"milvus"`
-	MongoDB struct {
-		URI              string `json:"uri"`
-		URL              string `json:"url"`
-		ConnectionString string `json:"connection_string"`
-		Host             string `json:"host"`
-		Port             int    `json:"port"`
-		Database         string `json:"database"`
-		Username         string `json:"username"`
-		Password         string `json:"password"`
-		AuthSource       string `json:"auth_source"`
-	} `json:"mongodb"`
-	MongoDBURI string `json:"MONGODB_URI"`
 }
 
 // opsConfigPath returns the path to ~/.ops/config.json.
@@ -190,23 +178,6 @@ func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
 			},
 			"environment": map[string]string{
 				"MILVUS_URI": fmt.Sprintf("http://%s:%d", cfg.Milvus.Host, cfg.Milvus.Port),
-			},
-			"enabled": true,
-			"timeout": 30000,
-		}
-	}
-
-	if uri := mongodbConnectionString(cfg); uri != "" {
-		// WHY MDB_MCP_CONNECTION_STRINGS: mongodb-mcp-server 3.x deprecates
-		// MDB_MCP_CONNECTION_STRING in favour of the "preconfigured" entry of
-		// this JSON object, which keeps the same connectionId for the tools.
-		// json.Marshal of a string map cannot fail.
-		connectionStrings, _ := json.Marshal(map[string]string{"preconfigured": uri})
-		mcp["mongodb"] = map[string]interface{}{
-			"type":    "local",
-			"command": []string{"mongodb-mcp-server"},
-			"environment": map[string]string{
-				"MDB_MCP_CONNECTION_STRINGS": string(connectionStrings),
 			},
 			"enabled": true,
 			"timeout": 30000,
@@ -352,7 +323,6 @@ func logOpsServiceBlocks(app string) {
 		{"postgres", cfg.Postgres.Database != ""},
 		{"redis", cfg.Redis.URL != "" || cfg.Redis.Port != 0},
 		{"milvus", cfg.Milvus.Host != ""},
-		{"mongodb", mongodbConnectionString(cfg) != ""},
 	} {
 		if s.present {
 			log.Printf("  - service %q configured for %s; MCP server will be generated", s.name, app)
@@ -362,19 +332,14 @@ func logOpsServiceBlocks(app string) {
 	}
 }
 
+// appServiceRuntimeEnv is the environment of the assistant, the watcher and
+// the ops commands of an app. They run model-driven code: the login secrets of
+// this server must not be in their environment. Trustant never uses MongoDB
+// (ported from upstream trustant/trustant#230), so no MONGODB_URI is added any
+// more; the service credentials reach the agent only through the generated MCP
+// servers.
 func appServiceRuntimeEnv(base []string) []string {
-	// The assistant and the watcher run model-driven code: the login secrets of
-	// this server must not be in their environment.
-	base = withoutAuthEnvironment(base)
-	cfg, err := loadOpsConfig()
-	if err != nil {
-		log.Printf("Warning: failed to load ~/.ops/config.json for service runtime env: %s", err)
-		return base
-	}
-	if uri := mongodbConnectionString(cfg); uri != "" {
-		base = append(base, "MONGODB_URI="+uri)
-	}
-	return base
+	return withoutAuthEnvironment(base)
 }
 
 // appendEnvironmentOverrides removes inherited/application values for the

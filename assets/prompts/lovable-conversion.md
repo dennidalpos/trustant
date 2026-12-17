@@ -45,7 +45,7 @@ Step 3 of 6 — Lovable conversion: database and CRUD actions (phases 5a–5c).
 
 Skip with a one-line note if the inventory has no Supabase files, migrations or server functions.
 
-Service mapping: PostgreSQL via `ctx.POSTGRESQL` for relational data, Redis for sessions and cache, S3 for files, Milvus only for vectors. Never MongoDB; if MongoDB would be needed and is not configured, report `non configurato` and never substitute another service.
+Service mapping: PostgreSQL via `ctx.POSTGRESQL` for relational data, Redis for sessions and cache, S3 for files, Milvus only for vectors. Never MongoDB: store document/JSON data in PostgreSQL `JSONB` columns via `ctx.POSTGRESQL` and say so in the README.
 
 1. Schema and seeds → one idempotent **private** action `setup/database`, created with the platform action tool (`public: false`) and wired with the PostgreSQL service tool. Translate every `supabase/migrations/*.sql`:
    - `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS` — every statement repeatable;

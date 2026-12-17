@@ -399,14 +399,16 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustant/openserverless-mcp
 - Baseline revision: `baf14007f9106cfd63b1396fd5d374f7dd9b7537`
 - License: Apache-2.0, Copyright 2024 The Apache Software Foundation
-- Files: 22 unmodified, 8 modified, 1 added, 0 removed upstream files
+- Files: 19 unmodified, 10 modified, 1 added, 1 removed upstream files
 
-### Modified (8)
+### Modified (10)
 
+- `README.md`
 - `package-lock.json`
 - `package.json`
 - `requirements.txt`
 - `spec.md`
+- `src/index.ts`
 - `src/tools/new.ts`
 - `src/tools/secret-unbind.ts`
 - `tests/invoke.test.ts`
@@ -416,7 +418,11 @@ Listed as a count only; every tracked file not named above is identical to upstr
 
 - `TRUSTANT-CHANGES.md`
 
-### Unmodified (22)
+### Removed (1)
+
+- `src/tools/add-mongodb.ts`
+
+### Unmodified (19)
 
 Listed as a count only; every tracked file not named above is identical to upstream.
 

@@ -615,6 +615,9 @@ func writeJSONAtomic(path string, value interface{}, mode os.FileMode) error {
 }
 
 func credentialBearingMCPServer(name string) bool {
+	// "mongodb" is legacy (upstream trustant/trustant#230: Trustant never uses
+	// MongoDB); kept so entries written by older builds are still treated as
+	// credential-bearing.
 	switch name {
 	case "s3", "postgres", "redis", "milvus", "mongodb":
 		return true

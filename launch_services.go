@@ -20,60 +20,12 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net"
-	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"text/template"
 )
-
-// mongodbConnectionString returns a MongoDB URI only from the official
-// post-login config surface. Arbitrary workbench env vars do not enable MongoDB.
-func mongodbConnectionString(cfg *opsConfig) string {
-	for _, direct := range []string{
-		cfg.MongoDB.URI,
-		cfg.MongoDB.URL,
-		cfg.MongoDB.ConnectionString,
-		cfg.MongoDBURI,
-	} {
-		if direct = strings.TrimSpace(direct); direct != "" {
-			return direct
-		}
-	}
-
-	host := strings.TrimSpace(cfg.MongoDB.Host)
-	database := strings.Trim(strings.TrimSpace(cfg.MongoDB.Database), "/")
-	if host == "" || database == "" {
-		return ""
-	}
-	if strings.Contains(host, "://") {
-		return host
-	}
-
-	u := url.URL{
-		Scheme: "mongodb",
-		Host:   host,
-		Path:   "/" + database,
-	}
-	if cfg.MongoDB.Port != 0 && !strings.Contains(host, ":") {
-		u.Host = net.JoinHostPort(host, fmt.Sprintf("%d", cfg.MongoDB.Port))
-	}
-	if cfg.MongoDB.Username != "" {
-		if cfg.MongoDB.Password != "" {
-			u.User = url.UserPassword(cfg.MongoDB.Username, cfg.MongoDB.Password)
-		} else {
-			u.User = url.User(cfg.MongoDB.Username)
-		}
-	}
-	if cfg.MongoDB.AuthSource != "" {
-		q := u.Query()
-		q.Set("authSource", cfg.MongoDB.AuthSource)
-		u.RawQuery = q.Encode()
-	}
-	return u.String()
-}
 
 // redisUsername derives the Redis user from the config prefix: the prefix with
 // its trailing char (the ":") removed, e.g. "trureact:" -> "trureact". This is

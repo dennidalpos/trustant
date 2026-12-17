@@ -111,6 +111,9 @@ func writeEnvFile(path string, vars map[string]string, order []string) error {
 	return writeFileNoFollow(path, []byte(strings.Join(lines, "\n")+"\n"), 0600)
 }
 
+// isServiceRuntimeEnvKey: MONGODB_URI is legacy (upstream trustant/trustant#230
+// removed MongoDB); it stays reserved so a stale value in an app .env is never
+// propagated.
 func isServiceRuntimeEnvKey(name string) bool {
 	return name == "MONGODB_URI"
 }

@@ -54,20 +54,24 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp
   2.16.1, Go 1.27.5, `coder/websocket` 1.8.16, Ollama 0.40.22, GitHub CLI
-  2.107.0, uv 0.13.16, mcp-s3 1.5.1, mongodb-mcp-server 3.6.0, ACP SDK 2.15.0,
+  2.107.0, uv 0.13.16, mcp-s3 1.5.1, ACP SDK 2.15.0,
   TypeScript 6.0.3 in pi-acp, mcp and react-mcp, and Tailwind CSS 4.3.5 (the
   stylesheet is regenerated).
 - npm install scripts are approved explicitly: `allowScripts` in each
   `package.json` (`@parcel/watcher`, `esbuild`) and `--allow-scripts` on the
   global installs of `setup.sh`, `acp/setup.sh` and the image (protobufjs,
-  esbuild, kerberos, mongodb-client-encryption, ssh2,
-  `@modelcontextprotocol/ext-apps`). npm 11 no longer prints install-script
+  esbuild). npm 11 no longer prints install-script
   warnings for them, and they keep running when npm starts blocking unapproved
   scripts.
-- Launch passes the MongoDB connection to mongodb-mcp-server as the
-  `preconfigured` entry of `MDB_MCP_CONNECTION_STRINGS` instead of the
-  `MDB_MCP_CONNECTION_STRING` that 3.x deprecates; TruACP keeps the new
-  variable from the agents too.
+- Trustant never uses MongoDB (ported from upstream #230): launch generates no
+  `mongodb` MCP server and passes no `MONGODB_URI` to the assistant or to
+  `ops ide deploy`/`devel`, the image and `setup.sh` no longer install
+  `mongodb-mcp-server` (`setup.sh` removes it), the OpenServerless MCP drops
+  `action_add_mongodb`, and `pymongo` leaves the Python runtime. The action
+  checker rejects any MongoDB client, binding or connection variable, and the
+  agent guidance stores document data in PostgreSQL `JSONB` and uses Redis for
+  cache, sessions, queues and key-value data. TruACP still filters the MongoDB
+  variables and refuses `mongodb-mcp-server`/`mongosh` launches.
 - Add App has an **Import from Lovable** button beside New application and From
   a template, always shown, instead of the "Lovable project repo" starter row;
   each form keeps what you typed when you switch (upstream #263).

@@ -731,7 +731,7 @@ This is Trustant's own license; its full text is at the top of this file.
 ===============================================================================
 License: Apache-2.0
 ===============================================================================
-Used by 53 components (see DEPS), including: @agentclientprotocol/codex-acp,
+Used by 51 components (see DEPS), including: @agentclientprotocol/codex-acp,
 @agentclientprotocol/sdk, @openai/codex, @playwright/test (e2e tests), bcrypt,
 Biome, boto3, botocore, distro, go-billy (ops dependency), go-git (ops
 dependency), groupcache (ops dependency), ...
@@ -1832,9 +1832,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 ===============================================================================
 License: ISC
 ===============================================================================
-Used by: @ungap/structured-clone, dnspython, github.com/coder/websocket,
-inherits, isexe, once, semver, setprototypeof, sudo, which, wrappy,
-zod-to-json-schema
+Used by: @ungap/structured-clone, github.com/coder/websocket, inherits, isexe,
+once, semver, setprototypeof, sudo, which, wrappy, zod-to-json-schema
 -------------------------------------------------------------------------------
 
 ISC License

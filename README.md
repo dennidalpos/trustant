@@ -11,7 +11,7 @@ Trustant runs as a server that you open in a web browser. You describe an applic
 | Web UI and Go server | App list, workbench (assistant, preview, file viewer, terminal), configuration, Git, launch and publish |
 | TruACP and Pi | The assistant host and the coding agent that edits the checkout and calls MCP tools |
 | Vite preview | Live preview of the application you are building |
-| OpenServerless on k3s | Local serverless cluster where applications deploy; PostgreSQL, Redis, S3, Milvus and MongoDB are available as services |
+| OpenServerless on k3s | Local serverless cluster where applications deploy; PostgreSQL, Redis, S3 and Milvus are available as services (Trustant never uses MongoDB) |
 | AI provider | Cloud AI, Private AI (any OpenAI-compatible endpoint, including a local Ollama), or Sovereign AI when enabled |
 
 ```mermaid
@@ -24,7 +24,7 @@ flowchart LR
     A --> W
     V --> W
     G -->|ops ide deploy| K[OpenServerless on k3s]
-    P -.->|MCP| S[postgres, redis, s3, milvus, mongodb]
+    P -.->|MCP| S[postgres, redis, s3, milvus]
 ```
 
 More detail: [how it works](docs/how-it-works.md).

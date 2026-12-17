@@ -112,7 +112,6 @@ hostprereq | zip (Windows only) | 3.0-1 | Info-ZIP | https://infozip.sourceforge
 npmglobal | typescript | 6.0.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | npm:typescript@6.0.3
 npmglobal | typescript-language-server | 6.1.0 | Apache-2.0 AND MIT | https://github.com/typescript-language-server/typescript-language-server | npm:typescript-language-server@6.1.0
 npmglobal | tsx | 4.23.16 | MIT | https://github.com/privatenumber/tsx | npm:tsx@4.23.16
-npmglobal | mongodb-mcp-server | 3.6.0 | Apache-2.0 | https://github.com/mongodb-js/mongodb-mcp-server | npm:mongodb-mcp-server@3.6.0
 npmglobal | cli-table (transitive, no license metadata) | 0.3.11 | MIT | https://github.com/Automattic/cli-table | npm:cli-table@0.3.11
 
 # pi.version packages whose npm tarball has no LICENSE file: the version comes
@@ -158,7 +157,6 @@ python | click | * | BSD-3-Clause | https://pypi.org/project/click | pypi
 python | cloudpickle | * | BSD-3-Clause | https://pypi.org/project/cloudpickle | pypi
 python | defusedxml | * | PSF-2.0 | https://pypi.org/project/defusedxml | pypi
 python | distro | * | Apache-2.0 | https://pypi.org/project/distro | pypi
-python | dnspython | * | ISC | https://pypi.org/project/dnspython | pypi
 python | feedparser | * | BSD-2-Clause | https://pypi.org/project/feedparser | pypi
 python | feedparser-sgmllib | * | PSF-2.0 | https://pypi.org/project/feedparser-sgmllib | pypi
 python | grpcio | * | Apache-2.0 | https://pypi.org/project/grpcio | pypi
@@ -204,7 +202,6 @@ python | pycryptodome | * | BSD-2-Clause AND LicenseRef-Public-Domain | https://
 python | pydantic | * | MIT | https://pypi.org/project/pydantic | pypi
 python | pydantic-core | * | MIT | https://pypi.org/project/pydantic-core | pypi
 python | pymilvus | * | Apache-2.0 | https://pypi.org/project/pymilvus | pypi
-python | pymongo | * | Apache-2.0 | https://pypi.org/project/pymongo | pypi
 python | pyparsing | * | MIT | https://pypi.org/project/pyparsing | pypi
 python | python-dateutil | * | Apache-2.0 AND BSD-3-Clause | https://pypi.org/project/python-dateutil | pypi
 python | python-dotenv | * | BSD-3-Clause | https://pypi.org/project/python-dotenv | pypi

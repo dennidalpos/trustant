@@ -141,7 +141,7 @@ RUN set -eu ;\
 # Keep the upstream Milvus CLI pinned in /usr/local/bin. WHY: app launch replaces
 # ~/.local/bin/milvus_cli with a configured wrapper and must not follow a
 # floating package or overwrite the package-managed implementation.
-# installing lsp: ts py, mcp: postgres, redis, milvus, mongodb, cli: milvus
+# installing lsp: ts py, mcp: postgres, redis, milvus, cli: milvus
 # WHY the `mcp<2` constraint: postgres-mcp, redis-mcp-server, and mcp-server-milvus
 # declare an open (or absent) upper bound on the MCP SDK (`mcp[cli]>=1.5.0` /
 # `>=1.9.4`), but all three still import `mcp.server.fastmcp`, which mcp 2.x
@@ -194,11 +194,12 @@ RUN set -eu ;\
 COPY openserverless-mcp /tmp/openserverless-mcp
 COPY trustant-react-mcp /tmp/trustant-react-mcp
 # The language server needs the JavaScript tsserver shipped with TypeScript 6.
-# --allow-scripts approves the dependency install scripts of tsx and
-# mongodb-mcp-server, as setup.sh does (npm 11 warns about unapproved ones).
+# --allow-scripts approves the esbuild install script of tsx, as setup.sh does
+# (npm 11 warns about unapproved ones). No MongoDB MCP server: Trustant never
+# uses MongoDB (ported from upstream trustant/trustant#230).
 RUN set -eu ;\
-    npm install -g --allow-scripts=esbuild,kerberos,mongodb-client-encryption,ssh2,@modelcontextprotocol/ext-apps \
-        typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.16 mongodb-mcp-server@3.6.0 ;\
+    npm install -g --allow-scripts=esbuild \
+        typescript-language-server@6.1.0 typescript@6.0.3 tsx@4.23.16 ;\
     npm pack --pack-destination /tmp /tmp/openserverless-mcp ;\
     npm install -g /tmp/openserverless-mcp-*.tgz ;\
     npm pack --pack-destination /tmp /tmp/trustant-react-mcp ;\

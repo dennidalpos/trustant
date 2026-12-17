@@ -21,25 +21,6 @@ import (
 	"testing"
 )
 
-// preconfiguredMongoDBURI decodes the "preconfigured" entry of the
-// MDB_MCP_CONNECTION_STRINGS JSON object that launch passes to
-// mongodb-mcp-server.
-func preconfiguredMongoDBURI(t *testing.T, env map[string]string) string {
-	t.Helper()
-	raw, ok := env["MDB_MCP_CONNECTION_STRINGS"]
-	if !ok {
-		t.Fatalf("mongodb MCP environment lacks MDB_MCP_CONNECTION_STRINGS: %#v", env)
-	}
-	var strs map[string]string
-	if err := json.Unmarshal([]byte(raw), &strs); err != nil {
-		t.Fatalf("MDB_MCP_CONNECTION_STRINGS is not a JSON object of strings: %s", err)
-	}
-	if len(strs) != 1 {
-		t.Fatalf("MDB_MCP_CONNECTION_STRINGS should hold only the preconfigured entry: %#v", strs)
-	}
-	return strs["preconfigured"]
-}
-
 func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 	var cfg opsConfig
 	cfg.S3.Host = "seaweedfs"
@@ -59,7 +40,6 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 	cfg.Milvus.Port = 19530
 	cfg.Milvus.Token = "app:tok"
 	cfg.Milvus.DB.Name = "appdb"
-	cfg.MongoDB.URI = "mongodb://app:pw@mongodb:27017/appdb"
 
 	mcp := buildMCPFromOpsConfig(&cfg)
 
@@ -112,19 +92,11 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 		t.Fatalf("unexpected redis environment: %#v", redisEnv)
 	}
 
-	mongodb := mcp["mongodb"].(map[string]interface{})
-	if cmd := mongodb["command"].([]string); len(cmd) != 1 || cmd[0] != "mongodb-mcp-server" {
-		t.Fatalf("unexpected mongodb command: %#v", mongodb["command"])
-	}
-	mongodbEnv := mongodb["environment"].(map[string]string)
-	if got := preconfiguredMongoDBURI(t, mongodbEnv); got != "mongodb://app:pw@mongodb:27017/appdb" {
-		t.Fatalf("unexpected mongodb connection string: %#v", mongodbEnv)
-	}
-	if _, deprecated := mongodbEnv["MDB_MCP_CONNECTION_STRING"]; deprecated {
-		t.Fatalf("mongodb MCP must not use the deprecated MDB_MCP_CONNECTION_STRING: %#v", mongodbEnv)
+	if _, ok := mcp["mongodb"]; ok {
+		t.Fatalf("MongoDB MCP must never be generated (upstream trustant/trustant#230): %#v", mcp["mongodb"])
 	}
 
-	for _, name := range []string{"redis", "milvus", "mongodb"} {
+	for _, name := range []string{"redis", "milvus"} {
 		server := mcp[name].(map[string]interface{})
 		if server["enabled"] != true {
 			t.Fatalf("%s MCP should be enabled: %#v", name, server)
@@ -137,25 +109,15 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 	}
 }
 
-func TestBuildLaunchMCPMongoDBFromOfficialConfigOnly(t *testing.T) {
+// Trustant never uses MongoDB (upstream trustant/trustant#230), even when
+// ~/.ops/config.json carries a MongoDB block from the platform.
+func TestBuildLaunchMCPNeverGeneratesMongoDB(t *testing.T) {
 	var cfg opsConfig
-	cfg.MongoDB.Host = "mongodb"
-	cfg.MongoDB.Port = 27017
-	cfg.MongoDB.Database = "appdb"
-	cfg.MongoDB.Username = "app"
-	cfg.MongoDB.Password = "pw"
-	cfg.MongoDB.AuthSource = "admin"
-
-	mcp := buildMCPFromOpsConfig(&cfg)
-	mongodb := mcp["mongodb"].(map[string]interface{})
-	env := mongodb["environment"].(map[string]string)
-	if got := preconfiguredMongoDBURI(t, env); got != "mongodb://app:pw@mongodb:27017/appdb?authSource=admin" {
-		t.Fatalf("unexpected derived mongodb connection string: %s", got)
+	raw := `{"mongodb":{"uri":"mongodb://app:pw@mongodb:27017/appdb","host":"mongodb","port":27017,"database":"appdb"},"MONGODB_URI":"mongodb://x/y"}`
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		t.Fatalf("unmarshal ops config: %s", err)
 	}
-
-	var noOfficialCapability opsConfig
-	noOfficialCapability.MongoDB.Host = "mongodb"
-	if got := buildMCPFromOpsConfig(&noOfficialCapability); got != nil {
-		t.Fatalf("incomplete mongodb block should not enable MCP, got %#v", got)
+	if got := buildMCPFromOpsConfig(&cfg); got != nil {
+		t.Fatalf("a MongoDB-only ops config must not yield any MCP server, got %#v", got)
 	}
 }

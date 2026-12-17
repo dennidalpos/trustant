@@ -18,6 +18,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -97,14 +98,12 @@ func TestGeneratedAppEnvUsesOnlyTrustantConfiguration(t *testing.T) {
 		t.Fatalf("expected Trustant-managed OPS_PASSWORD, got %q", got)
 	}
 
+	// Trustant never uses MongoDB (upstream trustant/trustant#230): a MongoDB
+	// block in ~/.ops/config.json no longer reaches the launch processes.
 	runtimeEnv := appServiceRuntimeEnv([]string{"BASE=1"})
-	hasMongoRuntime := false
 	for _, item := range runtimeEnv {
-		if item == "MONGODB_URI=mongodb://app:pw@mongodb:27017/appdb" {
-			hasMongoRuntime = true
+		if strings.HasPrefix(item, "MONGODB_URI=") {
+			t.Fatalf("MONGODB_URI must not be passed to launch processes, got %#v", runtimeEnv)
 		}
-	}
-	if !hasMongoRuntime {
-		t.Fatalf("MongoDB runtime env should be available to launch processes, got %#v", runtimeEnv)
 	}
 }

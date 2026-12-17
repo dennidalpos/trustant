@@ -302,7 +302,7 @@ Do not install OpenCode, use `https://opencode.ai/install`, or replace the
 checked-in Trustant ACP adapter with a public unpinned package.
 
 12. install in ~/.local/bin the mcp servers for openserverless, redis,
-milvus, postgres, mongodb, and s3 using the same procedure in image/Dockerfile
+milvus, postgres, and s3 (never MongoDB, issue #230) using the same procedure in image/Dockerfile
 (do not use `/opt/uv/*` vars and install everything for the local user).
 
 The python-based mcp servers (postgres, redis, milvus) are installed with uv,
@@ -364,39 +364,29 @@ force-reinstall the pinned specification and verify the resulting receipt.
 Package-name-only “already installed” output is not sufficient evidence because
 it can leave an executable created from the previous upstream source.
 
-Package the vendored repository `mcp/` directory and install that tarball together with
-the mongodb server using npm (global, under the selected user-owned npm prefix):
+Package the vendored repository `mcp/` directory and install that tarball with
+npm (global, under the selected user-owned npm prefix), then remove the MongoDB
+MCP server an older setup may have installed: Trustant never uses MongoDB
+(ported from upstream trustant/trustant#230), and a missing package is not an
+error:
 
 ```
 pack_dir=$(mktemp -d)
 (cd mcp && npm pack --pack-destination "$pack_dir")
-npm install -g tsx@4.23.16 "$pack_dir"/openserverless-mcp-*.tgz mongodb-mcp-server@3.6.0
+npm install -g --allow-scripts=esbuild tsx@4.23.16 "$pack_dir"/openserverless-mcp-*.tgz
+npm uninstall -g mongodb-mcp-server || true
 ```
 
-npm 11 prints `npm warn install-scripts N packages have install scripts not yet
-covered by allowScripts` for these global installs and for the pi toolchain
-(esbuild under tsx; kerberos, mongodb-client-encryption and ssh2 under
-mongodb-mcp-server; protobufjs under pi-ai). It is a notice, not a block: with
-the default `strict-allow-scripts=false` the scripts still run, and the native
-bindings (`kerberos.node`, `mongocrypt.node`) and esbuild's platform binary are
-installed and load. Setup sets no `allow-scripts` list and must not set
-`strict-allow-scripts` or `--ignore-scripts`, which would leave those bindings
-missing. The `npm warn using --force` line comes from the deliberate `--force`
-of the pi toolchain install. Verified on the development VM on 2026-12-06 with
-npm 11.19.1 (#236).
+`--allow-scripts` approves, by name, the one dependency install script of this
+install (esbuild under tsx), so npm 11 prints no `npm warn install-scripts`
+notice for it; update the list when an install prints that notice again (see
+docs/development-setup.md). The `npm warn using --force` line comes from the
+deliberate `--force` of the pi toolchain install.
 
 Do not install OpenServerless MCP directly from GitHub in development: that
 would overwrite Trustant's checked-out protocol-error, secret, and connector
 fixes whenever `run.sh` recreates the environment. Verify that the installed
 source contains the local `secret-unbind` registration.
-
-Pin MongoDB MCP to `1.14.0`. Its Zod 4 dependency satisfies the
-`@mongosh/arg-parser` peer contract (Zod `^4.6.7`), so the npm tree is valid,
-while `1.9.0` and its Zod 3 now produce an invalid one. It keeps the 1.9.0 tools
-and their implicit use of the configured connection; MongoDB MCP 3.x requires a
-`connectionId` for database tool calls. Every published release still brings
-`basic-ftp` 5.x through `pac-proxy-agent` (npm advisories); that code runs only
-for a proxy auto-configuration file served over FTP, which Trustant never sets.
 
 The VM development packages also include `python3-pytest` and
 `python3-dotenv`, matching generated application tests without requiring the
@@ -427,7 +417,7 @@ install -m 0755 image/mcp-s3 "$HOME/.local/bin/mcp-s3"
 
 The Go server writes each app's `.mcp.json` referencing these servers by command
 name (mcp-s3, postgres-mcp, trustant-redis-mcp, mcp-server-milvus,
-mongodb-mcp-server, openserverless-mcp), so "MCP ready" means all of them resolve
+openserverless-mcp), so "MCP ready" means all of them resolve
 on the guest's PATH.
 
 13. Build and install TruACP/Pi from the vendored `acp/` directory.

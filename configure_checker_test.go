@@ -178,142 +178,54 @@ func TestOpenServerlessCheckerIgnoresVendoredPythonDependencies(t *testing.T) {
 	}
 }
 
-func TestOpenServerlessCheckerRejectsMongoMilvusSubstitution(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
-		t.Fatalf("write contract: %s", err)
+// Trustant never uses MongoDB (ported from upstream trustant/trustant#230):
+// any MongoDB client, binding or connection variable in an action module or
+// wrapper is rejected; PostgreSQL and Redis are the supported stores.
+func TestOpenServerlessCheckerRejectsMongoDB(t *testing.T) {
+	cases := map[string]struct{ wrapper, module string }{
+		"pymongo module": {
+			wrapper: "from stack import main\n",
+			module:  "from pymongo import MongoClient\n\ndef main(args, ctx=None):\n    return {\"client\": MongoClient}\n",
+		},
+		"guessed env": {
+			wrapper: "from stack import main\n",
+			module:  "import os\n\ndef main(args, ctx=None):\n    return {\"uri\": os.getenv(\"MONGODB_URI\")}\n",
+		},
+		"mcp private env": {
+			wrapper: "from stack import main\n",
+			module:  "import os\n\ndef main(args, ctx=None):\n    return {\"uri\": os.getenv(\"MDB_MCP_CONNECTION_STRING\")}\n",
+		},
+		"generated wrapper binding": {
+			wrapper: "from stack import main\n\ndef init_mongodb(args, ctx):\n    ctx.MONGODB_CLIENT = object()\n",
+			module:  "def main(args, ctx=None):\n    return {\"ok\": ctx.MONGODB_CLIENT is not None}\n",
+		},
 	}
-	actionDir := filepath.Join(dir, "packages", "v1", "stack")
-	if err := os.MkdirAll(actionDir, 0755); err != nil {
-		t.Fatalf("mkdir action: %s", err)
-	}
-	if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte("from stack import main\n"), 0644); err != nil {
-		t.Fatalf("write wrapper: %s", err)
-	}
-	module := `from pymilvus import MilvusClient
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
+				t.Fatalf("write contract: %s", err)
+			}
+			actionDir := filepath.Join(dir, "packages", "v1", "stack")
+			if err := os.MkdirAll(actionDir, 0755); err != nil {
+				t.Fatalf("mkdir action: %s", err)
+			}
+			if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte(tc.wrapper), 0644); err != nil {
+				t.Fatalf("write wrapper: %s", err)
+			}
+			if err := os.WriteFile(filepath.Join(actionDir, "stack.py"), []byte(tc.module), 0644); err != nil {
+				t.Fatalf("write module: %s", err)
+			}
+			writeActionDeployArtifact(t, actionDir)
 
-def main(args, ctx=None):
-    return {"component": "MongoDB", "client": MilvusClient}
-`
-	if err := os.WriteFile(filepath.Join(actionDir, "stack.py"), []byte(module), 0644); err != nil {
-		t.Fatalf("write module: %s", err)
-	}
-
-	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
-	out, err := cmd.CombinedOutput()
-	if err == nil {
-		t.Fatalf("checker should reject MongoDB implemented with Milvus, output=%s", strings.TrimSpace(string(out)))
-	}
-	if !strings.Contains(string(out), "Do not use Milvus/vector tooling as a MongoDB substitute") {
-		t.Fatalf("unexpected checker output: %s", strings.TrimSpace(string(out)))
-	}
-}
-
-func TestOpenServerlessCheckerAllowsIndependentMongoDBAndMilvusChecks(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
-		t.Fatalf("write contract: %s", err)
-	}
-	actionDir := filepath.Join(dir, "packages", "v1", "monitor")
-	if err := os.MkdirAll(actionDir, 0755); err != nil {
-		t.Fatalf("mkdir action: %s", err)
-	}
-	wrapper := `from monitor import main
-
-def init_mongodb(args, ctx):
-    ctx.MONGODB_CLIENT = object()
-
-def init_milvus(args, ctx):
-    ctx.MILVUS = object()
-`
-	if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte(wrapper), 0644); err != nil {
-		t.Fatalf("write wrapper: %s", err)
-	}
-	module := `def check_mongodb(ctx):
-    return ctx.MONGODB_CLIENT.admin.command("ping")
-
-def check_milvus(ctx):
-    return ctx.MILVUS.list_collections()
-
-def main(args, ctx=None):
-    return {"mongodb": check_mongodb(ctx), "milvus": check_milvus(ctx)}
-`
-	if err := os.WriteFile(filepath.Join(actionDir, "monitor.py"), []byte(module), 0644); err != nil {
-		t.Fatalf("write module: %s", err)
-	}
-	writeActionDeployArtifact(t, actionDir)
-
-	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("checker should allow independent MongoDB and Milvus checks, err=%s output=%s", err, strings.TrimSpace(string(out)))
-	}
-	if !strings.Contains(string(out), "OpenServerless action contract check passed") {
-		t.Fatalf("unexpected checker output: %s", strings.TrimSpace(string(out)))
-	}
-}
-
-func TestOpenServerlessCheckerRejectsMongoMCPRuntimeEnv(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
-		t.Fatalf("write contract: %s", err)
-	}
-	actionDir := filepath.Join(dir, "packages", "v1", "stack")
-	if err := os.MkdirAll(actionDir, 0755); err != nil {
-		t.Fatalf("mkdir action: %s", err)
-	}
-	if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte("from stack import main\n"), 0644); err != nil {
-		t.Fatalf("write wrapper: %s", err)
-	}
-	module := `import os
-
-def main(args, ctx=None):
-    uri = os.getenv("MDB_MCP_CONNECTION_STRING")
-    return {"component": "MongoDB", "uri": uri}
-`
-	if err := os.WriteFile(filepath.Join(actionDir, "stack.py"), []byte(module), 0644); err != nil {
-		t.Fatalf("write module: %s", err)
-	}
-
-	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
-	out, err := cmd.CombinedOutput()
-	if err == nil {
-		t.Fatalf("checker should reject MongoDB MCP runtime env usage, output=%s", strings.TrimSpace(string(out)))
-	}
-	if !strings.Contains(string(out), "MDB_MCP_CONNECTION_STRING is private to the MongoDB MCP server") {
-		t.Fatalf("unexpected checker output: %s", strings.TrimSpace(string(out)))
-	}
-}
-
-func TestOpenServerlessCheckerRejectsGuessedMongoRuntimeEnvWithoutBinding(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".openserverless-contract.md"), []byte("contract\n"), 0644); err != nil {
-		t.Fatalf("write contract: %s", err)
-	}
-	actionDir := filepath.Join(dir, "packages", "v1", "stack")
-	if err := os.MkdirAll(actionDir, 0755); err != nil {
-		t.Fatalf("mkdir action: %s", err)
-	}
-	if err := os.WriteFile(filepath.Join(actionDir, "__main__.py"), []byte("from stack import main\n"), 0644); err != nil {
-		t.Fatalf("write wrapper: %s", err)
-	}
-	module := `import os
-
-def main(args, ctx=None):
-    uri = os.getenv("MONGODB_URI") or os.getenv("MDB_CONNECTION_STRING")
-    return {"component": "MongoDB", "uri": uri}
-`
-	if err := os.WriteFile(filepath.Join(actionDir, "stack.py"), []byte(module), 0644); err != nil {
-		t.Fatalf("write module: %s", err)
-	}
-
-	cmd := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir)
-	out, err := cmd.CombinedOutput()
-	if err == nil {
-		t.Fatalf("checker should reject guessed MongoDB runtime env usage, output=%s", strings.TrimSpace(string(out)))
-	}
-	if !strings.Contains(string(out), "MongoDB runtime environment was guessed in action code") {
-		t.Fatalf("unexpected checker output: %s", strings.TrimSpace(string(out)))
+			out, err := exec.Command("bash", "assets/checkers/check_openserverless_actions.sh", dir).CombinedOutput()
+			if err == nil {
+				t.Fatalf("checker should reject MongoDB usage, output=%s", strings.TrimSpace(string(out)))
+			}
+			if !strings.Contains(string(out), "MongoDB is not supported by Trustant") {
+				t.Fatalf("unexpected checker output: %s", strings.TrimSpace(string(out)))
+			}
+		})
 	}
 }
 

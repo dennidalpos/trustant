@@ -465,9 +465,9 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		return
 	}
 	for key, value := range appEnv {
-		// Service bindings are reconstructed from the post-login ops config by
-		// appServiceRuntimeEnv; accepting duplicates from .env could select stale
-		// credentials after an app switch.
+		// Legacy service bindings (MONGODB_URI, upstream trustant/trustant#230)
+		// are never passed to the agent, even when a stale .env still carries
+		// them.
 		if isServiceRuntimeEnvKey(key) {
 			continue
 		}

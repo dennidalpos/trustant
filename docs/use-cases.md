@@ -120,7 +120,7 @@ The address to use depends on where Trustant runs: see "Ollama on your computer"
 
 ## 5. Use backend services
 
-Applications can use PostgreSQL, Redis, S3, Milvus and MongoDB. A service is available to the assistant only when it is enabled for your OpenServerless user.
+Applications can use PostgreSQL (with `JSONB` for document data), Redis, S3 and Milvus; Trustant never uses MongoDB. A service is available to the assistant only when it is enabled for your OpenServerless user.
 
 ```mermaid
 flowchart TD

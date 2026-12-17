@@ -115,7 +115,7 @@ checks, in order:
 | psql, redis-cli, rclone, lsof | Ubuntu packages (apt; PostgreSQL client 16) |
 | milvus-cli, gh | The `uv tool install` list and `GH_VERSION` in [image/Dockerfile](../image/Dockerfile) |
 | Pi, Codex and their ACP adapters, Pi extensions | [acp/pi.version](../acp/pi.version), verified against [acp/pi.integrity](../acp/pi.integrity) |
-| MCP servers (OpenServerless, React, Redis, Milvus, PostgreSQL, MongoDB, S3) | [image/Dockerfile](../image/Dockerfile) and [setup.sh](../setup.sh) |
+| MCP servers (OpenServerless, React, Redis, Milvus, PostgreSQL, S3) | [image/Dockerfile](../image/Dockerfile) and [setup.sh](../setup.sh) |
 | TruACP (built from `acp/`) | The checkout |
 
 [spec/setup.md](../spec/setup.md) is the full contract. `start.sh` installs k3s,

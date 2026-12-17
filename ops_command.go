@@ -119,7 +119,7 @@ func opsIDECommand(workbenchPath string, args ...string) *exec.Cmd {
 // opsOwnsEnv reports the variables the app must not replace: those that select
 // the program, the tasks or the state of ops (the app's OPS_REPO, for example,
 // names its own repository, while ops means the one of the tasks), and the service
-// bindings that appServiceRuntimeEnv rebuilds.
+// bindings no app may set (the legacy MONGODB_URI, see isServiceRuntimeEnvKey).
 func opsOwnsEnv(name string) bool {
 	if isServiceRuntimeEnvKey(name) {
 		return true

@@ -5728,22 +5728,6 @@
     },
     {
       "section": "npmglobal",
-      "name": "mongodb-mcp-server",
-      "version": "3.6.0",
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/mongodb-js/mongodb-mcp-server",
-      "source": "npm:mongodb-mcp-server@3.6.0",
-      "status": "license-files-collected",
-      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
-      "evidence": [
-        {
-          "file": "LICENSE",
-          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
-        }
-      ]
-    },
-    {
-      "section": "npmglobal",
       "name": "pi-mcp-adapter",
       "version": "7.0.1",
       "license": "MIT",
@@ -6252,22 +6236,6 @@
       "version": "1.9.0",
       "license": "Apache-2.0",
       "homepage": "https://pypi.org/project/distro",
-      "source": "pypi",
-      "status": "license-files-collected",
-      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
-      "evidence": [
-        {
-          "file": "licenses__LICENSE",
-          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
-        }
-      ]
-    },
-    {
-      "section": "python",
-      "name": "dnspython",
-      "version": "2.9.2",
-      "license": "ISC",
-      "homepage": "https://pypi.org/project/dnspython",
       "source": "pypi",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
@@ -6988,22 +6956,6 @@
       "version": "3.0.2",
       "license": "Apache-2.0",
       "homepage": "https://pypi.org/project/pymilvus",
-      "source": "pypi",
-      "status": "license-files-collected",
-      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
-      "evidence": [
-        {
-          "file": "licenses__LICENSE",
-          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
-        }
-      ]
-    },
-    {
-      "section": "python",
-      "name": "pymongo",
-      "version": "4.18.3",
-      "license": "Apache-2.0",
-      "homepage": "https://pypi.org/project/pymongo",
       "source": "pypi",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",

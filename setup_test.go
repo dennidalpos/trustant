@@ -313,8 +313,11 @@ func TestSetupInstallsCheckedOutOpenServerlessMCP(t *testing.T) {
 	if !strings.Contains(setup, `secret-unbind`) {
 		t.Fatal("setup.sh must verify a Trustant-only MCP registration")
 	}
-	if !strings.Contains(setup, `mongodb-mcp-server@3.6.0`) {
-		t.Fatal("setup.sh must install the MongoDB MCP version compatible with the pinned parser")
+	// Trustant never uses MongoDB (upstream trustant/trustant#230): setup only
+	// uninstalls the MCP server older setups installed.
+	if strings.Contains(setup, `mongodb-mcp-server@`) ||
+		!strings.Contains(setup, `npm uninstall -g --prefix "$NPM_GLOBAL_PREFIX" mongodb-mcp-server`) {
+		t.Fatal("setup.sh must not install the MongoDB MCP server, and must uninstall it")
 	}
 	// WHY: the browser MCP and its Playwright/Chromium runtime were removed.
 	// The e2e harness keeps its own @playwright/test dependency, which lives in
