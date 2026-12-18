@@ -10,7 +10,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `b6e13c6` | directory | `9786f79` | baseline is 13 commit(s) behind and 0 commit(s) ahead of it |
+| `acp` | `b51a7be` | directory | `9786f79` | baseline is 15 commit(s) behind and 0 commit(s) ahead of it |
 | `mcp` | `1754714` | directory | `baf1400` | baseline is 2 commit(s) behind and 0 commit(s) ahead of it |
 | `oplugins` | `27b281e` | directory | `27b281e` | same commit |
 | `oplugins-truinst` | `c871b3d` | directory | `b65d58d` | baseline is 1 commit(s) behind and 0 commit(s) ahead of it |
@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (47 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (50 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 16, not ported 65, partly ported 6, ported 19, untriaged 6.
+Summary: equivalent 4, not applicable 16, not ported 65, partly ported 6, ported 19, untriaged 30.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -138,16 +138,40 @@ Summary: equivalent 4, not applicable 16, not ported 65, partly ported 6, ported
 | `6745ffba` | 2026-12-14 | Code tab: keep text above the AGENTS.md block, indent like the file (#22) | partly ported | Only the mergeManagedAppAgents fix: text written above the managed AGENTS.md block moves under App-local notes instead of being dropped (#22; ported 2026-12-16 to the fork's configure_assets.go, configure_assets_test.go and spec/4-launch.md). The Code tab indentation does not apply: the fork has no Code tab. |
 | `6b7718e1` | 2026-12-14 | Redis browser: list the app's keys inside its prefix (#312) | not ported | Redis browser lists the app's keys inside its prefix (#312); depends on the data browsers of d97c21dd, not ported. |
 | `86e04672` | 2026-12-15 | TruACP templates: steps marked Run without running (#315) | ported | acp bump to 520da7a: a template step is marked run only when it really ran, its empty placeholder is dropped, Run controls wait for a live turn and the activity bar clears on return or idle reconnect (#315; ported 2026-12-16 into the vendored acp/). The pi-acp half (f4af654: wait across willRetry for agent_settled) was already equivalent in the fork's acp/pi-acp; spec/315-notebook-run-state.md and spec/notebook.md are upstream's issue notes and are not copied. |
+| `abb70b55` | 2026-12-15 | trumcp: register the local MCP server as trumcp (#320) | untriaged |  |
+| `9a622127` | 2026-12-15 | trumcp: -c/-d/-x register, -C/-D/-X deregister, -l lists (#320) | untriaged |  |
+| `e24e136a` | 2026-12-15 | Splash: Configure MCP modal pointing to the installer menu (#320) | untriaged |  |
+| `aa82ffc8` | 2026-12-15 | Configure MCP: MCP, Claude and Codex icons (#320) | untriaged |  |
+| `88c91656` | 2026-12-15 | Splash: Configure MCP button fixed bottom right, above the modals (#320) | untriaged |  |
+| `d8953053` | 2026-12-15 | Splash: MCP info card next to the provider cards (#320) | untriaged |  |
 | `2248144f` | 2026-12-01 | Show a provider-failure banner in TruACP (#206) | untriaged |  |
+| `a90e9ac7` | 2026-12-17 | MCP: one tabbed, dockable workbench view for app, publish, data browsers and code (#322) | untriaged |  |
+| `8cb6a294` | 2026-12-17 | start: -m replaces -n (provision + keep MCP registered), -v never registers MCP (#322) | untriaged |  |
+| `b7bb9d1c` | 2026-12-17 | start: fix "\/" in the MCP restart hint on bash 3.2 (#322) | untriaged |  |
+| `6e3f7107` | 2026-12-17 | start: -c hint points to -m to register the MCP server again (#322) | untriaged |  |
+| `58522647` | 2026-12-17 | trumcp: register the MCP server as "trustant-desktop", removing the legacy "trustant" entry (#322) | untriaged |  |
+| `4198593a` | 2026-12-17 | MCP workbench view: flat-mode fallback when the host blocks nested iframes (#322) | untriaged |  |
+| `edfdda67` | 2026-12-17 | MCP workbench view: tab watchdog and mode diagnostics (#322) | untriaged |  |
+| `c7e280bd` | 2026-12-17 | trumcp: also remove the legacy "trumcp" registration (#322) | untriaged |  |
+| `da3b7bbc` | 2026-12-17 | MCP workbench view: icons over the tab titles (#322) | untriaged |  |
+| `a541efa0` | 2026-12-17 | MCP workbench view: SQL, Cache, VectorDB tabs with database, bolt and AI icons (#322) | untriaged |  |
+| `d2022f80` | 2026-12-17 | MCP workbench view: Reload button for the shown tab (#322) | untriaged |  |
+| `fe44c517` | 2026-12-17 | MCP workbench view: API tab to call the app's functions (#322) | untriaged |  |
+| `c3c89e8e` | 2026-12-17 | API tab: sub-path and headers; also a tab of the workbench Chat panel (#322) | untriaged |  |
+| `75a18b8c` | 2026-12-17 | MCP workbench view: the dock hint shrinks so Reload stays visible (#322) | untriaged |  |
+| `fc53ac2d` | 2026-12-17 | MCP workbench view: load pages in pieces, keep a tab's load error in view (#322) | untriaged |  |
 | `cd70ee1a` | 2026-12-17 | Frontend generation: design guidance, frontend loop, benchmark (#307) | untriaged |  |
 | `1fcc84ac` | 2026-12-17 | Address review: install npm deps in app_show, narrow Python-only wording (#307) | untriaged |  |
 | `1208affe` | 2026-12-07 | Find off-PATH Claude Code (~/.local/bin); verbose MCP registration report (#279) | untriaged |  |
+| `5f17440f` | 2026-12-17 | MCP card: any MCP Apps compatible UI; one Claude icon for Claude and Claude Code | untriaged |  |
+| `e388b549` | 2026-12-18 | MCP view: lighter app page, piece retries, loading indicator; tabs reordered; trumcp icon (#322) | untriaged |  |
+| `9a99910e` | 2026-12-18 | sync | untriaged |  |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `b6e13c6cf38fcb3a98d95e275a344e1f6f508018`; baseline is 13 commit(s) behind and 0 commit(s) ahead of it
+- Gitlink in the original repository: `b51a7be3a8f8f69cb3e531b14110354e249336c6`; baseline is 15 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 155; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -2822,7 +2846,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 687 commits upstream lacks, upstream has 163 the fork lacks.
+- Merge base `b901510`; the fork has 689 commits upstream lacks, upstream has 190 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2871,7 +2895,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +50/-0 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>... and 1 more |
-| `app-agents.md => assets/prompts/app-agents.md` | ? | +30/-8 |  |  |
+| `app-agents.md => assets/prompts/app-agents.md` | ? | +38/-8 |  |  |
 | `app_theme_test.go` | A | +79/-0 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench |
 | `applist_lovable_test.go` | A | +42/-0 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263) |
 | `assets/prompts/lovable-conversion.md` | A | +107/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 1 more |
@@ -2893,7 +2917,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
-| `configure.go` | M | +432/-2820 | **yes** | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 27 more |
+| `configure.go` | M | +439/-2820 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>... and 28 more |
 | `configure_appenv.go` | A | +633/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
 | `configure_appenv_test.go` | A | +109/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_assets.go` | A | +723/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>95504d5d 2026-12-16 AGENTS.md: keep text written above the managed block (upstream 6745ffba)<br>... and 1 more |
@@ -3001,12 +3025,12 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `login_wait_test.go` | A | +127/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login<br>999220a1 2026-12-04 Wait for the application user to be ready on first launch |
 | `lovable.go` | A | +1010/-0 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `lovable_test.go` | A | +384/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 1 more |
-| `main.go` | M | +94/-12 | **yes** | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>... and 10 more |
+| `main.go` | M | +96/-12 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 11 more |
 | `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
 | `memory.go` | M | +18/-5 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
-| `middleware.go` | M | +181/-20 | **yes** | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 6 more |
+| `middleware.go` | M | +186/-20 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 7 more |
 | `milvus_cli.tmpl => assets/templates/milvus_cli.tmpl` | ? | +0/-0 |  |  |
 | `ollama_instances.go` | A | +489/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 4 more |
 | `ollama_instances_test.go` | A | +348/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 3 more |
@@ -3014,7 +3038,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
 | `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +6/-18 |  |  |
-| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +86/-46 |  |  |
+| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +94/-46 |  |  |
 | `ops_command.go` | A | +133/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `ops_command_test.go` | A | +194/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
 | `ops_session_test.go` | A | +408/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
@@ -3038,9 +3062,10 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `publish.go` | M | +114/-85 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>... and 4 more |
 | `publish.sh` | M | +36/-25 |  | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings<br>... and 1 more |
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
+| `rag.go` | A | +775/-0 |  | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval |
 | `react-mcp/package-lock.json` | M | +254/-205 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 4 more |
 | `react-mcp/package.json` | M | +6/-3 | **yes** | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 2 more |
-| `repo.go` | M | +370/-100 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 16 more |
+| `repo.go` | M | +431/-101 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>... and 17 more |
 | `repo_user_test.go` | A | +174/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
@@ -3082,11 +3107,11 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `spec/18-shared.md` | M | +84/-12 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 9 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
-| `spec/2-repo.md` | M | +73/-23 |  | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>d0d34d06 2026-12-06 Delete only the OpenServerless users that Trustant created<br>... and 7 more |
+| `spec/2-repo.md` | M | +89/-24 |  | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>... and 8 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/2a-config.md` | M | +271/-78 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>... and 22 more |
-| `spec/3-app.md` | M | +92/-23 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 9 more |
+| `spec/2a-config.md` | M | +280/-78 |  | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 23 more |
+| `spec/3-app.md` | M | +116/-24 |  | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>401288dd 2026-12-17 Add persistent dark theme to workbench<br>... and 10 more |
 | `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +212/-122 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 30 more |
 | `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
@@ -3182,8 +3207,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +80/-0 |  | 21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +823/-293 | **yes** | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 24 more |
-| `web/appconfig.html` | M | +7/-4 | **yes** | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
+| `web/app.html` | M | +834/-294 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>401288dd 2026-12-17 Add persistent dark theme to workbench<br>... and 25 more |
+| `web/appconfig.html` | M | +53/-5 | **yes** | cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 3 more |
 | `web/applist.html` | M | +636/-232 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 28 more |
 | `web/configure.html` | M | +496/-254 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>... and 23 more |
 | `web/debug.html` | M | +10/-2 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
