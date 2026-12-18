@@ -525,31 +525,27 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create or retrieve the password. The browser never supplies one: an
-	// existing OpenServerless user keeps its password, a new one gets a
-	// server-generated random password.
-	localPassword := ""
-	userExisted := false
-	kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+req.Name, ".spec.password")
-	if output, err := kubegetCmd.Output(); err == nil {
-		// User exists, use the retrieved password
-		localPassword = strings.TrimSpace(string(output))
-		userExisted = true
-		log.Printf("User %s exists, using existing password", req.Name)
-	} else {
-		// User doesn't exist, create the user
-		generated, err := generateAppPassword()
-		if err != nil {
-			http.Error(w, "Failed to generate password", http.StatusInternalServerError)
-			return
-		}
-		localPassword = generated
-		email := req.Name + "@n7s.co"
-		if output, err := addOpsUser(req.Name, email, localPassword); err != nil {
-			log.Printf("Failed to add user: %s, output: %s", err, string(output))
-			http.Error(w, fmt.Sprintf("Failed to create user: %s", string(output)), http.StatusInternalServerError)
-			return
-		}
+	// The app's OpenServerless user is named after the app. An existing one
+	// belongs to another app, possibly of another Trustant on the same
+	// cluster: reusing it would let both overwrite each other's actions and
+	// data, so the name is refused before anything is created (upstream #270).
+	if whiskUserExists(req.Name) {
+		http.Error(w, fmt.Sprintf("App name %q is already in use on this cluster. Choose another name.", req.Name), http.StatusConflict)
+		return
+	}
+
+	// Create the user with a server-generated password; the browser never
+	// supplies one.
+	localPassword, err := generateAppPassword()
+	if err != nil {
+		http.Error(w, "Failed to generate password", http.StatusInternalServerError)
+		return
+	}
+	email := req.Name + "@n7s.co"
+	if output, err := addOpsUser(req.Name, email, localPassword); err != nil {
+		log.Printf("Failed to add user: %s, output: %s", err, string(output))
+		http.Error(w, fmt.Sprintf("Failed to create user: %s", string(output)), http.StatusInternalServerError)
+		return
 	}
 
 	// Clone the repo as bare. Managed accounts use only their isolated HTTPS
@@ -585,20 +581,14 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !cloned {
-		if !userExisted {
-			deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
-			deleteUserCmd.Run()
-		}
+		opsCommand("admin", "deleteuser", req.Name).Run()
 		os.RemoveAll(workspacePath)
 		log.Printf("Failed to clone repo: %s", strings.TrimSpace(cloneOutput))
 		http.Error(w, "Failed to clone repository: "+strings.TrimSpace(cloneOutput), http.StatusInternalServerError)
 		return
 	}
 	rollbackCreate := func() {
-		if !userExisted {
-			deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
-			deleteUserCmd.Run()
-		}
+		opsCommand("admin", "deleteuser", req.Name).Run()
 		os.RemoveAll(workspacePath)
 	}
 	if lovableBranch != "" {
@@ -612,10 +602,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	if defaultBranch != "" {
 		headCmd := gitCommand(workspacePath, "symbolic-ref", "HEAD", "refs/heads/"+defaultBranch)
 		if output, err := headCmd.CombinedOutput(); err != nil {
-			if !userExisted {
-				deleteUserCmd := opsCommand("admin", "deleteuser", req.Name)
-				deleteUserCmd.Run()
-			}
+			opsCommand("admin", "deleteuser", req.Name).Run()
 			os.RemoveAll(workspacePath)
 			log.Printf("Failed to preserve repository default branch: %s", string(output))
 			http.Error(w, "Failed to preserve repository default branch", http.StatusInternalServerError)
@@ -662,9 +649,6 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 			wsCfg.Apps = make(map[string]*AppConfig)
 		}
 		wsCfg.Apps[req.Name] = &AppConfig{Password: localPassword, Templates: appTemplates, OpenServerlessUser: userCreated}
-		if userExisted {
-			wsCfg.Apps[req.Name].OpenServerlessUser = userAdopted
-		}
 		if lovable {
 			wsCfg.Apps[req.Name].Source = "lovable"
 			wsCfg.Apps[req.Name].Bootstrap = lovableBootstrapNotebook
@@ -718,9 +702,6 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		result["default_branch"] = defaultBranch
 		result["github_account"] = githubStatus.Login
 	}
-	if userExisted {
-		result["warning"] = "A user with this name already existed. Its existing local password was reused. Deleting this app will keep that user."
-	}
 	if lovableSummary != nil {
 		result["source"] = "lovable"
 		result["report_summary"] = map[string]interface{}{
@@ -733,7 +714,15 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
-// Values of AppConfig.OpenServerlessUser.
+// whiskUserExists reports whether the OpenServerless user name exists. A
+// variable so tests can stub it.
+var whiskUserExists = func(name string) bool {
+	return opsCommand("util", "kubeget", "whiskuser/"+name, ".spec.password").Run() == nil
+}
+
+// Values of AppConfig.OpenServerlessUser. New apps are always userCreated
+// (an existing user is refused with 409); userAdopted remains for apps created
+// before that change, whose delete keeps the user.
 const (
 	userCreated = "created"
 	userAdopted = "adopted"

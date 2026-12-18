@@ -437,8 +437,9 @@ Each starter row, including "My Application Starter", has a "?" icon with a tool
 explaining what it is (catalog starters without a written tooltip show their
 published description).
 
-There is no password field: the backend reuses an existing user's password or
-generates one ([2-repo.md](2-repo.md)).
+There is no password field: the backend generates one, and refuses with 409 a
+name whose OpenServerless user already exists on the cluster
+([2-repo.md](2-repo.md)); the dialog shows that error.
 
 with a button "Create" and "Cancel"
 

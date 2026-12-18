@@ -54,22 +54,23 @@ where `<templates>` and `<source>` are optional. The only `<source>` value is
 
 Return a descriptive error if it fails.
 
-## Create or retrieve the password
+## Create the user and its password
 
-The password is never supplied by the browser. It is either reused from an
-existing OpenServerless user or generated here. An existing user with the name is
-not an error: the app adopts it (for example to rebuild an app whose user
-survived), and deleting the app later keeps it (see `DELETE /api/repo`).
-
-Verify if the user exists trying to retrieve the password with:
+The password is never supplied by the browser; it is generated here. The app's
+OpenServerless user is named after the app, so a user with that name already
+existing belongs to another app, possibly of another Trustant on the same
+cluster: reusing it would let both overwrite each other's actions and data. So
+check first, before creating anything (no user, no clone, no config):
 
 ```
 ops util kubeget whiskuser/<name> .spec.password
 ```
 
-If it is not an error, the user exists then use the returned value as `<local-password>`
+If it succeeds, the user exists: return 409 `App name "<name>" is already in
+use on this cluster. Choose another name.` (upstream #270; until 2026-12-18 the
+fork adopted the existing user instead).
 
-If it is an error:
+Otherwise:
 - generate a random 20-character alphanumeric `<local-password>` with
   `crypto/rand`. The alphabet is deliberately alphanumeric: the value passes
   through the shell of `ops admin adduser`, so shell-significant characters would
@@ -78,8 +79,8 @@ If it is an error:
 
 `ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
 
-Return error if fails. When the user existed, return a warning that its existing
-local password was reused and that deleting the app will keep that user.
+Return error if fails. Every later failure of the creation deletes the user it
+created.
 
 ## Store the starter templates
 
@@ -115,7 +116,7 @@ files are never returned in API errors or logs.
 
 Return error if fails.
 
-Store the password and initial app config in `<WorkspaceDir>/trustant.json` under `apps.<name>` with empty `development` and `production` maps, and `openserverless_user`: `"created"` when the user was created above, `"adopted"` when it already existed. `GET /api/repo` returns it as `user` for each app.
+Store the password and initial app config in `<WorkspaceDir>/trustant.json` under `apps.<name>` with empty `development` and `production` maps, and `openserverless_user`: `"created"` (apps created before the 409 above may carry `"adopted"`, an existing user they reused). `GET /api/repo` returns it as `user` for each app.
 
 ## Report the variables the cloned repo cannot resolve
 
@@ -181,8 +182,8 @@ Deleting the user empties its namespace for good, so the user goes with the app
 only when Trustant created it, as `apps.<name>.openserverless_user` records:
 
 - `"created"`: the user is deleted (step 2);
-- `"adopted"`: the user existed before the app and is kept, with its actions and
-  data;
+- `"adopted"` (only apps created before the 409 of `POST /api/repo`): the user
+  existed before the app and is kept, with its actions and data;
 - not recorded (an app created before it was, or a configuration that cannot be
   read): `delete_user` decides. Without it the request returns 409 and changes
   nothing. `delete_user` is ignored in the other two cases.

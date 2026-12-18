@@ -29,14 +29,16 @@ import (
 	"testing"
 )
 
-// An app records whether Trustant created its OpenServerless user or found it
-// already there, and the app list reports it to the delete dialog.
+// A new app records that Trustant created its OpenServerless user, and the app
+// list reports it to the delete dialog. A name whose user already exists
+// belongs to another app (maybe of another Trustant on the same cluster): it is
+// refused with 409 before any user, clone or config is created (upstream #270).
 func TestPostRepoRecordsWhoCreatedTheUser(t *testing.T) {
 	for _, test := range []struct {
 		name, existing, want string
 	}{
 		{name: "new user", want: userCreated},
-		{name: "existing user", existing: "kept-password", want: userAdopted},
+		{name: "existing user", existing: "kept-password"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root := isolateSharedWorkspace(t)
@@ -45,7 +47,7 @@ func TestPostRepoRecordsWhoCreatedTheUser(t *testing.T) {
 			ops := `#!/bin/sh
 case "$1 $2" in
   "util kubeget") [ -n "$EXISTING_PASSWORD" ] && printf '%s\n' "$EXISTING_PASSWORD" && exit 0; exit 1 ;;
-  "admin adduser") exit 0 ;;
+  "admin adduser") : > "$(dirname "$0")/adduser.called"; exit 0 ;;
   *) exit 0 ;;
 esac
 `
@@ -65,6 +67,21 @@ esac
 
 			rec := httptest.NewRecorder()
 			handlePostRepo(rec, httptest.NewRequest(http.MethodPost, "/api/repo", strings.NewReader(`{"name":"demoapp1","repo":"owner/repo"}`)))
+			if test.existing != "" {
+				if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already in use") {
+					t.Fatalf("create with an existing user = %d %s, want 409", rec.Code, rec.Body)
+				}
+				if _, err := os.Stat(filepath.Join(root, "adduser.called")); err == nil {
+					t.Error("a refused name must not create a user")
+				}
+				if _, err := os.Stat(filepath.Join(WorkspaceDir, "workspace", "demoapp1")); err == nil {
+					t.Error("a refused name must not clone the repository")
+				}
+				if cfg, err := loadWorkspaceConfig(); err == nil && cfg.Apps["demoapp1"] != nil {
+					t.Error("a refused name must not be registered")
+				}
+				return
+			}
 			if rec.Code != http.StatusCreated {
 				t.Fatalf("create = %d %s", rec.Code, rec.Body)
 			}
@@ -74,9 +91,6 @@ esac
 			}
 			if got := cfg.Apps["demoapp1"].OpenServerlessUser; got != test.want {
 				t.Errorf("openserverless_user = %q, want %q", got, test.want)
-			}
-			if test.existing != "" && cfg.Apps["demoapp1"].Password != test.existing {
-				t.Errorf("the existing password was not reused")
 			}
 
 			list := httptest.NewRecorder()
