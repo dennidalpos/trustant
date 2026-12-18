@@ -712,6 +712,22 @@ Discard the previous retry label so the UI only shows retry progress from a
 fresh activity update. An HTTP prompt completion or failure still ends the
 activity indicator.
 
+A provider failure that ends a turn (an assistant `message_end` with
+`stopReason: "error"` that no later assistant message of the turn replaced) is
+reported once, when pi-acp finishes the turn, as `_meta.piAcp.providerError`
+version 1 (`{version, message, timestamp}`) on a `session_info_update`. It is
+skipped for a cancelled turn and cleared when a later assistant message of the
+same turn succeeds (a retry that recovered). `AcpHandler` validates and
+forwards it as `providerError`. The browser classifies the raw text
+(`web/provider-error.ts`) and shows a dismissible banner above the chat with
+the title, a hint and the raw text: **"Ollama session usage limit reached"** /
+"Provider usage limit reached" (amber), **"Not connected to the provider"**
+(connection refused, DNS, timeout, 401/403, bad API key; red), or "Provider
+error". A prompt-send rejection that matches the limit or not-connected
+patterns (e.g. `AUTH_REQUIRED`) uses the same banner; any other send failure
+stays in the generic error box. The banner clears on the next send. Ported from
+trustant-acp b6e13c6 and trustant-pi-acp 0ce307a (trustant#206).
+
 ## 10d. Per-agent config & auth (gear panel)
 
 Each agent is configured/authenticated through its **own native mechanism** (its

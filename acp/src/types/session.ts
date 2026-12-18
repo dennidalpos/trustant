@@ -401,6 +401,15 @@ export interface SessionInfoUpdate extends SessionUpdateBase {
 		active: boolean;
 		timestamp: string;
 	};
+	/**
+	 * Provider failure that ended the turn (quota exhausted, unreachable host,
+	 * bad key), emitted by the Trustant pi-acp fork at agent_end.
+	 */
+	providerError?: {
+		version: 1;
+		message: string;
+		timestamp: string;
+	};
 }
 
 /**

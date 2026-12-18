@@ -38,6 +38,7 @@
 	--error-bg: #fee2e2;
 	--error-text: #991b1b;
 	--warning-text: #a16207;
+	--warning-bg: #fef3c7;
 	--notebook: #0f766e;
 	--notebook-soft: #ccfbf1;
 	/* Template step run states: pending is deliberately the quietest. */
@@ -60,6 +61,7 @@
 		--error-bg: #451a1a;
 		--error-text: #fca5a5;
 		--warning-text: #facc15;
+		--warning-bg: #3b2f0a;
 		--notebook: #2dd4bf;
 		--notebook-soft: #123b37;
 		--run-done: #4ade80;
@@ -250,6 +252,44 @@ body {
 	background: var(--error-bg);
 	color: var(--error-text);
 	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+/* Provider failure banner (quota exhausted, provider unreachable). Amber for
+   a usage limit, which resolves by waiting; red when the provider is not
+   reachable or rejects the credentials. */
+.provider-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	padding: 0.6rem 0.9rem;
+	background: var(--error-bg);
+	color: var(--error-text);
+	font-size: 0.85rem;
+}
+.provider-notice--usage_limit {
+	background: var(--warning-bg);
+	color: var(--warning-text);
+}
+.provider-notice__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	min-width: 0;
+	flex: 1;
+}
+.provider-notice__detail {
+	font-family: var(--mono);
+	font-size: 0.75rem;
+	opacity: 0.8;
+	overflow-wrap: anywhere;
+}
+.provider-notice__close {
+	background: none;
+	border: none;
+	color: inherit;
+	font-size: 1.1rem;
+	line-height: 1;
 	cursor: pointer;
 }
 

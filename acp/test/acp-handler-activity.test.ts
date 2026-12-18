@@ -247,4 +247,52 @@ describe("AcpHandler Pi activity metadata", () => {
 			},
 		]);
 	});
+
+	it("forwards a validated providerError", async () => {
+		const subject = handler();
+		const updates: Array<Record<string, unknown>> = [];
+		subject.onSessionUpdate((update) =>
+			updates.push(update as unknown as Record<string, unknown>),
+		);
+
+		await subject.sessionUpdate({
+			sessionId: "session-1",
+			update: {
+				sessionUpdate: "session_info_update",
+				_meta: {
+					piAcp: {
+						providerError: {
+							version: 1,
+							message: "429 session usage limit",
+							timestamp: "2026-12-01T12:00:00.000Z",
+						},
+					},
+				},
+			},
+		} as unknown as acp.SessionNotification);
+
+		expect(updates[0]?.["providerError"]).toEqual({
+			version: 1,
+			message: "429 session usage limit",
+			timestamp: "2026-12-01T12:00:00.000Z",
+		});
+	});
+
+	it("drops a malformed providerError", async () => {
+		const subject = handler();
+		const updates: Array<Record<string, unknown>> = [];
+		subject.onSessionUpdate((update) =>
+			updates.push(update as unknown as Record<string, unknown>),
+		);
+
+		await subject.sessionUpdate({
+			sessionId: "session-1",
+			update: {
+				sessionUpdate: "session_info_update",
+				_meta: { piAcp: { providerError: { version: 2, message: 42 } } },
+			},
+		} as unknown as acp.SessionNotification);
+
+		expect(updates[0]?.["providerError"]).toBeUndefined();
+	});
 });

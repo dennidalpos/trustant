@@ -81,6 +81,39 @@ function readPiActivity(value: unknown): PiActivityMetadata | undefined {
 	};
 }
 
+interface PiProviderErrorMetadata {
+	version: 1;
+	message: string;
+	timestamp: string;
+}
+
+// WHY: a provider failure ends the Pi turn with a normal end_turn, so without
+// this versioned extension the browser cannot tell the user that e.g. the
+// Ollama session quota is exhausted or the provider is unreachable.
+function readPiProviderError(
+	value: unknown,
+): PiProviderErrorMetadata | undefined {
+	if (!isRecord(value)) return undefined;
+	const meta = value["_meta"];
+	if (!isRecord(meta)) return undefined;
+	const piAcp = meta["piAcp"];
+	if (!isRecord(piAcp)) return undefined;
+	const err = piAcp["providerError"];
+	if (
+		!isRecord(err) ||
+		err["version"] !== 1 ||
+		typeof err["message"] !== "string" ||
+		typeof err["timestamp"] !== "string"
+	) {
+		return undefined;
+	}
+	return {
+		version: 1,
+		message: err["message"],
+		timestamp: err["timestamp"],
+	};
+}
+
 /**
  * Handles incoming ACP protocol events from the agent.
  *
@@ -250,6 +283,7 @@ export class AcpHandler {
 					title: update.title,
 					updatedAt: update.updatedAt,
 					activity,
+					providerError: readPiProviderError(update),
 				});
 				break;
 			}

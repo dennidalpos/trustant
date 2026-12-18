@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 108 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 110 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (108)
+### Added (110)
 
 - `.env.example`
 - `.gitattributes`
@@ -111,6 +111,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/pi-config.test.ts`
 - `test/pi-thinking.test.ts`
 - `test/prompt-history.test.ts`
+- `test/provider-error.test.ts`
 - `test/provider-stream.integration.ts`
 - `test/redaction.test.ts`
 - `test/request-guard.test.ts`
@@ -143,6 +144,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `web/model-options.ts`
 - `web/permission-queue.ts`
 - `web/prompt-history.ts`
+- `web/provider-error.ts`
 - `web/session-config.ts`
 - `web/shell-command.ts`
 - `web/styles.css`
@@ -471,7 +473,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 53 unmodified, 62 modified, 25 added, 62 removed
+- Files: 53 unmodified, 62 modified, 27 added, 62 removed
 
 #### Modified (62)
 
@@ -538,7 +540,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (25)
+#### Added (27)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
@@ -552,6 +554,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/notebook-bootstrap.test.ts`
 - `test/permission-queue.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
+- `test/provider-error.test.ts`
 - `test/provider-stream.integration.ts`
 - `test/request-guard.test.ts`
 - `test/route-errors.test.ts`
@@ -562,6 +565,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/Modal.tsx`
 - `web/ToolOutputDisclosure.tsx`
 - `web/permission-queue.ts`
+- `web/provider-error.ts`
 - `web/theme-bridge.ts`
 - `web/turn-diagnostics.ts`
 - `web/turn-progress.ts`
