@@ -58,7 +58,8 @@ It must then contain these sections, in this order:
 3. Critical recovery contract.
 4. Non-negotiable rules.
 5. Project layout.
-6. Application development workflow.
+6. Application development workflow, followed by Frontend design and quality
+   (with the frontend execution loop) and Backend workflow.
 7. OpenServerless action tools.
 8. Action endpoint grammar.
 9. MCP servers and service access.
@@ -202,7 +203,9 @@ The embedded guidance must describe the normal way to build a Trustant app:
 
 1. Inspect existing `src/`, `packages/`, `public/`, `.agents/skills`, and
    available MCP servers before changing files.
-2. Build the frontend in `src/` using the existing React/Tailwind conventions.
+2. Build the frontend in `src/` with React, TypeScript and Tailwind, treating
+   the starter's look as a starting point rather than a constraint (upstream
+   #307): the guide must not pin the design to the starter style.
 3. For every backend capability, create or update OpenServerless actions rather
    than starting a server process.
 4. Add platform services with the action/service tools before writing code that
@@ -222,7 +225,25 @@ to validate the managed `http://localhost:5173` server, and the derived
 `vite.<domain>` host only after `ops ide deploy`. It must not ask it to start
 another Vite server or browse arbitrary infrastructure URLs.
 
-The embedded guidance must include a concrete backend execution loop:
+The **Frontend Design And Quality** section (ported from upstream #307,
+without the MCP `app_show` step the fork does not have) makes frontend quality
+a primary goal: the assistant owns design decisions, defines a small token
+system, picks a layout that fits the content instead of a grid of identical
+cards, designs mobile-first, splits the UI into components/pages/hooks, uses
+motion that respects `prefers-reduced-motion`, gives every data view loading,
+empty, error and success states, meets the accessibility rules and uses
+realistic content. Files under `src/` and `public/` may be created, edited and
+deleted freely, and frontend npm packages may be added when they improve the
+result. Its frontend execution loop is: analyze, inspect `src/`, plan,
+implement, `npm install` new dependencies, validate (`npm run typecheck` when
+defined, `npm run build`, `react_validate`), inspect visually when a browser,
+screenshot or preview tool is available, refine. The managed `AGENTS.md`
+block (app-agents.md) points at that section. `frontend_guidance_test.go`
+guards it, and [tests/frontend-benchmark.md](../tests/frontend-benchmark.md)
+is the manual before/after benchmark.
+
+The embedded guidance must include a concrete backend execution loop, under a
+**Backend Workflow** heading:
 
 1. Read `.openserverless-contract.md` if present and run the checker after
    deploy and before completion when it exists.
@@ -786,7 +807,10 @@ schema/data before marking the task complete.
 The embedded guidance must say:
 
 - frontend dependencies are added to `package.json`, then installed with
-  `npm install`;
+  `npm install`; frontend packages are allowed whenever they improve the
+  result: the Python import, requirement and virtualenv restrictions apply to
+  Python actions only, while the credential and secret rules apply everywhere,
+  `src/` included;
 - Python dependencies are added only with `action-requirements`;
 - assistants must never create a virtualenv (`python -m venv`, `virtualenv`,
   `uv venv`, or any `.venv`/`venv` directory) and must never create or edit a
