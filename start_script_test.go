@@ -300,6 +300,21 @@ func TestStartScriptsKeepVMInDataAndSeedDist(t *testing.T) {
 		t.Error("ensure_ollama must return early when OLLAMA_EXTERNAL=1, before installing anything")
 	}
 
+	// An installed pinned ollama must not trigger the ~1.5GB tarball download
+	// (upstream #302): the installed check runs first and only a miss calls
+	// ensure_ollama_tarball. The guest script still runs, so the service check
+	// is not skipped.
+	ensureOllama := sh[strings.Index(sh, "\nensure_ollama() {"):]
+	ensureOllama = ensureOllama[:strings.Index(ensureOllama, "\n}\n")]
+	check := strings.Index(ensureOllama, `if ! run_privileged OLLAMA_VERSION="${OLLAMA_VERSION:-}" <<'GUEST'`)
+	download := strings.Index(ensureOllama, "\n    ensure_ollama_tarball\n")
+	if check < 0 || download < 0 || check > download || strings.Contains(ensureOllama[:check], "\n  ensure_ollama_tarball\n") {
+		t.Error("ensure_ollama must check for an installed pinned ollama before calling ensure_ollama_tarball, and download only when it is missing")
+	}
+	if !strings.Contains(ensureOllama, "systemctl enable --now ollama") {
+		t.Error("ensure_ollama must still make sure the ollama service answers when it is already installed")
+	}
+
 	inst := read("install")
 	if !strings.Contains(inst, `cp -R "$SRC/." "$DEST/dist/"`) ||
 		!strings.Contains(inst, `Copy-Item -Recurse -Force -ErrorAction Stop (Join-Path $Src '*') (Join-Path $Dest 'dist')`) {

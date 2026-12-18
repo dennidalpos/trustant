@@ -377,6 +377,9 @@ could leave a `bin/ollama` without its `lib/ollama` or unit, which the next
 start accepted as installed. "Already installed" therefore requires the pinned
 version **and** `/etc/systemd/system/ollama.service`, the last file the install
 writes (upstream's installer writes it too); anything less is reinstalled.
+This check runs before the tarball is cached, so an installed ollama never
+triggers the ~1.5GB download (upstream issue #302); unlike upstream it skips
+only the download, and the service check below still runs.
 
 `OLLAMA_VERSION` is a plain variable near the top of `start.sh`, defaulting to
 the image's `ARG OLLAMA_VERSION=` and overridable from the environment. It names

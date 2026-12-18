@@ -526,7 +526,18 @@ ensure_ollama() {
     echo "--- Ensuring CPU ollama in the VM (localhost:11434) ---"
   fi
 
-  ensure_ollama_tarball
+  # Check before ensure_ollama_tarball, so an installed ollama costs no ~1.5GB
+  # download (upstream 6c93647a, issue #302). Same test as the guest script
+  # below. Unlike upstream this skips only the download: the guest script still
+  # runs and makes sure the service answers on localhost:11434.
+  OLLAMA_TARBALL=""
+  if ! run_privileged OLLAMA_VERSION="${OLLAMA_VERSION:-}" <<'GUEST'
+have="$(command -v ollama >/dev/null 2>&1 && ollama --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
+[ -n "$have" ] && [ -f /etc/systemd/system/ollama.service ] && { [ -z "$OLLAMA_VERSION" ] || [ "$have" = "$OLLAMA_VERSION" ]; }
+GUEST
+  then
+    ensure_ollama_tarball
+  fi
 
   # The guest sees the worktree at the same path it has on the host, so the
   # cache entry needs no copy — pass its path straight through.
