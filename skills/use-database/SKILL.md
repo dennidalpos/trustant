@@ -114,7 +114,7 @@ def index_rows(ctx, alias, table):
         cur.execute("SELECT row_key, data FROM imported_rows WHERE source = %s AND tbl = %s", (alias, table))
         for row_key, data in cur.fetchall():
             text = f"{table} {row_key}: " + "; ".join(f"{k}: {v}" for k, v in data.items())
-            index_document(ctx, f"db:{alias}:{table}:{row_key}", text)
+            index_document(ctx, f"db:{alias}:{table}:{row_key}", f"{table} {row_key}"[:250], text)
 ```
 
 For totals, counts and other aggregate questions, query the local `imported_rows` table with SQL (`data->>'column'`) instead of searching text, and show the numbers you used.

@@ -53,6 +53,8 @@ test("action_add_tika injects the Tika client and TIKA_URL param", () => {
     assert.match(main, /#--param TIKA_URL "\$TIKA_URL"/)
     assert.match(main, /def init_tika\(args, ctx\):/)
     assert.match(main, /builder\.append\(init_tika\)/)
+    // Tika answers in UTF-8 without declaring it: requests would guess Latin-1
+    assert.match(main, /content\.decode\("utf-8", "replace"\)/)
     assert.ok(main.includes(`url = "${TIKA_DEFAULT_URL}"`), "default URL is baked in")
     assert.ok(main.indexOf("## build-context ##") < main.indexOf("init_tika"), "injected after the marker")
   })

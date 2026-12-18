@@ -19,6 +19,28 @@ Rules:
 - Do not install a Tika library. The client is already in the endpoint.
 - Tika can take a while on big files. Process one document per request.
 
+## Writing the endpoint
+
+One action serves every HTTP method. The method is in `args["__ow_method"]`, in lower case: `"get"`, `"post"`, `"delete"`.
+Query parameters and JSON body fields are top-level keys of `args`. Choose the operation by the method first, then by the fields:
+
+```python
+def main(args, ctx=None):
+    method = args.get("__ow_method", "get").lower()
+    try:
+        if method == "get":
+            return {"ok": True, "key": args.get("key", "")}
+        if method == "delete":
+            return {"ok": True}
+        if method == "post":
+            return {"ok": True}
+        return {"ok": False, "error": "method not supported"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+```
+
+`main` always returns one plain dict. Never return a tuple or a status code. Every successful response includes `"ok": True`. On any failure return `{"ok": False, "error": "<message>"}`.
+
 ## Verifying Tika works
 
 ```python
@@ -35,13 +57,25 @@ def verify_tika(args, ctx=None):
 Use the tool `add-s3` too, so the endpoint has both `ctx.S3_CLIENT` and `ctx.TIKA`:
 
 ```python
+import mimetypes
+
+def content_type(key, stored=None):
+    if stored in (None, "", "binary/octet-stream", "application/octet-stream"):
+        return mimetypes.guess_type(key)[0]
+    return stored
+
 def extract_from_s3(args, ctx=None):
     key = args.get("key", "")
     obj = ctx.S3_CLIENT.get_object(Bucket=ctx.S3_DATA, Key=key)
     data = obj["Body"].read()
-    text = ctx.TIKA.extract(data, obj.get("ContentType"))
+    text = ctx.TIKA.extract(data, content_type(key, obj.get("ContentType")))
     return {"key": key, "chars": len(text), "text": text[:2000]}
 ```
+
+S3 returns `binary/octet-stream` when no type was stored. Never pass that to Tika: `content_type` above handles it.
+When you upload a file to S3, set `ContentType` if `content_type(name)` is not `None`.
+
+If the extracted text is empty, do not index the document. Return the error `no text found in the document`.
 
 ## Extracting text from an uploaded file
 
@@ -68,6 +102,19 @@ def document_info(data, ctx):
         "author": meta.get("dc:creator"),
     }
 ```
+
+The title of a document is its own title, or the file name when it has none:
+
+```python
+def document_title(meta, key):
+    title = meta.get("dc:title") or ""
+    if isinstance(title, list):
+        title = title[0]
+    return (title.strip() or key.rsplit("/", 1)[-1])[:250]
+```
+
+Store the title with every chunk, and return that stored title everywhere. To list the documents, read Milvus: do not read S3 or call Tika.
+Keep the original file name in the S3 key, so uploading the same file again replaces the document.
 
 ## Splitting text into chunks
 
@@ -105,6 +152,7 @@ def create_collection(m, name="docs"):
     schema = m.create_schema(auto_id=True)
     schema.add_field("id", DataType.INT64, is_primary=True)
     schema.add_field("doc", DataType.VARCHAR, max_length=1024)
+    schema.add_field("title", DataType.VARCHAR, max_length=1024)
     schema.add_field("chunk", DataType.INT64)
     schema.add_field("text", DataType.VARCHAR, max_length=8192, enable_analyzer=True)
     schema.add_field("sparse", DataType.SPARSE_FLOAT_VECTOR)
@@ -116,15 +164,31 @@ def create_collection(m, name="docs"):
 ```
 
 Store the chunks of a document. Delete the old chunks first, so a re-import replaces them.
-Insert only `doc`, `chunk` and `text`: Milvus fills `sparse` itself.
+Insert only `doc`, `title`, `chunk` and `text`: Milvus fills `sparse` itself.
+Always build a filter with `json.dumps`, because a file name can contain quotes.
+Call `create_collection` before the first use, so the endpoint also works when setup has not run:
 
 ```python
-def index_document(ctx, key, text, name="docs"):
+import json
+
+def index_document(ctx, key, title, text, name="docs"):
     m = ctx.MILVUS
-    m.delete(name, filter=f'doc == "{key}"')
-    rows = [{"doc": key, "chunk": i, "text": c} for i, c in enumerate(chunk_text(text))]
+    create_collection(m, name)
+    m.delete(name, filter=f"doc == {json.dumps(key, ensure_ascii=False)}")
+    rows = [{"doc": key, "title": title, "chunk": i, "text": c} for i, c in enumerate(chunk_text(text))]
     m.insert(name, rows)
     return len(rows)
+```
+
+List the documents from their first chunk:
+
+```python
+def list_documents(ctx, name="docs"):
+    m = ctx.MILVUS
+    create_collection(m, name)
+    m.load_collection(name)
+    rows = m.query(name, filter="chunk == 0", output_fields=["doc", "title"], limit=16384)
+    return [{"doc": r["doc"], "title": r["title"]} for r in rows]
 ```
 
 Search with the plain question text:
@@ -132,10 +196,11 @@ Search with the plain question text:
 ```python
 def search_documents(ctx, question, limit=4, name="docs"):
     m = ctx.MILVUS
+    create_collection(m, name)
     m.load_collection(name)
     hits = m.search(name, data=[question], anns_field="sparse", limit=limit,
-                    output_fields=["doc", "text"], search_params={"metric_type": "BM25"})
-    return [{"doc": h["entity"]["doc"], "text": h["entity"]["text"], "score": h["distance"]} for h in hits[0]]
+                    output_fields=["doc", "title", "text"], search_params={"metric_type": "BM25"})
+    return [{"doc": h["entity"]["doc"], "title": h["entity"]["title"], "text": h["entity"]["text"], "score": h["distance"]} for h in hits[0]]
 ```
 
 To answer questions about the documents, put the search results in a system message before the user question and tell the model to cite them and to say when they do not contain the answer.
