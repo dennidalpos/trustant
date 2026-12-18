@@ -358,6 +358,7 @@
                         </svg>
                     </button>
                 </div>
+                <p id="uploadRagStatus" class="text-sm text-[color:var(--nu-success)] mb-3 hidden"></p>
                 <p id="copyFeedback" class="text-[color:var(--nu-success)] text-sm mb-2 hidden">Copied to clipboard!</p>
                 <button onclick="hideUploadModal()"
                     class="nu-btn nu-btn-primary">
@@ -1137,9 +1138,17 @@
                     const filePath = await response.text();
                     document.getElementById('uploadSpinner').classList.add('hidden');
                     document.getElementById('uploadedFilePath').value = filePath;
+                    const ragStatus = document.getElementById('uploadRagStatus');
+                    const indexed = response.headers.get('X-Trustant-RAG-Indexed') === 'true';
+                    ragStatus.textContent = indexed
+                        ? `Indexed for document retrieval (${response.headers.get('X-Trustant-RAG-Chunks') || '0'} text chunks).`
+                        : '';
+                    ragStatus.classList.toggle('hidden', !indexed);
                     document.getElementById('uploadResult').classList.remove('hidden');
                 } else {
-                    const errorText = await response.text();
+                    const body = await response.text();
+                    let errorText = body;
+                    try { errorText = JSON.parse(body).error || body; } catch (error) { /* plain text API error */ }
                     document.getElementById('uploadSpinner').classList.add('hidden');
                     document.getElementById('uploadErrorText').textContent = errorText || 'Upload failed';
                     document.getElementById('uploadError').classList.remove('hidden');
@@ -1155,6 +1164,7 @@
             document.getElementById('uploadSpinner').classList.remove('hidden');
             document.getElementById('uploadResult').classList.add('hidden');
             document.getElementById('uploadError').classList.add('hidden');
+            document.getElementById('uploadRagStatus').classList.add('hidden');
             document.getElementById('copyFeedback').classList.add('hidden');
             document.getElementById('uploadModal').classList.remove('hidden');
             document.getElementById('uploadModal').classList.add('flex');

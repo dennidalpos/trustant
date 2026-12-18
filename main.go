@@ -185,6 +185,8 @@ func main() {
 	http.HandleFunc("/api/repo", handleRepo)
 	http.HandleFunc("/api/starters", handleStarters)
 	http.HandleFunc("/api/upload", handleUpload)
+	http.HandleFunc("/api/rag/config/", handleRAGConfig)
+	http.HandleFunc("/api/rag/search", handleRAGSearchRoute)
 	http.HandleFunc("/api/launch/", handleLaunch)
 	http.HandleFunc("/api/launch", handleLaunch)
 	http.HandleFunc("/api/active-app", handleActiveApp)

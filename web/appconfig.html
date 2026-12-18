@@ -72,6 +72,21 @@
             </div>
         </div>
 
+        <section class="nu-card p-5 mb-4" aria-labelledby="ragSettingsTitle">
+            <h2 id="ragSettingsTitle" class="text-lg font-medium mb-2">Document retrieval (RAG)</h2>
+            <p class="text-sm text-[color:var(--nu-muted)] mb-4">
+                When enabled, new files uploaded from this app's Utils menu are stored privately for this app and indexed automatically. The app's chat can use them through the same-origin <code>/api/rag/search</code> route.
+            </p>
+            <label class="flex items-center gap-3 text-sm">
+                <input id="ragEnabled" type="checkbox" class="h-4 w-4">
+                <span>Enable automatic document indexing</span>
+            </label>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <button id="saveRagButton" onclick="saveRagConfiguration()" class="nu-btn nu-btn-secondary">Save retrieval settings</button>
+                <span id="ragSettingsStatus" class="text-sm text-[color:var(--nu-muted)]" role="status" aria-live="polite"></span>
+            </div>
+        </section>
+
         <!-- Actions -->
         <div class="flex gap-3">
             <button onclick="saveAppConfig()"
@@ -110,9 +125,39 @@
 
         async function loadAppConfig() {
             try {
-                await envTable.load();
+                await Promise.all([envTable.load(), loadRagConfiguration()]);
             } catch (e) {
                 showPageNotice('Failed to load config: ' + e.message, 'error');
+            }
+        }
+
+        async function loadRagConfiguration() {
+            const response = await fetch(`/api/rag/config/${encodeURIComponent(appName)}`);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || response.statusText);
+            document.getElementById('ragEnabled').checked = data.enabled === true;
+        }
+
+        async function saveRagConfiguration() {
+            const button = document.getElementById('saveRagButton');
+            const status = document.getElementById('ragSettingsStatus');
+            button.disabled = true;
+            status.textContent = 'Saving…';
+            try {
+                const response = await fetch(`/api/rag/config/${encodeURIComponent(appName)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: document.getElementById('ragEnabled').checked })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || response.statusText);
+                status.textContent = data.enabled
+                    ? 'Saved. New uploads will be indexed automatically.'
+                    : 'Saved. Automatic indexing is disabled; existing documents stay with the app until it is deleted.';
+            } catch (e) {
+                status.textContent = 'Could not save: ' + e.message;
+            } finally {
+                button.disabled = false;
             }
         }
 

@@ -18,6 +18,8 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,6 +33,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -819,6 +822,10 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 	} else {
 		log.Printf("Delete %s: keeping its OpenServerless user", req.Name)
 	}
+	if err := cleanupAppRAG(r.Context(), req.Name, deleteUser); err != nil {
+		fail(http.StatusBadGateway, "RAG cleanup failed. The application and its local data are available for retry.", err)
+		return
+	}
 
 	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
 	if err := os.RemoveAll(workbenchPath); err != nil {
@@ -847,6 +854,10 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusInternalServerError, "OpenServerless and workbench cleanup completed. Configuration cleanup failed. Retry deletion.", err)
 		return
 	}
+	if err := removeAppRAGFiles(req.Name); err != nil {
+		fail(http.StatusInternalServerError, "Application configuration cleanup completed. RAG file cleanup failed; retry application deletion.", err)
+		return
+	}
 	if err := os.RemoveAll(workspacePath); err != nil {
 		fail(http.StatusInternalServerError, "OpenServerless, workbench and configuration cleanup completed. Repository removal failed. Retry deletion.", err)
 		return
@@ -854,7 +865,7 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 
 	if !deleteUser {
 		writeJSON(w, map[string]string{"message": fmt.Sprintf(
-			"Application deleted. The OpenServerless user %s was kept, with its actions and data.", req.Name)})
+			"Application deleted. The OpenServerless user %s was kept, with its actions and data. Trustant-managed RAG documents and index were removed.", req.Name)})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -996,6 +1007,27 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
+	appConfig, err := loadTrustantConfig()
+	if err != nil {
+		http.Error(w, "Failed to load app configuration", http.StatusInternalServerError)
+		return
+	}
+	ragEnabled := appConfig.Apps[name] != nil && appConfig.Apps[name].RAGEnabled
+	if ragEnabled {
+		// Serialize app uploads with launch, deletion, and other service-session
+		// changes. Indexing uses the app's Milvus credentials in the shared ops
+		// session, so deletion must not race the upload or its cleanup.
+		unlock := lockRuntimeLifecycle("upload and index document for " + name)
+		defer unlock()
+		// Re-read after acquiring the lock: a concurrent RAG settings save may
+		// have disabled ingestion while this upload was waiting.
+		appConfig, err = loadTrustantConfig()
+		if err != nil {
+			http.Error(w, "Failed to load app configuration", http.StatusInternalServerError)
+			return
+		}
+		ragEnabled = appConfig.Apps[name] != nil && appConfig.Apps[name].RAGEnabled
+	}
 
 	// Check if workbench folder exists
 	workbenchPath := filepath.Join(WorkbenchDir, name)
@@ -1039,9 +1071,13 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer destFile.Close()
 
-	// Copy the uploaded file to the destination
+	// Copy the uploaded file to the destination.
 	if _, err := io.Copy(destFile, file); err != nil {
 		http.Error(w, "Failed to save uploaded file", http.StatusInternalServerError)
+		return
+	}
+	if err := destFile.Close(); err != nil {
+		http.Error(w, "Failed to finish saving uploaded file", http.StatusInternalServerError)
 		return
 	}
 
@@ -1052,6 +1088,30 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if ragEnabled {
+		// A document id follows the app's upload filename, whose existing
+		// semantics are overwrite-on-name. Re-uploading a changed file therefore
+		// replaces its indexed chunks instead of leaving stale versions behind.
+		key := sha256.Sum256([]byte(filename))
+		documentID := hex.EncodeToString(key[:])
+		if err := storeRAGOriginal(name, documentID, destPath); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{"error": "Upload saved, but private RAG storage failed: " + err.Error(), "path": absPath, "rag_enabled": true})
+			return
+		}
+		originalPath := filepath.Join(ragDataPath(name), "originals", documentID+".bin")
+		chunks, err := indexRAGUpload(r.Context(), name, filename, uploadContentType(filename, header.Header.Get("Content-Type")), documentID, originalPath)
+		if err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadGateway)
+			json.NewEncoder(w).Encode(map[string]any{"error": "Upload saved, but RAG indexing failed: " + err.Error(), "path": absPath, "rag_enabled": true, "indexed": false})
+			return
+		}
+		w.Header().Set("X-Trustant-RAG-Enabled", "true")
+		w.Header().Set("X-Trustant-RAG-Indexed", "true")
+		w.Header().Set("X-Trustant-RAG-Chunks", strconv.Itoa(chunks))
+	}
 	w.Header().Set("Content-Type", "text/plain")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(absPath))

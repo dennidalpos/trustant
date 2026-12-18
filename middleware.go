@@ -262,6 +262,11 @@ func hostnameMiddleware(next http.Handler) http.Handler {
 			if developmentApplicationHost(hostPart) {
 				app := hostPart
 				hostAuth.hostGate(app, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.URL.Path == "/api/rag/search" {
+						r = r.WithContext(context.WithValue(r.Context(), ragAppContextKey{}, app))
+						http.DefaultServeMux.ServeHTTP(w, r)
+						return
+					}
 					if !proxyDevelopmentApplication(w, r, app) {
 						w.WriteHeader(http.StatusBadGateway)
 					}
