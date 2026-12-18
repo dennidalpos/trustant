@@ -65,13 +65,6 @@ type ModelLimits struct {
 // AppConfig holds per-app configuration within trustant.json
 type AppConfig struct {
 	Password string `json:"password"`
-	// RAGEnabled makes uploads to this app enter its private document store and
-	// Milvus BM25 collection. It is app-specific; see spec/3-app.md.
-	RAGEnabled bool `json:"rag_enabled,omitempty"`
-	// RAGCollectionMayExist is internal cleanup state set before the first
-	// Milvus write, so app deletion can remove a collection even if local files
-	// were moved or lost after indexing.
-	RAGCollectionMayExist bool `json:"rag_collection_may_exist,omitempty"`
 	// Templates is the notebook/templates repository inherited from the
 	// application starter this app was created from. It overrides the global
 	// notebook.repository for this app only; empty means "use the global one".

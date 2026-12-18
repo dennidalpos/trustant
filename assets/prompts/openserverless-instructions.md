@@ -258,14 +258,6 @@ Choose the backend shape this way:
 - Use PostgreSQL for relational data.
 - Use Redis for cache, ephemeral state, and authenticated application sessions.
 - Use Milvus for vector search.
-- When Trustant's per-app Document retrieval (RAG) setting is enabled, use the
-  Trustant-managed uploaded documents through the same-origin `POST
-  /api/rag/search` route with `{ "question": "...", "limit": 4 }`. The response
-  contains `results` with `filename`, `chunk`, `text`, and `score`. Add retrieved
-  passages to the model context, cite the filename and chunk, and say when no
-  passage supports an answer. Do not copy uploaded originals into the app repo
-  or create a second index for this managed document set. A 409 response means
-  RAG is disabled for this app.
 - Never use MongoDB or any other document database. Store document/JSON data
   in PostgreSQL `JSONB` columns via `action-add-postgresql` / `ctx.POSTGRESQL`.
   Use Redis only for cache, sessions, queues, and simple key-value data. If the

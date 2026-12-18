@@ -241,21 +241,8 @@ return an array of
 - create the upload folder if necessary,
 - overwrite exiting files with the same name
 - return the complete absolute path of the uploaded file 200
-- when `apps.<name>.rag_enabled` is true, also keep a private original under
-  `<WorkspaceDir>/rag/<name>/originals/`, extract text through Tika, and index
-  overlapping chunks in that app's own Milvus BM25 collection; report success
-  with `X-Trustant-RAG-Indexed: true` and `X-Trustant-RAG-Chunks`
-- if private storage or indexing fails after the workbench copy was saved,
-  return a JSON error with the saved path and `indexed: false`; do not imply
-  that the upload itself was rolled back
-- use 502 when Tika or Milvus ingestion fails
+- a write error when closing the saved file is a 500 (not a 200 with a
+  truncated file)
 - 413 when the body exceeds the upload limit (512 MiB, also for a chunked body),
   400 for a malformed form, a missing field, an invalid name or a destination
   that is a symlink, 404 when the workbench does not exist, 500 for any other error
-
-RAG data stays outside the app checkout and is private to the Trustant workspace.
-Deleting the app drops only its Milvus collection when the OpenServerless user
-is retained, then removes its private RAG directory. If remote cleanup fails,
-app deletion stops and leaves local app data available for retry. Deleting the
-OpenServerless user removes its entire service namespace; Trustant keeps the
-private originals until that deletion succeeds.

@@ -1126,15 +1126,6 @@ The development values of the fixed `OPS_*` rows are ignored.
 
 Saves the development and production values to `apps.<name>.development` and `apps.<name>.production` in the workspace config, then regenerates the workbench `.env` and `.env.production` files.
 
-## Per-app document retrieval (RAG)
-
-`GET /api/rag/config/<name>` returns `{ "enabled": boolean }`.
-`POST /api/rag/config/<name>` accepts `{ "enabled": boolean }` and stores it
-as `apps.<name>.rag_enabled` in the workspace `trustant.json`. The setting is
-independent of development and production environment variables. Existing
-documents stay in private per-app storage when indexing is disabled; deleting
-the app removes that storage and its Milvus collection.
-
 # Configuration UI (configure.html)
 
 ## Entry point

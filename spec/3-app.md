@@ -397,30 +397,7 @@ Show ok or error result. After a successful revert, refresh the git status.
 
 The **Upload** entry in the Utils pulldown lets the user select a file to upload and then invokes `POST /api/upload`, passing the current `<name>` and the uploaded file.
 
-It expects the backend to return a full path name; show the uploaded file in a popup allowing the user to copy the filename to the clipboard before closing. If app RAG is enabled, show the indexed chunk count from `X-Trustant-RAG-Chunks`. If ingestion fails after upload, show the backend error and explain that the workbench copy was saved.
-
-## App document retrieval
-
-The per-app **Document retrieval (RAG)** setting on `appconfig.html` controls
-automatic indexing. When enabled, `POST /api/upload` stores a private original
-under `<WorkspaceDir>/rag/<app>/`, extracts it with the configured Tika server,
-and indexes 1000-character chunks with 150-character overlap in an app-specific
-Milvus BM25 collection. A disabled app keeps the normal workbench upload flow
-and does not call Tika or Milvus.
-
-An app's frontend can query the current app's documents through its same-origin
-`POST /api/rag/search` route with `{"question":"...","limit":4}`. The
-response is `{ "results": [{ "document", "filename", "chunk", "text",
-"score" }] }`; `limit` defaults to 4 and is capped at 8. The route is host-gated
-like the app preview, returns 409 when RAG is disabled, and only searches that
-app's collection. Chat apps should put the returned passages into model context,
-cite `filename` and `chunk`, and say when no passage supports an answer.
-
-`POST /api/rag/config/<app>` with `{"enabled":true|false}` changes the setting.
-Disabling stops new indexing and retrieval but keeps prior app documents; app
-deletion removes them and drops the app's collection, including when its
-OpenServerless user is retained. The Tika server endpoint defaults to
-`http://tika:9998/tika` and can be overridden with `TRUSTANT_TIKA_URL`.
+It expects the backend to return a full path name; show the uploaded file in a popup allowing the user to copy the filename to the clipboard before closing.
 
 # Query & Route
 

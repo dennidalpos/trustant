@@ -176,14 +176,6 @@ must not contain `#--param OPS_APIHOST "$OPS_APIHOST"`, use
 uses relative `/api/my/...` URLs; server-side action logic uses generated
 service bindings directly.
 
-When Trustant's per-app Document retrieval (RAG) setting is enabled, the app's
-same-origin `POST /api/rag/search` route searches uploaded documents. Send
-`{"question":"...","limit":4}` and use returned `filename`, `chunk`, and
-`text` passages as model context; cite those sources and say when none supports
-the answer. A 409 response means the app owner has not enabled RAG. Do not copy
-the managed originals into the application repository or build a duplicate
-index for them.
-
 Persist only the opaque Redis session token as authoritative browser state. On a
 full reload, keep an explicit auth loading state and validate that token through
 a backend `me`/session endpoint before protected routes render. The backend
