@@ -16,9 +16,11 @@
 package main
 
 import (
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -27,6 +29,47 @@ import (
 	"regexp"
 	"strings"
 )
+
+// defaultOpsSkills is the built-in OPS_SKILLS source.
+const defaultOpsSkills = "trustable-ai/skills"
+
+// bundledSkills is the vendored copy of defaultOpsSkills kept in skills/.
+// WHY: the upstream repository lacks the skills Trustant added (use-tika with
+// the Milvus document RAG recipe, use-imap, use-database), so cloning it would
+// leave apps without them. Embedding also keeps the default install offline and
+// works in the image, which does not ship the skills/ folder.
+//
+//go:embed all:skills
+var bundledSkills embed.FS
+
+// usesBundledSkills reports whether repo is the built-in default, which is
+// installed from bundledSkills instead of being cloned.
+func usesBundledSkills(repo string) bool {
+	return strings.EqualFold(repo, defaultOpsSkills)
+}
+
+// writeBundledSkills copies bundledSkills into dir/skills.
+func writeBundledSkills(dir string) error {
+	root, err := fs.Sub(bundledSkills, "skills")
+	if err != nil {
+		return err
+	}
+	dest := filepath.Join(dir, "skills")
+	return fs.WalkDir(root, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dest, filepath.FromSlash(path))
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := fs.ReadFile(root, path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
+}
 
 // SkillInfo represents a single skill parsed from SKILL.md
 type SkillInfo struct {
@@ -109,7 +152,8 @@ func runSkillsClone(dir, repoURL string) ([]byte, error) {
 	return cmd.CombinedOutput()
 }
 
-// setupSkills clones the skills repo into .agents/skills for an app.
+// setupSkills installs the skills into .agents/skills for an app: the bundled
+// copy for the default source, otherwise a clone of the configured repo.
 // confirmedSource is the non-default source the user explicitly approved, or
 // empty. Returns an error if the source is not permitted or the clone fails.
 func setupSkills(appName, confirmedSource string) error {
@@ -137,9 +181,16 @@ func setupSkills(appName, confirmedSource string) error {
 	clonedDir := filepath.Join(tempDir, "skills")
 
 	cloned := false
+	if usesBundledSkills(repo) {
+		log.Printf("Installing the bundled skills (%s)...", repo)
+		if err := writeBundledSkills(tempDir); err != nil {
+			return fmt.Errorf("failed to copy the bundled skills: %w", err)
+		}
+		cloned = true
+	}
 	homeDir, _ := os.UserHomeDir()
 	sshKeyPath := filepath.Join(homeDir, ".ssh", "id_ed25519")
-	if _, err := os.Stat(sshKeyPath); err == nil {
+	if _, err := os.Stat(sshKeyPath); err == nil && !cloned {
 		repoURL := fmt.Sprintf("git@github.com:%s.git", repo)
 		log.Printf("Cloning skills from %s (SSH)...", repoURL)
 		output, err := runSkillsClone(tempDir, repoURL)

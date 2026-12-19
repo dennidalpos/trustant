@@ -322,6 +322,12 @@ Choose the backend shape this way:
 - Use PostgreSQL for relational data.
 - Use Redis for cache, ephemeral state, and authenticated application sessions.
 - Use Milvus for vector search.
+- For search or question answering over uploaded documents (document RAG),
+  extract the text with `action-add-tika` and index the chunks in Milvus with
+  `action-add-milvus` (BM25 full-text search, no embedding model needed),
+  following the `use-tika` skill in `.agents/skills` (`index_document`,
+  `list_documents`, `search_documents`). Keep the original files in S3. Do not
+  build document search on PostgreSQL full-text search or `LIKE` queries.
 - Never use MongoDB or any other document database. Store document/JSON data
   in PostgreSQL `JSONB` columns via `action-add-postgresql` / `ctx.POSTGRESQL`.
   Use Redis only for cache, sessions, queues, and simple key-value data. If the

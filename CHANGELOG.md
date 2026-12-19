@@ -64,6 +64,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- Apps get their skills from the copy bundled with Trustant when `OPS_SKILLS`
+  is the default `trustable-ai/skills`, instead of cloning that repository,
+  which lacks `use-tika`, `use-imap` and `use-database`; other sources are
+  still cloned. Existing apps receive them with "Update Skills to Latest".
+  The assistant instructions now build document search on Tika and Milvus
+  BM25 (the `use-tika` recipe) instead of PostgreSQL full-text search.
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp
   2.16.1, Go 1.27.5, `coder/websocket` 1.8.16, Ollama 0.40.22, GitHub CLI
   2.107.0, uv 0.13.16, mcp-s3 1.5.1, ACP SDK 2.15.0,

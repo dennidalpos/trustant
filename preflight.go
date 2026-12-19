@@ -109,7 +109,7 @@ func loadEnv() error {
 	EnableLicense = envFlag("ENABLE_LICENSE", true)
 	EnableRegolo = envFlag("ENABLE_REGOLO", false)
 	if OpsSkills == "" {
-		OpsSkills = "trustable-ai/skills"
+		OpsSkills = defaultOpsSkills
 		os.Setenv("OPS_SKILLS", OpsSkills)
 	}
 	if WorkspaceDir == "" {

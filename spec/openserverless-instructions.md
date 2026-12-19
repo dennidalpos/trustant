@@ -270,6 +270,9 @@ The guidance must tell assistants how to choose the backend shape:
 - use PostgreSQL for relational data;
 - use Redis for cache, ephemeral state, and authenticated app sessions;
 - use Milvus for vector search;
+- build document search/question answering (document RAG) with Tika for
+  extraction and Milvus BM25 for the index, following the `use-tika` skill,
+  with originals in S3; never on PostgreSQL full-text search or `LIKE`;
 - never use MongoDB or any document database (issue #230): document/JSON data
   goes to PostgreSQL `JSONB` via `action-add-postgresql` / `ctx.POSTGRESQL`;
   Redis only for cache, sessions, queues and simple key-value data; if the user

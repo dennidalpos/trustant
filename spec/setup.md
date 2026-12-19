@@ -456,7 +456,7 @@ Note (no action needed): per-app `AGENTS.md`, `.openserverless-contract.md`,
 and `.mcp.json` are written at launch by the Go binary, which also links
 `CLAUDE.md` to `AGENTS.md` and `.claude` to `.agents`. There is no
 project-local `opencode.md`. Skills come from
-OPS_SKILLS (default `trustable-ai/skills`) cloned at launch by `skills.go`;
+OPS_SKILLS (default `trustable-ai/skills`, installed at launch by `skills.go` from the bundled `skills/` copy; other sources are cloned);
 setup does nothing for these, but they are covered when an app is launched.
 
 ## Upstream Pi setup contract (#71)

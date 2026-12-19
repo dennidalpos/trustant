@@ -147,10 +147,12 @@ func TestSkillsUpdateRequiresConfirmationForUnlistedSource(t *testing.T) {
 }
 
 // skillsRepoTestApp is an app on a branch that is not main, with installed
-// skills and a bare origin. GitHub URLs resolve to local repositories.
+// skills and a bare origin. GitHub URLs resolve to local repositories, so a
+// clone never reaches the network.
 func skillsRepoTestApp(t *testing.T) (workbench, origin, github string) {
 	t.Helper()
-	setSkillsTestEnv(t, "trustable-ai/skills", "")
+	// Not the built-in default, which is installed from the bundled copy.
+	setSkillsTestEnv(t, "acme/skills", "")
 	// Without an SSH key the HTTPS URL is the only one tried.
 	t.Setenv("HOME", t.TempDir())
 	github = t.TempDir()
@@ -195,7 +197,7 @@ func TestSkillsUpdateKeepsInstalledSkillsWhenCloneFails(t *testing.T) {
 
 func TestSkillsUpdateReplacesSkillsAndPushesCurrentBranch(t *testing.T) {
 	workbench, origin, github := skillsRepoTestApp(t)
-	source := filepath.Join(github, "trustable-ai", "skills.git")
+	source := filepath.Join(github, "acme", "skills.git")
 	if err := os.MkdirAll(source, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -218,5 +220,53 @@ func TestSkillsUpdateReplacesSkillsAndPushesCurrentBranch(t *testing.T) {
 	}
 	if got, want := gitT(t, origin, "rev-parse", "trunk"), gitT(t, workbench, "rev-parse", "HEAD"); got != want {
 		t.Fatalf("origin trunk = %s, want the skills commit %s", got, want)
+	}
+}
+
+func TestSkillsUpdateInstallsBundledSkillsForTheDefaultSource(t *testing.T) {
+	workbench, origin, _ := skillsRepoTestApp(t) // GitHub has no repository: a clone would fail
+	OpsSkills = defaultOpsSkills
+
+	if rec := updateSkills("demoapp1"); rec.Code != http.StatusOK {
+		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+	}
+	skills := filepath.Join(workbench, ".agents", "skills")
+	for _, name := range []string{"use-tika", "use-imap", "use-database", "use-postgresql"} {
+		want, err := os.ReadFile(filepath.Join("skills", name, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join(skills, name, "SKILL.md"))
+		if err != nil || string(got) != string(want) {
+			t.Fatalf("%s: installed copy differs from skills/ (err %v)", name, err)
+		}
+	}
+	for _, name := range []string{"LICENSE", ".gitattributes"} {
+		if _, err := os.Stat(filepath.Join(skills, name)); err != nil {
+			t.Fatalf("%s of the bundled skills missing: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(skills, "old")); !os.IsNotExist(err) {
+		t.Fatalf("old skills still present: %v", err)
+	}
+	if got, want := gitT(t, origin, "rev-parse", "trunk"), gitT(t, workbench, "rev-parse", "HEAD"); got != want {
+		t.Fatalf("origin trunk = %s, want the skills commit %s", got, want)
+	}
+}
+
+func TestBundledSkillsMatchTheVendoredFolder(t *testing.T) {
+	var vendored []string
+	if err := filepath.WalkDir("skills", func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			vendored = append(vendored, filepath.ToSlash(path))
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range vendored {
+		if _, err := bundledSkills.ReadFile(path); err != nil {
+			t.Errorf("%s is not embedded: %v", path, err)
+		}
 	}
 }

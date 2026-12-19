@@ -20,7 +20,8 @@ Pi share one set.
 1. Determine the skills repo: read `OPS_SKILLS` from `.env.production` if available and not empty, otherwise from `.env`, otherwise fall back to the global `OpsSkills` default (`trustable-ai/skills`)
 2. Create a temporary directory under the workbench root; the clone happens there
 2a. Check the source. The per-app `.env` files are writable by the agent, so a changed `OPS_SKILLS` would otherwise make Trustant clone arbitrary repositories whose content becomes agent instructions. The value must match `owner/name`. It is accepted without confirmation only when it equals the global `OpsSkills` default or is listed in the server-side `OPS_SKILLS_ALLOWED` environment variable (comma-separated `owner/name`; app `.env` files cannot extend it). Any other source needs explicit confirmation: the launch-time setup skips it (logged), and `POST /api/skills/<name>/update` refuses with `409` until the request carries `{"confirm_source": "<owner/name>"}` matching the configured source. The check runs before anything is cloned or replaced.
-3. `git clone <repo> skills` — try SSH first (`git@github.com:<repo>.git` with `GIT_SSH_COMMAND` using the ed25519 key and `StrictHostKeyChecking=accept-new` with a dedicated known-hosts file, see `gitSSHCommand`). If SSH fails, clean up and fall back to HTTPS (`https://github.com/<repo>.git`). This is the same pattern used by repo cloning.
+3. If the repo is the built-in default `trustable-ai/skills`, copy the bundled skills instead of cloning: the vendored [skills/](../skills/) folder is embedded in the binary (`bundledSkills` in `skills.go`). The upstream repository lacks the skills Trustant added (`use-tika` with the Milvus document RAG recipe, `use-imap`, `use-database`), and the image does not ship `skills/`, so the default install is offline and always matches this repository's copy. Any other source is cloned:
+   `git clone <repo> skills` — try SSH first (`git@github.com:<repo>.git` with `GIT_SSH_COMMAND` using the ed25519 key and `StrictHostKeyChecking=accept-new` with a dedicated known-hosts file, see `gitSSHCommand`). If SSH fails, clean up and fall back to HTTPS (`https://github.com/<repo>.git`). This is the same pattern used by repo cloning.
 4. Remove `skills/.git`, then move the clone to `.agents/skills`, replacing what is there. Until this step the installed skills are untouched, so a failed clone loses nothing
 5. `git add .agents/skills`
 6. `git commit -m "added skills"`
@@ -40,7 +41,7 @@ Returns the list of skills and the source repo.
 
 ## POST /api/skills/\<name\>/update
 
-Re-clones the skills and replaces the installed ones; they stay in place if the clone fails. Optional JSON body `{"confirm_source": "<owner/name>"}` approves a source that is not allow-listed; otherwise such a source returns `409` `{"error": "...", "source": "<owner/name>", "requires_confirmation": true}` and nothing is removed. An invalid `OPS_SKILLS` value returns `400`. The UI shows a confirmation naming the source and retries with `confirm_source` on accept.
+Re-installs the skills (bundled copy for the default source, otherwise a fresh clone) and replaces the installed ones; they stay in place if the clone fails. Optional JSON body `{"confirm_source": "<owner/name>"}` approves a source that is not allow-listed; otherwise such a source returns `409` `{"error": "...", "source": "<owner/name>", "requires_confirmation": true}` and nothing is removed. An invalid `OPS_SKILLS` value returns `400`. The UI shows a confirmation naming the source and retries with `confirm_source` on accept.
 
 1. Check the source (see 2a above)
 2. Re-run the "adding the skills" process
