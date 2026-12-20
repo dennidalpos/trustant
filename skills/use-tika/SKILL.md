@@ -118,11 +118,24 @@ Keep the original file name in the S3 key, so uploading the same file again repl
 
 ## Splitting text into chunks
 
-Before storing text for search, split it into chunks of about 1000 characters with a small overlap:
+Before storing text for search, split it into chunks of about 1000 characters with a small overlap. Join the wrapped lines of a paragraph, but keep headings and paragraphs on lines of their own:
 
 ```python
+import re
+
+def join_lines(text):
+    lines, joinable = [], False
+    for line in (" ".join(raw.split()) for raw in text.splitlines()):
+        # A short line before a capital letter is a heading, not a wrapped line.
+        if joinable and line and not (len(lines[-1].split()) <= 6 and re.match(r"[^\W\d_a-zà-ÿ]", line)):
+            lines[-1] += " " + line
+        elif line:
+            lines.append(line)
+        joinable = bool(line)
+    return "\n".join(lines)
+
 def chunk_text(text, size=1000, overlap=150):
-    text = " ".join(text.split())
+    text = join_lines(text)
     chunks = []
     start = 0
     while start < len(text):
@@ -210,33 +223,47 @@ To answer questions about the documents with an LLM, put the search results in a
 Build the answer from sentences of the search results. Take a sentence only when it covers a question term that no chosen sentence covers yet: a question with two parts gets both answers, and unrelated sentences stay out. Every sentence carries the number of its own citation:
 
 ```python
+import os
 import re
 import unicodedata
 
 # Words that carry no topic. Write them in the languages of the documents.
 STOP_WORDS = """what when where which whose does have with from that this there about
-quale quali quanto quanta quanti quante quando dove come cosa sono della delle dello degli
+qual quale quali quanto quanta quanti quante quando dove come cosa sono della delle dello degli
 dalla dalle nella nelle sulla sulle alla alle allo agli questo questa essere viene""".split()
 
 def terms(text):
     plain = unicodedata.normalize("NFKD", text.lower())
     plain = "".join(c for c in plain if not unicodedata.combining(c))
-    # The first 4 letters match most inflected forms: "durata" and "dura".
-    return {w[:4] for w in re.findall(r"\w+", plain) if len(w) > 3 and w not in STOP_WORDS}
+    return {w for w in re.findall(r"\w+", plain) if len(w) > 3 and w not in STOP_WORDS}
+
+def same_term(a, b):
+    # Inflected forms share their start and differ only in a short ending:
+    # "durata" and "dura" match, "internazionale" and "interno" do not.
+    shared = len(os.path.commonprefix([a, b]))
+    return shared >= 4 and max(len(a), len(b)) - shared <= 4
+
+def covered(wanted, sentence):
+    found = terms(sentence)
+    return {w for w in wanted if any(same_term(w, f) for f in found)}
+
+def is_sentence(text):
+    # A few words without a number or final punctuation are a heading.
+    size = len(text.split())
+    return size > 6 or (size > 3 and bool(re.search(r"\d|[.!?]$", text)))
 
 def extract_answer(question, hits, limit=4):
-    # Three words or fewer are headings, not answers.
     sentences = [(s.strip(), h) for h in hits
-                 for s in re.split(r"(?<=[.!?])\s+(?=[^\W\d_a-zà-ÿ])", h["text"]) if len(s.split()) > 3]
+                 for s in re.split(r"\n|(?<=[.!?])\s+(?=[^\W\d_a-zà-ÿ])", h["text"]) if is_sentence(s.strip())]
     missing = terms(question)
     parts, citations = [], []
     while missing and len(parts) < limit:
         # max keeps the first of equals, so the best search result wins.
-        best = max(sentences, key=lambda s: len(missing & terms(s[0])), default=None)
-        if best is None or not missing & terms(best[0]):
+        best = max(sentences, key=lambda s: len(covered(missing, s[0])), default=None)
+        if best is None or not covered(missing, best[0]):
             break
         sentence, hit = best
-        missing -= terms(sentence)
+        missing -= covered(missing, sentence)
         if hit not in citations:
             citations.append(hit)
         parts.append(f"{sentence} [{citations.index(hit) + 1}]")
@@ -245,4 +272,4 @@ def extract_answer(question, hits, limit=4):
                           for i, h in enumerate(citations, 1)]}
 ```
 
-Call it with the result of `search_documents`. Show every citation with its number, title and text. When `answer` is empty, say that the documents do not contain the answer: never show the search results as an answer.
+Call it with the result of `search_documents`. Show every citation with its number, title and text. When `answer` is empty, say that the documents do not contain the answer: never show the search results as an answer. The match is on words, not on meaning: a question about a missing detail of a topic in the documents still gets the sentence on that topic, so always show the citations next to the answer.
