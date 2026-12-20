@@ -219,6 +219,22 @@ func actionSourceTimes(root string) map[string]time.Time {
 // action OpenServerless did not accept (oplugins/ide/deploy/deploy.js).
 func opsRefused(output string) bool { return strings.Contains(output, "❌") }
 
+// refusedActions returns, from such an output, every refusal with the few lines
+// before it, where OpenServerless gives the reason. The frontend build that
+// follows can be much longer.
+func refusedActions(output string) string {
+	const before = 4
+	lines := strings.Split(strings.TrimSpace(output), "\n")
+	kept, next := []string{}, 0
+	for i, line := range lines {
+		if opsRefused(line) {
+			kept = append(kept, lines[max(next, i-before):i+1]...)
+			next = i + 1
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
 // runDeploy runs `ops ide deploy` with one argument in the workbench at root.
 // Callers hold the runtime lifecycle lock, with the development session of the
 // app open and the watcher of the app in Edit paused.

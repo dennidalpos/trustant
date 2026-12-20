@@ -381,12 +381,9 @@ func registerMCPLifecycleTools(server *mcp.Server) {
 			if err != nil {
 				return nil, err
 			}
-			answer, deployed, output := commitAndDeploy(root, app, message)
+			answer, deployed := commitAndDeploy(root, app, message)
 			if problem := answer["error"]; problem != "" {
 				return nil, errors.New(problem)
-			}
-			if opsRefused(output) {
-				return nil, errors.New("the changes are saved, but not every function was deployed:\n" + tailLines(output, 30))
 			}
 			if deployed {
 				mcpDeploys.recordAll(app, root)

@@ -923,8 +923,9 @@
                 } else {
                     document.getElementById('saveResultText').textContent = data.message || 'Committed successfully';
                     document.getElementById('saveResultText').className = 'mb-4 text-[color:var(--nu-success)]' + saveBaseClasses;
-                    refreshGitStatus();
                 }
+                // Also after an error: a failed deploy comes after the commit.
+                refreshGitStatus();
                 document.getElementById('saveResult').classList.remove('hidden');
             } catch (error) {
                 document.getElementById('saveSpinner').classList.add('hidden');

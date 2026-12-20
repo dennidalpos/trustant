@@ -115,7 +115,8 @@ Execute the following git commands in sequence:
    ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)); a failure is
    reported after the commit is safe, and nothing is deployed
 6. `ops ide clean` to clean the IDE state
-7. `ops ide deploy` to deploy updated code
+7. `ops ide deploy` to deploy updated code. It exits with 0 when OpenServerless refuses a
+   function: `❌` in its output is an error, which names those functions with the reason
 8. restart the watcher and the preview, which steps 6 and 7 terminate, also when one
    of them fails ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit))
 

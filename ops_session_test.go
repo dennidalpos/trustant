@@ -328,6 +328,27 @@ func TestGitSaveKeepsTheCommitWhenTheLoginFails(t *testing.T) {
 	}
 }
 
+// `ops ide deploy` exits with 0 when OpenServerless refuses a function.
+func TestGitSaveReportsRefusedFunctions(t *testing.T) {
+	installFakeOpsSession(t)
+	bare, workbench := makeSavedApp(t, "demoapp")
+	setDevelopmentSession(t, "demoapp")
+	writeTestFile(t, filepath.Join(workbench, "README.md"), "changed\n")
+	t.Setenv("DEPLOY_HOOK", "seq 100 120; echo 'error: bad runtime'; echo '❌ cannot deploy packages/v1/a.py'; seq 200 260")
+	rec := postJSON(handleGitSave, `{"name":"demoapp"}`)
+	var payload map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body, err)
+	}
+	const want = "the changes are saved, but not every function was deployed:\n118\n119\n120\nerror: bad runtime\n❌ cannot deploy packages/v1/a.py"
+	if payload["error"] != want || payload["message"] != "" {
+		t.Fatalf("save = %q", payload)
+	}
+	if got := strings.TrimSpace(gitRun(t, bare, "show", "main:README.md")); got != "changed" {
+		t.Fatalf("the repository holds %q", got)
+	}
+}
+
 // The bare branch may hold commits the workbench has never fetched.
 func TestWorkbenchAheadWithADivergedRepository(t *testing.T) {
 	installFakeOpsSession(t)
