@@ -234,3 +234,41 @@ func TestDiscoverModelsReturnsProviderLimits(t *testing.T) {
 		t.Fatalf("Ollama limits = %v", limits)
 	}
 }
+
+func TestRefuseLinkLocal(t *testing.T) {
+	for address, refused := range map[string]bool{
+		"169.254.169.254:80":          true,
+		"[::ffff:169.254.169.254]:80": true,
+		"[fe80::1%eth0]:80":           true,
+		"[ff02::1]:80":                true,
+		"127.0.0.1:11434":             false,
+		"192.168.1.20:11434":          false,
+		"[2001:db8::1]:443":           false,
+	} {
+		if err := refuseLinkLocal("tcp", address, nil); (err != nil) != refused {
+			t.Errorf("refuseLinkLocal(%s) = %v, want refused = %v", address, err, refused)
+		}
+	}
+}
+
+// A provider on an allowed address must not lead the proxy to a link-local one.
+func TestDiscoverModelsRefusesLinkLocalAddresses(t *testing.T) {
+	origWorkspace := WorkspaceDir
+	WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	redirect := httptest.NewServer(http.RedirectHandler("http://169.254.169.254/latest/meta-data/", http.StatusFound))
+	defer redirect.Close()
+
+	for baseURL, wantCode := range map[string]int{
+		redirect.URL + "/v1":          http.StatusBadGateway,
+		"http://169.254.169.254/v1":   http.StatusBadRequest,
+		"http://[fe80::1%25lo]:80/v1": http.StatusBadGateway,
+	} {
+		rec := httptest.NewRecorder()
+		handleDiscoverModels(rec, httptest.NewRequest(http.MethodPost, "/api/discover-models",
+			strings.NewReader(`{"base_url":"`+baseURL+`"}`)))
+		if rec.Code != wantCode || !strings.Contains(rec.Body.String(), "link-local") {
+			t.Errorf("%s: %d %s, want %d and the link-local reason", baseURL, rec.Code, rec.Body, wantCode)
+		}
+	}
+}

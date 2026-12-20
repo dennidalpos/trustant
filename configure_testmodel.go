@@ -23,12 +23,14 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -323,6 +325,27 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
+// discoverTransport carries the requests of handleDiscoverModels and refuses
+// link-local addresses when it connects, so a host name that resolves to one and
+// a redirect to one are covered too, not only an address written in the URL.
+var discoverTransport = func() *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: 5 * time.Second, Control: refuseLinkLocal}).DialContext
+	return transport
+}()
+
+// refuseLinkLocal is a net.Dialer Control: address is the resolved IP and port.
+func refuseLinkLocal(_, address string, _ syscall.RawConn) error {
+	target, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return fmt.Errorf("unexpected address %q: %w", address, err)
+	}
+	if ip := target.Addr().Unmap(); ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		return errors.New("link-local addresses are not allowed")
+	}
+	return nil
+}
+
 // handleDiscoverModels proxies GET <base_url>/models against any
 // OpenAI-compatible provider so the browser can list available models without
 // CORS or mixed-content issues. Body shape: {"base_url": "...", "api_key": "..."}.
@@ -392,6 +415,7 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Never let this proxy reach link-local addresses (cloud metadata services).
+	// This answers early for an address in the URL; discoverTransport enforces it.
 	if ip := net.ParseIP(parsed.Hostname()); ip != nil && (ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()) {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must not point to a link-local address"})
@@ -417,7 +441,7 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 	target := baseURL + "/models"
 	apiKey := strings.TrimSpace(req.APIKey)
 	log.Printf("discover-models: GET %s", target)
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := &http.Client{Timeout: 5 * time.Second, Transport: discoverTransport}
 	httpReq, err := http.NewRequest(http.MethodGet, target, nil)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -483,7 +507,7 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 	// (its /api/tags answers), read each model's trained context from /api/show.
 	if len(limits) == 0 && len(names) > 0 && strings.HasSuffix(baseURL, "/v1") {
 		root := strings.TrimSuffix(baseURL, "/v1")
-		probe := &http.Client{Timeout: 5 * time.Second}
+		probe := &http.Client{Timeout: 5 * time.Second, Transport: discoverTransport}
 		if _, err := ollamaModelNames(root, probe); err == nil {
 			for name, n := range ollamaContextLengths(root, names, apiKey, probe) {
 				limits[name] = map[string]int{"maxToken": n}

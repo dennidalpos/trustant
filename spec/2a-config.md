@@ -430,7 +430,7 @@ Request body (JSON):
 { "base_url": "http://<host>:<port>/v1", "api_key": "..." }
 ```
 
-- `base_url` — required. Must be a parseable URL. When the in-progress config indicates Ollama mode (`provider == "ollama"` on the saved config), the host must NOT be `127.0.0.1` / `localhost` — rejected with HTTP 400 because Trustant runs inside a VM and a loopback there is not the user's loopback. A saved instance (`instance_id`) is exempt. For non-Ollama providers any host is accepted.
+- `base_url` — required. Must be a parseable URL. When the in-progress config indicates Ollama mode (`provider == "ollama"` on the saved config), the host must NOT be `127.0.0.1` / `localhost` — rejected with HTTP 400 because Trustant runs inside a VM and a loopback there is not the user's loopback. A saved instance (`instance_id`) is exempt. For non-Ollama providers any host is accepted, except link-local addresses (cloud metadata services): one written in the URL gets HTTP 400, and the connection itself is refused with HTTP 502 when a host name resolves to one or a redirect points to one.
 - `api_key` — optional. If non-empty and not the literal string `"dummy"`, the backend sends `Authorization: Bearer <api_key>` on the upstream request. Otherwise no auth header is sent (matches the current Ollama-on-LAN behavior).
 
 Backend behavior:
