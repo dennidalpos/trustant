@@ -119,15 +119,29 @@ func runTestModel(cfg *trustantConfig) testModelResult {
 	// or a stray word while still failing on refusals and empty completions.
 	var completion struct {
 		Choices []struct {
-			Message struct {
+			// any: these only explain an empty reply, so an unusual type in
+			// them must not fail the decoding of a model that answered.
+			FinishReason any `json:"finish_reason"`
+			Message      struct {
 				Content string `json:"content"`
+				// Providers return the reasoning text under either name.
+				Reasoning        any `json:"reasoning"`
+				ReasoningContent any `json:"reasoning_content"`
 			} `json:"message"`
 		} `json:"choices"`
 	}
 	if err := json.Unmarshal(body, &completion); err != nil || len(completion.Choices) == 0 {
 		return testModelResult{Warning: "model did not confirm: " + truncateForWarning(bodyStr)}
 	}
-	content := strings.TrimSpace(completion.Choices[0].Message.Content)
+	choice := completion.Choices[0]
+	content := strings.TrimSpace(choice.Message.Content)
+	if content == "" {
+		finishReason, _ := choice.FinishReason.(string)
+		reasoning, _ := choice.Message.Reasoning.(string)
+		reasoningContent, _ := choice.Message.ReasoningContent.(string)
+		hasReasoning := strings.TrimSpace(reasoning+reasoningContent) != ""
+		return testModelResult{Warning: emptyReplyWarning(finishReason, hasReasoning)}
+	}
 	if !strings.Contains(strings.ToLower(content), "ok") {
 		return testModelResult{Warning: "model did not confirm: " + truncateForWarning(content)}
 	}
@@ -142,6 +156,19 @@ func privateModelProbeError(err error, timeout time.Duration, fallback string) s
 		return fmt.Sprintf("The Private AI connection test timed out (limit: %g seconds). The model may still be loading. Try again.", timeout.Seconds())
 	}
 	return fallback + ": " + err.Error()
+}
+
+// emptyReplyWarning explains a completion without content. Reasoning alone is
+// not a confirmation: the coding session needs the reply itself.
+func emptyReplyWarning(finishReason string, hasReasoning bool) string {
+	warning := "model did not confirm: the reply is empty"
+	if hasReasoning {
+		warning += ", only reasoning text was returned"
+	}
+	if finishReason = truncateForWarning(finishReason); finishReason != "" {
+		warning += " (finish_reason: " + finishReason + ")"
+	}
+	return warning
 }
 
 // truncateForWarning keeps a failed probe's reply short enough to render in the

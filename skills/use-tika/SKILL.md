@@ -203,4 +203,46 @@ def search_documents(ctx, question, limit=4, name="docs"):
     return [{"doc": h["entity"]["doc"], "title": h["entity"]["title"], "text": h["entity"]["text"], "score": h["distance"]} for h in hits[0]]
 ```
 
-To answer questions about the documents, put the search results in a system message before the user question and tell the model to cite them and to say when they do not contain the answer.
+To answer questions about the documents with an LLM, put the search results in a system message before the user question and tell the model to cite them and to say when they do not contain the answer.
+
+## Answering without an LLM
+
+Build the answer from sentences of the search results. Take a sentence only when it covers a question term that no chosen sentence covers yet: a question with two parts gets both answers, and unrelated sentences stay out. Every sentence carries the number of its own citation:
+
+```python
+import re
+import unicodedata
+
+# Words that carry no topic. Write them in the languages of the documents.
+STOP_WORDS = """what when where which whose does have with from that this there about
+quale quali quanto quanta quanti quante quando dove come cosa sono della delle dello degli
+dalla dalle nella nelle sulla sulle alla alle allo agli questo questa essere viene""".split()
+
+def terms(text):
+    plain = unicodedata.normalize("NFKD", text.lower())
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    # The first 4 letters match most inflected forms: "durata" and "dura".
+    return {w[:4] for w in re.findall(r"\w+", plain) if len(w) > 3 and w not in STOP_WORDS}
+
+def extract_answer(question, hits, limit=4):
+    # Three words or fewer are headings, not answers.
+    sentences = [(s.strip(), h) for h in hits
+                 for s in re.split(r"(?<=[.!?])\s+(?=[^\W\d_a-zà-ÿ])", h["text"]) if len(s.split()) > 3]
+    missing = terms(question)
+    parts, citations = [], []
+    while missing and len(parts) < limit:
+        # max keeps the first of equals, so the best search result wins.
+        best = max(sentences, key=lambda s: len(missing & terms(s[0])), default=None)
+        if best is None or not missing & terms(best[0]):
+            break
+        sentence, hit = best
+        missing -= terms(sentence)
+        if hit not in citations:
+            citations.append(hit)
+        parts.append(f"{sentence} [{citations.index(hit) + 1}]")
+    return {"answer": " ".join(parts),
+            "citations": [{"n": i, "doc": h["doc"], "title": h["title"], "text": h["text"]}
+                          for i, h in enumerate(citations, 1)]}
+```
+
+Call it with the result of `search_documents`. Show every citation with its number, title and text. When `answer` is empty, say that the documents do not contain the answer: never show the search results as an answer.

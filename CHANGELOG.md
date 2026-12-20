@@ -76,6 +76,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   link to the GitHub repository.
   The assistant instructions now build document search on Tika and Milvus
   BM25 (the `use-tika` recipe) instead of PostgreSQL full-text search.
+  `use-tika` also covers answers without an LLM: sentences picked by the terms
+  of the question, each with the citation of its own passage.
+- When the model test gets an empty reply, the warning says so, with the
+  `finish_reason` and whether the model returned only reasoning text.
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp
   2.16.1, Go 1.27.5, `coder/websocket` 1.8.16, Ollama 0.40.22, GitHub CLI
   2.107.0, uv 0.13.16, mcp-s3 1.5.1, ACP SDK 2.15.0,

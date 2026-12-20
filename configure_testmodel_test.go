@@ -67,6 +67,55 @@ func TestRunTestModelRequiresTheModelToConfirm(t *testing.T) {
 	}
 }
 
+func TestRunTestModelExplainsAnEmptyReply(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		choice string
+		want   string
+	}{
+		{"no details", `{"message":{"content":""}}`, "model did not confirm: the reply is empty"},
+		{"null content", `{"finish_reason":"stop","message":{"content":null}}`, "model did not confirm: the reply is empty (finish_reason: stop)"},
+		{"reasoning_content only", `{"finish_reason":"length","message":{"content":"","reasoning_content":"The user wants OK"}}`, "model did not confirm: the reply is empty, only reasoning text was returned (finish_reason: length)"},
+		{"reasoning only", `{"finish_reason":"stop","message":{"content":" \n","reasoning":"OK"}}`, "model did not confirm: the reply is empty, only reasoning text was returned (finish_reason: stop)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.Write([]byte(`{"choices":[` + tc.choice + `]}`))
+			}))
+			defer server.Close()
+
+			res := runTestModel(&trustantConfig{
+				Provider: "trustant",
+				BaseURL:  server.URL + "/v1",
+				APIKey:   "key",
+				Pi:       &piConfig{Default: "model"},
+			})
+			if res.OK || res.Warning != tc.want {
+				t.Fatalf("OK = %v, warning = %q, want %q", res.OK, res.Warning, tc.want)
+			}
+		})
+	}
+}
+
+func TestRunTestModelIgnoresUnusualDiagnosticFields(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"choices":[{"finish_reason":1,"message":{"content":"OK","reasoning":{"text":"x"},"reasoning_content":[]}}]}`))
+	}))
+	defer server.Close()
+
+	res := runTestModel(&trustantConfig{
+		Provider: "trustant",
+		BaseURL:  server.URL + "/v1",
+		APIKey:   "key",
+		Pi:       &piConfig{Default: "model"},
+	})
+	if !res.OK {
+		t.Fatalf("a model that answered OK was refused: %q", res.Warning)
+	}
+}
+
 func TestPrivateModelProbeErrorDistinguishesTimeoutFromUnreachableEndpoint(t *testing.T) {
 	const unreachable = "Could not reach the Private AI endpoint"
 	const timeout = 180 * time.Second

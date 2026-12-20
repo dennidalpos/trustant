@@ -1104,7 +1104,11 @@ The reply is asserted, not merely its shape: the probe passes when
 tolerates a small model adding punctuation or a stray word while still failing
 on errors, refusals, and empty completions — a well-formed completion alone is
 not proof the model is usable for coding. A non-confirming reply becomes
-`model did not confirm: <first 80 chars of the reply>`.
+`model did not confirm: <first 80 chars of the reply>`. When the content is
+empty the warning says so instead, adding whether the model returned only
+reasoning text (`reasoning` or `reasoning_content`) and the `finish_reason`,
+when present: `model did not confirm: the reply is empty, only reasoning text
+was returned (finish_reason: length)`. Reasoning alone never confirms the model.
 
 The same probe is shared by `GET /api/configure` and `POST /api/configuration`,
 so all three entry points apply one consistent gate. For every provider, the
