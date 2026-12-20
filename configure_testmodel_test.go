@@ -235,40 +235,56 @@ func TestDiscoverModelsReturnsProviderLimits(t *testing.T) {
 	}
 }
 
-func TestRefuseLinkLocal(t *testing.T) {
+func TestRefuseMetadataAddr(t *testing.T) {
 	for address, refused := range map[string]bool{
 		"169.254.169.254:80":          true,
 		"[::ffff:169.254.169.254]:80": true,
 		"[fe80::1%eth0]:80":           true,
 		"[ff02::1]:80":                true,
+		"[fd00:ec2::254]:80":          true,
+		"[fd20:ce::254]:80":           true,
+		"100.100.100.200:80":          true,
+		"[::ffff:100.100.100.200]:80": true,
+		"192.0.0.192:80":              true,
+		"168.63.129.16:80":            true,
+		"[fd00:ec2::1]:80":            false,
+		"100.100.100.201:11434":       false,
+		"10.0.0.5:11434":              false,
 		"127.0.0.1:11434":             false,
 		"192.168.1.20:11434":          false,
 		"[2001:db8::1]:443":           false,
 	} {
-		if err := refuseLinkLocal("tcp", address, nil); (err != nil) != refused {
-			t.Errorf("refuseLinkLocal(%s) = %v, want refused = %v", address, err, refused)
+		if err := refuseMetadataAddr("tcp", address, nil); (err != nil) != refused {
+			t.Errorf("refuseMetadataAddr(%s) = %v, want refused = %v", address, err, refused)
 		}
 	}
 }
 
-// A provider on an allowed address must not lead the proxy to a link-local one.
-func TestDiscoverModelsRefusesLinkLocalAddresses(t *testing.T) {
+// A provider on an allowed address must not lead the proxy to a metadata service.
+func TestDiscoverModelsRefusesMetadataAddresses(t *testing.T) {
 	origWorkspace := WorkspaceDir
 	WorkspaceDir = t.TempDir()
 	t.Cleanup(func() { WorkspaceDir = origWorkspace })
 	redirect := httptest.NewServer(http.RedirectHandler("http://169.254.169.254/latest/meta-data/", http.StatusFound))
 	defer redirect.Close()
+	redirectAlibaba := httptest.NewServer(http.RedirectHandler("http://100.100.100.200/latest/meta-data/", http.StatusFound))
+	defer redirectAlibaba.Close()
 
-	for baseURL, wantCode := range map[string]int{
-		redirect.URL + "/v1":          http.StatusBadGateway,
-		"http://169.254.169.254/v1":   http.StatusBadRequest,
-		"http://[fe80::1%25lo]:80/v1": http.StatusBadGateway,
+	for baseURL, want := range map[string]struct {
+		code   int
+		reason string
+	}{
+		redirect.URL + "/v1":          {http.StatusBadGateway, "link-local"},
+		redirectAlibaba.URL + "/v1":   {http.StatusBadGateway, "cloud metadata"},
+		"http://169.254.169.254/v1":   {http.StatusBadRequest, "link-local"},
+		"http://[fe80::1%25lo]:80/v1": {http.StatusBadRequest, "link-local"},
+		"http://[fd00:ec2::254]/v1":   {http.StatusBadRequest, "cloud metadata"},
 	} {
 		rec := httptest.NewRecorder()
 		handleDiscoverModels(rec, httptest.NewRequest(http.MethodPost, "/api/discover-models",
 			strings.NewReader(`{"base_url":"`+baseURL+`"}`)))
-		if rec.Code != wantCode || !strings.Contains(rec.Body.String(), "link-local") {
-			t.Errorf("%s: %d %s, want %d and the link-local reason", baseURL, rec.Code, rec.Body, wantCode)
+		if rec.Code != want.code || !strings.Contains(rec.Body.String(), want.reason) {
+			t.Errorf("%s: %d %s, want %d and the %s reason", baseURL, rec.Code, rec.Body, want.code, want.reason)
 		}
 	}
 }

@@ -325,25 +325,45 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
+// metadataAddrs are the cloud metadata services outside the link-local range.
+// Other private addresses stay allowed: Ollama and LAN providers live there.
+var metadataAddrs = map[netip.Addr]bool{
+	netip.MustParseAddr("fd00:ec2::254"):   true, // AWS, IPv6
+	netip.MustParseAddr("fd20:ce::254"):    true, // Google Cloud, IPv6
+	netip.MustParseAddr("100.100.100.200"): true, // Alibaba Cloud
+	netip.MustParseAddr("192.0.0.192"):     true, // Oracle Cloud
+	netip.MustParseAddr("168.63.129.16"):   true, // Azure WireServer
+}
+
+// checkDiscoverAddr refuses the addresses where cloud metadata services answer.
+func checkDiscoverAddr(ip netip.Addr) error {
+	ip = ip.Unmap().WithZone("")
+	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		return errors.New("link-local addresses are not allowed")
+	}
+	if metadataAddrs[ip] {
+		return errors.New("cloud metadata addresses are not allowed")
+	}
+	return nil
+}
+
 // discoverTransport carries the requests of handleDiscoverModels and refuses
-// link-local addresses when it connects, so a host name that resolves to one and
+// metadata addresses when it connects, so a host name that resolves to one and
 // a redirect to one are covered too, not only an address written in the URL.
+// Behind HTTP_PROXY/HTTPS_PROXY the proxy connects: only the URL check applies.
 var discoverTransport = func() *http.Transport {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.DialContext = (&net.Dialer{Timeout: 5 * time.Second, Control: refuseLinkLocal}).DialContext
+	transport.DialContext = (&net.Dialer{Timeout: 5 * time.Second, Control: refuseMetadataAddr}).DialContext
 	return transport
 }()
 
-// refuseLinkLocal is a net.Dialer Control: address is the resolved IP and port.
-func refuseLinkLocal(_, address string, _ syscall.RawConn) error {
+// refuseMetadataAddr is a net.Dialer Control: address is the resolved IP and port.
+func refuseMetadataAddr(_, address string, _ syscall.RawConn) error {
 	target, err := netip.ParseAddrPort(address)
 	if err != nil {
 		return fmt.Errorf("unexpected address %q: %w", address, err)
 	}
-	if ip := target.Addr().Unmap(); ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
-		return errors.New("link-local addresses are not allowed")
-	}
-	return nil
+	return checkDiscoverAddr(target.Addr())
 }
 
 // handleDiscoverModels proxies GET <base_url>/models against any
@@ -414,12 +434,14 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must not contain credentials"})
 		return
 	}
-	// Never let this proxy reach link-local addresses (cloud metadata services).
-	// This answers early for an address in the URL; discoverTransport enforces it.
-	if ip := net.ParseIP(parsed.Hostname()); ip != nil && (ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()) {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": "base_url must not point to a link-local address"})
-		return
+	// Never let this proxy reach cloud metadata services. This answers early for
+	// an address in the URL; discoverTransport enforces it.
+	if ip, err := netip.ParseAddr(parsed.Hostname()); err == nil {
+		if err := checkDiscoverAddr(ip); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{"error": "base_url: " + err.Error()})
+			return
+		}
 	}
 
 	// Ollama-mode loopback guard: Trustant runs in a VM and cannot reach the

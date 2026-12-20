@@ -7,10 +7,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
-- Model discovery (`POST /api/discover-models`) refuses link-local addresses,
-  where cloud metadata services answer, when it connects. Before, only an
-  address written in the URL was refused, not a host name that resolves to one
-  or a redirect to one.
+- Model discovery (`POST /api/discover-models`) refuses the addresses of cloud
+  metadata services when it connects: link-local ones and the known AWS, Google,
+  Alibaba, Oracle and Azure addresses outside that range. Before, only a
+  link-local address written in the URL was refused, not a host name that
+  resolves to one or a redirect to one. Behind an HTTP proxy only the address in
+  the URL is checked.
 - The Redeploy status page escapes the route and query it puts in the OK link:
   a `ROUTE` cookie set by a sibling app host can no longer inject markup into a
   page that runs with the editor's origin.
