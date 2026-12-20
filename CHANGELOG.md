@@ -131,6 +131,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- An action file saved while a Commit, Deploy or Publish runs reaches
+  development even when the system clock steps back meanwhile, as it can under
+  WSL. Before, the file looked older than the operation and the watcher
+  restarted without deploying it.
 - `setup.sh` installs the pinned uv in `~/.local/bin` when the one there is
   missing or of another version. Before, any uv on PATH, including the older
   one `ops` ships, skipped the install, so a version bump never reached

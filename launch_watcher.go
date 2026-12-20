@@ -211,7 +211,8 @@ type pausedWatcher struct {
 	operation, app, workbenchPath string
 	pgid                          int
 	running, stopped              bool
-	since                         time.Time
+	// sources are the action sources found when the operation started.
+	sources actionSources
 	// neverDeploy restarts the watcher without a full deploy, whatever changed.
 	neverDeploy bool
 	// alwaysDeploy restarts the watcher with a full deploy, whatever changed.
@@ -222,7 +223,7 @@ type pausedWatcher struct {
 
 // editWatcher describes the watcher of the app open in Edit, if one is running.
 func editWatcher(operation string) (*pausedWatcher, error) {
-	watcher := &pausedWatcher{operation: operation, since: time.Now()}
+	watcher := &pausedWatcher{operation: operation}
 	current, currentErr := readCurrentApp()
 	pgid, pgidErr := readPgid()
 	if currentErr != nil || pgidErr != nil || !namePattern.MatchString(current) {
@@ -237,6 +238,9 @@ func editWatcher(operation string) (*pausedWatcher, error) {
 		return nil, err
 	}
 	watcher.app, watcher.workbenchPath, watcher.pgid, watcher.running = current, workbenchPath, pgid, len(pids) > 0
+	if watcher.running {
+		watcher.sources = readActionSources(workbenchPath)
+	}
 	return watcher, nil
 }
 
@@ -245,6 +249,7 @@ func editWatcher(operation string) (*pausedWatcher, error) {
 // not run while that session belongs to production or to another app.
 // Callers must hold the runtime lifecycle lock until resume returns.
 func pauseDevelWatcher(operation string) (*pausedWatcher, error) {
+	started := time.Now()
 	watcher, err := editWatcher(operation)
 	if err != nil || !watcher.running {
 		return watcher, err
@@ -253,7 +258,9 @@ func pauseDevelWatcher(operation string) (*pausedWatcher, error) {
 		return nil, fmt.Errorf("could not stop the preview of %s: %w. Open the app, run Utils > Redeploy and retry", watcher.app, err)
 	}
 	watcher.stopped = true
-	watcher.since = watcher.since.Add(-develChangeMargin)
+	if watcher.sources.modifiedAfter(started.Add(-develChangeMargin)) {
+		watcher.alwaysDeploy = true
+	}
 	log.Printf("%s: stopped the watcher of %s", operation, watcher.app)
 	return watcher, nil
 }
@@ -319,7 +326,7 @@ func (p *pausedWatcher) restart() error {
 	}
 	// --fast skips the initial deploy, which would lose what was saved while
 	// nothing was watching.
-	fast := !p.alwaysDeploy && (p.neverDeploy || !packagesChangedSince(p.workbenchPath, p.since))
+	fast := !p.alwaysDeploy && (p.neverDeploy || !p.sources.changed(readActionSources(p.workbenchPath)))
 	if err := restartDevelWatcher(p.app, p.workbenchPath, p.pgid, fast); err != nil {
 		return err
 	}
@@ -376,12 +383,53 @@ func withWarning(message, warning string) string {
 	return message + "\n\n" + warning
 }
 
-// packagesChangedSince reports whether an action source changed after since. It
-// skips what the watcher skips, archives, temporary files and dependencies, and
-// the lock files a deploy may rewrite. A tree that cannot be read counts as
-// changed.
-func packagesChangedSince(workbenchPath string, since time.Time) bool {
-	changed := false
+// actionSources are the modification time and size of every action source of an
+// app. unreadable marks a tree that could not be read.
+type actionSources struct {
+	files      map[string]sourceStamp
+	unreadable bool
+}
+
+type sourceStamp struct {
+	modified time.Time
+	size     int64
+}
+
+// changed reports whether now has a source that s lacks or has in another
+// version. A tree that cannot be read counts as changed; a removed file does
+// not, because a deploy would not remove its action.
+//
+// WHY not a comparison with the time the operation started: the clock can step
+// back, seen under WSL by several seconds, and a file saved after the step then
+// looks older than the operation and is not deployed.
+func (s actionSources) changed(now actionSources) bool {
+	if s.unreadable || now.unreadable {
+		return true
+	}
+	for path, stamp := range now.files {
+		before, known := s.files[path]
+		if !known || before.size != stamp.size || !before.modified.Equal(stamp.modified) {
+			return true
+		}
+	}
+	return false
+}
+
+// modifiedAfter reports whether a source was modified after since.
+func (s actionSources) modifiedAfter(since time.Time) bool {
+	for _, stamp := range s.files {
+		if stamp.modified.After(since) {
+			return true
+		}
+	}
+	return s.unreadable
+}
+
+// readActionSources reads the action sources of an app. It skips what the
+// watcher skips, archives, temporary files and dependencies, and the lock files
+// a deploy may rewrite.
+func readActionSources(workbenchPath string) actionSources {
+	sources := actionSources{files: map[string]sourceStamp{}}
 	err := filepath.WalkDir(filepath.Join(workbenchPath, "packages"), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -404,13 +452,11 @@ func packagesChangedSince(workbenchPath string, since time.Time) bool {
 		if err != nil {
 			return err
 		}
-		if info.ModTime().After(since) {
-			changed = true
-			return filepath.SkipAll
-		}
+		sources.files[path] = sourceStamp{modified: info.ModTime(), size: info.Size()}
 		return nil
 	})
-	return changed || (err != nil && !os.IsNotExist(err))
+	sources.unreadable = err != nil && !os.IsNotExist(err)
+	return sources
 }
 
 var watcherTempFile = regexp.MustCompile(`\.tmp\d*$`)

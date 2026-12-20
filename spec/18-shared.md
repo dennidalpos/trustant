@@ -362,7 +362,9 @@ the values saved and returns a `warning` with the advice to run
 If the watcher cannot be stopped before a login as another app, the operation
 fails before that login. The restart uses `ops ide devel --fast`, which deploys
 nothing. When an action source under `packages/` changed since the operation
-started, it starts with the full deploy instead, so that edit is not lost. When the
+started, it starts with the full deploy instead, so that edit is not lost. The change
+is found by comparing the modification time and size of each source with those read at
+the start, not with the clock, which can step back (seen under WSL). When the
 watcher was stopped first, the minute before counts too, because stopping it can
 interrupt a deploy. After Undeploy of the app itself it is always `--fast`, or the
 deploy would put back what was removed.

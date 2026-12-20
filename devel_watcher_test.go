@@ -224,12 +224,14 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 		handler    http.HandlerFunc
 		body       string
 		editDuring bool
+		clockBack  bool // the clock steps back before that edit
 		wantLog    string
 		stays      bool // the watcher is not restarted
 		down       bool // the watcher stays stopped
 	}{
 		{name: "commit", handler: handleGitSave, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
 		{name: "commit, edited meanwhile", handler: handleGitSave, body: editing, editDuring: true, wantLog: own + "clean\n" + own + "deploy\n" + full},
+		{name: "commit, edited after the clock stepped back", handler: handleGitSave, body: editing, editDuring: true, clockBack: true, wantLog: own + "clean\n" + own + "deploy\n" + full},
 		{name: "revert", handler: handleGit, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
 		{name: "own git deploy", handler: handleGitDeploy, body: editing, wantLog: own + "clean\n" + own + "deploy\n" + fast},
 		{name: "own undeploy", handler: handleUndeploy, body: editing, editDuring: true, wantLog: own + "undeploy\n" + fast},
@@ -262,6 +264,9 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 			hook := "sleep 0.2"
 			if test.editDuring {
 				hook += "; touch '" + action + "'"
+			}
+			if test.clockBack {
+				hook += "; touch -t 200101010000 '" + action + "'"
 			}
 			t.Setenv("DEPLOY_HOOK", hook)
 			if err := os.Remove(opsLog); err != nil {
@@ -365,10 +370,10 @@ func TestSavingVariablesRedeploysTheWatcherOfTheAppInEdit(t *testing.T) {
 	}
 }
 
-func TestPackagesChangedSinceIgnoresGeneratedFiles(t *testing.T) {
+func TestActionSourcesIgnoreGeneratedFiles(t *testing.T) {
 	root := t.TempDir()
-	since := time.Now().Add(-time.Minute)
-	if packagesChangedSince(root, since) {
+	before := readActionSources(root)
+	if before.changed(readActionSources(root)) {
 		t.Fatal("an app without packages counts as changed")
 	}
 	for _, name := range []string{"api/hello.zip", "api/hello/node_modules/x.js", "api/hello/virtualenv/x.py", "api/hello/__pycache__/x.pyc", "api/hello.py.tmp12", "api/hello/bun.lock"} {
@@ -378,11 +383,42 @@ func TestPackagesChangedSinceIgnoresGeneratedFiles(t *testing.T) {
 		}
 		writeTestFile(t, path, "generated\n")
 	}
-	if packagesChangedSince(root, since) {
+	if before.changed(readActionSources(root)) {
 		t.Fatal("generated files count as a change")
 	}
 	writeTestFile(t, filepath.Join(root, "packages", "api", "hello", "__main__.py"), "source\n")
-	if !packagesChangedSince(root, since) {
+	if !before.changed(readActionSources(root)) {
 		t.Fatal("a saved action source was not noticed")
+	}
+}
+
+// The clock can step back during an operation: a file saved then carries a time
+// before the start of the operation, or even before its previous version.
+func TestActionSourcesNoticeASaveAfterTheClockStepsBack(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "packages", "api", "hello.py")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, path, "old\n")
+	before := readActionSources(root)
+	writeTestFile(t, path, "new\n")
+	earlier := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(path, earlier, earlier); err != nil {
+		t.Fatal(err)
+	}
+	if !before.changed(readActionSources(root)) {
+		t.Fatal("a source saved with an earlier time was not noticed")
+	}
+
+	before = readActionSources(root)
+	if before.modifiedAfter(time.Now().Add(-develChangeMargin)) {
+		t.Fatal("an old source counts as just saved")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if before.changed(readActionSources(root)) {
+		t.Fatal("a removed source asks for a deploy")
 	}
 }
