@@ -49,6 +49,14 @@
 # Neither:     same as a plain run, but finishes without run.sh or VS Code.
 #   ./start.sh -n
 #
+# MCP server:  a plain run also registers the MCP server of this Trustant in
+#              Claude Code, Claude Desktop and Codex, when installed, for as long
+#              as ./run.sh runs (spec/22-mcpserver.md). -m provisions like -n and
+#              leaves it registered; -c removes it. TRUSTANT_SKIP_MCP=1 makes a
+#              plain run leave the agents alone.
+#   ./start.sh -m
+#   ./start.sh -c
+#
 # Stop:        stops the VM without deleting it, so a later ./start.sh restarts
 #              it (no reinstall). macOS only.
 #   ./start.sh -s
@@ -77,11 +85,14 @@ fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
 
 usage() {
   cat <<'USAGE'
-Usage: ./start.sh [-n | -v | -s | -k | -h]
+Usage: ./start.sh [-n | -v | -m | -c | -s | -k | -h]
 
-  (none)  provision (or resume) the environment, then run ./run.sh
+  (none)  provision (or resume) the environment, then run ./run.sh and register
+          the MCP server in the agents found until it ends
   -n      provision, then stop without run.sh or VS Code
   -v      provision, then open VS Code over Remote-SSH (macOS; Linux: as -n)
+  -m      as -n, and register the MCP server in the agents found, to stay
+  -c      remove the MCP server from the agents, and trumcp
   -s      stop the Lima VM without deleting it (macOS only)
   -k      stop and delete the Lima VM (macOS only)
   -h      print this help (also --help)
@@ -91,13 +102,27 @@ USAGE
 # Validate the arguments before anything is provisioned: an unknown option or
 # a typo must not fall through to a full start.
 case "${1:-}" in
-  ""|-n|-v|-s|-k) ;;
+  ""|-n|-v|-m|-c|-s|-k) ;;
   -h|--help) usage; exit 0 ;;
   *) usage >&2; fail "unknown option: $1" ;;
 esac
 if (( $# > 1 )); then
   usage >&2
   fail "too many arguments: $*"
+fi
+
+# --- remove the MCP server: ./start.sh -c ------------------------------------
+# trumcp runs on this host, next to the agents; no VM is needed to remove it.
+TRUMCP_BIN="$HOME/.local/bin/trumcp"
+if [[ "${1:-}" == "-c" ]]; then
+  if [[ ! -x "$TRUMCP_BIN" ]]; then
+    warn "$TRUMCP_BIN not found: nothing to remove"
+    exit 0
+  fi
+  "$TRUMCP_BIN" --clean || fail "the MCP server was not removed everywhere; $TRUMCP_BIN is kept"
+  rm -f "$TRUMCP_BIN"
+  ok "MCP server removed from the agents, $TRUMCP_BIN deleted"
+  exit 0
 fi
 
 cd "$(dirname "$0")"
@@ -1165,6 +1190,7 @@ finish() {
   echo "  destroy:      ./start.sh -k"
 
   if [[ "$OPEN_VSCODE" == 1 ]]; then wait_for_ssh_ready; open_vscode; fi
+  if [[ "$MCP_KEEP" == 1 ]]; then mcp_register; fi
   if [[ "$RUN_APP" == 1 ]]; then run_in_vm; fi
 }
 
@@ -1238,8 +1264,13 @@ finish_native() {
     restore_tty
     echo "--- Running ./run.sh as $(id -un) ---"
     echo "Press Control-C to stop. Use ./start.sh to start again."
-    bash ./run.sh
+    local rc=0
+    mcp_up
+    bash ./run.sh || rc=$?
+    mcp_down
+    return "$rc"
   else
+    if [[ "$MCP_KEEP" == 1 ]]; then mcp_register; fi
     echo "  next:         ./run.sh"
   fi
 }
@@ -1735,8 +1766,10 @@ fi
 # supply the identity. `-n` finishes without doing either.
 OPEN_VSCODE=0
 RUN_APP=1
+MCP_KEEP=0
 case "${1:-}" in
   -n) RUN_APP=0; shift ;;
+  -m) RUN_APP=0; MCP_KEEP=1; shift ;;
   -v) OPEN_VSCODE=1; RUN_APP=0; shift ;;
   # -s/-k never reach the finish path, so they must not require `code` on PATH.
   -s|-k) RUN_APP=0 ;;
@@ -1774,9 +1807,65 @@ run_in_vm() {
   echo "--- Running ./run.sh in the VM as $HOST_USER ---"
   echo "Press Control-C to stop. Use ./start.sh to start again."
   local rc=0
+  mcp_up
   limactl shell --workdir "$MOUNT_DIR" "$VM_NAME" bash ./run.sh || rc=$?
   restore_tty
+  mcp_down
   return "$rc"
+}
+
+# --- MCP server (spec/22-mcpserver.md) ----------------------------------------
+# trumcp is the program the agents on this host start. It is compiled where the
+# Go toolchain is, in the VM or here on Linux, and installed in ~/.local/bin.
+# Nothing here is fatal: without it Trustant still runs.
+MCP_UP_PID=""
+
+# Builds and installs trumcp. Fails, with a warning, when it cannot.
+mcp_install() {
+  local goos=linux goarch=amd64 out
+  $NATIVE_LINUX || goos=darwin
+  case "$(uname -m)" in arm64|aarch64) goarch=arm64 ;; esac
+  echo "--- Building the MCP bridge trumcp ($goos/$goarch) ---"
+  if $NATIVE_LINUX; then
+    bash ./scripts/trumcp-build.sh "$goos" "$goarch" || { warn "trumcp build failed: MCP server not registered"; return 1; }
+  else
+    limactl shell --workdir "$MOUNT_DIR" "$VM_NAME" bash ./scripts/trumcp-build.sh "$goos" "$goarch" </dev/null \
+      || { warn "trumcp build failed in the VM: MCP server not registered"; return 1; }
+  fi
+  out="$DIST_DIR/trumcp-$goos-$goarch"
+  # Renamed into place: a running trumcp keeps its own file.
+  if ! { mkdir -p "$(dirname "$TRUMCP_BIN")" && cp "$out" "$TRUMCP_BIN.tmp" \
+    && chmod 0755 "$TRUMCP_BIN.tmp" && mv -f "$TRUMCP_BIN.tmp" "$TRUMCP_BIN"; }; then
+    warn "could not install $TRUMCP_BIN: MCP server not registered"
+    return 1
+  fi
+}
+
+# ./start.sh -m: registered now, and left there.
+mcp_register() {
+  mcp_install || return 0
+  "$TRUMCP_BIN" --all --port 8910 || warn "the MCP server was not registered everywhere"
+  echo "  remove it with ./start.sh -c"
+}
+
+# Before run.sh: in the background, wait for the server and register.
+mcp_up() {
+  [[ "${TRUSTANT_SKIP_MCP:-}" != 1 ]] || return 0
+  mcp_install || return 0
+  "$TRUMCP_BIN" --up --all --port 8910 </dev/null &
+  MCP_UP_PID=$!
+  trap 'restore_tty; mcp_down; exit 130' INT TERM HUP
+}
+
+# After run.sh: the server is gone, so the agents must not start trumcp.
+mcp_down() {
+  [[ -n "$MCP_UP_PID" ]] || return 0
+  trap '' INT TERM HUP
+  kill "$MCP_UP_PID" 2>/dev/null || true
+  wait "$MCP_UP_PID" 2>/dev/null || true
+  MCP_UP_PID=""
+  "$TRUMCP_BIN" --clean || warn "the MCP server was not removed everywhere: run ./start.sh -c"
+  trap 'restore_tty; exit 130' INT TERM HUP
 }
 
 # --- teardown: ./start.sh -k -----------------------------------------------
@@ -1844,6 +1933,7 @@ if limactl list --quiet 2>/dev/null | grep -qx "$VM_NAME"; then
   wait_for_ssh_ready
   # Existing VM flow intentionally skips setup/provisioning.
   if [[ "$OPEN_VSCODE" == 1 ]]; then open_vscode; fi
+  if [[ "$MCP_KEEP" == 1 ]]; then mcp_register; fi
   if [[ "$RUN_APP" == 1 ]]; then run_in_vm; fi
   exit 0
 fi

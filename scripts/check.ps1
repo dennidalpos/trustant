@@ -87,6 +87,20 @@ function Invoke-Native([string]$Program, [string[]]$Arguments) {
     return $LASTEXITCODE -eq 0
 }
 
+# Invoke-InGoModules runs a Go tool on the server and on trumcp, its own module.
+function Invoke-InGoModules([string]$Program, [string[]]$Arguments) {
+    $ok = $true
+    foreach ($dir in '.', 'cmd/trumcp') {
+        Push-Location -LiteralPath (Join-Path $root $dir)
+        try {
+            if (-not (Invoke-Native $Program $Arguments)) { $ok = $false }
+        } finally {
+            Pop-Location
+        }
+    }
+    return $ok
+}
+
 function Invoke-ForEachGoos([string]$Label, [string]$Program, [string[]]$Arguments) {
     $ok = $true
     foreach ($goos in 'linux', 'windows', 'darwin') {
@@ -94,7 +108,7 @@ function Invoke-ForEachGoos([string]$Label, [string]$Program, [string[]]$Argumen
         $env:GOOS = $goos
         $env:CGO_ENABLED = '0'
         try {
-            if (-not (Invoke-Native $Program $Arguments)) { $ok = $false }
+            if (-not (Invoke-InGoModules $Program $Arguments)) { $ok = $false }
         } finally {
             Remove-Item Env:GOOS, Env:CGO_ENABLED -ErrorAction SilentlyContinue
         }
@@ -138,10 +152,16 @@ command -v go >/dev/null || { echo "go not found in the WSL distribution"; exit 
 [ -e _build.txt ] || printf 'Version: check\n' > _build.txt
 if [ "$1" = -race ]; then
   command -v gcc >/dev/null || { echo "-race needs gcc in the WSL distribution (or use -Quick)"; exit 1; }
-  CGO_ENABLED=1 go test -race -count=1 -shuffle=on .
+  export CGO_ENABLED=1
+  set -- -race
 else
-  go test -count=1 -shuffle=on .
+  set --
 fi
+rc=0
+for module in . cmd/trumcp; do
+  go -C "$module" test "$@" -count=1 -shuffle=on . || rc=1
+done
+exit "$rc"
 '@ -replace "`r", ''
 
         $start = [System.Diagnostics.ProcessStartInfo]::new('wsl.exe')
@@ -198,7 +218,7 @@ try {
         if ($Quick) {
             Skip-Step 'govulncheck' '-Quick'
         } elseif ($govulncheck) {
-            Invoke-Step 'govulncheck' { Invoke-Native $govulncheck @('.') }
+            Invoke-Step 'govulncheck' { Invoke-InGoModules $govulncheck @('.') }
         } else {
             Skip-Step 'govulncheck' 'not installed (go install golang.org/x/vuln/cmd/govulncheck@v1.10.0)'
         }

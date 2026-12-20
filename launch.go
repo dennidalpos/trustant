@@ -129,93 +129,15 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	defer releaseActivity()
 	terminateLeftoverProcesses()
 
-	// Clone to workbench if not already present
-	// Use absolute path so child processes (Vite) resolve watches correctly
-	workbenchPath, err := canonicalWorkbenchPath(app)
+	workbenchPath, skillsAdded, err := prepareWorkbench(app, func() {
+		// Skills remain project-local rather than being baked into Pi's global state,
+		// so each generated app carries the capabilities appropriate to its repo.
+		reportLaunchProgress(w, 1, "Setting up agent skills...")
+	})
 	if err != nil {
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to resolve workbench path: %s", err)})
+		json.NewEncoder(w).Encode(launchErrorPayload(err))
 		return
 	}
-	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
-		log.Printf("Cloning workspace/%s to workbench/%s...", app, app)
-		if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
-			json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to create workbench dir: %s", err)})
-			return
-		}
-		cloneCmd := exec.Command("git", "clone", workspacePath, workbenchPath)
-		if output, err := cloneCmd.CombinedOutput(); err != nil {
-			json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to clone to workbench: %s", string(output))})
-			return
-		}
-
-		// Generate .env and .env.production from config
-		if err := generateAppEnvFiles(app); err != nil {
-			log.Printf("Warning: failed to generate workbench .env: %s", err)
-		}
-
-		ensureNodeDependencies(workbenchPath, app)
-
-		log.Printf("Workbench for %s set up successfully", app)
-	} else {
-		log.Printf("Workbench for %s already exists, reusing", app)
-		// On the reuse path, regenerate the .env files to keep them in sync with
-		// the current config (spec/4-launch.md). A restored checkout may not yet
-		// have node_modules, so install dependencies when package.json exists and
-		// node_modules is absent.
-		if err := generateAppEnvFiles(app); err != nil {
-			log.Printf("Warning: failed to regenerate workbench .env: %s", err)
-		}
-		ensureNodeDependencies(workbenchPath, app)
-	}
-
-	// Ensure the required folders exist (packages/, web/) after checkout.
-	ensureRequiredWorkbenchFolders(workbenchPath)
-
-	// Before any generator runs: .mcp.json and friends must already be ignored
-	// when they are written, otherwise they land as untracked files that a
-	// later commit picks up and that revert's `git clean -fd` deletes.
-	ensureWorkbenchGitignore(workbenchPath)
-
-	// Refresh the shared pool before the gate below: a variable that a producing
-	// app's .env.shared can satisfy must not block the launch. Service
-	// credentials are regenerated on every ops ide login, so resolving here —
-	// rather than only when the picker saves — is what stops a consumer being
-	// handed a stale secret. Logs back in as this app afterwards. Non-fatal.
-	refreshSharedPool(app)
-
-	// Gate: every variable must end up with a value before the app starts, or it
-	// would deploy and fail at runtime. Abort before ops ide login so nothing is
-	// touched on the cluster, and hand the frontend the full resolution so it can
-	// open the popup: an exact import shows its pool value, a wildcard shows the
-	// matching pool names to choose from, and one that matches nothing gets a
-	// free-text field. Development values only: production is a publish-time
-	// concern. The pool refresh above must have run first, or a variable about to
-	// be filled would look unresolved. See spec/19-import.md.
-	if pending, err := pendingImports(app); err != nil {
-		log.Printf("Warning: failed to resolve imports for %s: %s", app, err)
-	} else if len(pending) > 0 {
-		all, err := resolveImports(app)
-		if err != nil {
-			log.Printf("Warning: failed to resolve imports for %s: %s", app, err)
-			all = pending
-		}
-		names := make([]string, 0, len(pending))
-		for _, r := range pending {
-			names = append(names, r.Name)
-		}
-		log.Printf("Launch of %s blocked, unresolved variables: %v", app, names)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":       "Missing required environment variables",
-			"missing_env": names,
-			"imports":     all,
-		})
-		return
-	}
-
-	// Skills remain project-local rather than being baked into Pi's global state,
-	// so each generated app carries the capabilities appropriate to its repo.
-	reportLaunchProgress(w, 1, "Setting up agent skills...")
-	skillsAdded := ensureSkills(app)
 
 	reportLaunchProgress(w, 2, "Checking application account...")
 	// Ensure the OpenWhisk user exists and password is in sync
@@ -235,55 +157,12 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		})
 		return
 	}
-	storedPassword := ""
-	if cfg.Apps != nil && cfg.Apps[app] != nil {
-		storedPassword = cfg.Apps[app].Password
-	}
-
-	kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+app, ".spec.password")
-	kubegetOutput, kubegetErr := kubegetCmd.Output()
-	if kubegetErr != nil {
-		// User doesn't exist: recreate it using the password from the workbench
-		// .env (OPS_PASSWORD), which was (re)generated above. Fall back to the
-		// stored config password only if .env has none.
-		recreatePassword := parseEnvFile(filepath.Join(workbenchPath, ".env"))["OPS_PASSWORD"]
-		if recreatePassword == "" {
-			recreatePassword = storedPassword
-		}
-		if recreatePassword == "" {
-			json.NewEncoder(w).Encode(map[string]string{"error": "No password in .env or config for user " + app + ", cannot recreate"})
-			return
-		}
-		log.Printf("User %s not found, creating with password from .env...", app)
-		email := app + "@n7s.co"
-		if output, err := addOpsUser(app, email, recreatePassword); err != nil {
-			json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to create user: %s", string(output))})
-			return
-		}
-		log.Printf("User %s created successfully", app)
-	} else {
-		// User exists, check if password matches
-		remotePassword := strings.TrimSpace(string(kubegetOutput))
-		if remotePassword != storedPassword && remotePassword != "" {
-			log.Printf("Password mismatch for %s, updating stored password", app)
-			if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
-				wsCfg.ensureApp(app).Password = remotePassword
-				return nil
-			}); err != nil {
-				log.Printf("Warning: failed to update stored password: %s", err)
-			} else if err := generateAppEnvFiles(app); err != nil {
-				log.Printf("Warning: failed to regenerate .env after password update: %s", err)
-			}
-		}
+	if err := ensureAppAccount(app, workbenchPath, cfg); err != nil {
+		json.NewEncoder(w).Encode(launchErrorPayload(err))
+		return
 	}
 
 	reportLaunchProgress(w, 3, "Connecting to Trustant Serverless...")
-	// Run ops ide login (always, even when reusing workbench)
-	log.Printf("Running ops ide login for %s...", app)
-	// ops ide login merges into the single global ~/.ops/config.json, so a
-	// previous app's service blocks would survive and be indistinguishable from
-	// this app's — a wrong service binding, not noise. See shared.go.
-	removeOpsConfig()
 	waiting := func(pending bool) {
 		if pending {
 			reportLaunchProgress(w, 3, "Waiting for Trustant Serverless to answer (up to 5 minutes)...")
@@ -291,26 +170,9 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		}
 		reportLaunchProgress(w, 3, "Waiting for the application account to be ready (up to 5 minutes)...")
 	}
-	if output, err := runOpsIDELogin(workbenchPath, app, waiting); err != nil {
-		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
-		message := fmt.Sprintf("ops ide login failed: %s", string(output))
-		if opsUserNotReady(output, app) {
-			message = fmt.Sprintf("The account for %s is still being created. Wait a few minutes, then open the app again.", app)
-		} else if opsLoginPending(output) {
-			message = "Trustant Serverless did not answer the login in time. Wait a few minutes, then open the app again."
-		}
-		json.NewEncoder(w).Encode(map[string]string{"error": message})
+	if err := loginLaunchedApp(app, workbenchPath, waiting); err != nil {
+		json.NewEncoder(w).Encode(launchErrorPayload(err))
 		return
-	}
-	log.Printf("ops ide login for %s completed successfully", app)
-
-	// ops ide login (re)writes ~/.ops/config.json with the app user's service
-	// bindings. The project MCP generation below reads that file, so log
-	// which service blocks landed — a missing block here is exactly why an MCP
-	// server would be skipped or misconfigured (spec/4-launch.md).
-	logOpsServiceBlocks(app)
-	if err := generateAppEnvFiles(app); err != nil {
-		log.Printf("Warning: failed to regenerate .env after ops ide login: %s", err)
 	}
 
 	reportLaunchProgress(w, 4, "Cleaning previous build...")
@@ -352,37 +214,14 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		return
 	}
 
-	// Generate MCP entries and companion CLIs from one post-login snapshot.
-	// WHY: service endpoints are an atomic platform contract; two reads can
-	// drift when ops refreshes ~/.ops/config.json during launch.
-	serviceConfig, err := loadOpsConfig()
+	serviceConfig, err := generateLaunchProjectFiles(workbenchPath)
 	if err != nil {
-		reportLaunchProgress(w, 6, "Preparing agent tools...")
-		log.Printf("Failed to load post-login service configuration: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to load post-login service configuration: %s", err),
-		})
+		if errors.Is(err, errServiceConfig) {
+			reportLaunchProgress(w, 6, "Preparing agent tools...")
+		}
+		json.NewEncoder(w).Encode(launchErrorPayload(err))
 		return
 	}
-
-	// Generate the project assets consumed by Pi: standard .mcp.json,
-	// AGENTS.md, the OpenServerless contract, and local checkers.
-	// Provider/model configuration is global under ~/.pi/agent.
-	if err := generateProjectAssetsInDir(workbenchPath, buildMCPFromOpsConfig(serviceConfig)); err != nil {
-		log.Printf("Failed to generate project assets: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to generate project assets: %s", err),
-		})
-		return
-	}
-	// Link CLAUDE.md -> AGENTS.md and .claude -> .agents so every agent shares
-	// one configuration. Runs here because AGENTS.md must exist first, and
-	// because creating .agents before ensureSkills would suppress skills setup.
-	ensureAgentConfigLinks(workbenchPath)
-	// Commit the launch-owned content that belongs in the repo: the lock file
-	// npm install produced earlier and the freshly written AGENTS.md. Last,
-	// because only now are both in their final state.
-	commitLaunchProjectFiles(workbenchPath)
 	// Configure the CLI tooling (rclone, psql, redis-cli) that accompanies the
 	// MCP servers generated above from ~/.ops/config.json. WHY: these wrappers
 	// are one launch contract with the MCP entries; continuing after a required

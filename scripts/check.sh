@@ -121,6 +121,7 @@ go_vet() {
     for goos in linux windows darwin; do
         echo "GOOS=$goos go vet ."
         GOOS=$goos CGO_ENABLED=0 go vet . || rc=1
+        GOOS=$goos CGO_ENABLED=0 go -C cmd/trumcp vet . || rc=1
     done
     return "$rc"
 }
@@ -130,16 +131,28 @@ go_staticcheck() {
     for goos in linux windows darwin; do
         echo "GOOS=$goos staticcheck ."
         GOOS=$goos "$1" . || rc=1
+        (cd cmd/trumcp && GOOS=$goos "$1" .) || rc=1
     done
     return "$rc"
 }
 
-go_test() {
-    if [ "$quick" -eq 1 ]; then
-        go test -count=1 -shuffle=on .
-    else
-        CGO_ENABLED=1 go test -race -count=1 -shuffle=on .
-    fi
+go_vulncheck() {
+    local rc=0
+    "$1" . || rc=1
+    (cd cmd/trumcp && "$1" .) || rc=1
+    return "$rc"
+}
+
+go_test() { # the server, then trumcp, which is its own Go module
+    local dir rc=0
+    for dir in . cmd/trumcp; do
+        if [ "$quick" -eq 1 ]; then
+            go -C "$dir" test -count=1 -shuffle=on . || rc=1
+        else
+            CGO_ENABLED=1 go -C "$dir" test -race -count=1 -shuffle=on . || rc=1
+        fi
+    done
+    return "$rc"
 }
 
 node_tests() {
@@ -164,7 +177,7 @@ if have go && have git; then
     if [ "$quick" -eq 1 ]; then
         skip "govulncheck" "--quick"
     elif [ -n "$govulncheck" ]; then
-        step "govulncheck" "$govulncheck" .
+        step "govulncheck" go_vulncheck "$govulncheck"
     else
         skip "govulncheck" "not installed (go install golang.org/x/vuln/cmd/govulncheck@v1.10.0)"
     fi

@@ -944,62 +944,65 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	committed, err := commitWorkbench(workbenchPath, req.Message)
+	answer, _, _ := commitAndDeploy(workbenchPath, req.Name, req.Message)
+	writeGitJSON(w, http.StatusOK, answer)
+}
+
+// commitAndDeploy commits the workbench of app, pushes it to the bare repository
+// and deploys it: the UI's Commit and the MCP server's app_save. It returns the
+// "message" or "error" to report and, when it deployed, the output of `ops ide
+// deploy`, which can exit with 0 although it did not deploy every function.
+// Callers hold the runtime lifecycle lock.
+func commitAndDeploy(workbenchPath, app, message string) (answer map[string]string, deployed bool, output string) {
+	committed, err := commitWorkbench(workbenchPath, message)
 	if err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
-		return
+		return map[string]string{"error": err.Error()}, false, ""
 	}
-	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", req.Name))
+	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", app))
 	if err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
-		return
+		return map[string]string{"error": err.Error()}, false, ""
 	}
 	// A clean tree can still hold commits the bare repository does not have: the
 	// assistant's, a terminal's, launch's, or an earlier Commit whose push failed.
 	ahead, err := workbenchAhead(workbenchPath, barePath)
 	if err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
-		return
+		return map[string]string{"error": err.Error()}, false, ""
 	}
 	if !committed && ahead == 0 {
-		writeGitJSON(w, http.StatusOK, map[string]string{"message": "nothing to save"})
-		return
+		return map[string]string{"message": "nothing to save"}, false, ""
 	}
 	ref := currentBranchRef(workbenchPath)
 	if ref == "" {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the workbench is not on a branch. Check out the app's branch, then commit again"})
-		return
+		return map[string]string{"error": "the workbench is not on a branch. Check out the app's branch, then commit again"}, false, ""
 	}
 	if _, err := pushWorkbenchHead(workbenchPath, barePath, ref); err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": "git push failed: " + err.Error()})
-		return
+		return map[string]string{"error": "git push failed: " + err.Error()}, false, ""
 	}
 
-	if err := ensureDevelopmentLogin(req.Name); err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()})
-		return
+	if err := ensureDevelopmentLogin(app); err != nil {
+		return map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()}, false, ""
 	}
 
-	watcher, err := pauseForDeploy("commit", req.Name)
+	watcher, err := pauseForDeploy("commit", app)
 	if err != nil {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()})
-		return
+		return map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()}, false, ""
 	}
 	deployErr := ""
 	for _, subcommand := range []string{"clean", "deploy"} {
 		cmd := opsIDECommand(workbenchPath, subcommand)
-		if output, err := cmd.CombinedOutput(); err != nil {
-			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, string(output))
+		data, err := cmd.CombinedOutput()
+		output = string(data)
+		if err != nil {
+			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, output)
 			deployErr = fmt.Sprintf("ops ide %s failed: %s", subcommand, output)
 			break
 		}
 	}
 	warning := watcher.resume()
 	if deployErr != "" {
-		writeGitJSON(w, http.StatusOK, map[string]string{"error": withWarning(deployErr, warning)})
-		return
+		return map[string]string{"error": withWarning(deployErr, warning)}, false, ""
 	}
-	writeGitJSON(w, http.StatusOK, map[string]string{"message": withWarning("committed and deployed successfully", warning)})
+	return map[string]string{"message": withWarning("committed and deployed successfully", warning)}, true, output
 }
 
 func handleGit(w http.ResponseWriter, r *http.Request) {

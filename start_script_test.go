@@ -33,7 +33,7 @@ func TestWindowsStartProvisionsBeforeLaunchingServer(t *testing.T) {
 	script := string(content)
 	const wslCommand = `& wsl.exe -d $Distro -u $User --cd $RepoWsl -- bash ./`
 	provision := strings.Index(script, wslCommand+"start.sh -n")
-	flags := strings.Index(script, "\nif ($NoRun) {")
+	flags := strings.Index(script, "\nif ($NoRun -or $Mcp) {")
 	launch := strings.Index(script, wslCommand+"run.sh")
 	if provision < 0 || flags <= provision || launch <= flags {
 		t.Fatal("start.ps1 must provision with start.sh -n, apply the final-step flags, then run the server")
@@ -530,12 +530,46 @@ func TestInterruptedVMProvisioningIsCompleted(t *testing.T) {
 		{"setup.sh failed", "echo unfinished", "true", "finish"},
 		{"package missing", "echo unfinished", "false", "deb package finish"},
 	} {
-		out, err := runStartupFixture(t, "VM_NAME=x\nOPEN_VSCODE=0\nRUN_APP=1\nwarn() { :; }\n"+
+		out, err := runStartupFixture(t, "VM_NAME=x\nOPEN_VSCODE=0\nRUN_APP=1\nMCP_KEEP=0\nwarn() { :; }\n"+
 			"limactl() { "+tc.limactl+"; }\npackage_installed() { "+tc.installed+"; }\n"+
 			"ensure_deb() { echo deb; }\ninstall_package() { echo package; }\nfinish() { echo finish; }\n"+
 			"refresh_support_files() { echo refresh; }\nwait_for_ssh_ready() { echo ssh; }\nrun_in_vm() { echo run; }\n"+
 			check+branch)
 		if got := strings.Join(strings.Fields(out), " "); err != nil || got != tc.want {
+			t.Errorf("%s: got %q (%v), want %q", tc.name, got, err, tc.want)
+		}
+	}
+}
+
+// The agents know the MCP server only while run.sh runs, however it ends.
+func TestStartRegistersTheMCPServerWhileRunning(t *testing.T) {
+	block := scriptBlock(t, "start.sh", `MCP_UP_PID=""`, "# --- teardown: ./start.sh -k")
+	const fixture = `HOME=$(mktemp -d); cd "$HOME"; DIST_DIR=dist; NATIVE_LINUX=true; TRUMCP_BIN="$HOME/.local/bin/trumcp"
+restore_tty() { :; }; warn() { echo "warn $1"; }
+mkdir -p dist scripts
+cat > scripts/trumcp-build.sh <<'BUILD'
+[ -z "${BUILD_FAILS:-}" ] || exit 1
+printf '#!/bin/sh\necho "trumcp $*" >> "$HOME/log"\ncase "$1" in --up) exec sleep 60;; esac\n' > "dist/trumcp-$1-$2"
+BUILD
+export HOME
+trap 'cat "$HOME/log" 2>/dev/null || true; rm -rf "$HOME"' EXIT
+`
+	const started = "for i in $(seq 100); do grep -q up \"$HOME/log\" 2>/dev/null && break; sleep 0.05; done\n"
+	for _, tc := range []struct{ name, run, want string }{
+		{"plain", "mcp_up\n" + started + "mcp_down\necho \"pid=$MCP_UP_PID\"\n", "pid= trumcp --up --all --port 8910 trumcp --clean"},
+		{"interrupted", "mcp_up\n" + started + "kill -TERM $$\n", "trumcp --up --all --port 8910 trumcp --clean"},
+		{"skipped", "TRUSTANT_SKIP_MCP=1\nmcp_up\nmcp_down\n", ""},
+		{"build failed", "export BUILD_FAILS=1\nmcp_up\nmcp_down\necho went on\n", "warn trumcp build failed: MCP server not registered went on"},
+		{"kept", "mcp_register\n", "remove it with ./start.sh -c trumcp --all --port 8910"},
+	} {
+		out, err := runStartupFixture(t, fixture+block+tc.run)
+		kept := []string{}
+		for _, line := range strings.Split(out, "\n") {
+			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "---") {
+				kept = append(kept, line)
+			}
+		}
+		if got := strings.Join(kept, " "); (err != nil) != (tc.name == "interrupted") || got != tc.want {
 			t.Errorf("%s: got %q (%v), want %q", tc.name, got, err, tc.want)
 		}
 	}

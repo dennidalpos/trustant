@@ -40,10 +40,17 @@ jobs:
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
           go vet ./...
           CGO_ENABLED=1 go test -race ./...
+      - name: Test trumcp
+        # Its own Go module: ./... above does not reach it.
+        run: |
+          go -C cmd/trumcp vet ./...
+          CGO_ENABLED=1 go -C cmd/trumcp test -race ./...
       - name: Vet on Windows and macOS targets
         run: |
-          GOOS=windows go vet .
-          GOOS=darwin go vet .
+          for goos in windows darwin; do
+            GOOS=$goos go vet .
+            GOOS=$goos go -C cmd/trumcp vet .
+          done
 
   go-analysis:
     name: Go analysis
@@ -69,11 +76,13 @@ jobs:
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
           for goos in linux windows darwin; do
             GOOS=$goos "$(go env GOPATH)/bin/staticcheck" .
+            (cd cmd/trumcp && GOOS=$goos "$(go env GOPATH)/bin/staticcheck" .)
           done
       - name: Govulncheck
         run: |
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
           "$(go env GOPATH)/bin/govulncheck" .
+          (cd cmd/trumcp && "$(go env GOPATH)/bin/govulncheck" .)
 
   node:
     name: Node (${{ matrix.runner }})

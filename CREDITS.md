@@ -56,6 +56,13 @@ and `acp/NOTICE`, and per-file changes are tracked in
 - Claude Code is not distributed with Trustant; TruACP installs it on demand
   after the user accepts Anthropic's terms.
 
+## MCP server
+
+The MCP server and its `trumcp` bridge use the
+[MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (Apache-2.0, with
+earlier contributions under MIT) and the Go modules it needs, listed in
+[DEPS](DEPS). `trumcp` uses the same versions and nothing else.
+
 ## Platform and tools
 
 Trustant runs on [OpenServerless](https://openserverless.apache.org)

@@ -23,12 +23,6 @@ import (
 )
 
 func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
-	// launch.go holds handleLaunchGet; the legacy check covers every launch file.
-	data, err := os.ReadFile("launch.go")
-	if err != nil {
-		t.Fatalf("read launch.go: %s", err)
-	}
-	source := string(data)
 	launchFiles, err := filepath.Glob("launch*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +52,7 @@ func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
 		`if piDefaultModel(cfg) == ""`,
 		`"PI_SKIP_VERSION_CHECK=1"`,
 	} {
-		if !strings.Contains(source, required) {
+		if !strings.Contains(allLaunch, required) {
 			t.Fatalf("TruACP launcher contract missing %q", required)
 		}
 	}

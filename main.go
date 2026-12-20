@@ -228,6 +228,9 @@ func main() {
 	http.HandleFunc("/api/legal/", handleLegal)
 	http.HandleFunc("/api/credits", handleCredits)
 	http.HandleFunc("/api/topup", handleTopUp)
+	http.HandleFunc("/mcp", handleMCP)
+	http.HandleFunc("/api/v1/token", handleMCPToken)
+	http.HandleFunc("/api/v1/init", handleMCPInit)
 	auth.registerRoutes(http.DefaultServeMux)
 	hostAuth = auth
 

@@ -25,6 +25,11 @@ both, differing only in whether they run in the VM or on this machine. They are
 therefore implemented once and dispatched through a single indirection, rather
 than duplicated per host.
 
+A plain run on any host also registers the MCP server of Trustant in the agents
+it finds, until `run.sh` ends. `-m` provisions without `run.sh` and leaves it
+registered, `-c` removes it, `TRUSTANT_SKIP_MCP=1` skips it. See
+[22-mcpserver.md](22-mcpserver.md#registration-at-start).
+
 # macOS (Lima VM)
 
 ## Download + cache the package (host side, before booting the VM)

@@ -60,7 +60,8 @@ See [spec/8-e2e.md](spec/8-e2e.md).
 
 - `npm run lint` passes.
 - `gofmt -l` reports nothing, and `go vet ./...` and `go test -race ./...` pass
-  in the Ubuntu environment (CI also vets the Windows and macOS targets).
+  in the Ubuntu environment (CI also vets the Windows and macOS targets), in the
+  root module and in `cmd/trumcp`, which is a Go module of its own.
 - The CI workflow [tests.yml](.github/workflows/tests.yml) is green: Go, Node
   (TruACP, Pi ACP, React MCP, MCP, UI helpers), Go analysis (staticcheck,
   govulncheck) and Lint (Biome, Ruff, legal tooling tests, Hadolint,

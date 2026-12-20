@@ -22,6 +22,9 @@
 
 # --- 1. Go binary (modules are read from go.mod) ---------------------------
 go | Go standard library and runtime | * | BSD-3-Clause | https://go.dev | url:https://raw.githubusercontent.com/golang/go/go{v}/LICENSE
+# One LICENSE file with both texts: new code is Apache-2.0, older contributions
+# stay MIT, documentation is CC-BY-4.0 (not compiled in).
+go | github.com/modelcontextprotocol/go-sdk | * | Apache-2.0 AND MIT | https://github.com/modelcontextprotocol/go-sdk | gomod:github.com/modelcontextprotocol/go-sdk@v{v}
 
 # --- 2. Frontend assets vendored in web/ ------------------------------------
 web | tailwindcss (generated stylesheet web/tailwind.css) | 4.3.5 | MIT | https://github.com/tailwindlabs/tailwindcss | npm:tailwindcss@4.3.5

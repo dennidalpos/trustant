@@ -476,7 +476,9 @@ def components():
     for c in comps:
         if c["version"] != "*":
             continue
-        if c["section"] == "go":
+        if c["section"] == "go" and c["name"] in dict(mods):
+            c["version"] = dict(mods)[c["name"]].lstrip("v")
+        elif c["section"] == "go":
             c["version"] = goversion
         elif c["section"] == "python":
             c["version"] = pins.pop(c["name"].lower(), None) or die(
@@ -490,7 +492,10 @@ def components():
         die("requirements.txt packages missing from legal/deps.manual.txt: "
             + ", ".join(sorted(pins)))
 
+    by_hand = {c["name"] for c in comps if c["section"] == "go"}
     for path, ver in mods:
+        if path in by_hand:
+            continue
         comps.append(dict(section="go", name=path, version=ver.lstrip("v"), license="",
                           homepage="https://" + path, fetch="gomod:%s@%s" % (path, ver)))
     for section, proj in NPM_TREES:

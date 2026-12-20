@@ -1,0 +1,179 @@
+# MCP server
+
+Trustant is also an MCP server: an agent on your computer (Claude Code, Claude
+Desktop, Codex) lists, creates and edits Trustant apps, deploys their functions
+and saves them, without the web UI. The design and `cmd/trumcp` come from
+upstream `trustant/trustant` (#266, #268, #273-#281, #290-#296, #320, #322),
+adapted to this fork; see [Differences from upstream](#differences-from-upstream).
+
+```mermaid
+flowchart LR
+    A["Agent<br/>(Claude, Codex)"] -- stdio --> T["trumcp<br/>on the same computer"]
+    T -- "HTTP + bearer token" --> S["Trustant server<br/>/mcp on :8910"]
+    S --> W["workbench of the<br/>current app"]
+    S --> O["ops ide deploy"]
+```
+
+Implemented by `mcpserver.go` (token, endpoint, resources), `mcpinit.go`
+(current app), `mcpapps.go`, `mcpfiles.go`, `mcpdeploy.go` (tools) and
+`launch_steps.go` (the steps shared with [4-launch.md](4-launch.md)). The
+protocol is handled by the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
+
+## Endpoints
+
+| Path | Method | Access |
+|---|---|---|
+| `/mcp` | MCP streamable HTTP | bearer token |
+| `/api/v1/init` | `GET` state, `POST` prepare the current app | bearer token |
+| `/api/v1/token` | `GET` fingerprint (8 hex digits of the SHA-256), never the token | open |
+| `/api/v1/token` | `PUT {"token": "..."}` replace it | see below |
+
+They are served on the `trustant` host only. Without a valid token the first two
+answer 401. The token has 32 to 256 characters of `[A-Za-z0-9_-]` and is stored in
+`$WORKSPACE_DIR/.trustant/mcp-token`, mode 0600. Without that file the server
+makes a random one, so `/mcp` is never open. An edited file is read again without
+a restart. A `PUT` closes every MCP session.
+
+Who may `PUT`:
+
+- **local login off** (the default): whoever reaches the server, as for every
+  other API of this host. [Cross-site requests](authentication.md) are refused;
+- **local login on**: who sends the current token as bearer, or a signed-in
+  browser with its CSRF token. `trumcp` has no browser session, so the user copies
+  its token once into the file above; `trumcp` prints both paths.
+
+The token gives what the web UI gives: reading and changing every app, and
+running code through its functions. It is not a sandbox.
+
+## The current app
+
+The tools work on one app at a time, the **current app**, stored as
+`mcp.current_app` in the workspace `trustant.json`. It is the same for every
+connected agent and separate from the app open in the web UI. `app_select` and
+`app_create` set it. Without one (none chosen yet, or it was deleted) the other
+tools say to call `apps_list`.
+
+The first tool call prepares the app in the background: check out, skills,
+account, development login, project files, `npm install` when `package.json` or
+the lock file changed, and `ops ide deploy --packages`. No TruACP, Pi or Vite
+starts. A call waits up to 45 seconds, then answers that the app is still
+initializing and to try again. `app_status` shows the state: `idle`,
+`initializing`, `ready` or `failed`. A failed preparation is repeated by the next
+call. Functions that do not deploy are a warning, so the agent can fix them.
+When the app is open in the web UI its launch already did this work.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `apps_list` | apps of the workspace and which one is current |
+| `apps_catalog` | starters and template applications `app_create` can use |
+| `app_select` | choose the current app; again, to install new npm dependencies |
+| `app_create` | new app from a starter (default `trustable-ai/trureact`) or a template |
+| `app_status` | preparation state, OpenServerless host, functions, git status |
+| `app_save` | Commit of the web UI: commit, push to the workspace repository, deploy everything |
+| `files_list`, `files_read`, `files_search` | read the workbench |
+| `files_write`, `files_delete` | change it; under `packages/` also deploy or undeploy |
+| `action_list` | functions with URL, last deploy and changes since |
+| `action_deploy` | deploy a function or a package |
+| `action_invoke` | call a function at `<ops_host>/api/my/<pkg>/<name>` |
+
+Resources: `trustant://instructions/openserverless`,
+`trustant://instructions/contract`, `trustant://instructions/app-agents`,
+`trustant://app/agents` (the app's `AGENTS.md`) and
+`trustant://app/skills/{name}`. Prompt: `build_fullstack_app`.
+
+Not available here, use the web UI: publishing, GitHub, variables and secrets,
+deleting an app, seeing the frontend.
+
+### Files
+
+- Paths are relative to the app and confined to its workbench, also through
+  symlinks and against a symlink swapped in meanwhile.
+- `.git`, `.env*`, `.mcp.json`, `node_modules`, `CLAUDE.md`, `.claude`,
+  `.acp-data` and `.openserverless-contract.md` are read-only.
+- `.env` and `.env.*` files, at any depth, `.git` and `.acp-data` cannot be read or
+  searched; `.env.dist`, `.env.shared` and `.env.example` can.
+- The managed blocks of `AGENTS.md` and `.gitignore`
+  ([13-gitignore.md](13-gitignore.md)) survive every write.
+- Limits: 5 MB per write, 1 MB per read (use `offset` and `limit`), 2000 entries,
+  200 matches.
+
+### Functions
+
+A function is `packages/<pkg>/<name>.py|.js|.php|.go`, or the folder
+`packages/<pkg>/<name>/` with `__main__.py`, `index.js`, `index.php` or `main.go`.
+
+- Writing one runs `ops ide deploy packages/<pkg>/<name>`. When that fails the
+  file stays written and the tool reports both. `ops` can refuse a function and
+  still exit with 0: `❌` in its output is a failure.
+- `deploy: false` writes without deploying.
+- Deleting a function runs `ops action delete`, not `ops ide undeploy`, which
+  would also empty the app's web bucket.
+- Names that a shell would interpret are refused: `ops` pastes them in a script.
+- `action_invoke` waits 60 seconds, returns at most 1 MB and follows no redirect.
+
+`ops` has one global session, so these operations take the runtime lifecycle lock
+and log in as the current app. If another app is open in the web UI, its preview
+is paused and resumed. If the same app is open, its preview restarts after each
+deploy.
+
+## trumcp
+
+`cmd/trumcp` is the program the agent starts. It is a Go module of its own, so it
+builds without the server, with the same SDK versions (checked by a test). It:
+
+- mirrors the tools, resources and prompts of `/mcp` on stdin/stdout, and answers
+  from its last known list when Trustant is stopped;
+- creates the token, `token.mcp` in the support folder of Trustant
+  (`%APPDATA%\Trustant`, `~/Library/Application Support/Trustant`,
+  `~/.config/trustant`), mode 0600, and sends it when the fingerprint differs;
+- finds the server at the address in `current.ip` of that folder, or `localhost`
+  on Windows, on port 80 or `--port N`;
+- reconnects by itself, and repeats a call only when it surely did not start.
+
+| Option | Effect |
+|---|---|
+| `-c`, `-d`, `-x`, `--all` | register in Claude Code, Claude Desktop, Codex, or those installed |
+| `-C`, `-D`, `-X`, `--clean` | remove |
+| `-l` | show where it is registered |
+| `--up` | wait for the server, check it, then register |
+
+It is registered as `trustant-desktop`, only in an agent whose configuration file
+exists, and never touches another entry.
+
+## Registration at start
+
+`start.sh` and `start.ps1` build `trumcp` where the Go toolchain is
+(`scripts/trumcp-build.sh`, into `dist/`) and install it as
+`~/.local/bin/trumcp`. On Windows the agents are on the Windows side, so
+`start.ps1` does it and not the `start.sh` in the distribution.
+
+- **plain run**: registered once the server answers, removed when `run.sh` ends,
+  also with Ctrl-C;
+- `-m`: provision, register and finish; the registration stays;
+- `-c`: remove it from every agent and delete `trumcp`;
+- `-n`, `-v`: agents untouched;
+- `TRUSTANT_SKIP_MCP=1`: a plain run leaves the agents untouched.
+
+A failure is a warning: Trustant runs anyway. Agents read their configuration at
+start, so restart them to see the server. If the terminal is closed or killed the
+registration can stay: `-c` removes it, or the next plain run when it ends.
+
+`scripts/mcptest.sh` opens the MCP Inspector on a running development server.
+
+## Differences from upstream
+
+- No `mcpapp` created by itself: the user chooses the app.
+- `trumcp` does not prepare the app when an agent starts, the first tool call
+  does; its registration does not depend on an app.
+- Entries named `trustant` or `trumcp` in an agent are left alone.
+- A function that does not deploy does not stop the preparation.
+- The deploy state is kept in memory, not in the workbench.
+- Not ported: HTML views, publishing, data browsers, Git Push, and the proxy of
+  the app's own MCP servers.
+
+## Tests
+
+`mcpserver_test.go` and `cmd/trumcp/trumcp_test.go`; `scripts/check.sh` and
+`scripts/check.ps1` run both modules.

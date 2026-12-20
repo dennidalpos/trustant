@@ -264,6 +264,8 @@ app environment maps or `ops ide login` configuration.
 
 Public resources in local mode are limited to the login page and its static
 assets, `POST /api/auth/login`, `GET /api/version`, and `GET /api/status`.
+`/mcp`, `/api/v1/init` and `/api/v1/token` need no session either: they check
+their own bearer token ([22-mcpserver.md](22-mcpserver.md)).
 `GET /api/version` without a valid session omits `opsinfo` (the `ops -info`
 table, which carries home paths) and `branch`; a signed-in request receives
 every field.

@@ -137,6 +137,9 @@ type trustantConfig struct {
 	Notebook      *NotebookConfig         `json:"notebook,omitempty"`
 	Apps          map[string]*AppConfig   `json:"apps,omitempty"`
 	Current       string                  `json:"current,omitempty"`
+	// MCP is the state of the MCP server: the app its tools work on, which is not
+	// the one open in Edit (Current). Workspace-only. See spec/22-mcpserver.md.
+	MCP *mcpWorkspaceConfig `json:"mcp,omitempty"`
 	// PredefinedEnv is a palette of name/value pairs the user maintains on the
 	// Configure page. It is NEVER applied to an application on its own: the only
 	// path into an app is the "Use predefined values" button in the
@@ -1013,6 +1016,7 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 		// and license handlers. The configuration form may echo stale values.
 		cfg.Apps = wsCfg.Apps
 		cfg.Current = wsCfg.Current
+		cfg.MCP = wsCfg.MCP
 		cfg.PredefinedEnv = wsCfg.PredefinedEnv
 		cfg.SharedProduction = wsCfg.SharedProduction
 		cfg.OllamaInstances = wsCfg.OllamaInstances

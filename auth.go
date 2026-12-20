@@ -297,6 +297,10 @@ func publicAuthPath(path string) bool {
 	case "/login.html", "/trustant-ui.css", "/tailwind.css", "/trustant-logo.svg", "/favicon.ico",
 		"/api/auth/login", "/api/version", "/api/status":
 		return true
+	case "/mcp", "/api/v1/token", "/api/v1/init":
+		// trumcp has no browser session: the handlers check its bearer token
+		// themselves (mcpserver.go).
+		return true
 	default:
 		return false
 	}

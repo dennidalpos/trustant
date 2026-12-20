@@ -731,10 +731,10 @@ This is Trustant's own license; its full text is at the top of this file.
 ===============================================================================
 License: Apache-2.0
 ===============================================================================
-Used by 51 components (see DEPS), including: @agentclientprotocol/codex-acp,
+Used by 52 components (see DEPS), including: @agentclientprotocol/codex-acp,
 @agentclientprotocol/sdk, @openai/codex, @playwright/test (e2e tests), bcrypt,
-Biome, boto3, botocore, distro, go-billy (ops dependency), go-git (ops
-dependency), groupcache (ops dependency), ...
+Biome, boto3, botocore, distro, github.com/modelcontextprotocol/go-sdk,
+go-billy (ops dependency), go-git (ops dependency), ...
 -------------------------------------------------------------------------------
 
 Apache License
@@ -833,11 +833,11 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ===============================================================================
 License: BSD-3-Clause
 ===============================================================================
-Used by 40 components (see DEPS), including: 7zz (7-Zip), CIRCL (ops
+Used by 45 components (see DEPS), including: 7zz (7-Zip), CIRCL (ops
 dependency), click, cloudpickle, diff, fast-uri, filepath-securejoin (ops
-dependency), Go standard library and runtime, golang.org/x/crypto (ops
-dependency), golang.org/x/exp (ops dependency), golang.org/x/net (ops
-dependency), golang.org/x/sync (ops dependency), ...
+dependency), github.com/yosida95/uritemplate/v3, Go standard library and
+runtime, golang.org/x/crypto (ops dependency), golang.org/x/exp (ops
+dependency), golang.org/x/net (ops dependency), ...
 -------------------------------------------------------------------------------
 
 Copyright (c) <year> <owner>. 
@@ -2556,7 +2556,7 @@ The license for original unRAR code has the following restriction:
 ===============================================================================
 License: MIT
 ===============================================================================
-Used by 264 components (see DEPS), including: @earendil-works/pi-agent-core,
+Used by 268 components (see DEPS), including: @earendil-works/pi-agent-core,
 @earendil-works/pi-ai, @earendil-works/pi-coding-agent, @earendil-works/pi-tui,
 @hono/node-server, @modelcontextprotocol/sdk, @types/debug, @types/estree,
 @types/estree-jsx, @types/hast, @types/mdast, @types/ms, ...

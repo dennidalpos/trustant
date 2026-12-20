@@ -49,6 +49,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- Trustant is an MCP server: Claude Code, Claude Desktop and Codex can list,
+  create, edit, deploy and save apps through `/mcp` and the `trumcp` bridge
+  (ported from upstream #266-#322 and adapted). `./start.sh` and `.\start.ps1`
+  register it in the agents they find for as long as Trustant runs; `-m` keeps
+  it, `-c` removes it and `TRUSTANT_SKIP_MCP=1` leaves the agents alone.
+  Publishing, GitHub and secrets stay in the web UI. See `spec/22-mcpserver.md`.
 - `setup-ssl.sh` (ported from upstream #309): on a public Ubuntu 22.04+
   server it creates the Cloudflare A records for `<host>` and `*.<host>` when
   missing, gets one Let's Encrypt certificate for both through the DNS-01

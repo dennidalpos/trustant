@@ -35,7 +35,7 @@ tmp_dir = "tmp"
   # ~11,000 Node files on every poll against the 64 that can trigger a rebuild.
   # These subrepos are built explicitly by setup.sh, and watching their build
   # artifacts also risks rebuild and permission loops.
-  exclude_dir = ["tmp", "dist", "data", "workspace", "workbench", "web", "node_modules", "image", "apps", "packages", "react-mcp", "mcp", "oplugins", "oplugins-truinst", "skills", "spec", "tests", "testing", "tn5250", "olaris", "olaris-bestia", "trustant-code", "acp", "legal", "docs", "demo", "scripts", "tools", "test-results"]
+  exclude_dir = ["tmp", "dist", "data", "cmd", "workspace", "workbench", "web", "node_modules", "image", "apps", "packages", "react-mcp", "mcp", "oplugins", "oplugins-truinst", "skills", "spec", "tests", "testing", "tn5250", "olaris", "olaris-bestia", "trustant-code", "acp", "legal", "docs", "demo", "scripts", "tools", "test-results"]
   # "*.md" matches only the top-level Markdown files (README.md, AGENTS.md...):
   # Air compares exclude_file with filepath.Match on the path relative to root,
   # where "*" never crosses a "/". With the directories above pruned, the only
