@@ -2041,7 +2041,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 |---|---|---|---|
 | `use-database/SKILL.md` | added | +120/-0 | Added by Trustant: the use-database skill (read-only external databases, import into PostgreSQL JSONB, Milvus indexing; trustable-ai/truchat#2). 2026-12-18: passes a title to the refreshed use-tika index_document. |
 | `use-imap/SKILL.md` | added | +101/-0 | Added by Trustant: the use-imap skill (incremental, read-only mailbox import into Milvus with Tika for HTML and attachments; trustable-ai/truchat#2). 2026-12-18: titles for the refreshed use-tika index_document, attachment problems reported instead of stopping the import, and from upstream trustable-ai/skills#4 the untrusted-email note and the account = server + username rule for per-user mailboxes. |
-| `use-tika/SKILL.md` | added | +206/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported unchanged from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). |
+| `use-tika/SKILL.md` | added | +248/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). Trustant addition of 2026-12-20: the "Answering without an LLM" section, an extractive answer with one citation per passage used. |
 
 ### Line diffs
 
@@ -2155,7 +2155,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +This client reads the one mailbox configured for the app. If an app instead lets each user sign in to their own mailbox, the account is the mail server and the username together (`f"{host.lower()}|{username.lower()}"`), never the username alone: another server can have the same username. Store that account with every chunk and filter every search on the account of the current session, or a user could read another user's emails.
 ```
 
-`use-tika/SKILL.md`: 208 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-tika/SKILL.md`).
+`use-tika/SKILL.md`: 250 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-tika/SKILL.md`).
 
 ## `mcp/`
 
@@ -2920,7 +2920,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 701 commits upstream lacks, upstream has 192 the fork lacks.
+- Merge base `b901510`; the fork has 703 commits upstream lacks, upstream has 192 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2957,7 +2957,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +630/-0 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 74 more |
+| `CHANGELOG.md` | A | +634/-0 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 75 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -3003,8 +3003,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `configure_pi_test.go` | A | +407/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `configure_predefined.go` | A | +296/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
 | `configure_test.go` | M | +236/-2398 | **yes** | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves)<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>... and 13 more |
-| `configure_testmodel.go` | A | +468/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
-| `configure_testmodel_test.go` | A | +187/-0 |  | 6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
+| `configure_testmodel.go` | A | +495/-0 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves) |
+| `configure_testmodel_test.go` | A | +236/-0 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
 | `credits.go` | M | +3/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d6f441cb 2026-11-24 Guida l'utente nei popup con preset, suggerimenti e tooltip |
 | `crosssite.go` | A | +141/-0 |  | abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `crosssite_test.go` | A | +117/-0 |  | 7bf15bf7 2026-12-01 Reject cross-site browser requests and tighten the terminal origin check |
@@ -3092,7 +3092,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/deps.manual.txt` | M | +62/-30 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 26 more |
 | `legal/deps.py` | M | +114/-28 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +597/-0 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>f46c3469 2026-12-18 TruACP: provider-failure banner, with pi-acp publishing the provider error<br>... and 55 more |
+| `legal/upstream_compare.py` | A | +597/-0 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 56 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3184,7 +3184,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/2a-config.md` | M | +296/-79 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 25 more |
+| `spec/2a-config.md` | M | +301/-80 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 26 more |
 | `spec/3-app.md` | M | +92/-23 |  | 937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>... and 11 more |
 | `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +212/-122 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 30 more |
