@@ -2920,7 +2920,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 703 commits upstream lacks, upstream has 192 the fork lacks.
+- Merge base `b901510`; the fork has 705 commits upstream lacks, upstream has 192 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2957,7 +2957,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +634/-0 |  | 98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 75 more |
+| `CHANGELOG.md` | A | +638/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>98c2dee2 2026-12-20 Explain an empty model-test reply; extractive answers in use-tika<br>... and 76 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +78/-9 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `CREDITS.md` | A | +136/-0 |  | 38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 23 more |
@@ -3018,7 +3018,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `demo/shop/PROMPTS.md` | A | +124/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 3 more |
 | `demo/shop/README.md` | A | +59/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 2 more |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
-| `devel_watcher_test.go` | A | +388/-0 |  | df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>0433e790 2026-12-04 Fix the kubeconfig secret, doctor and Clean after the live test<br>... and 1 more |
+| `devel_watcher_test.go` | A | +424/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | 0453cf5d 2026-12-16 Docs: development setup on a new computer<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 6 more |
 | `docs/ci-environments.md` | A | +42/-0 |  | 6eef0fe1 2026-12-17 CI: run the Scripts job on macos-15 instead of macos-15-intel<br>8609e635 2026-12-16 CI: run the Node job on macos-15 instead of macos-15-intel<br>... and 10 more |
@@ -3081,7 +3081,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `launch_redeploy.go` | A | +289/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_services.go` | A | +212/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
-| `launch_watcher.go` | A | +481/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_watcher.go` | A | +527/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `legal/COMPONENTS.json` | A | +7826/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 31 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
@@ -3179,7 +3179,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +84/-12 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 9 more |
+| `spec/18-shared.md` | M | +86/-12 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 10 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
