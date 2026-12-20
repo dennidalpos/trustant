@@ -2920,7 +2920,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 712 commits upstream lacks, upstream has 192 the fork lacks.
+- Merge base `b901510`; the fork has 714 commits upstream lacks, upstream has 192 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2957,7 +2957,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +652/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>392d0782 2026-12-20 use-tika: no false matches or headings in extractive answers<br>... and 80 more |
+| `CHANGELOG.md` | A | +655/-0 |  | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 81 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 17 more |
 | `CREDITS.md` | A | +143/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 24 more |
@@ -3052,7 +3052,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `files_fifo_unix_test.go` | A | +48/-0 |  | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file |
 | `files_test.go` | M | +56/-0 | **yes** | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `frontend_guidance_test.go` | A | +56/-0 | **yes** | c905a7c7 2026-12-18 Prompts: frontend design and quality guidance (upstream #307) |
-| `git.go` | M | +373/-96 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
+| `git.go` | M | +376/-96 | **yes** | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 8 more |
 | `git_pull_test.go` | M | +65/-5 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
 | `git_save_test.go` | M | +135/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 1 more |
 | `github.go` | M | +67/-26 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
@@ -3117,10 +3117,10 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
 | `mcpapps.go` | A | +238/-0 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `mcpdeploy.go` | A | +572/-0 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `mcpdeploy.go` | A | +588/-0 | **yes** | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `mcpfiles.go` | A | +428/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `mcpinit.go` | A | +379/-0 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `mcpserver.go` | A | +468/-0 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `mcpserver.go` | A | +465/-0 | **yes** | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `mcpserver_test.go` | A | +776/-0 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `memory.go` | M | +18/-5 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
@@ -3135,7 +3135,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +161/-48 |  |  |
 | `ops_command.go` | A | +133/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `ops_command_test.go` | A | +194/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
-| `ops_session_test.go` | A | +408/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 3 more |
+| `ops_session_test.go` | A | +429/-0 |  | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1346/-26 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 2 more |
 | `package.json` | M | +20/-8 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 12 more |
@@ -3209,7 +3209,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/3-app.md` | M | +92/-23 |  | 937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>... and 11 more |
 | `spec/309-setup-ssl.md` | A | +93/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +212/-122 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 30 more |
-| `spec/5-git.md` | M | +53/-12 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 4 more |
+| `spec/5-git.md` | M | +54/-12 |  | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 5 more |
 | `spec/6-publish.md` | M | +33/-5 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 6 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +23/-445 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
@@ -3303,7 +3303,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +80/-0 |  | 21c51bb1 2026-12-06 Show the launch warning as a banner in the editor (#231)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +828/-293 | **yes** | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 27 more |
+| `web/app.html` | M | +830/-294 | **yes** | 5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 28 more |
 | `web/appconfig.html` | M | +7/-4 | **yes** | 937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>... and 4 more |
 | `web/applist.html` | M | +636/-232 | **yes** | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 28 more |
 | `web/configure.html` | M | +496/-254 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>787a9bb3 2026-12-08 Web: escape app list links and handlers, mask OPS_PASSWORD, label inputs<br>... and 23 more |
