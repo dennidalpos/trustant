@@ -403,6 +403,55 @@ func writePiGlobalConfig(cfg *trustantConfig) error {
 	return persistPiGlobalConfig(dir)
 }
 
+// aiSharedVariableNames are the shared variables Configure owns: the system's
+// own AI endpoint, offered to every app that declares them.
+var aiSharedVariableNames = []string{"AI_BASE_URL", "AI_API_KEY", "AI_CHAT_MODEL"}
+
+// syncAISharedVariables publishes the endpoint Pi uses into the shared pool. It
+// overwrites: these names are system-owned. cfg is the merged config, but only
+// the workspace layer is written, so base defaults are not folded into it.
+func syncAISharedVariables(cfg *trustantConfig) error {
+	apiKey := effectiveAPIKey(cfg)
+	if apiKey == "" {
+		apiKey = "dummy"
+	}
+	values := map[string]string{
+		"AI_BASE_URL":   piBaseURL(cfg),
+		"AI_API_KEY":    apiKey,
+		"AI_CHAT_MODEL": piDefaultModel(cfg),
+	}
+	changed := false
+	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
+		for _, name := range aiSharedVariableNames {
+			current, exists := wsCfg.PredefinedEnv[name]
+			if exists && current == values[name] {
+				continue
+			}
+			if !exists && len(wsCfg.PredefinedEnv) >= maxPredefinedEnvVars {
+				// A full pool must not make a working provider unusable.
+				log.Printf("Configure: shared variable %s not set, the pool is at its limit of %d", name, maxPredefinedEnvVars)
+				continue
+			}
+			if wsCfg.PredefinedEnv == nil {
+				wsCfg.PredefinedEnv = make(map[string]string)
+			}
+			wsCfg.PredefinedEnv[name] = values[name]
+			changed = true
+		}
+		if !changed {
+			return errWorkspaceConfigUnchanged
+		}
+		return nil
+	}); err != nil {
+		return fmt.Errorf("failed to set the AI shared variables: %w", err)
+	}
+	if changed {
+		// An app that declares one of these names reads it from the pool.
+		regenerateAllAppEnvFiles()
+	}
+	return nil
+}
+
 // piConfigWriteMu serializes the check and the write of writeProbedPiConfig.
 var piConfigWriteMu sync.Mutex
 
@@ -417,7 +466,8 @@ func piSelectionKey(cfg *trustantConfig) string {
 	return string(key)
 }
 
-// writeProbedPiConfig writes Pi's configuration after a successful probe. A
+// writeProbedPiConfig writes Pi's configuration and the AI shared variables
+// after a successful probe. A
 // probe can take minutes, so the saved configuration is read again: when
 // another save replaced the tested selection, the late result must not
 // overwrite what that save wrote.
@@ -431,5 +481,8 @@ func writeProbedPiConfig(testedKey string) error {
 	if piSelectionKey(current) != testedKey {
 		return errPiConfigSuperseded
 	}
-	return writePiGlobalConfig(current)
+	if err := writePiGlobalConfig(current); err != nil {
+		return err
+	}
+	return syncAISharedVariables(current)
 }

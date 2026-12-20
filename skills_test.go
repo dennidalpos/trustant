@@ -270,3 +270,29 @@ func TestBundledSkillsMatchTheVendoredFolder(t *testing.T) {
 		}
 	}
 }
+
+func TestSkillsResponseMarksTheBundledSource(t *testing.T) {
+	workbench, _, _ := skillsRepoTestApp(t)
+	OpsSkills = defaultOpsSkills
+	for _, tc := range []struct {
+		env     string
+		source  string
+		bundled bool
+	}{
+		{"", defaultOpsSkills, true},
+		{"OPS_SKILLS=team/skills\n", "team/skills", false},
+	} {
+		if err := os.WriteFile(filepath.Join(workbench, ".env"), []byte(tc.env), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		handleSkills(rec, httptest.NewRequest(http.MethodGet, "/api/skills/demoapp1", nil))
+		var got SkillsResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatalf("status %d: %v", rec.Code, err)
+		}
+		if got.Source != tc.source || got.Bundled != tc.bundled {
+			t.Fatalf("source = %q, bundled = %v; want %q, %v", got.Source, got.Bundled, tc.source, tc.bundled)
+		}
+	}
+}

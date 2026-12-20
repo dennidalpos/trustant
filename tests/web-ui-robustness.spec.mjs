@@ -431,6 +431,23 @@ test("a skill renders as markdown without active content", async ({ page }) => {
   expect(await page.locator("#skillsSource a").count()).toBe(1);
 });
 
+test("the Skills dialog links the source only when it is not the bundled copy", async ({ page }) => {
+  let reply = { source: "trustable-ai/skills", bundled: true, skills: [] };
+  await open(page, "/app.html", (url) =>
+    url.pathname === "/api/skills/demo" ? { json: reply } : null,
+  );
+  const source = page.locator("#skillsSource");
+  await page.evaluate(() => showSkillsModal());
+  await expect(source).toContainText("Bundled with Trustant");
+  await expect(source).not.toContainText("trustable-ai/skills");
+  await expect(source.locator("a")).toHaveCount(0);
+
+  reply = { source: "team/skills", bundled: false, skills: [] };
+  await page.evaluate(() => showSkillsModal());
+  await expect(source.locator("a")).toHaveAttribute("href", "https://github.com/team/skills");
+  await expect(source).not.toContainText("Bundled with Trustant");
+});
+
 test("Back asks for the current status and treats unsaved commits as work", async ({ page }) => {
   let status = { clean: true, changed: 0, added: 0, deleted: 0 };
   const calls = [];

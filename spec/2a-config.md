@@ -643,6 +643,29 @@ It holds two kinds of entry:
   and are refreshed on every launch; the user edits them with that application's
   **Share** button.
 
+### Configure-owned entries: the AI endpoint
+
+A successful configure writes the system's own AI settings into the pool, so any
+app can import them (ported from upstream #329):
+
+| Variable | Value |
+|---|---|
+| `AI_BASE_URL` | the OpenAI-compatible base URL given to Pi (the provider `base_url`, or the Ollama root + `/v1`) |
+| `AI_API_KEY` | the key given to Pi: the provider `api_key` or the key of the selected Ollama instance, `dummy` when empty |
+| `AI_CHAT_MODEL` | the selected model, `pi.default` |
+
+`syncAISharedVariables` runs in `writeProbedPiConfig`, right after the global Pi
+write, so only when the model probe succeeded and the tested selection is still
+the saved one, in both `GET /api/configure` and `POST /api/configuration`. A
+failed probe leaves the previous values. The names are system-owned: every
+successful configure overwrites them, also after an edit on the card. When a
+value changed, the per-app `.env` files are regenerated. A pool at its limit of
+256 names keeps its entries and the missing names are only logged.
+
+They are ordinary pool entries otherwise: an app sees one only when it declares
+the name. An app that does uses the key of the system's provider, and its calls
+are charged to it; a value typed in the app's environment wins.
+
 ### It is applied only to a variable the app already declares
 
 The pool is an input to `.env` generation, but a **narrow** one:
@@ -1038,7 +1061,7 @@ otherwise they answer 400. Local authentication stays disabled by default.
 
 # POST /api/configuration
 
-The unified save endpoint used by `configure.html` and by the splash provider-choice handlers. Performs two steps in order and returns a single JSON result:
+The unified save endpoint used by `configure.html` and by the splash provider-choice handlers. Performs these steps in order and returns a single JSON result:
 
 1. **Persist** — save provider, model, Git and notebook settings to the workspace `trustant.json`. Preserve the current application records, runtime selection, shared variables, license and provisioning settings. Their own handlers update those fields. Regenerate `.env` and `.env.production` for all apps that have a workbench directory.
    The optional `notebook.github_token` request field is write-only and is
@@ -1048,6 +1071,7 @@ The unified save endpoint used by `configure.html` and by the splash provider-ch
    persistence.
 2. **Run testmodel** — invoke the same logic as `GET /api/testmodel` (say-OK prompt against `pi.default` using the resolved provider URL and `api_key` of the just-saved merged config). For internal Ollama, `base_url` remains `http://localhost:11434/v1` on disk and server-side requests use `OLLAMA_ENDPOINT`; in the Trustant pod this resolves to the pod-local `ollama serve` process. An Ollama authentication failure is preserved as `testmodel.auth_required` in the save response and as `AUTH_REQUIRED:` in the streamed Configure gate. The browser opens the managed Ollama Cloud sign-in modal and reruns the complete gate after Retry, ensuring the Pi global configuration is written only after the model succeeds.
 3. **Write global Pi configuration** — only when testmodel succeeds, merge the Trustant provider into `models.json`, `settings.json`, and `auth.json`. On test failure the previously working files remain unchanged.
+4. **Set the AI shared variables** — only when testmodel succeeds, write `AI_BASE_URL`, `AI_API_KEY` and `AI_CHAT_MODEL` into `predefined_env` (see "Configure-owned entries").
 
 This endpoint does not write any per-app agent configuration. App launch does
 not repeat the global write.

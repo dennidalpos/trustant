@@ -1808,12 +1808,17 @@
                 document.getElementById('skillsLoading').classList.add('hidden');
 
                 // Show source and update button
+                // The default source is installed from the copy embedded in Trustant,
+                // which differs from the GitHub repository of that name: no link.
+                const source = data.bundled
+                    ? '<span>Bundled with Trustant</span>'
+                    : `<a href="https://github.com/${escapeHtml(data.source)}" target="_blank" rel="noopener noreferrer" class="nu-link">${escapeHtml(data.source)}</a>`;
                 const sourceDiv = document.getElementById('skillsSource');
                 sourceDiv.innerHTML = `
                     <div class="flex items-center justify-between">
                         <div>
                             <span class="font-medium">Source:</span>
-                            <a href="https://github.com/${escapeHtml(data.source)}" target="_blank" rel="noopener noreferrer" class="nu-link">${escapeHtml(data.source)}</a>
+                            ${source}
                         </div>
                         <button onclick="showSkillsUpdateModal()"
                             class="nu-btn nu-btn-secondary nu-btn-compact">

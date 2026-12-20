@@ -693,3 +693,92 @@ func TestImageDoesNotShipADefaultEnvPalette(t *testing.T) {
 		t.Error("image/env.default exists; a palette seed must not be committed to the build context")
 	}
 }
+
+// A successful configure publishes the system's AI endpoint as shared
+// variables. The names are system-owned: a failed probe leaves them alone, a
+// successful one overwrites them, and the user's own variables are untouched.
+func TestConfigureSetsTheAISharedVariables(t *testing.T) {
+	withPredefinedEnvWorkspace(t, `{"predefined_env": {"STRIPE_KEY": "sk_live_1", "AI_CHAT_MODEL": "old"}}`)
+	t.Setenv("PI_CODING_AGENT_DIR", t.TempDir())
+
+	answerOK := false
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !answerOK {
+			http.Error(w, `{"error":"model not found"}`, http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"OK"}}]}`)
+	}))
+	t.Cleanup(stub.Close)
+
+	post := func() {
+		t.Helper()
+		body := fmt.Sprintf(`{
+			"provider": "trustant",
+			"base_url": %q,
+			"api_key": "aip_secret",
+			"models": {"qwen3-coder:480b": {"maxToken": 131072, "maxOutput": 32768}},
+			"pi": {"default": "qwen3-coder:480b"}
+		}`, stub.URL+"/")
+		rec := httptest.NewRecorder()
+		handlePostConfiguration(rec, httptest.NewRequest(http.MethodPost, "/api/configuration", strings.NewReader(body)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("save failed: %d: %s", rec.Code, rec.Body)
+		}
+	}
+	check := func(want map[string]string) {
+		t.Helper()
+		if stored := readPredefinedEnvFromDisk(t); !reflect.DeepEqual(stored, want) {
+			t.Fatalf("shared variables = %#v, want %#v", stored, want)
+		}
+	}
+
+	post()
+	check(map[string]string{"STRIPE_KEY": "sk_live_1", "AI_CHAT_MODEL": "old"})
+
+	answerOK = true
+	post()
+	want := map[string]string{
+		"STRIPE_KEY":    "sk_live_1",
+		"AI_BASE_URL":   stub.URL,
+		"AI_API_KEY":    "aip_secret",
+		"AI_CHAT_MODEL": "qwen3-coder:480b",
+	}
+	check(want)
+
+	// The streamed endpoint goes through the same gate.
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		delete(cfg.PredefinedEnv, "AI_BASE_URL")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	handleConfigure(rec, httptest.NewRequest(http.MethodGet, "/api/configure", nil))
+	if !strings.HasSuffix(rec.Body.String(), "DONE\n") {
+		t.Fatalf("configure did not complete: %s", rec.Body)
+	}
+	check(want)
+}
+
+func TestAISharedVariablesRespectThePoolLimit(t *testing.T) {
+	withPredefinedEnvWorkspace(t, "{}")
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		cfg.PredefinedEnv = map[string]string{"AI_CHAT_MODEL": "old"}
+		for i := len(cfg.PredefinedEnv); i < maxPredefinedEnvVars; i++ {
+			cfg.PredefinedEnv[fmt.Sprintf("VAR_%d", i)] = "x"
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &trustantConfig{Provider: "trustant", BaseURL: "https://ai.example.test/v1", Pi: &piConfig{Default: "m"}}
+	if err := syncAISharedVariables(cfg); err != nil {
+		t.Fatal(err)
+	}
+	stored := readPredefinedEnvFromDisk(t)
+	if _, added := stored["AI_BASE_URL"]; added || len(stored) != maxPredefinedEnvVars || stored["AI_CHAT_MODEL"] != "m" {
+		t.Fatalf("%d variables, AI_BASE_URL added = %v, AI_CHAT_MODEL = %q", len(stored), added, stored["AI_CHAT_MODEL"])
+	}
+}

@@ -316,6 +316,7 @@ UPSTREAM_COMMITS = {
     "5f17440f": ("not ported", "Splash MCP card wording and one Claude icon (MCP server); belongs to e24e136a, not ported."),
     "e388b549": ("not ported", "MCP view lighter app page, retries and loading indicator, trumcp icon, workbench app.html tab order, and the acp gitlink bump to 7d334b9 (merge of b6e13c6, see 2248144f) (#322); the MCP parts belong to a90e9ac7 and are not ported."),
     "9a99910e": ("not applicable", "acp gitlink bump to b51a7be (pi-acp to f4af654, already equivalent in the fork's acp/pi-acp, see 86e04672); the fork vendors acp/ (see the acp section)."),
+    "a8d9c17c": ("ported", "Configure publishes AI_BASE_URL, AI_API_KEY and AI_CHAT_MODEL as shared variables after a successful model probe (#329; ported 2026-12-20 into configure_pi.go). Differences: it runs inside writeProbedPiConfig, so a superseded probe publishes nothing, it uses the key of the selected Ollama instance, a full pool only logs, and there is no separate stream line; spec in spec/2a-config.md only."),
 }
 
 

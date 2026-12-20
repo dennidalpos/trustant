@@ -59,6 +59,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   PostgreSQL `JSONB` and Milvus BM25 search. MySQL, SQL Server and Oracle stay
   refused until the action runtime ships `PyMySQL`, `pymssql` and `oracledb`;
   see `mcp/spec.md`.
+- A successful model test in Configure publishes the system's AI endpoint as the
+  shared variables `AI_BASE_URL`, `AI_API_KEY` and `AI_CHAT_MODEL` (ported from
+  upstream #329). Only an app that declares one of these names receives it, and
+  its calls then use the system's provider key.
 - The workbench has a persistent dark theme, with Light as the default and a
   toggle in the header. TruACP follows the selected theme.
 
@@ -68,6 +72,8 @@ All notable changes to Trustant are listed here. The latest release tag is
   is the default `trustable-ai/skills`, instead of cloning that repository,
   which lacks `use-tika`, `use-imap` and `use-database`; other sources are
   still cloned. Existing apps receive them with "Update Skills to Latest".
+  The Skills dialog shows "Bundled with Trustant" for this source instead of a
+  link to the GitHub repository.
   The assistant instructions now build document search on Tika and Milvus
   BM25 (the `use-tika` recipe) instead of PostgreSQL full-text search.
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp

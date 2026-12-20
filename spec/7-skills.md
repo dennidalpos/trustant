@@ -37,7 +37,7 @@ Returns the list of skills and the source repo.
 1. Validate `name` with the standard name pattern
 2. Check workbench exists
 3. Read each subfolder under `.agents/skills/`, parse `SKILL.md` (front matter + markdown body)
-4. Return `{"skills": [...], "source": "<repo>"}` where each skill has `name`, `front_matter` (key-value map), and `body` (markdown string)
+4. Return `{"skills": [...], "source": "<repo>", "bundled": <bool>}`, where `bundled` is `true` when the source is the built-in default and the skills come from the embedded copy (step 3 above); each skill has `name`, `front_matter` (key-value map), and `body` (markdown string)
 
 ## POST /api/skills/\<name\>/update
 
@@ -51,7 +51,7 @@ Re-installs the skills (bundled copy for the default source, otherwise a fresh c
 
 In `app.html` toolbar, show a "Skills" button. On click, show a modal with:
 
-- **Source line**: link to the GitHub repo and an "Update Skills to Latest" button
+- **Source line**: "Bundled with Trustant", without a link, when `bundled` is `true` (the GitHub repository of that name has different skills); otherwise a link to the GitHub repo. Next to it, an "Update Skills to Latest" button
 - **Message**: "Configure OPS_SKILLS in main window to use your own skill repo."
 - **Tabbed interface**: one tab per folder under `.agents/skills/`
 - Each tab shows:

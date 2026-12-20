@@ -82,6 +82,9 @@ type SkillInfo struct {
 type SkillsResponse struct {
 	Skills []SkillInfo `json:"skills"`
 	Source string      `json:"source"`
+	// Bundled means Source is installed from the copy embedded in Trustant, so
+	// the GitHub repository of that name is not what the app gets.
+	Bundled bool `json:"bundled"`
 }
 
 // getSkillsRepo returns the OPS_SKILLS value for an app.
@@ -391,8 +394,9 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(SkillsResponse{
-		Skills: skills,
-		Source: source,
+		Skills:  skills,
+		Source:  source,
+		Bundled: usesBundledSkills(source),
 	})
 }
 
