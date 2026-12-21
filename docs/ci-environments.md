@@ -30,14 +30,16 @@ The workflow [`.github/workflows/environments.yml`](../.github/workflows/environ
 
 ## Reading the results
 
-- A red **Scripts** job is a real defect in a script on that OS. Fix it before anything else.
-- **Node** red with "The job was not acquired by Runner": GitHub had no macOS runner free, nothing was tested. Re-run the job later. Any other error is a real defect on macOS.
+- Any `macos-15` job red with "The job was not acquired by Runner": GitHub had no macOS runner free and nothing was tested. Re-run it later with `gh run rerun <run id> --failed`.
+- Any other red **Scripts** job is a real defect in a script on that OS. Fix it before anything else.
+- Any other red **Node** job is a real defect on macOS.
 - A red **Ubuntu install** job: open the job log, the last 120 lines of `start.log` and `run.log` are printed at the end.
 - **macOS Lima** green with a notice "cannot boot" means nothing was proven about macOS; test `start.sh` on a real Mac with [`scripts/macos-check.sh`](../scripts/macos-check.sh) (no option: prerequisites and script checks, nothing downloaded; `--vm`: also `./start.sh -n` and the VM; `--fresh`: `--vm` after `./start.sh -k`; `--install`: also the root `install`), described in [spec/start.md](../spec/start.md#checking-on-a-real-mac).
 
 ## Limits to know
 
 - First run (2026-11-25, default inputs): all nine jobs passed. The two `macos-15` jobs were cancelled on the first attempt, without an error in the logs, and passed on a re-run; if a macOS job is cancelled, re-run it before suspecting the scripts. The Lima VM boot was not attempted (`macos_lima` off); on `macos-15` (arm64) `kern.hv_support` is not reported, on `macos-15-intel` it is 1, so only a run with `macos_lima` on shows whether a VM can boot.
+- First run with the Node job (2026-12-21, `ubuntu_install` off): Node passed on `macos-15` in 36 seconds after five minutes in the queue; the Scripts job on `macos-15` got no runner, so that run is red. The Lima job passed on `macos-15-intel`, where Homebrew warned that it no longer supports macOS on Intel and that GitHub drops the Intel runners in 2027.
 - Decision: no Docker job is added to this workflow, so it never triggers the tag and `opsroot.json` effects of `build.sh`.
 - The container image is built outside these two workflows: [`images.yml`](../.github/workflows/images.yml) builds and pushes it when a tag matching `*_*_*` is pushed, and [`image-smoke.yml`](../.github/workflows/image-smoke.yml) smoke-tests a published digest on demand.
 - Not covered by any job yet: the full macOS install and the Windows + WSL2 install. For macOS, run [`scripts/macos-check.sh`](../scripts/macos-check.sh) on a real Mac instead.
