@@ -103,14 +103,17 @@ def document_info(data, ctx):
     }
 ```
 
-The title of a document is its own title, or the file name when it has none:
+The title of a document is its own title, or the file name when it has none or only the placeholder of the program that wrote it:
 
 ```python
 def document_title(meta, key):
     title = meta.get("dc:title") or ""
     if isinstance(title, list):
         title = title[0]
-    return (title.strip() or key.rsplit("/", 1)[-1])[:250]
+    title = title.strip()
+    if title.lower().strip("()") in ("", "anonymous", "unspecified", "untitled"):
+        title = key.rsplit("/", 1)[-1]
+    return title[:250]
 ```
 
 Store the title with every chunk, and return that stored title everywhere. To list the documents, read Milvus: do not read S3 or call Tika.
@@ -126,8 +129,10 @@ import re
 def join_lines(text):
     lines, joinable = [], False
     for line in (" ".join(raw.split()) for raw in text.splitlines()):
-        # A short line before a capital letter is a heading, not a wrapped line.
-        if joinable and line and not (len(lines[-1].split()) <= 6 and re.match(r"[^\W\d_a-zà-ÿ]", line)):
+        # Before a capital letter, a short line is a heading and a line with final
+        # punctuation ends its paragraph: neither is a wrapped line.
+        ended = joinable and (len(lines[-1].split()) <= 6 or lines[-1][-1] in ".!?:;")
+        if joinable and line and not (ended and re.match(r"[^\W\d_a-zà-ÿ]", line)):
             lines[-1] += " " + line
         elif line:
             lines.append(line)
@@ -230,7 +235,7 @@ import unicodedata
 # Words that carry no topic. Write them in the languages of the documents.
 STOP_WORDS = """what when where which whose does have with from that this there about
 qual quale quali quanto quanta quanti quante quando dove come cosa sono della delle dello degli
-dalla dalle nella nelle sulla sulle alla alle allo agli questo questa essere viene""".split()
+dalla dalle nella nelle sulla sulle alla alle allo agli questo questa essere viene avviene""".split()
 
 def terms(text):
     plain = unicodedata.normalize("NFKD", text.lower())
