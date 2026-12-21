@@ -255,3 +255,6 @@ registration can stay: `-c` removes it, or the next plain run when it ends.
 `mcpserver_test.go`, `mcpviews_test.go` and `cmd/trumcp/trumcp_test.go`;
 `scripts/check.sh` and `scripts/check.ps1` run both modules.
 `tests/mcp-views.spec.mjs` runs the two pages in a stand-in for an MCP Apps host.
+
+Tried by hand with a test client only: the views in Claude Desktop, and a publish
+to a production host from the view, are not verified yet.

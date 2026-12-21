@@ -15,6 +15,7 @@ flowchart LR
     P -->|HTTP /v1| M[(AI provider<br/>Ollama, private endpoint, cloud)]
     G --> WS[(WORKSPACE_DIR<br/>bare repos + trustant.json)]
     G --> WB[(WORKBENCH_DIR<br/>active checkouts)]
+    X[External agent<br/>Claude Code, Claude Desktop, Codex] -->|trumcp, /mcp| G
     A --> WB
     V --> WB
     G -->|ops ide deploy / devel| K[OpenServerless on k3s]
@@ -27,6 +28,7 @@ flowchart LR
 | Web UI | Pages for the app list, the application workbench and configuration | `web/` |
 | TruACP | Assistant host that talks to the coding agent (Pi by default) over ACP | `acp/` |
 | Pi | The coding agent: reads and edits the checkout, runs tools and MCP servers | installed by `setup.sh`, pinned in `acp/pi.version` |
+| `trumcp` | Lets an AI agent on your computer use Trustant through the `/mcp` endpoint of the server ([guide](use-cases.md#10-work-from-claude-code-claude-desktop-or-codex)) | `cmd/trumcp` |
 | Vite | Live preview of the application | started per application |
 | OpenServerless on k3s | The local serverless cluster that applications deploy to | installed by `start.sh` |
 | Ollama | Optional local model server | `localhost:11434` by default |

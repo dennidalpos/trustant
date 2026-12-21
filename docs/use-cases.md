@@ -13,6 +13,7 @@ flowchart TD
     C3 --> C7[7. Save and publish]
     S --> C8[8. Restrict access]
     S --> C9[9. Update, restart and reset]
+    S --> C10[10. Work from an external AI agent]
 ```
 
 ## 1. First run: choose a provider
@@ -183,3 +184,22 @@ Credentials belong in an operator-managed secret or process environment. With lo
 | Discard the environment | `./start.sh -k` or `.\start.ps1 -k`: removes the VM or distribution, not your checkout |
 
 Review local changes with `git status --short` before updating. On Windows and macOS, run `setup.sh` and `run.sh` inside the environment (the shell commands are printed by `start.ps1`, or use `./scripts/ssh.sh -d` on macOS).
+
+## 10. Work from Claude Code, Claude Desktop or Codex
+
+An AI agent on your computer can list, create, edit, deploy and save Trustant apps without the web UI. Trustant registers itself in the agents it finds as `trustant-desktop` when you run `./start.sh` or `.\start.ps1`, and removes itself when you stop it.
+
+1. Start Trustant, wait until it answers, then restart the agent: it reads its configuration only at start.
+2. Ask for what you need, for example "in Trustant, create the app `myshop` and add a contact form". The agent works on one app at a time.
+3. Ask to see the app. An agent with MCP Apps shows it in the conversation; with the others, open the app in the web UI.
+4. Ask to save: it commits the work and deploys the whole app, as **Commit** does.
+
+To publish, the agent opens a view where you type the license, the token or the password; the model does not see them. In an agent without MCP Apps, publish from the web UI. GitHub, variables and secrets, and deleting an app are only in the web UI.
+
+| Goal | Do this |
+|---|---|
+| Keep it registered also when Trustant is stopped | `./start.sh -m` or `.\start.ps1 -m` |
+| Remove it from every agent | `./start.sh -c` or `.\start.ps1 -c` |
+| Never register it | set `TRUSTANT_SKIP_MCP=1` |
+
+The agent can change every app and run code through its functions, like the web UI. The Code tab of Claude Desktop shows the views but does not let them work: use a Chat or Cowork session. See [MCP server](../spec/22-mcpserver.md).
