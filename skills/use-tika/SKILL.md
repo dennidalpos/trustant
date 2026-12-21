@@ -159,7 +159,7 @@ def chunk_text(text, size=1000, overlap=150):
 ## Making documents searchable (Milvus full-text search)
 
 Use the tool `add-milvus` too. Milvus 2.5+ indexes text with BM25 itself, so no embedding model is needed.
-Create the collection once, in the private setup action `setup/collection`:
+Create the collection once, in the private setup action `setup/collection`. Keep `consistency_level="Strong"`: without it Milvus reads a few seconds late, and a document just uploaded is missing from the list and the search:
 
 ```python
 from pymilvus import DataType, Function, FunctionType
@@ -178,7 +178,7 @@ def create_collection(m, name="docs"):
                                  input_field_names=["text"], output_field_names=["sparse"]))
     idx = m.prepare_index_params()
     idx.add_index(field_name="sparse", index_type="SPARSE_INVERTED_INDEX", metric_type="BM25")
-    m.create_collection(name, schema=schema, index_params=idx)
+    m.create_collection(name, schema=schema, index_params=idx, consistency_level="Strong")
 ```
 
 Store the chunks of a document. Delete the old chunks first, so a re-import replaces them.

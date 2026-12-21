@@ -96,7 +96,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   of the question, each with the citation of its own passage. Headings stay
   out of the sentences, also in DOCX files, a placeholder title such as
   "(anonymous)" gives way to the file name, and words that only start alike ("interno",
-  "internazionale") no longer count as a match.
+  "internazionale") no longer count as a match. The Milvus collection is
+  created with strong consistency, so a document just uploaded is at once in
+  the list and in the search; existing collections keep their old setting.
 - When the model test gets an empty reply, the warning says so, with the
   `finish_reason` and whether the model returned only reasoning text.
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp
