@@ -187,15 +187,11 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	log.Printf("ops ide clean for %s completed successfully", app)
 
 	reportLaunchProgress(w, 5, "Deploying application...")
-	// Run ops ide deploy
-	log.Printf("Running ops ide deploy for %s...", app)
-	deployCmd := opsIDECommand(workbenchPath, "deploy")
-	if output, err := deployCmd.CombinedOutput(); err != nil {
-		log.Printf("ops ide deploy for %s failed: %s, output: %s", app, err, string(output))
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide deploy failed: %s", string(output))})
+	deployWarning, err := deployLaunchedApp(app, workbenchPath)
+	if err != nil {
+		json.NewEncoder(w).Encode(launchErrorPayload(err))
 		return
 	}
-	log.Printf("ops ide deploy for %s completed successfully", app)
 
 	// Detect ports
 	leftPort := truacpPort
@@ -493,7 +489,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"left":         leftPort,
 		"right":        rightPort,
 		"skills_added": skillsAdded,
-		"warning":      viteExposure(rightPort),
+		"warning":      strings.TrimSpace(withWarning(deployWarning, viteExposure(rightPort))),
 	})
 }
 

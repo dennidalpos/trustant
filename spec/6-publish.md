@@ -159,7 +159,10 @@ in the Trustant process. Returning on an error releases the lock.
    published is resolved — a production login is a real operation against a real
    cluster, and sweeping every producer would log into clusters the user never
    asked to touch. Non-fatal.
-7. Run `ops ide deploy --mode=production` in the workbench directory, so the deploy loads `.env.production` (the ide plugin reads `.env.<mode>` before `.env`)
+7. Run `ops ide deploy --mode=production` in the workbench directory, so the deploy loads `.env.production` (the ide plugin reads `.env.<mode>` before `.env`).
+   It exits with 0 when OpenServerless refuses a function (`❌` in its output): the
+   publish then ends with an error that names those functions with the reason and
+   says that the rest of the app is published
 8. Return `{"message": "Published successfully", "output": "..."}` on success, or
    `{"error": "...", "output": "..."}` on failure. On success `output` carries
    the accumulated command output (previously discarded), so the modal's

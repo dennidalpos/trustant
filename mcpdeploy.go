@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -233,6 +234,16 @@ func refusedActions(output string) string {
 		}
 	}
 	return strings.Join(kept, "\n")
+}
+
+// refusedReport is what to tell the user about the output of a deploy that exited
+// with 0: the refused functions, or "" when there are none.
+func refusedReport(output string) string {
+	if !opsRefused(output) {
+		return ""
+	}
+	log.Printf("ops ide deploy refused some functions, output: %s", output)
+	return "not every function was deployed:\n" + refusedActions(output)
 }
 
 // runDeploy runs `ops ide deploy` with one argument in the workbench at root.

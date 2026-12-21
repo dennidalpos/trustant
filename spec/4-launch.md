@@ -809,6 +809,11 @@ Execute `ops ide deploy` in `<workbenchdir>/<app>`.
 
 If it terminates with 0 continue otherwise return error.
 
+It also exits with 0 when OpenServerless refuses a function (`❌` in its output).
+Launch then continues, so that the app can be corrected, and `warning` in the
+response names those functions with the reason, before the
+[preview exposure warning](#preview-exposure-warning) if there is one.
+
 This is the one initial launch-time deploy and occurs before `ops ide devel`
 starts. Once launch starts the development watcher, assistants must not invoke
 another `ops ide deploy`: the watcher owns live action packaging/deployment and
@@ -1089,6 +1094,10 @@ Stream: `event: status` / `data: Waiting for port 5173 to be free...`
 ## Step 3: Deploy actions
 
 Make the global `ops` session the app's development session, then execute `ops ide deploy` in `<workbenchdir>/<name>`. If either fails, send `event: error` and return.
+
+When it exits with 0 but OpenServerless refused a function, the steps below still
+run, so the preview comes back; then the stream ends with `event: error`, which
+names those functions with the reason, instead of `event: done`.
 
 Stream: `event: status` / `data: Deploying actions (ops ide deploy)...`
 

@@ -152,7 +152,7 @@ require("node:http").createServer((_, res) => res.end(label))
 set -eu
 printf '%s %s\n' "${PWD##*/}" "$*" >> "$TEST_REDEPLOY_OPS_LOG"
 case "$*" in
-  "ide deploy") ;;
+  "ide deploy") printf '%s' "${TEST_REDEPLOY_OUTPUT:-}" ;;
   "action list") echo "fixture/actions" ;;
   "ide devel --fast") exec "$TEST_REDEPLOY_NODE" "$TEST_REDEPLOY_WATCHER" "$TEST_REDEPLOY_PORT" restarted ;;
   *) exit 2 ;;
@@ -262,6 +262,15 @@ esac
 	if want := "viteapp ide deploy\nviteapp action list\nviteapp ide devel --fast\n"; string(commands) != want {
 		t.Errorf("ops commands = %q, want %q", commands, want)
 	}
+
+	// A refused function is reported once the preview runs again.
+	t.Setenv("TEST_REDEPLOY_OUTPUT", "error: bad runtime\n❌ cannot deploy packages/v1/a.py\n")
+	events = redeploy(active)
+	if !strings.Contains(events, "event: error\ndata: The dev server is running again, but not every function was deployed:\ndata: error: bad runtime\ndata: ❌ cannot deploy packages/v1/a.py\n") ||
+		strings.Contains(events, "event: done") {
+		t.Fatalf("redeploy with a refused function: %s", events)
+	}
+	assertPreview("restarted")
 }
 
 func TestRuntimeLifecycleLockSerializesOverlappingOperations(t *testing.T) {

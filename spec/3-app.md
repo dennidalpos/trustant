@@ -278,7 +278,10 @@ Clicking on the button back will:
   navigation.
 - "Commit and go back" calls `POST /api/git/save` (the same endpoint and message as
   the Commit button) and then goes back. If the commit fails, the workbench stays
-  open and the modal shows the error.
+  open and the modal shows the error. If the commit succeeded and only the deploy
+  failed, or OpenServerless refused a function (`saved` in the answer,
+  [5-git.md](5-git.md)), the modal is headed "Saved, Not Deployed", shows the
+  reason and offers only "Cancel" and "Go back".
 - The checkbox stores `trustant.autoCommitOnBack` in the browser's `localStorage`
   (default off). When it is on and there is something to save, Back commits without
   showing the warning; a failed commit shows the warning with the error.
@@ -543,7 +546,9 @@ When triggered:
   - Starting dev server (ops ide devel --fast)
   - Waiting for dev server to be ready (HTTP HEAD check)
 - On `event: done`, show "Redeploy complete", the action list in a code block, and an OK link pointing to `<RIGHT><ROUTE>?<QUERY>#<ROUTE>`
-- On `event: error`, stop the spinner and show the error in red
+- On `event: error`, stop the spinner and show the error in red, keeping its line
+  breaks. When it names functions OpenServerless refused, the dev server runs
+  again and Reload brings the preview back
 - On a non-success HTTP status, show "Redeploy refused (HTTP <status>)" with the response text; if the stream ends without `done` or `error`, show "Redeploy ended without a result". The status page never keeps spinning after the request has ended, and both buttons are restored in every case
 
 # Clean

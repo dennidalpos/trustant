@@ -111,6 +111,38 @@ test("a failed commit keeps the workbench open and shows the reason", async ({ p
   expect(page.url()).toContain("/app.html");
 });
 
+test("a deploy that fails after the commit says the changes are saved and lets the user leave", async ({ page }) => {
+  let clean = false;
+  let answer = { error: "the changes are saved, but not every function was deployed:\n❌ cannot deploy a.py", saved: "true" };
+  const calls = await openDirtyWorkbench(page, (route) => {
+    clean = Boolean(answer.saved);
+    return route.fulfill({ json: answer });
+  }, () => clean);
+  const modal = page.locator("#unsavedModal");
+  await page.locator("#backBtn").click();
+  await page.locator("#commitAndBackBtn").click();
+  await expect(page.locator("#unsavedTitle")).toHaveText("Saved, Not Deployed");
+  await expect(page.locator("#unsavedError")).toContainText("cannot deploy a.py");
+  await expect(modal).not.toContainText("Commit failed");
+  await expect(page.locator("#commitAndBackBtn")).toBeHidden();
+  await expect(page.locator("#gitText")).toHaveText("No changes");
+
+  // The next warning about new changes offers the commit again.
+  await modal.getByRole("button", { name: "Cancel" }).click();
+  clean = false;
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#unsavedTitle")).toHaveText("Uncommitted Changes");
+  answer = { error: "git add failed: locked" };
+  await page.locator("#commitAndBackBtn").click();
+  await expect(page.locator("#unsavedError")).toContainText("Commit failed, nothing was lost: git add failed");
+
+  answer = { error: "ops ide deploy failed", saved: "true" };
+  await page.locator("#commitAndBackBtn").click();
+  await modal.getByRole("button", { name: "Go back", exact: true }).click();
+  await page.waitForURL("**/applist.html");
+  expect(calls).toEqual(["save", "save", "save", "launch-delete"]);
+});
+
 test("the browser warns before leaving a dirty workbench and stops warning when clean", async ({ page }) => {
   let clean = false;
   const calls = await openDirtyWorkbench(page, saved, () => clean);

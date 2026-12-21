@@ -18,6 +18,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -485,8 +486,12 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 	reportProgress(w, 6, "Deploying application...")
 	log.Printf("Running ops ide deploy --mode=production for %s...", app)
 	deployCmd := opsIDECommand(workbenchPath, "deploy", "--mode=production")
+	before := output.Len()
 	if err := runStreamingCommand(w, output, deployCmd); err != nil {
 		return fmt.Errorf("Deploy failed: %w", err)
+	}
+	if refused := refusedReport(output.String()[before:]); refused != "" {
+		return errors.New("The rest of the app is published, but " + refused)
 	}
 	return nil
 }

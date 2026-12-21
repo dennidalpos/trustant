@@ -158,10 +158,13 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	}
 	log.Printf("Redeploy: running ops ide deploy for %s...", req.Name)
 	deployCmd := opsIDECommand(workbenchPath, "deploy")
-	if deployOutput, err := deployCmd.CombinedOutput(); err != nil {
+	deployOutput, err := deployCmd.CombinedOutput()
+	if err != nil {
 		send("error", fmt.Sprintf("ops ide deploy failed: %s\n%s", err, string(deployOutput)))
 		return
 	}
+	// Reported at the end: the dev server must run again first.
+	refused := refusedReport(string(deployOutput))
 	log.Printf("Redeploy: ops ide deploy completed for %s", req.Name)
 
 	// Step 4: Get action list
@@ -178,7 +181,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	// Step 5: Start ops ide devel --fast
 	send("status", "Starting dev server (ops ide devel --fast)...")
 	if err := restartDevelWatcher(req.Name, workbenchPath, pgid, true); err != nil {
-		send("error", err.Error())
+		send("error", withWarning(err.Error(), refused))
 		return
 	}
 
@@ -186,11 +189,15 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	send("status", "Waiting for dev server to be ready...")
 	log.Printf("Redeploy: waiting for HTTP response on port %d...", previewPort)
 	if err := waitForHTTP(previewPort, scaledTimeout(120*time.Second)); err != nil {
-		send("error", fmt.Sprintf("Dev server not responding: %s", err))
+		send("error", withWarning(fmt.Sprintf("Dev server not responding: %s", err), refused))
 		return
 	}
 	log.Printf("Redeploy: dev server on port %d is responding", previewPort)
 
+	if refused != "" {
+		send("error", "The dev server is running again, but "+refused)
+		return
+	}
 	// Done - send action list as the data
 	send("done", actionList)
 	log.Printf("Redeploy: completed successfully for %s", req.Name)

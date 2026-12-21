@@ -533,6 +533,9 @@ func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
 	if deployErr != nil {
 		return fmt.Errorf("ops ide deploy failed: %w", deployErr)
 	}
+	if refused := refusedReport(string(deployOutput)); refused != "" {
+		return errors.New(refused)
+	}
 	return nil
 }
 
@@ -950,8 +953,9 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 
 // commitAndDeploy commits the workbench of app, pushes it to the bare repository
 // and deploys it: the UI's Commit and the MCP server's app_save. It returns the
-// "message" or "error" to report, and whether it deployed the whole app. Callers
-// hold the runtime lifecycle lock.
+// "message" or "error" to report, and whether it deployed the whole app. An error
+// with "saved" came after the push: only the deploy failed. Callers hold the
+// runtime lifecycle lock.
 func commitAndDeploy(workbenchPath, app, message string) (answer map[string]string, deployed bool) {
 	committed, err := commitWorkbench(workbenchPath, message)
 	if err != nil {
@@ -978,32 +982,35 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 		return map[string]string{"error": "git push failed: " + err.Error()}, false
 	}
 
+	notDeployed := func(problem string) (map[string]string, bool) {
+		return map[string]string{"error": problem, "saved": "true"}, false
+	}
 	if err := ensureDevelopmentLogin(app); err != nil {
-		return map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()}, false
+		return notDeployed("the changes are saved but were not deployed: " + err.Error())
 	}
 
 	watcher, err := pauseForDeploy("commit", app)
 	if err != nil {
-		return map[string]string{"error": "the changes are saved but were not deployed: " + err.Error()}, false
+		return notDeployed("the changes are saved but were not deployed: " + err.Error())
 	}
 	deployErr := ""
 	for _, subcommand := range []string{"clean", "deploy"} {
 		cmd := opsIDECommand(workbenchPath, subcommand)
 		output, err := cmd.CombinedOutput()
-		if err == nil && subcommand == "deploy" && opsRefused(string(output)) {
-			log.Printf("ops ide deploy refused some functions, output: %s", string(output))
-			deployErr = "the changes are saved, but not every function was deployed:\n" + refusedActions(string(output))
-			break
-		}
 		if err != nil {
 			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, string(output))
 			deployErr = fmt.Sprintf("ops ide %s failed: %s", subcommand, output)
 			break
 		}
+		if subcommand == "deploy" {
+			if refused := refusedReport(string(output)); refused != "" {
+				deployErr = "the changes are saved, but " + refused
+			}
+		}
 	}
 	warning := watcher.resume()
 	if deployErr != "" {
-		return map[string]string{"error": withWarning(deployErr, warning)}, false
+		return notDeployed(withWarning(deployErr, warning))
 	}
 	return map[string]string{"message": withWarning("committed and deployed successfully", warning)}, true
 }
@@ -1122,7 +1129,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		// reported as an error, as Save does: a 200 with the failure only in
 		// the log would tell the user the reverted code is running when the
 		// previous deployment still is.
-		deployErr := ""
+		deployErr, refused := "", ""
 		if opsCleanOutput, opsCleanErr := opsIDECommand(workbenchPath, "clean").CombinedOutput(); opsCleanErr != nil {
 			log.Printf("Warning: ops ide clean failed: %s, output: %s", opsCleanErr, string(opsCleanOutput))
 			deployErr = fmt.Sprintf("ops ide clean failed: %s", opsCleanOutput)
@@ -1136,12 +1143,19 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 				deployErr = fmt.Sprintf("ops ide deploy failed: %s", opsDeployOutput)
 			} else {
 				output = append(output, opsDeployOutput...)
+				refused = refusedReport(string(opsDeployOutput))
 			}
 		}
 		warning := watcher.resume()
+		problem := ""
 		if deployErr != "" {
+			problem = "the changes are reverted but were not deployed: " + deployErr
+		} else if refused != "" {
+			problem = "the changes are reverted, but " + refused
+		}
+		if problem != "" {
 			writeGitJSON(w, http.StatusOK, map[string]string{
-				"error":  withWarning("the changes are reverted but were not deployed: "+deployErr, warning),
+				"error":  withWarning(problem, warning),
 				"output": string(output),
 			})
 			return

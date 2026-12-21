@@ -19,7 +19,9 @@ another app is active. The deploy goes to the app's development session; when
 that login fails the files stay reverted and the deploy is skipped. A failed
 login, `ops ide clean` or `ops ide deploy` is returned as an `error` field
 ("the changes are reverted but were not deployed: ..."), with the git output in
-`output`, as Commit reports a failed deploy. The watcher and the preview restart at the end
+`output`, as Commit reports a failed deploy. Refused functions (step 7 of Commit
+below) are an `error` too: "the changes are reverted, but not every function was
+deployed: ...". The watcher and the preview restart at the end
 ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 `git clean` here must **never** be given `-x`. Trustant's generated runtime
@@ -120,7 +122,9 @@ Execute the following git commands in sequence:
 8. restart the watcher and the preview, which steps 6 and 7 terminate, also when one
    of them fails ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit))
 
-If any step fails, return `{"error": <error message>}`.
+If any step fails, return `{"error": <error message>}`. From step 5 on the
+changes are saved, and the answer also has `"saved": "true"`: Back uses it to tell
+a failed deploy from a failed commit ([3-app.md](3-app.md#back)).
 If successful, return `{"message": "committed and deployed successfully"}`.
 
 # POST /api/git/pull
@@ -190,7 +194,7 @@ workspace repository's symbolic default branch instead of assuming `main`:
 and requires an existing workbench. Under the lifecycle lock it makes the global
 `ops` session the app's development session, failing when it cannot, runs
 `ops ide clean` followed by `ops ide deploy` in that workbench and returns their
-output. The app open in Edit is logged back in when it is a different one, and its
+output. Refused functions are an error that names them, as for Commit. The app open in Edit is logged back in when it is a different one, and its
 watcher restarts ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
 
 The applications UI offers this endpoint only after a successful pull with

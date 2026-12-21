@@ -322,7 +322,7 @@
                     class="nu-btn nu-btn-secondary flex-1">
                     Cancel
                 </button>
-                <button onclick="forceGoBack()"
+                <button id="goBackAnywayBtn" onclick="forceGoBack()"
                     class="nu-btn nu-btn-danger flex-1">
                     Go back anyway
                 </button>
@@ -1053,7 +1053,22 @@
             document.getElementById('unsavedMessage').textContent = commitsOnly
                 ? 'This application has ' + commitsText(gitStatus.ahead) + ' not saved to its repository. The workbench is temporary: if the application is restarted, unsaved commits are permanently lost. Saving is the only way to keep them.'
                 : (nothingToSave(gitStatus) ? 'There may be uncommitted changes.' : 'You have uncommitted changes.') + ' The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.';
-            document.getElementById('commitAndBackBtn').textContent = commitsOnly ? 'Save and go back' : 'Commit and go back';
+            const commitBtn = document.getElementById('commitAndBackBtn');
+            commitBtn.textContent = commitsOnly ? 'Save and go back' : 'Commit and go back';
+            commitBtn.classList.remove('hidden');
+            openUnsavedModal('Go back anyway', errorText);
+        }
+
+        // The commit is safe and only the deploy failed: nothing to commit again.
+        function showNotDeployedModal(errorText) {
+            document.getElementById('unsavedTitle').textContent = 'Saved, Not Deployed';
+            document.getElementById('unsavedMessage').textContent = 'The changes are saved, but the deploy failed. The deployed application may still be the previous version, in whole or in part.';
+            document.getElementById('commitAndBackBtn').classList.add('hidden');
+            openUnsavedModal('Go back', errorText);
+        }
+
+        function openUnsavedModal(leaveText, errorText) {
+            document.getElementById('goBackAnywayBtn').textContent = leaveText;
             const error = document.getElementById('unsavedError');
             error.textContent = errorText || '';
             error.classList.toggle('hidden', !errorText);
@@ -1080,6 +1095,11 @@
                     body: JSON.stringify({ name: appName })
                 });
                 const data = await response.json().catch(() => ({}));
+                if (data.error && data.saved) {
+                    refreshGitStatus();
+                    showNotDeployedModal(data.error);
+                    return;
+                }
                 if (!response.ok || data.error) {
                     showUnsavedModal('Commit failed, nothing was lost: ' + (data.error || response.statusText));
                     return;
@@ -2295,7 +2315,7 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;mar
 .status-msg{font-size:1.1rem;margin:0 0 16px;color:var(--nu-ink)}
 .status-title{font-size:1.2rem;font-weight:600;margin:0 0 16px}
 .status-ok{color:var(--nu-success)}
-.status-error{color:var(--nu-danger)}
+.status-error{color:var(--nu-danger);white-space:pre-wrap;overflow-wrap:anywhere}
 .status-note{color:var(--nu-muted);margin:0 0 12px}
 .status-output{text-align:left;padding:12px;overflow:auto;font-size:.85rem;max-height:300px;margin:0 0 16px;white-space:pre-wrap}
 </style></head><body><div class="status-box">

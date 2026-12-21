@@ -317,7 +317,7 @@ func TestGitSaveKeepsTheCommitWhenTheLoginFails(t *testing.T) {
 	t.Setenv("FAIL_LOGIN_USER", "demoapp")
 	writeTestFile(t, filepath.Join(workbench, "README.md"), "changed\n")
 	rec := postJSON(handleGitSave, `{"name":"demoapp"}`)
-	if !strings.Contains(rec.Body.String(), "saved but were not deployed") {
+	if !strings.Contains(rec.Body.String(), "saved but were not deployed") || !strings.Contains(rec.Body.String(), `"saved":"true"`) {
 		t.Fatalf("save = %s", rec.Body)
 	}
 	if got := strings.TrimSpace(gitRun(t, bare, "show", "main:README.md")); got != "changed" {
@@ -341,11 +341,79 @@ func TestGitSaveReportsRefusedFunctions(t *testing.T) {
 		t.Fatalf("decode %q: %v", rec.Body, err)
 	}
 	const want = "the changes are saved, but not every function was deployed:\n118\n119\n120\nerror: bad runtime\n❌ cannot deploy packages/v1/a.py"
-	if payload["error"] != want || payload["message"] != "" {
+	if payload["error"] != want || payload["message"] != "" || payload["saved"] != "true" {
 		t.Fatalf("save = %q", payload)
 	}
 	if got := strings.TrimSpace(gitRun(t, bare, "show", "main:README.md")); got != "changed" {
 		t.Fatalf("the repository holds %q", got)
+	}
+}
+
+const (
+	refusingDeploy = "echo 'error: bad runtime'; echo '❌ cannot deploy packages/v1/a.py'"
+	refusedReason  = "not every function was deployed:\nerror: bad runtime\n❌ cannot deploy packages/v1/a.py"
+)
+
+func TestRevertAndDeployReportRefusedFunctions(t *testing.T) {
+	for _, test := range []struct {
+		name, body, want string
+		handler          http.HandlerFunc
+	}{
+		{"revert", `{"name":"demoapp","cmd":"checkout ."}`, "the changes are reverted, but " + refusedReason, handleGit},
+		{"deploy", `{"name":"demoapp"}`, refusedReason, handleGitDeploy},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			installFakeOpsSession(t)
+			makeSavedApp(t, "demoapp")
+			setDevelopmentSession(t, "demoapp")
+			t.Setenv("DEPLOY_HOOK", refusingDeploy)
+			rec := postJSON(test.handler, test.body)
+			var payload map[string]string
+			if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+				t.Fatalf("decode %q: %v", rec.Body, err)
+			}
+			if payload["error"] != test.want || payload["message"] != "" {
+				t.Fatalf("%s = %q, want %q", test.name, payload, test.want)
+			}
+		})
+	}
+}
+
+// A refused function must not keep the user out of the editor; a failed deploy does.
+func TestLaunchDeployWarnsAboutRefusedFunctions(t *testing.T) {
+	installFakeOpsSession(t)
+	path := makeWorkbench(t, "demoapp")
+	for _, test := range []struct{ hook, warning, err string }{
+		{hook: "true"},
+		{hook: refusingDeploy, warning: "The app is open, but " + refusedReason},
+		{hook: "echo broken; exit 1", err: "ops ide deploy failed: broken\n"},
+	} {
+		t.Setenv("DEPLOY_HOOK", test.hook)
+		warning, err := deployLaunchedApp("demoapp", path)
+		got := ""
+		if err != nil {
+			got = err.Error()
+		}
+		if warning != test.warning || got != test.err {
+			t.Errorf("%s: warning %q, error %q", test.hook, warning, got)
+		}
+	}
+}
+
+func TestPublishReportsRefusedFunctions(t *testing.T) {
+	originalLicense := EnableLicense
+	EnableLicense = false
+	t.Cleanup(func() { EnableLicense = originalLicense })
+	installFakeOpsSession(t)
+	makeWorkbench(t, "demoapp")
+	t.Setenv("DEPLOY_HOOK", refusingDeploy)
+	rec := postJSON(handlePublishRemote, `{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`)
+	var payload map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode %q: %v", rec.Body, err)
+	}
+	if want := "The rest of the app is published, but " + refusedReason; !strings.HasPrefix(payload["error"], want) || payload["message"] != "" {
+		t.Fatalf("publish = %q, want %q", payload, want)
 	}
 }
 

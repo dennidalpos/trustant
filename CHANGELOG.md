@@ -147,7 +147,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
-  case. The changes are saved anyway.
+  case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy
+  and Publish report them too, and opening an app shows them as a warning.
+- Going back from the editor no longer says "Commit failed, nothing was lost" when
+  the changes were saved and only the deploy failed: the dialog says so and lets
+  you leave.
 - An action file saved while a Commit, Deploy or Publish runs reaches
   development even when the system clock steps back meanwhile, as it can under
   WSL. Before, the file looked older than the operation and the watcher

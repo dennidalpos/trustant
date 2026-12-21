@@ -224,6 +224,22 @@ func loginLaunchedApp(app, workbenchPath string, waiting func(pending bool)) err
 	return nil
 }
 
+// deployLaunchedApp deploys the workbench of a launch. A function OpenServerless
+// refuses is the warning, not an error: the app must open to be corrected.
+func deployLaunchedApp(app, workbenchPath string) (warning string, err error) {
+	log.Printf("Running ops ide deploy for %s...", app)
+	output, err := opsIDECommand(workbenchPath, "deploy").CombinedOutput()
+	if err != nil {
+		log.Printf("ops ide deploy for %s failed: %s, output: %s", app, err, string(output))
+		return "", launchFailuref("ops ide deploy failed: %s", string(output))
+	}
+	if refused := refusedReport(string(output)); refused != "" {
+		return "The app is open, but " + refused, nil
+	}
+	log.Printf("ops ide deploy for %s completed successfully", app)
+	return "", nil
+}
+
 // generateLaunchProjectFiles writes .mcp.json, AGENTS.md, the contract, the
 // checkers and the agent links, commits what belongs in the repository and
 // returns the service configuration they were built from.
