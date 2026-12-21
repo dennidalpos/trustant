@@ -89,10 +89,11 @@ flowchart LR
 - **Terminal** opens a shell in the checkout; **Config** edits environment variables, skills and `AGENTS.md`; **Utils** has Revert, Reload, Redeploy, Clean, Debug, Files and Upload.
 - **Tutorial** in the top bar starts guided walkthroughs of the templates, menus and toolbar.
 - Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes. The preview restarts at the end of both.
+- OpenServerless can refuse a function, for example one that asks for a runtime it does not have. Commit, Revert, Redeploy and the deploy after Git Pull then show an error with the function and the reason; the other functions are deployed. Opening an app shows the same as a warning, so that you can correct the function in the editor.
 
 ### Leave the workbench or switch apps
 
-- **Back** checks Git status. With uncommitted changes, choose **Commit and go back**, **Go back anyway**, or **Cancel**. **Commit automatically when going back** applies to this browser and is off by default. A failed commit keeps you in the workbench.
+- **Back** checks Git status. With uncommitted changes, choose **Commit and go back**, **Go back anyway**, or **Cancel**. **Commit automatically when going back** applies to this browser and is off by default. A failed commit keeps you in the workbench. **Saved, Not Deployed** means that the commit succeeded and only the deploy failed: your changes are safe and you can go back.
 - When you use **Edit** to open a different app directly, Trustant saves the current workbench to the local app repository before stopping its runtime. Finish any assistant turn or shell command and close open Trustant terminals first. A failed save keeps the current app running.
 - When you close, reload, or navigate away from Edit, the browser can show its native confirmation if the last Git check found pending changes. Uncommitted changes can be lost when the Trustant environment restarts.
 

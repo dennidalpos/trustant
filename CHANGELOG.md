@@ -90,7 +90,8 @@ All notable changes to Trustant are listed here. The latest release tag is
   BM25 (the `use-tika` recipe) instead of PostgreSQL full-text search.
   `use-tika` also covers answers without an LLM: sentences picked by the terms
   of the question, each with the citation of its own passage. Headings stay
-  out of the sentences, and words that only start alike ("interno",
+  out of the sentences, also in DOCX files, a placeholder title such as
+  "(anonymous)" gives way to the file name, and words that only start alike ("interno",
   "internazionale") no longer count as a match.
 - When the model test gets an empty reply, the warning says so, with the
   `finish_reason` and whether the model returned only reasoning text.

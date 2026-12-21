@@ -290,6 +290,7 @@ Release tooling is documented in [spec/build.md](../spec/build.md). `build.sh --
 - Setup needs network access for pinned packages and dependencies. Model inference, Git hosting, and remote deployments depend on their configured services.
 - On native Linux, a serverless package version mismatch can prompt to purge and reinstall the cluster package, removing cluster data. Read the prompt before accepting; see [startup behavior](../spec/start.md).
 - If compilation reports a missing `_build.txt`, use the test metadata step above or the normal `run.sh` development loop.
+- If a deploy reports "not every function was deployed", OpenServerless refused the functions it lists. Correct them (the message gives the reason, such as an unsupported runtime) and commit again. When Publish reports it, the rest of the app is already published.
 - If a hostname redirects unexpectedly or returns 400, use the FQDN printed by startup and check the routing table above.
 - For setup, runtime, or deployment failures, consult [startup](../spec/start.md), [setup](../spec/setup.md), [development loop](../spec/run.md), and [publishing](../spec/6-publish.md).
 

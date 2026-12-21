@@ -737,6 +737,7 @@ asks: "Git pull completed. Do you want to deploy too?"
 
 - `Deploy` calls `POST /api/git/deploy`, which deploys to the app's development
   namespace, shows the deployment spinner, and reports the command result.
+  Functions OpenServerless refused are an error that names them ([5-git.md](5-git.md)).
 - `Not now`, Escape, or a backdrop click closes the prompt without running
   `ops ide clean` or `ops ide deploy`.
 - No deployment prompt appears when the workbench did not change.
