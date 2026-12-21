@@ -159,7 +159,7 @@ def chunk_text(text, size=1000, overlap=150):
 ## Making documents searchable (Milvus full-text search)
 
 Use the tool `add-milvus` too. Milvus 2.5+ indexes text with BM25 itself, so no embedding model is needed.
-Create the collection once, in the private setup action `setup/collection`. Keep `consistency_level="Strong"`: without it Milvus reads a few seconds late, and a document just uploaded is missing from the list and the search:
+Create the collection once, in the private setup action `setup/collection`. Keep `consistency_level="Strong"` here and in every `query` and `search`: without it Milvus reads a few seconds late, and a document just uploaded is missing from the list and the search. In the reads it also covers a collection created earlier without it:
 
 ```python
 from pymilvus import DataType, Function, FunctionType
@@ -205,7 +205,8 @@ def list_documents(ctx, name="docs"):
     m = ctx.MILVUS
     create_collection(m, name)
     m.load_collection(name)
-    rows = m.query(name, filter="chunk == 0", output_fields=["doc", "title"], limit=16384)
+    rows = m.query(name, filter="chunk == 0", output_fields=["doc", "title"], limit=16384,
+                   consistency_level="Strong")
     return [{"doc": r["doc"], "title": r["title"]} for r in rows]
 ```
 
@@ -217,7 +218,8 @@ def search_documents(ctx, question, limit=4, name="docs"):
     create_collection(m, name)
     m.load_collection(name)
     hits = m.search(name, data=[question], anns_field="sparse", limit=limit,
-                    output_fields=["doc", "title", "text"], search_params={"metric_type": "BM25"})
+                    output_fields=["doc", "title", "text"], search_params={"metric_type": "BM25"},
+                    consistency_level="Strong")
     return [{"doc": h["entity"]["doc"], "title": h["entity"]["title"], "text": h["entity"]["text"], "score": h["distance"]} for h in hits[0]]
 ```
 
