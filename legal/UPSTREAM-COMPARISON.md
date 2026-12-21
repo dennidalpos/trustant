@@ -2936,7 +2936,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 718 commits upstream lacks, upstream has 214 the fork lacks.
+- Merge base `b901510`; the fork has 720 commits upstream lacks, upstream has 214 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2973,7 +2973,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +122/-0 |  | e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>16bc3d73 2026-12-02 Record reviewed sb check false positives for the vendor baseline tag<br>... and 4 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +659/-0 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 82 more |
+| `CHANGELOG.md` | A | +660/-0 |  | 16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 83 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 17 more |
 | `CREDITS.md` | A | +143/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 24 more |
@@ -3055,11 +3055,11 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
-| `docs/reference.md` | A | +302/-0 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 2 more |
+| `docs/reference.md` | A | +303/-0 |  | 16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>... and 3 more |
 | `docs/setup-macos.md` | A | +116/-0 |  | ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +184/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>50f40d41 2026-12-04 Keep the development watcher alive through commits and card actions<br>... and 7 more |
+| `docs/use-cases.md` | A | +185/-0 |  | 16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 8 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +196/-28 | **yes** | 570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>3a86f6a5 2026-11-27 Ripulisci gli helper Go inutilizzati |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3205,7 +3205,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `skills.go` | M | +187/-37 | **yes** | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 6 more |
 | `skills_test.go` | A | +298/-0 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 2 more |
 | `spec/0-preflight.md` | M | +42/-19 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 5 more |
-| `spec/1-applist.md` | M | +183/-74 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>... and 19 more |
+| `spec/1-applist.md` | M | +184/-74 |  | 16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 20 more |
 | `spec/1-index.md` | M | +47/-18 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 8 more |
 | `spec/11-files.md` | M | +8/-3 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
 | `spec/12-terminal.md` | M | +67/-51 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 5 more |
