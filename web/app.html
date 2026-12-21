@@ -312,7 +312,7 @@
         <div class="nu-modal p-6 w-full max-w-md mx-4 text-center">
             <h3 id="unsavedTitle" class="text-lg font-medium mb-2 text-[color:var(--nu-signal-text)]">Uncommitted Changes</h3>
             <p id="unsavedMessage" class="text-[color:var(--nu-muted)] mb-4">You have uncommitted changes. The workbench is temporary: if the application is restarted, uncommitted work is permanently lost. Committing is the only way to keep it.</p>
-            <p id="unsavedError" role="alert" class="hidden mb-4 text-left text-sm text-[color:var(--nu-danger)] nu-code nu-output p-3 whitespace-pre-wrap"></p>
+            <p id="unsavedError" role="alert" class="hidden mb-4 max-h-48 overflow-y-auto text-left text-sm text-[color:var(--nu-danger)] nu-code nu-output p-3 whitespace-pre-wrap"></p>
             <label class="flex items-center gap-2 justify-center text-sm text-[color:var(--nu-muted)] mb-4">
                 <input type="checkbox" class="autoCommitToggle" onchange="setAutoCommitOnBack(this.checked)">
                 Commit automatically when going back
