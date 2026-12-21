@@ -2057,7 +2057,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 |---|---|---|---|
 | `use-database/SKILL.md` | added | +120/-0 | Added by Trustant: the use-database skill (read-only external databases, import into PostgreSQL JSONB, Milvus indexing; trustable-ai/truchat#2). 2026-12-18: passes a title to the refreshed use-tika index_document. |
 | `use-imap/SKILL.md` | added | +101/-0 | Added by Trustant: the use-imap skill (incremental, read-only mailbox import into Milvus with Tika for HTML and attachments; trustable-ai/truchat#2). 2026-12-18: titles for the refreshed use-tika index_document, attachment problems reported instead of stopping the import, and from upstream trustable-ai/skills#4 the untrusted-email note and the account = server + username rule for per-user mailboxes. |
-| `use-tika/SKILL.md` | added | +280/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). Trustant addition of 2026-12-20: the "Answering without an LLM" section, an extractive answer with one citation per passage used; after a live test, chunk_text keeps headings and paragraphs on their own lines and terms match only when their endings are short. 2026-12-21, after a live test with PDF and DOCX: join_lines keeps a heading apart from the paragraph before it, and document_title ignores placeholder titles; the Milvus collection is created with consistency_level Strong, so a new document is listed at once. |
+| `use-tika/SKILL.md` | added | +282/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). Trustant addition of 2026-12-20: the "Answering without an LLM" section, an extractive answer with one citation per passage used; after a live test, chunk_text keeps headings and paragraphs on their own lines and terms match only when their endings are short. 2026-12-21, after a live test with PDF and DOCX: join_lines keeps a heading apart from the paragraph before it, and document_title ignores placeholder titles; the Milvus collection is created with consistency_level Strong, so a new document is listed at once. 2026-12-22: query and search pass it too, for collections created earlier. |
 
 ### Line diffs
 
@@ -2171,7 +2171,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +This client reads the one mailbox configured for the app. If an app instead lets each user sign in to their own mailbox, the account is the mail server and the username together (`f"{host.lower()}|{username.lower()}"`), never the username alone: another server can have the same username. Store that account with every chunk and filter every search on the account of the current session, or a user could read another user's emails.
 ```
 
-`use-tika/SKILL.md`: 282 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-tika/SKILL.md`).
+`use-tika/SKILL.md`: 284 diff lines, not reproduced (`git diff vendor/skills-baseline^{tree} HEAD:skills -- use-tika/SKILL.md`).
 
 ## `mcp/`
 
@@ -2936,7 +2936,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 729 commits upstream lacks, upstream has 214 the fork lacks.
+- Merge base `b901510`; the fork has 732 commits upstream lacks, upstream has 214 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2964,7 +2964,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | A | +16/-0 |  | f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/PULL_REQUEST_TEMPLATE.md` | A | +16/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>f184fc4c 2026-11-19 docs: add mermaid flows and community and security files |
 | `.github/dependabot.yml` | A | +41/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint<br>... and 2 more |
-| `.github/workflows/environments.yml` | A | +238/-0 |  | 7c292881 2026-12-21 CI: the Node checks run on macOS on demand<br>6eef0fe1 2026-12-17 CI: run the Scripts job on macos-15 instead of macos-15-intel<br>... and 3 more |
+| `.github/workflows/environments.yml` | A | +240/-0 |  | 0461f40d 2026-12-22 Docs: the macOS Lima job stays on Intel until fall 2027<br>7c292881 2026-12-21 CI: the Node checks run on macOS on demand<br>... and 4 more |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +45/-22 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
 | `.github/workflows/node.yml` | A | +67/-0 |  | 7c292881 2026-12-21 CI: the Node checks run on macOS on demand |
@@ -2974,7 +2974,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +123/-0 |  | d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>... and 5 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +666/-0 |  | 5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>... and 85 more |
+| `CHANGELOG.md` | A | +667/-0 |  | 7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>... and 86 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 17 more |
 | `CREDITS.md` | A | +143/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 24 more |
@@ -3050,7 +3050,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `devel_watcher_test.go` | A | +424/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 7 more |
-| `docs/ci-environments.md` | A | +47/-0 |  | 51774631 2026-12-22 Docs: first Environments run with the Node checks on macOS<br>7c292881 2026-12-21 CI: the Node checks run on macOS on demand<br>... and 12 more |
+| `docs/ci-environments.md` | A | +48/-0 |  | 0461f40d 2026-12-22 Docs: the macOS Lima job stays on Intel until fall 2027<br>51774631 2026-12-22 Docs: first Environments run with the Node checks on macOS<br>... and 13 more |
 | `docs/development-setup.md` | A | +146/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 1 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
@@ -3122,7 +3122,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/deps.manual.txt` | M | +65/-30 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 27 more |
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +597/-0 |  | 5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>... and 61 more |
+| `legal/upstream_compare.py` | A | +597/-0 |  | 7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>... and 62 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
