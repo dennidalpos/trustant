@@ -6,7 +6,7 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 |---|---|---|
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
 | Go analysis | `ubuntu-24.04` | Staticcheck 0.8.2 on the root package for Linux, Windows and macOS (exceptions in `staticcheck.conf`) and govulncheck 1.10.0 |
-| Node | `ubuntu-24.04`, `macos-15` (moved from `macos-15-intel` in December 2026: the Intel label went unassigned in four of five runs) | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
+| Node ([`node.yml`](../.github/workflows/node.yml)) | `ubuntu-24.04`; on `macos-15` only on demand, in the Environments workflow below | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
 | Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.15.1 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 
 Not in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote); run it locally. ShellCheck runs only in the Environments workflow below and in `npm run lint`.
@@ -16,6 +16,7 @@ The workflow [`.github/workflows/environments.yml`](../.github/workflows/environ
 | Job | Runs on | What it proves | What it does not prove |
 |---|---|---|---|
 | **Scripts** | Ubuntu 24.04 (amd64, arm64), macOS 15 (arm64; moved from Intel in December 2026), Windows | Every `*.sh` parses with the system bash (macOS still ships bash 3.2), `shellcheck` finds no errors, `start.ps1` parses with Windows PowerShell 5.1 and PowerShell 7 | That the scripts do the right thing when run |
+| **Node** | macOS 15 (arm64) | The Node checks of `tests.yml` pass on macOS too | The Go server, or the app on macOS |
 | **Ubuntu install** | Clean Ubuntu 24.04, amd64 and arm64 | The real `./start.sh -n`: preflight, the Trustant package with k3s, Ollama, kubefwd, `gh`, `setup.sh`; then `./run.sh` starts and `/api/version` answers on port 8910 | The browser UI, a real model answering, publishing; a machine with other software on ports 80/443 |
 | **macOS Lima** | macOS 15 (Intel; arm64 with `macos_arm64`) | That Lima installs, and (optional) whether a VM can boot at all | The macOS install: hosted macOS runners are virtual machines and usually cannot run another one, so the boot is reported as a skip with the reason |
 | *(none)* | Windows + WSL2 | Nothing beyond the `start.ps1` parse | Hosted Windows runners cannot run WSL2 distributions |
@@ -23,12 +24,14 @@ The workflow [`.github/workflows/environments.yml`](../.github/workflows/environ
 ## Inputs
 
 - `ubuntu_install` (default on): the Ubuntu install job downloads about 5 GB and can take up to 90 minutes. Turn it off for a quick script check.
+- `macos_node` (default on): run the Node checks on `macos-15`. They left `tests.yml` on 2026-12-21, because GitHub assigned no runner and every push looked failed. Run them after a change to `acp/`, `mcp/`, `react-mcp/` or the UI helpers that may behave differently on macOS.
 - `macos_lima` (default off): attempt the Lima VM boot. Leave it off unless you want to see whether the runner image gained nested virtualization.
 - `macos_arm64` (default off): also run the macOS Lima job on `macos-15` (arm64). The Scripts job always runs on `macos-15`: in mid-December 2026 `macos-15-intel` went unassigned in four of five Tests runs while `macos-15` ran (the opposite of early December, when four arm64 runs stayed queued). The Lima job stays on `macos-15-intel` by default because only that label reports `kern.hv_support` = 1, which a VM boot needs; if it stays queued, cancel it and re-run later.
 
 ## Reading the results
 
 - A red **Scripts** job is a real defect in a script on that OS. Fix it before anything else.
+- **Node** red with "The job was not acquired by Runner": GitHub had no macOS runner free, nothing was tested. Re-run the job later. Any other error is a real defect on macOS.
 - A red **Ubuntu install** job: open the job log, the last 120 lines of `start.log` and `run.log` are printed at the end.
 - **macOS Lima** green with a notice "cannot boot" means nothing was proven about macOS; test `start.sh` on a real Mac with [`scripts/macos-check.sh`](../scripts/macos-check.sh) (no option: prerequisites and script checks, nothing downloaded; `--vm`: also `./start.sh -n` and the VM; `--fresh`: `--vm` after `./start.sh -k`; `--install`: also the root `install`), described in [spec/start.md](../spec/start.md#checking-on-a-real-mac).
 

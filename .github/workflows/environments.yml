@@ -18,6 +18,10 @@ on:
         description: "Run ./start.sh -n on clean Ubuntu runners (downloads about 5 GB, up to 90 minutes)"
         type: boolean
         default: true
+      macos_node:
+        description: "Run the Node checks of tests.yml on macos-15 (GitHub may assign no runner: re-run it later)"
+        type: boolean
+        default: true
       macos_lima:
         description: "Try to boot the Lima VM on macOS (hosted runners usually cannot: expect a skip)"
         type: boolean
@@ -90,6 +94,15 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/start.ps1", [ref]$tokens, [ref]$errors)
           $errors | ForEach-Object { Write-Host "::error file=start.ps1::$($_.Message)" }
           exit $errors.Count
+
+  # The same checks tests.yml runs on Ubuntu at every push. On demand here,
+  # because macos-15 is often left without a runner (December 2026).
+  node-macos:
+    name: Node
+    if: ${{ inputs.macos_node }}
+    uses: ./.github/workflows/node.yml
+    with:
+      runner: macos-15
 
   # The real native path of start.sh on a clean Ubuntu 24.04 machine, amd64 and
   # arm64: preflight, the Trustant package (k3s), Ollama, kubefwd, gh and

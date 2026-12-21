@@ -84,60 +84,13 @@ jobs:
           "$(go env GOPATH)/bin/govulncheck" .
           (cd cmd/trumcp && "$(go env GOPATH)/bin/govulncheck" .)
 
+  # The macos-15 run is in environments.yml, on demand: GitHub often assigned no
+  # runner to it, and the whole run then failed.
   node:
-    name: Node (${{ matrix.runner }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, macos-15]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Test UI helper fixtures
-        run: |
-          npm run test:tutorial
-          npm run test:ollama-local
-          npm run test:model-limits
-          npm run test:ollama-instances
-          npm ci --ignore-scripts
-          npm run test:applist-labels
-          npm run test:envtable
-          npm run test:web-modules
-          npm run test:tailwind-css
-          npm run test:files-viewer
-      - name: Test and build TruACP
-        working-directory: acp
-        run: |
-          npm ci
-          package_dir="$(mktemp -d)"
-          pi_ai="$(grep '^@earendil-works/pi-ai@' pi.version)"
-          archive="$(npm pack "$pi_ai" --ignore-scripts --pack-destination "$package_dir" --silent)"
-          tar -xzf "$package_dir/$archive" -C "$package_dir"
-          TRUSTANT_PI_AI_PACKAGE="$package_dir/package" npm test
-          npm run build
-      - name: Test Pi ACP
-        working-directory: acp/pi-acp
-        run: |
-          npm ci
-          npm test
-      - name: Check React MCP
-        working-directory: react-mcp
-        run: |
-          npm ci
-          npm run typecheck
-          npm test
-      - name: Test OpenServerless MCP
-        working-directory: mcp
-        run: |
-          npm ci
-          npm test
+    name: Node
+    uses: ./.github/workflows/node.yml
+    with:
+      runner: ubuntu-24.04
 
   lint:
     name: Lint
