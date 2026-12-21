@@ -54,7 +54,11 @@ All notable changes to Trustant are listed here. The latest release tag is
   (ported from upstream #266-#322 and adapted). `./start.sh` and `.\start.ps1`
   register it in the agents they find for as long as Trustant runs; `-m` keeps
   it, `-c` removes it and `TRUSTANT_SKIP_MCP=1` leaves the agents alone.
-  Publishing, GitHub and secrets stay in the web UI. See `spec/22-mcpserver.md`.
+  In an agent with MCP Apps, `app_show` shows the frontend in the conversation
+  and `app_publish` opens a view to publish, where license, token and password
+  are typed out of the model's sight. The app's own MCP servers are offered as
+  `<server>__<tool>`. GitHub and secrets stay in the web UI. See
+  `spec/22-mcpserver.md`.
 - `setup-ssl.sh` (ported from upstream #309): on a public Ubuntu 22.04+
   server it creates the Cloudflare A records for `<host>` and `*.<host>` when
   missing, gets one Let's Encrypt certificate for both through the DNS-01

@@ -167,7 +167,7 @@ func registerMCPFileTools(server *mcp.Server) {
 					return done, nil
 				}
 				report, err := deployAfterChange(ctx, app, root, rel)
-				return afterChange(done, report, err)
+				return afterChange(done, frontendReminder(rel, report), err)
 			})
 		})
 	addMCPTool(server, &mcp.Tool{Name: "files_delete", Description: "Delete a file (or, with recursive, a folder) of the current app. Deleting a whole function undeploys it; deleting one file of a multi-file function redeploys it."},
@@ -179,9 +179,17 @@ func registerMCPFileTools(server *mcp.Server) {
 					return nil, err
 				}
 				report, err := undeployAfterDelete(ctx, app, root, rel, before)
-				return afterChange("deleted "+rel, report, err)
+				return afterChange("deleted "+rel, frontendReminder(rel, report), err)
 			})
 		})
+}
+
+// frontendReminder tells the agent to show the user a change of the frontend.
+func frontendReminder(rel, report string) string {
+	if report == "" && changesFrontend(rel) {
+		return mcpAppReminder
+	}
+	return report
 }
 
 // afterChange joins what happened to the file and what happened to its function:

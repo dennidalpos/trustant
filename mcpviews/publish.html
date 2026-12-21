@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publish</title>
+<!-- Copyright 2025-2026 Nuvolaris Inc. SPDX-License-Identifier: AGPL-3.0-or-later
+     The publish view of the MCP server (spec/22-mcpserver.md). -->
+<style>
+  :root { color-scheme: light; --fg:#111827; --bg:#fff; --muted:#5b6472; --line:#d5d9e0; --accent:#1d4ed8; --on-accent:#fff; --err:#b91c1c; --ok:#047857; --soft:#f3f4f6; }
+  :root[data-theme="dark"] { color-scheme: dark; --fg:#e5e7eb; --bg:#1b1d21; --muted:#a4abb8; --line:#3d424b; --accent:#93b4ff; --on-accent:#111827; --err:#fca5a5; --ok:#6ee7b7; --soft:#282b31; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
+  h1 { font-size:17px; margin:0 0 2px; }
+  h2 { font-size:14px; margin:0 0 6px; }
+  p { margin:0; }
+  .muted { color:var(--muted); font-size:13px; }
+  .err { color:var(--err); } .ok { color:var(--ok); }
+  section { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:12px; }
+  button { font:inherit; color:inherit; border:1px solid var(--line); background:var(--bg); border-radius:7px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  button.link { border:0; padding:0; background:none; color:var(--accent); text-decoration:underline; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input, textarea { display:block; font:inherit; color:inherit; background:var(--bg); width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; margin-top:4px; }
+  textarea { font-family:ui-monospace,monospace; font-size:12px; height:70px; }
+  label { display:block; margin-top:8px; font-size:13px; color:var(--muted); }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .message { margin-top:8px; white-space:pre-wrap; }
+  pre { background:var(--soft); font-size:11px; padding:8px; border-radius:7px; max-height:220px; overflow:auto; white-space:pre-wrap; margin:8px 0 0; }
+  progress { width:100%; margin-top:8px; }
+  [hidden] { display:none !important; }
+</style>
+<!--TRUSTANT-BRIDGE-->
+</head>
+<body>
+  <h1>Publish <span id="app"></span></h1>
+  <p class="muted">Deploys the app to a production Trustant Serverless. The license, token and password you type here go to Trustant, not to the AI.</p>
+  <p class="message err" id="problem" role="alert" hidden></p>
+
+  <section id="license" hidden>
+    <h2>1. License</h2>
+    <p class="muted" id="licenseText"></p>
+    <form id="licenseForm">
+      <label>Trustant license (lic_…)
+        <textarea id="licenseValue" spellcheck="false" autocomplete="off" required></textarea></label>
+      <div class="actions"><button class="primary">Install license</button></div>
+      <p class="muted message">Get one on <button type="button" class="link" id="site">trustant.ai</button> or from sales@trustant.ai.</p>
+    </form>
+    <p class="message err" id="licenseError" role="alert" hidden></p>
+  </section>
+
+  <section id="target" hidden>
+    <h2>2. Production host</h2>
+    <p class="muted" id="targetText"></p>
+    <div class="actions" id="targetActions">
+      <button class="primary" id="provision"></button>
+      <button id="manual"></button>
+    </div>
+    <form id="tokenForm" hidden>
+      <p class="message" id="tokenText"></p>
+      <label>Provisioning token <input type="password" id="token" autocomplete="off" required></label>
+      <div class="actions"><button class="primary">Create app</button><button type="button" id="tokenCancel">Cancel</button></div>
+    </form>
+    <div id="manualForm" hidden>
+      <label>API host <input id="apihost" type="url" placeholder="https://your-truserverless-host.n7s.co" autocomplete="off"></label>
+      <label>User <input id="user" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+      <label>Password <input type="password" id="password" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section id="publish" hidden>
+    <h2>3. Publish</h2>
+    <p class="muted" id="publishText"></p>
+    <div class="actions"><button class="primary" id="run">Publish</button></div>
+  </section>
+
+  <section id="job" aria-live="polite" hidden>
+    <h2 id="jobTitle"></h2>
+    <progress id="jobBar" aria-labelledby="jobTitle"></progress>
+    <p class="muted" id="jobMessage"></p>
+    <p class="message" id="jobResult"></p>
+    <button class="link" id="jobLink" hidden></button>
+    <pre id="jobOutput" tabindex="0" aria-label="Output" hidden></pre>
+  </section>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => { $(id).hidden = !on; };
+  const hostName = (address) => { try { return new URL(address).host; } catch { return address || ""; } };
+  const secret = (args = {}) => ({ ...args, key: TV.key });
+  let state = null;
+  let manual = false; // the host fields are open
+  let asking = false; // the token field is open
+  let busy = false; // a call that starts something is under way
+  let handled = 0; // the last job whose end was acted on
+
+  function problem(error) {
+    $("problem").textContent = error ? error.message : "";
+    show("problem", !!error);
+  }
+
+  async function load() {
+    state = await TV.call("publish_state");
+    // An operation that ended before the view opened is shown, not acted on.
+    if (!handled && state.job.state !== "running") handled = state.job.id;
+    render();
+  }
+
+  function render() {
+    const { license, production, job } = state;
+    const licensed = license.valid || !state.license_needed;
+    const running = busy || job.state === "running";
+    $("app").textContent = state.app;
+
+    show("license", state.license_needed);
+    show("licenseForm", !license.valid || /^(License required|Host not licensed)/.test(job.error || ""));
+    $("licenseText").textContent = license.valid
+      ? ["Valid", license.sub, license.exp && `expires ${license.exp}`, license.hosts?.length && `hosts ${license.hosts.join(", ")}`].filter(Boolean).join(" · ")
+      : license.present ? `The installed license is not valid: ${license.reason}` : "Publishing needs a license, and none is installed.";
+
+    show("target", licensed);
+    $("targetText").textContent = production.configured
+      ? `${production.apihost} as ${production.user}`
+      : license.license_host ? `Create the app on your licensed host, ${hostName(license.license_host)}, or enter another one.` : "Enter the host to publish to.";
+    show("targetActions", !asking);
+    $("provision").textContent = `Create app on ${hostName(license.license_host)}`;
+    show("provision", !!license.license_host && (!production.configured || manual));
+    $("manual").textContent = manual ? "Cancel" : production.configured ? "Change" : "Enter host, user and password";
+    show("manualForm", manual);
+    show("tokenForm", asking);
+
+    show("publish", licensed && (production.configured || manual));
+    $("publishText").textContent = manual ? "Publishes to the host above and keeps it for the next time." : `Replaces what ${production.user} has on ${hostName(production.apihost)}.`;
+    for (const button of document.querySelectorAll("button.primary, #manual")) button.disabled = running;
+    renderJob();
+  }
+
+  function renderJob() {
+    const { job } = state;
+    show("job", job.state !== "none" && job.app === state.app);
+    const running = job.state === "running";
+    const what = job.kind === "provision" ? "Creating the app" : "Publishing";
+    const { message, className, url } = running ? { message: "", className: "" } : outcome(job);
+    $("jobTitle").textContent = running ? `${what}…` : what;
+    if (job.total) { $("jobBar").max = job.total; $("jobBar").value = job.stage; } else $("jobBar").removeAttribute("value");
+    show("jobBar", running);
+    $("jobMessage").textContent = running ? job.message || "" : "";
+    $("jobResult").textContent = message;
+    $("jobResult").className = `message ${className}`;
+    $("jobLink").textContent = url || "";
+    show("jobLink", !!url);
+    $("jobOutput").textContent = (job.output || []).join("\n");
+    show("jobOutput", !!job.output?.length);
+    $("jobOutput").scrollTop = $("jobOutput").scrollHeight;
+  }
+
+  // outcome says how a finished job ended.
+  function outcome(job) {
+    const result = job.result || {};
+    if (job.state === "failed") return { message: job.error, className: "err" };
+    if (result.needs_token) return { message: result.token_invalid ? "The host refused the token." : "A provisioning token is needed.", className: "err" };
+    if (result.pending_imports) {
+      return { message: `The app takes ${result.pending_imports.join(", ")} from other apps, and ${hostName(result.host)} has no value for them. Publish it once from the Trustant web UI, which asks where they come from.`, className: "err" };
+    }
+    if (result.needs_config) return { message: result.message || "The host, the user and the password are needed.", className: "err" };
+    return { message: result.message || "Done.", className: "ok", url: job.kind === "publish" ? state.production.url : "" };
+  }
+
+  // finish acts once on the end of a job: it opens the field that is missing, or
+  // tells the agent.
+  async function finish(job) {
+    handled = job.id;
+    const result = job.result || {};
+    await load();
+    if (result.needs_token) {
+      askToken(result.token_invalid);
+    } else if (result.needs_config && !result.pending_imports) {
+      manual = true;
+      $("apihost").value = result.apihost || state.production.apihost || "";
+      $("user").value = result.user || state.production.user || "";
+      render();
+      $("password").focus();
+    } else if (job.kind === "publish") {
+      const { message, url } = outcome(job);
+      TV.say(job.state === "failed" ? `Publishing ${job.app} failed: ${message}` : `I published ${job.app}${url ? ` at ${url}` : ""}: ${message}`);
+    }
+  }
+
+  async function follow() {
+    while (state.job.state === "running") {
+      await new Promise((resolve) => { setTimeout(resolve, 1000); });
+      try {
+        state.job = (await TV.call("publish_progress")).job;
+        problem(null);
+        renderJob();
+      } catch (error) {
+        problem(error); // the host is busy or Trustant restarts: ask again
+      }
+    }
+    if (state.job.id !== handled) await finish(state.job);
+  }
+
+  async function start(tool, args) {
+    busy = true;
+    problem(null);
+    render();
+    try {
+      state.job = (await TV.call(tool, secret(args))).job;
+      manual = false;
+      asking = false;
+      $("password").value = "";
+      $("token").value = "";
+    } finally {
+      busy = false;
+      render();
+    }
+    await follow();
+  }
+
+  function askToken(refused) {
+    const host = hostName(state.license.license_host);
+    asking = true;
+    $("tokenText").textContent = `${refused ? "The host refused the token. " : ""}Enter the provisioning token of ${host}: on that server, with the Trustant Serverless package installed, the command trulicense gives it.`;
+    render();
+    $("token").focus();
+  }
+
+  const act = (action) => async (event) => {
+    event.preventDefault();
+    try {
+      await action();
+    } catch (error) {
+      problem(error);
+    }
+  };
+  $("site").onclick = act(() => TV.open("https://trustant.ai"));
+  $("jobLink").onclick = act(() => TV.open($("jobLink").textContent));
+  $("licenseForm").onsubmit = act(async () => {
+    show("licenseError", false);
+    try {
+      await TV.call("license_set", secret({ license: $("licenseValue").value.trim() }));
+      $("licenseValue").value = "";
+      await load();
+    } catch (error) {
+      $("licenseError").textContent = error.message;
+      show("licenseError", true);
+    }
+  });
+  $("provision").onclick = act(() => (state.license.provisioning_token_set ? start("publish_provision") : askToken(false)));
+  $("tokenForm").onsubmit = act(() => start("publish_provision", { token: $("token").value.trim() }));
+  $("tokenCancel").onclick = act(() => { asking = false; $("token").value = ""; render(); });
+  $("manual").onclick = act(() => {
+    manual = !manual;
+    if (manual) { $("apihost").value = state.production.apihost || ""; $("user").value = state.production.user || ""; }
+    $("password").value = "";
+    render();
+  });
+  $("run").onclick = act(() => {
+    if (!manual) return start("publish_run");
+    const args = { apihost: $("apihost").value.trim(), user: $("user").value.trim(), password: $("password").value };
+    if (!args.apihost || !args.user || !args.password) throw new Error("Fill in the host, the user and the password.");
+    return start("publish_run", args);
+  });
+
+  load().then(follow).catch(problem);
+})();
+</script>
+</body>
+</html>

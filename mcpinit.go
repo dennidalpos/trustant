@@ -111,8 +111,9 @@ type mcpInitSteps func(ctx context.Context, app string, progress func(string)) (
 
 // mcpInitializer prepares one app at a time in the background.
 type mcpInitializer struct {
-	steps mcpInitSteps
-	wait  time.Duration
+	steps   mcpInitSteps
+	wait    time.Duration
+	onReady func() // called after an app became ready
 
 	mu        sync.Mutex
 	run       int // the run that counts: an older one is ignored
@@ -205,6 +206,9 @@ func (m *mcpInitializer) start(app string) mcpInitState {
 			return
 		}
 		set(mcpInitState{State: mcpReady, Message: warning})
+		if m.onReady != nil {
+			m.onReady()
+		}
 	}()
 	return m.state
 }

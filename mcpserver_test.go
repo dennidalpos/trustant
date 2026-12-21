@@ -43,6 +43,9 @@ func setupMCP(t *testing.T) {
 	t.Helper()
 	tokens, initializer, deploys, auth := mcpTokens, mcpInit, mcpDeploys, hostAuth
 	t.Cleanup(func() { mcpTokens, mcpInit, mcpDeploys, hostAuth = tokens, initializer, deploys, auth })
+	proxies := mcpProxies
+	t.Cleanup(func() { mcpProxies.stop(); mcpProxies = proxies })
+	mcpProxies = newMCPProxyManager()
 	mcpTokens = &mcpTokenStore{}
 	mcpDeploys = &mcpDeployer{records: map[string]map[string]deployRecord{}}
 	mcpInit = newMCPInitializer(func(context.Context, string, func(string)) (string, error) { return "", nil })
@@ -259,8 +262,9 @@ func TestMCPServerSurface(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	want := []string{"action_deploy", "action_invoke", "action_list", "app_create", "app_save", "app_select", "app_status",
-		"apps_catalog", "apps_list", "files_delete", "files_list", "files_read", "files_search", "files_write"}
+	want := []string{"action_deploy", "action_invoke", "action_list", "app_bundle", "app_create", "app_fetch", "app_publish", "app_save",
+		"app_select", "app_show", "app_status", "app_version", "apps_catalog", "apps_list", "files_delete", "files_list", "files_read",
+		"files_search", "files_write", "license_set", "publish_progress", "publish_provision", "publish_run", "publish_state", "publish_status"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %v", names)
 	}

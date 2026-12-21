@@ -265,6 +265,9 @@ func deployFailure(output string, err error) string {
 // in to development as app. Then it gives the app open in Edit its session and
 // watcher back.
 func inMCPSession(ctx context.Context, app, root string, actions []string, operation func() (string, error)) (string, error) {
+	if mcpPublish.publishing() {
+		return "", errMCPPublishing
+	}
 	unlock := lockRuntimeLifecycle("MCP deploy " + app)
 	defer unlock()
 	if err := ctx.Err(); err != nil {

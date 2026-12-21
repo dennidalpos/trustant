@@ -243,6 +243,7 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, handler := mcpEndpoint()
+	mcpProxies.refresh()
 	handler.ServeHTTP(w, r)
 }
 
@@ -264,10 +265,15 @@ src/ is the React frontend.
 - Writing a function deploys it at once (ops ide deploy packages/<pkg>/<name>) and the result gives its URL
   <ops_host>/api/my/<pkg>/<name>; a failed deploy is an error with the output. Use deploy:false while writing
   several files of one function, then action_deploy. action_list shows the functions, action_invoke tests one.
-- This server does not show the frontend: after a change under src/ ask the user to open the app in the
-  Trustant web UI, whose preview reloads by itself.
-- app_save commits the work and deploys the whole app, as Commit in the web UI does. Publishing to production,
-  GitHub and the app's variables and secrets are in the web UI: never ask the user for a license, token or
+- app_show builds the frontend and shows it to the user in the conversation; its calls to /api/my/... reach the
+  deployed functions. Call it after every change to the frontend. An agent that shows no MCP Apps gets only the
+  outcome of the build: then ask the user to open the app in the Trustant web UI.
+- Tools named <server>__<tool> are the app's own MCP servers: its database, cache, vector store and object storage,
+  the scaffolding of functions (openserverless__) and the check of the React code (react__). A function that
+  openserverless__ creates or changes is deployed with action_deploy.
+- app_save commits the work and deploys the whole app, as Commit in the web UI does.
+- app_publish opens a view where the user publishes the app to production; publish_status gives the outcome.
+  GitHub and the app's variables and secrets are in the web UI. Never ask the user for a license, token or
   password in the conversation.
 
 Before writing code read the resources trustant://instructions/openserverless and
@@ -295,9 +301,15 @@ func newTrustantMCPServer() *mcp.Server {
 	registerMCPLifecycleTools(server)
 	registerMCPFileTools(server)
 	registerMCPActionTools(server)
+	registerMCPAppView(server)
+	registerMCPPublish(server)
+	mcpProxies.attach(server)
 	registerMCPResources(server)
 	return server
 }
+
+// mcpStructured is a tool answer that a view reads as data.
+type mcpStructured map[string]any
 
 // mcpText is a tool result holding a string, or v as indented JSON.
 func mcpText(v any) *mcp.CallToolResult {
@@ -327,7 +339,11 @@ func addMCPTool[In any](server *mcp.Server, tool *mcp.Tool, handler func(context
 		if err != nil {
 			return mcpFailure(err), nil, nil
 		}
-		return mcpText(out), nil, nil
+		result := mcpText(out)
+		if data, ok := out.(mcpStructured); ok {
+			result.StructuredContent = data
+		}
+		return result, nil, nil
 	})
 }
 
@@ -345,7 +361,7 @@ type mcpSaveArgs struct {
 
 func registerMCPLifecycleTools(server *mcp.Server) {
 	addMCPTool(server, &mcp.Tool{Name: "app_status", Annotations: mcpReadOnlyTool(),
-		Description: "Status of the current app: init state, OpenServerless host, its functions with their deploy state and git status."},
+		Description: "Status of the current app: init state, OpenServerless host, its functions with their deploy state, the build of its frontend, its MCP servers and git status."},
 		func(ctx context.Context, _ mcpNoArgs) (any, error) {
 			state := mcpInit.snapshot()
 			status := map[string]any{"app": state.App, "init": state}
@@ -356,6 +372,10 @@ func registerMCPLifecycleTools(server *mcp.Server) {
 				status["ops_host"] = host
 			}
 			status["actions"] = actionStatus(state.App)
+			if root, err := mcpAppRoot(state.App); err == nil {
+				status["frontend"] = bundleStatus(state.App, root)
+			}
+			status["mcp_servers"] = mcpProxies.status()
 			if git, err := callMCPAPI(ctx, http.MethodGet, "/api/git/status/"+state.App, nil); err == nil {
 				status["git"] = git
 			} else {
@@ -374,6 +394,9 @@ func registerMCPLifecycleTools(server *mcp.Server) {
 			message := in.Message
 			if message == "" {
 				message = "Saved from MCP"
+			}
+			if mcpPublish.publishing() {
+				return nil, errMCPPublishing
 			}
 			unlock := lockRuntimeLifecycle("MCP save " + app)
 			defer unlock()
