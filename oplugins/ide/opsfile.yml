@@ -95,28 +95,7 @@ tasks:
       - |
         PIDFILE=$(ops -opspath ~/.ops/tmp/deploy.pid)
         echo $PIDFILE
-        if test -e $PIDFILE
-        then
-          PID=$(cat $PIDFILE)
-
-          if [ ! -z "$PID" ]; then
-            if ps -p "$PID" > /dev/null;
-            then
-              echo "Found previous deploy pid: $PID"
-              kill "$PID"
-              # PGRP=$(ps -o 'pgid=' -p $PID | xargs)
-              # if [ ! -z "$PGRP" ];
-              # then
-              #   echo "Terminating deploy process group $PGRP"
-              #   kill "$PGRP"
-              # else
-              #   echo "Terminating deploy process $PID"
-              #   kill "$PID"
-              # fi
-            fi
-          fi
-          rm -f $PIDFILE
-        fi
+        bash "{{.TASKFILE_DIR}}/deploy/stop.sh" "$PIDFILE"
 
   setup:
     silent: true

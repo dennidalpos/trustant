@@ -171,6 +171,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 - The watcher of the app in Edit deploys an action once at a time. Before, the
   two files of a new action started two deploys together and one could fail with
   "File exists". A file saved during a deploy is deployed after it.
+- A deploy no longer fails, or ends an unrelated process, because of the
+  `deploy.pid` left by a watcher that a stop of the machine interrupted.
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

@@ -335,7 +335,9 @@ The `ops ide devel` watcher of the app open in Edit deploys every saved file wit
 that same session, including a file created while it runs (a new action, or the
 first one of a new package; files outside a package and dotfiles beside the
 actions are skipped), and `ops ide clean`, `deploy` and `undeploy` of any app
-terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`).
+terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`, if it is
+the deployer: the file outlives a stop of the machine, and its number can then
+belong to another process, [stop.sh](../oplugins/ide/deploy/stop.sh)).
 
 It runs one deploy at a time for each action: the files saved within 300 ms of
 the first one, such as those of a new action, go in one deploy, and a file saved

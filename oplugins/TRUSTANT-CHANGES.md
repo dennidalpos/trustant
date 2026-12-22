@@ -13,6 +13,7 @@ were modified by the Trustant project:
 - `ide/deploy/deploy.js`, `ide/deploy/scan.js`, `ide/deploy/undeploy.js`: `--dry-run` runs no command and leaves `.ops/deployment.json` unchanged; a failed package update still deploys the artifacts saved meanwhile; a failed delete fails `ide undeploy`, which keeps what is left in `.ops/deployment.json` and counts an entity already absent as removed.
 - `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. It runs one deploy at a time for each action, groups the files saved together and deploys afterwards those saved during a deploy. `ide/deploy/watch.test.js` covers both.
 - `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
+- `ide/deploy/stop.sh` (added), `ide/opsfile.yml`: `kill` ends the process of `~/.ops/tmp/deploy.pid` only when it is the deployer (`bun .../ide/deploy/index.js`), and always removes the file: after a restart of the machine the number can belong to another process. `ide/deploy/scripts.test.js` (added) covers it.
 - `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 - `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
 - `setup/kubernetes/DEBUG.txt`: documentation change.
