@@ -261,6 +261,12 @@ builds without the server, with the same SDK versions (checked by a test). It:
 It is registered as `trustant-desktop`, only in an agent whose configuration file
 exists, and never touches another entry.
 
+`-d` writes one file, the one of the default Claude Desktop installation. A
+Claude Desktop started with its own `--user-data-dir`, as profile managers do,
+reads the `claude_desktop_config.json` in that folder: copy the
+`trustant-desktop` entry there by hand, and remove it by hand too, because `-D`,
+`--clean` and the end of a plain run do not reach it.
+
 ## Registration at start
 
 `start.sh` and `start.ps1` build `trumcp` where the Go toolchain is
@@ -307,4 +313,8 @@ registration can stay: `-c` removes it, or the next plain run when it ends.
 stand-in for an MCP Apps host (`tests/mcp-host.mjs`).
 
 Tried by hand with a test client only: the views in Claude Desktop, and a publish
-to a production host from the view, are not verified yet.
+to a production host from the view, are not verified yet. In Claude Desktop the
+bridge connected and a chat selected an app (2026-12-22), but `app_show` was not
+offered to it. Several Claude Desktop instances were open and the log of the one
+with the server said `duplicate_device_id`; that this was the cause is likely, not
+proven. Try the views with one instance open.

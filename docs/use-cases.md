@@ -202,4 +202,4 @@ To publish, the agent opens a view where you type the license, the token or the 
 | Remove it from every agent | `./start.sh -c` or `.\start.ps1 -c` |
 | Never register it | set `TRUSTANT_SKIP_MCP=1` |
 
-The agent can change every app and run code through its functions, like the web UI. The Code tab of Claude Desktop shows the views but does not let them work: use a Chat or Cowork session. See [MCP server](../spec/22-mcpserver.md).
+The agent can change every app and run code through its functions, like the web UI. The Code tab of Claude Desktop shows the views but does not let them work: use a Chat or Cowork session. If you start Claude Desktop with its own data folder, for example through a profile manager, Trustant does not register itself there: add it to that profile by hand. See [MCP server](../spec/22-mcpserver.md).
