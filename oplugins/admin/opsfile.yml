@@ -104,7 +104,17 @@ tasks:
         echo "Namespace {{._username_}} emptied"
       - |
         {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}} --ignore-not-found=true
-        {{.DRY}}  $OPS -config -r {{._username_}}
+        # A user with no key in config.json is not an error: nothing to remove.
+        if ! OUT="$({{.DRY}} $OPS -config -r {{._username_}} 2>&1)"
+        then
+          case "$OUT" in
+          *"key does not exist in config.json"*) ;;
+          *) echo "$OUT" >&2; exit 1 ;;
+          esac
+        elif test -n "$OUT"
+        then
+          echo "$OUT"
+        fi
 
   adduser:
     silent: true

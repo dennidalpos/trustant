@@ -818,3 +818,50 @@ func TestDoctorFollowsTheIngressAndOllama(t *testing.T) {
 		}
 	}
 }
+
+// deleteuser succeeds for a user with no key in config.json, and fails for any
+// other error. ops runs the block with errexit, as the fixture does.
+func TestDeleteUserToleratesAMissingConfigKey(t *testing.T) {
+	block := scriptBlock(t, "oplugins/admin/opsfile.yml", "        {{.DRY}} kubectl -n openserverless delete wsku/", "\n  adduser:")
+	const missing = "error: invalid key: 'someone' - key does not exist in config.json"
+	const broken = "error: cannot write config.json: permission denied"
+	const deleted = "kubectl -n openserverless delete wsku/someone --ignore-not-found=true"
+	for _, tc := range []struct {
+		name, dry         string
+		kubectlRC         string
+		configErr         string
+		ok                bool
+		calls             string
+		message, silenced string
+	}{
+		{"deleted", "", "0", "", true, "kubectl ops ", "", ""},
+		{"no key", "", "0", missing, true, "kubectl ops ", "", missing},
+		{"config error", "", "0", broken, false, "kubectl ops ", broken, ""},
+		{"kubectl error", "", "1", "", false, "kubectl ", "", ""},
+		{"dry run", "echo", "1", broken, true, "", deleted, broken},
+	} {
+		calls := filepath.ToSlash(filepath.Join(t.TempDir(), "calls"))
+		script := "CALLS='" + calls + "'; : > \"$CALLS\"\n" +
+			"kubectl() { printf 'kubectl ' >> \"$CALLS\"; return " + tc.kubectlRC + "; }\n" +
+			"ops_stub() { printf 'ops ' >> \"$CALLS\"; [ -z \"" + tc.configErr + "\" ] || { echo \"" + tc.configErr + "\" >&2; return 1; }; }\n" +
+			"OPS=ops_stub\n" +
+			strings.NewReplacer("{{.DRY}}", tc.dry, "{{._username_}}", "someone").Replace(block) + "\n"
+		out, err := runStartupFixture(t, script)
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: error %v, want success %v\n%s", tc.name, err, tc.ok, out)
+		}
+		got, err := os.ReadFile(calls)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != tc.calls {
+			t.Errorf("%s: ran %q, want %q", tc.name, got, tc.calls)
+		}
+		if !strings.Contains(out, tc.message) || tc.silenced != "" && strings.Contains(out, tc.silenced) {
+			t.Errorf("%s: unexpected output\n%s", tc.name, out)
+		}
+		if tc.dry != "" && !strings.Contains(out, "ops_stub -config -r someone") {
+			t.Errorf("%s: the config command is not shown\n%s", tc.name, out)
+		}
+	}
+}

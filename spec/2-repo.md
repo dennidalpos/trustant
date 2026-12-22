@@ -195,7 +195,8 @@ only when Trustant created it, as `apps.<name>.openserverless_user` records:
    packages of the namespace with the user's key, and fails if any remain, so a
    new app with the same name never gets them back. Retry failed checks or commands up to twice within the
    same request, rechecking user existence before each deletion. Ingress and
-   user deletion tolerate resources that are already absent. If cleanup still
+   user deletion tolerate resources that are already absent, a missing key of the
+   user in `config.json` included. If cleanup still
    cannot be confirmed, return 502 and retain the application data for retry.
 3. Remove the workbench, then remove the app settings and its shared variables
    from the workspace configuration in one update.
