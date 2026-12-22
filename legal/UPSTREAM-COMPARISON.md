@@ -3199,7 +3199,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 765 commits upstream lacks, upstream has 220 the fork lacks.
+- Merge base `b901510`; the fork has 767 commits upstream lacks, upstream has 220 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3323,7 +3323,7 @@ No textual change besides line endings or deletion.
 | `devel_watcher_test.go` | A | +424/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 7 more |
-| `docs/ci-environments.md` | A | +49/-0 |  | 2c3c22d6 2026-12-22 Docs: the apihost-proxy has no size limit, and the Bun script tests<br>0ba1965d 2026-12-22 Docs: eight attempts without a macOS runner for the Scripts job<br>... and 19 more |
+| `docs/ci-environments.md` | A | +49/-0 |  | fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>2c3c22d6 2026-12-22 Docs: the apihost-proxy has no size limit, and the Bun script tests<br>... and 20 more |
 | `docs/development-setup.md` | A | +146/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 1 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
@@ -3333,7 +3333,7 @@ No textual change besides line endings or deletion.
 | `docs/setup-macos.md` | A | +116/-0 |  | ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +205/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>... and 10 more |
+| `docs/use-cases.md` | A | +205/-0 |  | fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 11 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +252/-28 | **yes** | 2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3507,7 +3507,7 @@ No textual change besides line endings or deletion.
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +310/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 3 more |
+| `spec/22-mcpserver.md` | A | +320/-0 |  | fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 4 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
