@@ -84,6 +84,8 @@ func callMCPAPI(ctx context.Context, method, path string, body any) (json.RawMes
 	}
 	_ = json.Unmarshal(answer, &failed) // not an object for a list or http.Error
 	switch {
+	case rec.status == http.StatusNoContent:
+		return nil, nil
 	case failed.Error != "":
 		return nil, errors.New(failed.Error)
 	case rec.status >= http.StatusBadRequest:
@@ -98,6 +100,9 @@ type mcpAppEntry struct {
 	Name    string `json:"name"`
 	Repo    string `json:"repo"`
 	Current bool   `json:"current"`
+	// User is what happens to its OpenServerless user when the app is deleted:
+	// "created" by Trustant goes, "adopted" stays, "" is for the user to choose.
+	User string `json:"openserverless_user"`
 }
 
 func listMCPApps(ctx context.Context) (any, error) {
@@ -112,9 +117,9 @@ func listMCPApps(ctx context.Context) (any, error) {
 	current := mcpApp()
 	entries := make([]mcpAppEntry, 0, len(apps))
 	for _, app := range apps {
-		entries = append(entries, mcpAppEntry{Name: app.Name, Repo: app.Repo, Current: app.Name == current})
+		entries = append(entries, mcpAppEntry{Name: app.Name, Repo: app.Repo, Current: app.Name == current, User: appUserOwnership(app.Name)})
 	}
-	out := map[string]any{"apps": entries, "current": current}
+	out := mcpStructured{"apps": entries, "current": current}
 	if current == "" {
 		out["note"] = "no app is current: ask the user which one to work on and call app_select, or create one with app_create"
 	}
@@ -180,13 +185,13 @@ func createMCPApp(ctx context.Context, in mcpCreateArgs) (any, error) {
 		MissingEnv []string `json:"missing_env"`
 	}
 	_ = json.Unmarshal(answer, &created)
-	out := map[string]any{"created": in.Name, "repo": body["repo"]}
+	out := mcpStructured{"created": in.Name, "repo": body["repo"]}
 	if created.Warning != "" {
 		out["warning"] = created.Warning
 	}
 	if len(created.MissingEnv) > 0 {
 		out["missing_env"] = created.MissingEnv
-		out["note"] = "the app needs these variables before it can be prepared: the user sets them by opening it in the Trustant web UI"
+		out["note"] = "the app needs these variables before it can be prepared: the user sets them in the view apps_list opens, or by opening the app in the Trustant web UI"
 	}
 	state, err := selectMCPApp(in.Name)
 	if err != nil {
@@ -207,8 +212,9 @@ type mcpCreateArgs struct {
 }
 
 func registerMCPAppsTools(server *mcp.Server) {
-	addMCPTool(server, &mcp.Tool{Name: "apps_list", Annotations: mcpReadOnlyTool(),
-		Description: "List the Trustant apps and which one is current. Call it first, and ask the user which app to work on when none is current."},
+	addMCPTool(server, &mcp.Tool{Name: "apps_list", Meta: mcpViewTool(mcpAppsURI), Annotations: mcpReadOnlyTool(),
+		Description: "List the Trustant apps and which one is current. Call it first, and ask the user which app to work on when none is current. " +
+			"It also opens a view where the user chooses or creates an app, sets its variables, pushes it to GitHub (Git Push) or deletes it: you cannot do the last three."},
 		func(ctx context.Context, _ mcpNoArgs) (any, error) { return listMCPApps(ctx) })
 
 	addMCPTool(server, &mcp.Tool{Name: "app_select",
@@ -229,7 +235,7 @@ func registerMCPAppsTools(server *mcp.Server) {
 		Description: "The starters and template applications app_create can start from."},
 		func(context.Context, mcpNoArgs) (any, error) {
 			index, applications, warning := loadStarters()
-			out := map[string]any{"starters": mcpStarters(index), "templates": applications}
+			out := mcpStructured{"starters": mcpStarters(index), "templates": applications}
 			if warning != "" {
 				out["warning"] = warning
 			}

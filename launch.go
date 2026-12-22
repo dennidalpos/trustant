@@ -530,7 +530,7 @@ func saveBeforeAppSwitch(next string) (func(), error) {
 	case !lockWorkbenchActivity(workbenchSwitchWait):
 		return nil, fmt.Errorf("finish the assistant turn and close any open Trustant terminals before switching from %s (a terminal closed just now can take a few seconds to stop: retry shortly)", current)
 	}
-	if err := saveWorkbenchBeforeSwitch(current); err != nil {
+	if err := saveWorkbench(current, ""); err != nil {
 		workbenchActivityMu.Unlock()
 		return nil, fmt.Errorf("could not save %s before switching apps: %w", current, err)
 	}

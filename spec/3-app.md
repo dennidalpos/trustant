@@ -13,6 +13,7 @@ In the bar, aligned to the left:
 - the app name in bold
 - the **Credits box** and **Top-up** button (only when `provider == "trustant"`, see "Credits" below)
 - the **sidebar toggle** (icon-only, panel glyph), immediately before the Terminal button — see "Sidebar Toggle" below
+- the **Data** button (database icon), immediately after Terminal — see "Data" below
 - the **"Config" pulldown** (purple, gear icon + chevron-down) — see "Config Pulldown" below
 - the **"Utils" pulldown** (kebab "more actions" icon + chevron-down), immediately to the right of Config — see "Utils Pulldown" below
 - the **"Tutorial" pulldown** (book icon, chevron-down icon), immediately after the sidebar open/close toggle and before Terminal — it starts the guided tutorials described in [16-tutorial.md](16-tutorial.md)
@@ -479,6 +480,14 @@ contract in [12-terminal.md](12-terminal.md).
   and its height persists in `localStorage`. Visibility does **not** persist:
   closing the pane terminates the shell.
 - The button shows an active state while the pane is open.
+
+# Data
+
+The **Data** button shows the [data browsers](23-browsers.md) and the functions of
+the app over the preview, and hides them again. Both the preview and the panel stay
+loaded. At 700 CSS px or below it also switches from the chat to that pane. The
+panel follows the theme of the workbench, and always belongs to the app the page
+was opened for.
 
 # Reload
 

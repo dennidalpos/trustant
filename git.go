@@ -859,9 +859,10 @@ func commitWorkbench(workbenchPath, message string) (bool, error) {
 	return true, nil
 }
 
-// saveWorkbenchBeforeSwitch persists the current branch in the app's local bare
-// repository, including commits left behind by a failed push on an earlier attempt.
-func saveWorkbenchBeforeSwitch(app string) error {
+// saveWorkbench persists the current branch in the app's local bare repository,
+// including commits left behind by a failed push on an earlier attempt. It deploys
+// nothing. An empty message is the default one.
+func saveWorkbench(app, message string) error {
 	workbenchPath, err := canonicalWorkbenchPath(app)
 	if err != nil {
 		return err
@@ -881,9 +882,9 @@ func saveWorkbenchBeforeSwitch(app string) error {
 		return fmt.Errorf("read the local app branch: %w", err)
 	}
 	if workbenchRef, err := gitOutput(workbenchPath, "symbolic-ref", "HEAD"); err != nil || workbenchRef != bareRef {
-		return errors.New("check out the app's default branch before switching apps")
+		return errors.New("check out the app's default branch first")
 	}
-	if _, err := commitWorkbench(workbenchPath, ""); err != nil {
+	if _, err := commitWorkbench(workbenchPath, message); err != nil {
 		return err
 	}
 	head, err := pushWorkbenchHead(workbenchPath, barePath, bareRef)

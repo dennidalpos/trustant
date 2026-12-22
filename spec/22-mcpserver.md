@@ -2,9 +2,9 @@
 
 Trustant is also an MCP server: an agent on your computer (Claude Code, Claude
 Desktop, Codex) lists, creates and edits Trustant apps, deploys their functions
-saves them, shows the frontend in the conversation and publishes, without the web
-UI. The design and `cmd/trumcp` come from
-upstream `trustant/trustant` (#266, #268, #273-#281, #290-#296, #320, #322),
+saves them, shows the frontend and the data in the conversation and publishes,
+without the web UI. The design and `cmd/trumcp` come from
+upstream `trustant/trustant` (#266, #268, #273-#281, #286, #290-#296, #312, #320, #322),
 adapted to this fork; see [Differences from upstream](#differences-from-upstream).
 
 ```mermaid
@@ -16,8 +16,9 @@ flowchart LR
 ```
 
 Implemented by `mcpserver.go` (token, endpoint, resources), `mcpinit.go`
-(current app), `mcpapps.go`, `mcpfiles.go`, `mcpdeploy.go` (tools), `mcpapp.go` and
-`mcppublish.go` ([views](#views), with their pages in `mcpviews/`), `mcpproxy.go`
+(current app), `mcpapps.go`, `mcpfiles.go`, `mcpdeploy.go` (tools), `mcpapp.go`,
+`mcppublish.go`, `mcpworkbench.go` and `mcpmanage.go` ([views](#views), with their
+pages in `mcpviews/`), `browse*.go` ([23-browsers.md](23-browsers.md)), `mcpproxy.go`
 ([the app's own MCP servers](#the-apps-own-mcp-servers)) and
 `launch_steps.go` (the steps shared with [4-launch.md](4-launch.md)). The
 protocol is handled by the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
@@ -69,13 +70,14 @@ When the app is open in the web UI its launch already did this work.
 
 | Tool | What it does |
 |---|---|
-| `apps_list` | apps of the workspace and which one is current |
+| `apps_list` | apps of the workspace and which one is current; opens the apps view |
 | `apps_catalog` | starters and template applications `app_create` can use |
 | `app_select` | choose the current app; again, to install new npm dependencies |
 | `app_create` | new app from a starter (default `trustable-ai/trureact`) or a template |
 | `app_status` | preparation state, OpenServerless host, functions, build of the frontend, the app's MCP servers, git status |
 | `app_show` | build the frontend and show it in the conversation |
 | `app_publish` | open the publish view |
+| `app_workbench` | open the workbench view, on a `tab` if given |
 | `publish_status` | outcome of the last operation of the publish view |
 | `app_save` | Commit of the web UI: commit, push to the workspace repository, deploy everything |
 | `files_list`, `files_read`, `files_search` | read the workbench |
@@ -89,8 +91,8 @@ Resources: `trustant://instructions/openserverless`,
 `trustant://app/agents` (the app's `AGENTS.md`) and
 `trustant://app/skills/{name}`. Prompt: `build_fullstack_app`.
 
-Not available here, use the web UI: GitHub, variables and secrets, deleting an
-app.
+The variables of an app, Git Push and deletion are in the [apps view](#the-apps),
+for the user only. Connecting a GitHub account stays in the web UI.
 
 ### Files
 
@@ -126,13 +128,13 @@ deploy.
 
 ## Views
 
-Two pages are [MCP Apps](https://modelcontextprotocol.io/extensions/apps)
-(protocol 2026-01-26): resources `ui://trustant/app.html` and
-`ui://trustant/publish.html`, type `text/html;profile=mcp-app`, which the agent
+Four pages are [MCP Apps](https://modelcontextprotocol.io/extensions/apps)
+(protocol 2026-01-26): resources `ui://trustant/app.html`, `publish.html`,
+`workbench.html` and `apps.html`, type `text/html;profile=mcp-app`, which the agent
 shows in a sandboxed frame. A page reaches Trustant only through tools marked
 `visibility: ["app"]`. The agent hides those from the model, but one without MCP
 Apps lists them like the others. In such an agent the user sees no page: the app
-is in the web UI, and so is Publish.
+is in the web UI, and so is the rest.
 
 | Tool, for the views only | What it does |
 |---|---|
@@ -140,6 +142,8 @@ is in the web UI, and so is Publish.
 | `app_fetch` | a request of the page to `<ops_host>/api/my/...` |
 | `publish_state`, `publish_progress` | what the publish view shows |
 | `license_set`, `publish_provision`, `publish_run` | install the license, create the app on the license host, publish |
+| `view_call` | a function of the workbench or apps view, on the app the view shows |
+| `apps_progress` | the last operation of the apps view |
 
 ### The app
 
@@ -172,9 +176,36 @@ which asks where they come from.
 
 License, token and password are typed in the page. No tool the model sees takes or
 returns one: answers carry only named fields of the API's. The three tools that
-act also want a key that is only in the page, so that a model in an agent without
-MCP Apps does not publish by itself. The key is not a barrier for a program that
-has the token of `/mcp`, which can read the page.
+act, and `view_call`, also want a key that is only in the page, so that a model in
+an agent without MCP Apps does not act by itself. The key is not a barrier for a
+program that has the token of `/mcp`, which can read the page.
+
+### The workbench
+
+Seven tabs on the current app: its functions (**API**), its files (**Code**) and
+the five [data browsers](23-browsers.md). `app_workbench` tells the model only
+which of them the app has. What the user sees stays between the page and Trustant:
+the text of a `view_call` result, which an agent may show its model, never has the
+data, and no answer has a credential of a service.
+
+- **API** calls a function with method, path and query, headers and body, with the
+  limits of `app_fetch`.
+- **Code** has the limits of [Files](#files): the read-only files open but cannot be
+  saved, and saving under `packages/` deploys the function. A function that does not
+  deploy leaves the file saved and says why.
+
+### The apps
+
+`apps_list` opens it. The user chooses the current app, creates one and, for each:
+
+| Action | What it does |
+|---|---|
+| Variables | the variables the app declares ([19-import.md](19-import.md)): take one from the shared pool or type a value. The view shows which are set, never a value |
+| Git Push | commit the workbench without deploying, then push to an existing GitHub repository as the web UI does, with the account connected there or the SSH key of Trustant. No token is asked |
+| Delete | what the web UI deletes ([2-repo.md](2-repo.md)), after a second button. For an app whose OpenServerless user has no recorded origin it asks whether to delete that too |
+
+They run in the background, one at a time: the page asks `apps_progress`, and the
+end is told to the agent in one line. An app that is being published is refused.
 
 ## The app's own MCP servers
 
@@ -248,13 +279,18 @@ registration can stay: `-c` removes it, or the next plain run when it ends.
   under `node_modules`, so no `.gitignore` changes, and asks for its version
   instead of a subscription to the resource.
 - The key of the publish view, and answers reduced to named fields.
-- Not ported: the view of the apps, data browsers and Git Push.
+- Git Push uses the credentials Trustant already has and asks for no personal token,
+  so it neither creates the repository on GitHub nor lists those pushed before.
+- One page has the workbench tabs, without frames in the frame; `view_call` is one
+  tool instead of one for each function.
 
 ## Tests
 
-`mcpserver_test.go`, `mcpviews_test.go` and `cmd/trumcp/trumcp_test.go`;
+`mcpserver_test.go`, `mcpviews_test.go`, `browse_test.go` and
+`cmd/trumcp/trumcp_test.go`;
 `scripts/check.sh` and `scripts/check.ps1` run both modules.
-`tests/mcp-views.spec.mjs` runs the two pages in a stand-in for an MCP Apps host.
+`tests/mcp-views.spec.mjs` and `tests/mcp-workbench.spec.mjs` run the pages in a
+stand-in for an MCP Apps host (`tests/mcp-host.mjs`).
 
 Tried by hand with a test client only: the views in Claude Desktop, and a publish
 to a production host from the view, are not verified yet.

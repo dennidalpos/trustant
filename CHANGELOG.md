@@ -57,8 +57,15 @@ All notable changes to Trustant are listed here. The latest release tag is
   In an agent with MCP Apps, `app_show` shows the frontend in the conversation
   and `app_publish` opens a view to publish, where license, token and password
   are typed out of the model's sight. The app's own MCP servers are offered as
-  `<server>__<tool>`. GitHub and secrets stay in the web UI. See
-  `spec/22-mcpserver.md`.
+  `<server>__<tool>`. See `spec/22-mcpserver.md`.
+- Data browsers for PostgreSQL, Redis, Milvus and the web and data files of an app
+  (ported from upstream #286, #312 and #322 and adapted): the **Data** button of
+  the workbench, and `app_workbench` in an agent with MCP Apps, which adds a Code
+  tab. PostgreSQL is read-only unless you allow writes. The credentials of the
+  services stay in the server. See `spec/23-browsers.md`.
+- In an agent with MCP Apps, `apps_list` opens a view to choose and create apps, set
+  their variables, push them to GitHub with the credentials Trustant already has,
+  and delete them. Only the user can do the last three.
 - `setup-ssl.sh` (ported from upstream #309): on a public Ubuntu 22.04+
   server it creates the Cloudflare A records for `<host>` and `*.<host>` when
   missing, gets one Let's Encrypt certificate for both through the DNS-01

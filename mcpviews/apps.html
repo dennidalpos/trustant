@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps</title>
+<!-- Copyright 2025-2026 Nuvolaris Inc. SPDX-License-Identifier: AGPL-3.0-or-later
+     The apps view of the MCP server (spec/22-mcpserver.md). -->
+<style>
+  :root { color-scheme: light; --fg:#111827; --bg:#fff; --muted:#5b6472; --line:#d5d9e0; --accent:#1d4ed8; --on-accent:#fff; --err:#b91c1c; --ok:#047857; --soft:#f3f4f6; }
+  :root[data-theme="dark"] { color-scheme: dark; --fg:#e5e7eb; --bg:#1b1d21; --muted:#a4abb8; --line:#3d424b; --accent:#93b4ff; --on-accent:#111827; --err:#fca5a5; --ok:#6ee7b7; --soft:#282b31; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:var(--bg); overflow-wrap:anywhere; }
+  h1 { font-size:17px; margin:0 0 2px; }
+  h2 { font-size:14px; margin:0 0 6px; }
+  p { margin:0; }
+  .muted { color:var(--muted); font-size:13px; }
+  .err { color:var(--err); } .ok { color:var(--ok); }
+  section { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:12px; }
+  button { font:inherit; color:inherit; border:1px solid var(--line); background:var(--bg); border-radius:7px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  button.link { border:0; padding:0; background:none; color:var(--accent); text-decoration:underline; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input, textarea { display:block; font:inherit; color:inherit; background:var(--bg); width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; margin-top:4px; }
+  textarea { font-family:ui-monospace,monospace; font-size:12px; height:70px; }
+  label { display:block; margin-top:8px; font-size:13px; color:var(--muted); }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .message { margin-top:8px; white-space:pre-wrap; }
+  pre { background:var(--soft); font-size:11px; padding:8px; border-radius:7px; max-height:220px; overflow:auto; white-space:pre-wrap; margin:8px 0 0; }
+  progress { width:100%; margin-top:8px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { border-top:1px solid var(--line); padding:8px 0; }
+  li:first-child { border-top:0; }
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .grow { flex:1; min-width:140px; }
+  .danger { border-color:var(--err); color:var(--err); }
+  select { display:block; font:inherit; color:inherit; background:var(--bg); width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; margin-top:4px; }
+  input[type="checkbox"] { display:inline; width:auto; margin:0 4px 0 0; }
+  [hidden] { display:none !important; }
+</style>
+<!--TRUSTANT-BRIDGE-->
+</head>
+<body>
+  <h1>Trustant apps</h1>
+  <p class="muted" id="note">The AI works on the current app.</p>
+  <p class="message err" id="problem" role="alert" hidden></p>
+
+  <section aria-label="Apps">
+    <ul id="apps"></ul>
+    <div class="actions"><button type="button" id="new">New app</button></div>
+  </section>
+
+  <section id="create" hidden>
+    <h2>New app</h2>
+    <form id="createForm">
+      <label>Name <input id="name" autocomplete="off" spellcheck="false" autocapitalize="none" required minlength="6" maxlength="20" pattern="[a-zA-Z][a-zA-Z0-9]*" title="6-20 letters or digits, starting with a letter"></label>
+      <label>Start from <select id="source"></select></label>
+      <div class="actions"><button class="primary">Create</button><button type="button" id="createCancel">Cancel</button></div>
+    </form>
+  </section>
+
+  <section id="variables" hidden>
+    <h2>Variables of <span class="target"></span></h2>
+    <p class="muted" id="variablesText"></p>
+    <form id="variablesForm">
+      <div id="fields"></div>
+      <div class="actions"><button class="primary" id="variablesSave">Save</button><button type="button" class="close">Close</button></div>
+    </form>
+  </section>
+
+  <section id="push" hidden>
+    <h2>Git Push of <span class="target"></span></h2>
+    <p class="muted" id="pushText"></p>
+    <form id="pushForm">
+      <label>GitHub repository <input id="repo" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="owner/name" required></label>
+      <label>Commit message <input id="commit" autocomplete="off" placeholder="optional"></label>
+      <div class="actions"><button class="primary">Commit and push</button><button type="button" class="close">Close</button></div>
+    </form>
+  </section>
+
+  <section id="delete" hidden>
+    <h2>Delete <span class="target"></span>?</h2>
+    <p id="deleteText"></p>
+    <form id="deleteForm">
+      <label id="deleteUserField"><input type="checkbox" id="deleteUser">Delete its OpenServerless user too, with its functions and data</label>
+      <div class="actions"><button type="button" class="close" id="deleteCancel">Cancel</button><button class="danger">Delete the app</button></div>
+    </form>
+  </section>
+
+  <section id="job" aria-live="polite" hidden>
+    <h2 id="jobTitle"></h2>
+    <progress id="jobBar" aria-labelledby="jobTitle"></progress>
+    <p class="message" id="jobMessage"></p>
+    <button class="link" id="jobLink" hidden></button>
+    <pre id="jobOutput" tabindex="0" aria-label="Output" hidden></pre>
+  </section>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const panels = ["create", "variables", "push", "delete"];
+  const show = (id, on) => { $(id).hidden = !on; };
+  let state = { apps: [], current: "" };
+  let target = null; // the app of the open panel
+  let busy = false;
+  let job = { id: 0, state: "none" };
+
+  function problem(error) {
+    $("problem").textContent = error ? error.message : "";
+    show("problem", !!error);
+  }
+  // act runs one action at a time and shows its error.
+  const act = (action) => async (event) => {
+    event?.preventDefault();
+    if (busy) return;
+    busy = true;
+    lock();
+    problem(null);
+    try {
+      await action();
+    } catch (error) {
+      problem(error);
+    } finally {
+      busy = false;
+      lock();
+    }
+  };
+  function lock() {
+    for (const button of document.querySelectorAll("button:not(.link)")) button.disabled = busy;
+  }
+  function panel(name, app = null) {
+    target = app;
+    for (const id of panels) show(id, id === name);
+    for (const element of document.querySelectorAll(".target")) element.textContent = app?.name || "";
+    if (name) $(name).scrollIntoView({ block: "nearest" });
+  }
+
+  async function load() {
+    state = await TV.call("apps_list");
+    render();
+  }
+  function render() {
+    $("apps").replaceChildren(...state.apps.map((app) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      const name = document.createElement("div");
+      name.className = "grow";
+      const title = document.createElement("strong");
+      title.textContent = app.name;
+      const repo = document.createElement("div");
+      repo.className = "muted";
+      repo.textContent = [app.current && "current app", app.repo].filter(Boolean).join(" · ");
+      name.append(title, repo);
+      const buttons = [["Variables", variables], ["Git Push", push], ["Delete", remove]];
+      if (!app.current) buttons.unshift(["Use", use]);
+      row.append(name, ...buttons.map(([text, action]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        button.setAttribute("aria-label", `${text} ${app.name}`);
+        button.disabled = busy;
+        button.onclick = act(() => action(app));
+        return button;
+      }));
+      const item = document.createElement("li");
+      item.append(row);
+      return item;
+    }));
+    if (!state.apps.length) $("apps").textContent = "There are no apps yet.";
+  }
+
+  async function use(app) {
+    panel(null);
+    await TV.call("app_select", { name: app.name });
+    await load();
+    TV.say(`I chose ${app.name} as the current app.`);
+  }
+
+  // ------------------------------------------------------------------- create
+
+  async function openCreate() {
+    if (!$("source").childElementCount) {
+      const { starters, templates } = await TV.call("apps_catalog");
+      const group = (label, options) => {
+        const element = Object.assign(document.createElement("optgroup"), { label });
+        element.append(...options.map(([kind, repo, name]) => new Option(name, JSON.stringify({ [kind]: repo }))));
+        return element;
+      };
+      $("source").append(group("Starters", starters.map((s) => ["starter", s.repo, s.name])),
+        ...Object.entries(templates || {}).map(([name, list]) => group(name, list.map((t) => ["template", t.repo, t.title || t.name]))));
+    }
+    panel("create");
+    $("name").focus();
+  }
+  async function create() {
+    const name = $("name").value.trim();
+    const made = await TV.call("app_create", { name, ...JSON.parse($("source").value) });
+    $("name").value = "";
+    await load();
+    const app = state.apps.find((a) => a.name === name);
+    if (made.missing_env?.length && app) await variables(app);
+    else panel(null);
+    TV.say(`I created the app ${name}, which is now the current app.`);
+  }
+
+  // ------------------------------------------------------------------- variables
+
+  async function variables(app) {
+    const got = await TV.act(app.name, "app_variables");
+    const pending = got.variables.filter((v) => v.pending).length;
+    $("variablesText").textContent = !got.variables.length ? "The app declares no variables."
+      : `${pending ? `${pending} still to set before the app can start.` : "Every variable is set."} The values go to Trustant, not to the AI, and are not shown here.`;
+    $("fields").replaceChildren(...got.variables.map((v) => {
+      const label = document.createElement("label");
+      label.append(v.name + (v.pending ? " (to set)" : v.source ? ` (from ${v.source})` : v.set ? " (set)" : ""));
+      if (v.matches.length) {
+        const from = document.createElement("select");
+        from.dataset.choice = v.name;
+        from.append(new Option(v.pending ? "Type a value below" : "Keep it as it is", ""), ...v.matches.map((name) => new Option(`Use ${name}`, name, false, v.pending && name === v.suggested)));
+        label.append(from);
+      }
+      const value = Object.assign(document.createElement("input"), { type: "password", autocomplete: "off", placeholder: v.pending ? "value" : "new value" });
+      value.dataset.value = v.name;
+      value.setAttribute("aria-label", `Value of ${v.name}`);
+      label.append(value);
+      return label;
+    }));
+    show("variablesSave", got.variables.length > 0);
+    panel("variables", app);
+  }
+  async function saveVariables() {
+    const choices = {};
+    const values = {};
+    for (const field of $("fields").querySelectorAll("[data-choice]")) if (field.value) choices[field.dataset.choice] = field.value;
+    for (const field of $("fields").querySelectorAll("[data-value]")) {
+      if (!field.value) continue;
+      values[field.dataset.value] = field.value; // a typed value wins
+      delete choices[field.dataset.value];
+    }
+    if (!Object.keys(choices).length && !Object.keys(values).length) throw new Error("Choose or type a value first.");
+    await start("app_variables_set", { choices, values });
+  }
+
+  // ------------------------------------------------------------------- push and delete
+
+  async function push(app) {
+    const { repo, account } = await TV.act(app.name, "push_state");
+    $("repo").value = repo;
+    $("pushText").textContent = `Commits every change of the app and pushes it to a repository that exists on GitHub, ${account
+      ? `with the account ${account}.` : "with the SSH key of Trustant: add it to the repository, or connect an account in the web UI under Configure."}`;
+    panel("push", app);
+    $("repo").focus();
+  }
+  async function remove(app) {
+    const user = app.openserverless_user;
+    $("deleteText").textContent = `This deletes its files and its repository here${user === "created" ? ", and its OpenServerless user with its functions, database and files"
+      : user === "adopted" ? ". Its OpenServerless user existed before the app and stays, with its functions and data" : ""}. It cannot be undone. GitHub and production keep what they have.`;
+    show("deleteUserField", !user);
+    $("deleteUser").checked = false;
+    panel("delete", app);
+    $("deleteCancel").focus();
+  }
+
+  async function start(name, args) {
+    job = (await TV.act(target.name, name, args)).job;
+    panel(null);
+    renderJob();
+    await follow();
+  }
+  async function follow() {
+    while (job.state === "running") {
+      await new Promise((resolve) => { setTimeout(resolve, 1000); });
+      try {
+        job = (await TV.call("apps_progress")).job;
+        problem(null);
+        renderJob();
+      } catch (error) {
+        problem(error); // the host is busy or Trustant restarts: ask again
+      }
+    }
+    await load();
+    const failed = job.state === "failed";
+    const what = { push: "Git Push of", delete: "Deletion of", variables: "Variables of" }[job.kind];
+    if (what) TV.say(`${what} ${job.app}: ${failed ? `failed: ${job.error}` : job.result?.message}`);
+  }
+  function renderJob() {
+    show("job", job.state !== "none");
+    const running = job.state === "running";
+    $("jobTitle").textContent = `${{ push: "Git Push", delete: "Delete", variables: "Variables" }[job.kind] || ""}: ${job.app || ""}`;
+    show("jobBar", running);
+    if (job.total) { $("jobBar").max = job.total; $("jobBar").value = job.stage; } else $("jobBar").removeAttribute("value");
+    $("jobMessage").textContent = running ? job.message : job.error || job.result?.message || "";
+    $("jobMessage").className = `message ${running ? "muted" : job.state === "failed" ? "err" : "ok"}`;
+    $("jobLink").textContent = job.result?.url || "";
+    show("jobLink", !!job.result?.url);
+    $("jobOutput").textContent = (job.output || []).join("\n");
+    show("jobOutput", !!job.output?.length);
+  }
+
+  $("new").onclick = act(openCreate);
+  $("createForm").onsubmit = act(create);
+  $("variablesForm").onsubmit = act(saveVariables);
+  $("pushForm").onsubmit = act(() => start("push_run", { repo: $("repo").value.trim(), message: $("commit").value.trim() }));
+  $("deleteForm").onsubmit = act(() => start("app_delete", { confirm: target.name, ...(target.openserverless_user ? {} : { delete_user: $("deleteUser").checked }) }));
+  $("jobLink").onclick = () => TV.open($("jobLink").textContent);
+  for (const button of document.querySelectorAll(".close, #createCancel")) button.onclick = () => panel(null);
+
+  act(async () => {
+    await load();
+    job = (await TV.call("apps_progress")).job;
+    if (job.state === "running") { renderJob(); await follow(); }
+  })();
+})();
+</script>
+</body>
+</html>

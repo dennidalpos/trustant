@@ -194,7 +194,7 @@ An AI agent on your computer can list, create, edit, deploy and save Trustant ap
 3. Ask to see the app. An agent with MCP Apps shows it in the conversation; with the others, open the app in the web UI.
 4. Ask to save: it commits the work and deploys the whole app, as **Commit** does.
 
-To publish, the agent opens a view where you type the license, the token or the password; the model does not see them. In an agent without MCP Apps, publish from the web UI. GitHub, variables and secrets, and deleting an app are only in the web UI.
+To publish, the agent opens a view where you type the license, the token or the password; the model does not see them. In an agent without MCP Apps, publish from the web UI. In the same way it opens a view of your apps, to set their variables, push them to GitHub or delete them, and a view of the app's data, functions and files. In an agent without MCP Apps, use the web UI for these too. Connect a GitHub account in the web UI.
 
 | Goal | Do this |
 |---|---|

@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench</title>
+<!-- Copyright 2025-2026 Nuvolaris Inc. SPDX-License-Identifier: AGPL-3.0-or-later
+     The data, functions and files of an app: a view of the MCP server
+     (spec/22-mcpserver.md) and the Data panel of the web workbench
+     (spec/23-browsers.md). -->
+<style>
+  :root { color-scheme: light; --fg:#111827; --bg:#fff; --muted:#5b6472; --line:#d5d9e0; --accent:#1d4ed8; --on-accent:#fff; --err:#b91c1c; --ok:#047857; --soft:#f3f4f6; }
+  :root[data-theme="dark"] { color-scheme: dark; --fg:#e5e7eb; --bg:#1b1d21; --muted:#a4abb8; --line:#3d424b; --accent:#93b4ff; --on-accent:#111827; --err:#fca5a5; --ok:#6ee7b7; --soft:#282b31; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; min-height:520px; display:flex; flex-direction:column; font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:var(--bg); }
+  h2 { font-size:14px; margin:0; overflow-wrap:anywhere; }
+  p { margin:0; }
+  .muted { color:var(--muted); }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  .mono, pre, textarea { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+  .grow { flex:1; min-width:0; }
+  button, input, select, textarea { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:4px 10px; }
+  input, select { padding:4px 8px; min-width:0; }
+  input[type="checkbox"] { padding:0; }
+  textarea { width:100%; min-height:90px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+  button { cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  button.danger { border-color:var(--err); color:var(--err); }
+  button.plain { border:0; background:none; padding:0; color:var(--accent); text-align:left; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  header { display:flex; align-items:center; gap:8px; padding:8px 12px 0; border-bottom:1px solid var(--line); }
+  #tabs { display:flex; flex:1; min-width:0; overflow-x:auto; gap:2px; }
+  #tabs button { border:0; border-bottom:3px solid transparent; border-radius:7px 7px 0 0; padding:6px 10px; white-space:nowrap; background:none; }
+  #tabs button[aria-selected="true"] { border-bottom-color:var(--accent); font-weight:600; }
+  #tabs button:focus-visible { outline-offset:-2px; }
+  #notice { display:flex; align-items:flex-start; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--soft); overflow-wrap:anywhere; white-space:pre-wrap; max-height:35%; overflow:auto; }
+  #panels, .panel { flex:1; min-height:0; display:flex; }
+  .side { width:240px; flex-shrink:0; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .list { flex:1; overflow:auto; padding:4px; }
+  .list h3 { font-size:11px; margin:8px 8px 2px; color:var(--muted); }
+  .list button { display:flex; gap:6px; align-items:baseline; width:100%; border:0; background:none; text-align:left; padding:4px 8px; }
+  .list button:hover { background:var(--soft); }
+  .list button[aria-current="true"] { background:var(--soft); box-shadow:inset 3px 0 var(--accent); }
+  .list .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .content { flex:1; min-width:0; overflow:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .content > * { flex-shrink:0; }
+  .content > textarea.fill { flex:1 0 160px; }
+  .bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .side .bar { padding:8px; border-bottom:1px solid var(--line); }
+  .scroll { overflow:auto; max-width:100%; }
+  table { border-collapse:collapse; }
+  th, td { border:1px solid var(--line); padding:3px 7px; text-align:left; vertical-align:top; max-width:420px; overflow-wrap:anywhere; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  th button { border:0; background:none; padding:0; font-weight:600; }
+  pre { margin:0; padding:8px; background:var(--soft); border-radius:7px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  img { max-width:100%; background:var(--soft); }
+  .drop { outline:2px dashed var(--accent); outline-offset:-6px; }
+  [hidden] { display:none !important; }
+  @media (max-width:560px) {
+    .panel { flex-direction:column; }
+    .side { width:auto; max-height:38%; border-right:0; border-bottom:1px solid var(--line); }
+  }
+</style>
+<!--TRUSTANT-BRIDGE-->
+</head>
+<body>
+  <header>
+    <strong id="app"></strong>
+    <div id="tabs" role="tablist" aria-label="Workbench"></div>
+    <button type="button" id="reload">Reload</button>
+  </header>
+  <div id="notice" hidden><span class="grow" id="noticeText"></span><button type="button" id="yes"></button><button type="button" id="no"></button></div>
+  <main id="panels"></main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let app = "";
+
+  // ------------------------------------------------------------------- helpers
+
+  // el makes an element: el("button", { onclick }, "text", child).
+  function el(tag, properties = {}, ...children) {
+    const { class: name, current, ...rest } = properties;
+    const element = Object.assign(document.createElement(tag), rest);
+    if (name) element.className = name;
+    if (current !== undefined) element.setAttribute("aria-current", current);
+    if (tag === "button" && !rest.type) element.type = "button";
+    element.append(...children.filter((child) => child !== null && child !== undefined));
+    return element;
+  }
+  const labelled = (label, properties = {}) => {
+    const field = el(properties.rows ? "textarea" : "input", { spellcheck: false, autocomplete: "off", ...properties });
+    field.setAttribute("aria-label", label);
+    return field;
+  };
+  const call = (name, args) => TV.act(app, name, args);
+  const plural = (n, what) => `${n} ${what}${Number(n) === 1 ? "" : "s"}`;
+  const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+  let answer = null; // of the question on screen
+  function notice(text, className = "err", yes = "", no = "Close") {
+    answer?.(false);
+    answer = null;
+    $("notice").hidden = !text;
+    $("notice").setAttribute("role", className === "err" ? "alert" : "status");
+    $("noticeText").textContent = text;
+    $("noticeText").className = `grow ${className}`;
+    $("yes").hidden = !yes;
+    $("yes").textContent = yes;
+    $("yes").className = "danger";
+    $("no").textContent = no;
+  }
+  // ask is confirm(), which the sandbox of the page does not have.
+  function ask(text, yes) {
+    notice(text, "", yes, "Cancel");
+    $("no").focus();
+    return new Promise((resolve) => { answer = resolve; });
+  }
+  const reply = (value) => () => { const waiting = answer; answer = null; notice(""); waiting?.(value); };
+  $("yes").onclick = reply(true);
+  $("no").onclick = reply(false);
+
+  // does makes a handler that shows its error and cannot run twice at once.
+  const does = (action) => {
+    let running = false;
+    return async (event) => {
+      event?.preventDefault?.();
+      if (running) return;
+      const button = event?.currentTarget;
+      running = true;
+      if (button?.tagName === "BUTTON") button.disabled = true;
+      if (!answer) notice("");
+      try {
+        await action(event);
+      } catch (error) {
+        notice(error.message);
+      } finally {
+        running = false;
+        if (button?.tagName === "BUTTON") button.disabled = false;
+      }
+    };
+  };
+  const button = (text, action, className = "") => el("button", { class: className, onclick: does(action) }, text);
+  const onEnter = (field, action) => { field.onkeydown = (event) => { if (event.key === "Enter") does(action)(event); }; return field; };
+
+  // latest(action) drops the result of a load the user has left behind: action
+  // returns a function that shows it.
+  function latest() {
+    let turn = 0;
+    return async (load) => {
+      const mine = ++turn;
+      try {
+        const show = await load();
+        if (mine === turn) show?.();
+      } catch (error) {
+        if (mine === turn) throw error;
+      }
+    };
+  }
+
+  function layout(panel) {
+    const list = el("div", { class: "list" });
+    const side = el("div", { class: "side" }, list);
+    const content = el("div", { class: "content" });
+    panel.append(side, content);
+    return { side, list, content };
+  }
+  const item = (name, note, action) =>
+    el("button", { title: name, onclick: does(async (event) => { choose(event.currentTarget); await action(); }) }, el("span", { class: "name" }, name), el("span", { class: "muted" }, note));
+  function choose(chosen) {
+    for (const other of chosen.closest(".list").querySelectorAll("[aria-current]")) other.removeAttribute("aria-current");
+    chosen.setAttribute("aria-current", "true");
+  }
+
+  // cell shows a value: { base64 } is binary data, null is the NULL of SQL.
+  function cell(value) {
+    if (value === null || value === undefined) return el("span", { class: "muted" }, "NULL");
+    if (value.base64 !== undefined) return el("span", { class: "muted" }, `binary, ${size(value.size ?? Math.floor((value.base64.length * 3) / 4))}`);
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  }
+  function table(heads, rows) {
+    return el("div", { class: "scroll", tabIndex: 0 },
+      el("table", {}, el("thead", {}, el("tr", {}, ...heads.map((head) => el("th", { scope: "col" }, head)))),
+        el("tbody", {}, ...rows.map((row) => el("tr", {}, ...row.map((value) => el("td", { class: "mono" }, value instanceof Node ? value : cell(value))))))));
+  }
+  // pages are the buttons around rows that start at offset.
+  function pages(offset, count, step, more, go) {
+    const previous = button("Previous", () => go(Math.max(0, offset - step)));
+    const next = button("Next", () => go(offset + count));
+    previous.disabled = offset === 0;
+    next.disabled = !more;
+    return el("div", { class: "bar" }, previous, next, el("span", { class: "muted" }, count ? `${offset + 1}–${offset + count}` : "No rows"));
+  }
+
+  const decode = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const encode = (bytes) => {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binary);
+  };
+  // asText is the text of bytes, or null when they are not text. A cut may have
+  // split the last character.
+  function asText(bytes, cut) {
+    if (bytes.includes(0)) return null;
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
+    } catch {
+      return null;
+    }
+  }
+
+  // ------------------------------------------------------------------- the API
+
+  async function api(panel) {
+    const { list, content } = layout(panel);
+    const { functions } = await call("api_list");
+    if (!functions.length) list.append(el("p", { class: "muted" }, "The app has no functions."));
+    for (const f of functions) list.append(item(f.action, "", () => open(f)));
+    content.append(el("p", { class: "muted" }, "Choose a function to call it."));
+
+    function open(f) {
+      const method = el("select", { ariaLabel: "Method" }, ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => el("option", {}, m)));
+      const rest = labelled("Path and query after the function", { class: "mono grow", placeholder: "/path?name=value" });
+      const headers = labelled("Headers", { rows: 2, placeholder: "Name: value, one on each line" });
+      const body = labelled("Body", { rows: 5, placeholder: '{"name": "value"}' });
+      const bodyFields = el("div", {}, el("p", { class: "muted" }, "Body"), body);
+      const result = el("div", { class: "content", style: "padding:0" });
+      const base = new URL(f.url).pathname;
+      method.onchange = () => { bodyFields.hidden = method.value === "GET"; };
+      method.onchange();
+      const send = async () => {
+        const wanted = {};
+        for (const line of headers.value.split("\n").filter((l) => l.trim())) {
+          const colon = line.indexOf(":");
+          if (colon < 1) throw new Error(`"${line}" is not a header: write Name: value`);
+          wanted[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
+        }
+        const data = method.value === "GET" ? "" : body.value;
+        if (data && !Object.keys(wanted).some((name) => name.toLowerCase() === "content-type")) wanted["Content-Type"] = "application/json";
+        const extra = rest.value.trim();
+        const started = performance.now();
+        result.replaceChildren(el("p", { class: "muted" }, "Waiting for the answer…"));
+        try {
+          const got = await call("api_fetch", {
+            method: method.value, headers: wanted, body: encode(new TextEncoder().encode(data)),
+            path: base + (extra && !/^[/?]/.test(extra) ? `/${extra}` : extra),
+          });
+          const bytes = decode(got.body);
+          let text = asText(bytes, false);
+          try { text = JSON.stringify(JSON.parse(text), null, 2); } catch { /* not JSON */ }
+          result.replaceChildren(
+            el("p", { class: got.status < 400 ? "ok" : "err" }, `${got.status} ${got.statusText} · ${Math.round(performance.now() - started)} ms · ${size(bytes.length)} · ${got.headers["content-type"] || "no type"}`),
+            el("pre", {}, text ?? "Binary data"));
+        } catch (error) {
+          result.replaceChildren();
+          throw error;
+        }
+      };
+      onEnter(rest, send);
+      content.replaceChildren(el("h2", {}, f.action),
+        el("div", { class: "bar" }, method, el("span", { class: "mono" }, base), rest, button("Call", send, "primary")),
+        el("div", {}, el("p", { class: "muted" }, "Headers"), headers), bodyFields, result);
+    }
+  }
+
+  // ------------------------------------------------------------------- the code
+
+  async function code(panel) {
+    const { side, list, content } = layout(panel);
+    const load = latest();
+    let unsaved = () => false;
+    const leave = async () => !unsaved() || (await ask("Leave this file without saving it?", "Leave"));
+    side.prepend(el("div", { class: "bar" }, button("New file", async () => { if (await leave()) create(); })));
+
+    async function folder(path, into) {
+      const { files, truncated } = await call("code_list", { path });
+      files.sort((a, b) => !!b.dir - !!a.dir || a.path.localeCompare(b.path));
+      into.replaceChildren(...files.map((file) => {
+        const name = file.path.split("/").pop();
+        if (!file.dir) {
+          return el("button", { title: file.path, onclick: does(async (event) => {
+            const chosen = event.currentTarget;
+            if (!(await leave())) return;
+            choose(chosen);
+            await open(file.path);
+          }) }, el("span", { class: "name" }, name));
+        }
+        const children = el("div", { hidden: true, style: "padding-left:12px" });
+        const toggle = el("button", { ariaExpanded: "false", onclick: does(async () => {
+          if (children.hidden) await folder(file.path, children);
+          children.hidden = !children.hidden;
+          toggle.ariaExpanded = String(!children.hidden);
+          toggle.firstChild.textContent = `${children.hidden ? "▸" : "▾"} ${name}`;
+        }) }, el("span", { class: "name" }, `▸ ${name}`));
+        return el("div", {}, toggle, children);
+      }));
+      if (truncated) into.append(el("p", { class: "muted" }, "There are more files."));
+    }
+    const refresh = async () => { await folder("", list); };
+
+    function changed(result) {
+      notice(result.problem ? `${result.message}\n${result.problem}` : result.message, result.problem ? "err" : "ok");
+    }
+    const open = (path) => load(async () => {
+      const file = await call("code_read", { path });
+      return () => {
+        const remove = button("Delete", async () => {
+          if (!(await ask(`Delete ${path}?${path.startsWith("packages/") ? " Its function is undeployed or deployed again." : ""}`, "Delete"))) return;
+          const result = await call("code_delete", { path });
+          unsaved = () => false;
+          empty();
+          await refresh();
+          changed(result);
+        }, "danger");
+        if (file.binary) {
+          unsaved = () => false;
+          return content.replaceChildren(el("div", { class: "bar" }, el("h2", { class: "grow" }, path), remove), el("p", { class: "muted" }, `Binary file, ${size(file.size)}.`));
+        }
+        // A textarea turns \r\n into \n: put them back.
+        const crlf = file.text.includes("\r\n");
+        const text = labelled(path, { rows: 10, class: "fill", value: file.text, readOnly: file.read_only });
+        let saved = text.value;
+        unsaved = () => text.value !== saved;
+        const save = button("Save", async () => {
+          const now = text.value;
+          const result = await call("code_write", { path, content: crlf ? now.replaceAll("\n", "\r\n") : now });
+          saved = now;
+          changed(result);
+        }, "primary");
+        content.replaceChildren(el("div", { class: "bar" }, el("h2", { class: "grow" }, path),
+          file.read_only ? el("span", { class: "muted" }, "Managed by Trustant") : save, file.read_only ? null : remove), text);
+      };
+    });
+    function create() {
+      const path = labelled("Path of the new file", { class: "mono grow", placeholder: "src/notes.txt" });
+      const make = async () => {
+        const wanted = path.value.trim();
+        if (!wanted) throw new Error("Write the path of the file.");
+        let exists = true;
+        try { await call("code_read", { path: wanted }); } catch (error) { if (/not found$/.test(error.message)) exists = false; else throw error; }
+        if (exists) throw new Error(`${wanted} exists already.`);
+        await call("code_write", { path: wanted, content: "", deploy: false });
+        await refresh();
+        await open(wanted);
+      };
+      unsaved = () => false;
+      content.replaceChildren(el("h2", {}, "New file"), el("div", { class: "bar" }, onEnter(path, make), button("Create", make, "primary")));
+      path.focus();
+    }
+    const empty = () => content.replaceChildren(el("p", { class: "muted" }, "Choose a file. Saving a file under packages/ deploys its function."));
+    empty();
+    await refresh();
+  }
+
+  // ------------------------------------------------------------------- PostgreSQL
+
+  async function postgres(panel) {
+    const { side, list, content } = layout(panel);
+    const load = latest();
+    const step = 100;
+    let statement = "";
+    side.prepend(el("div", { class: "bar" }, button("SQL", () => sql())));
+
+    const outcome = (result) => (result.columns.length ? table(result.columns.map((c) => `${c.name} (${c.type})`), result.rows) : null);
+    const cut = (result) => (result.truncated ? el("p", { class: "muted" }, "Cut: a page shows 500 rows, 2 KB of a value and 512 KB in all.") : null);
+
+    async function tables() {
+      const got = await call("pg_schema");
+      list.replaceChildren();
+      let schema;
+      for (const t of got.tables) {
+        if (t.schema !== schema) { schema = t.schema; list.append(el("h3", {}, schema)); }
+        list.append(item(t.name, t.kind === "table" ? `~${t.rows}` : t.kind, () => rows(t, 0)));
+      }
+      if (!got.tables.length) list.append(el("p", { class: "muted" }, "The database has no tables."));
+      if (got.truncated) list.append(el("p", { class: "muted" }, "There are more tables: use SQL."));
+    }
+    const head = (t, other, action) => el("div", { class: "bar" }, el("h2", { class: "grow" }, `${t.schema}.${t.name}`), button(other, action));
+
+    const rows = (t, offset, order = "", desc = false) => load(async () => {
+      const got = await call("pg_rows", { schema: t.schema, table: t.name, offset, limit: step, order, desc });
+      return () => {
+        const heads = got.columns.map((c) => {
+          const sorted = c.name === order;
+          const sort = button(`${c.name}${sorted ? (desc ? " ↓" : " ↑") : ""}`, () => rows(t, 0, c.name, sorted && !desc));
+          sort.title = `${c.type}: sort`;
+          return sort;
+        });
+        content.replaceChildren(...[head(t, "Columns", () => columns(t)), table(heads, got.rows), cut(got),
+          pages(offset, got.rows.length, step, got.rows.length === step, (next) => rows(t, next, order, desc))].filter(Boolean));
+      };
+    });
+    const columns = (t) => load(async () => {
+      const got = await call("pg_columns", { schema: t.schema, table: t.name });
+      return () => content.replaceChildren(head(t, "Rows", () => rows(t, 0)), table(["Column", "Type", "Null", "Default", "Key"],
+        got.columns.map((c) => [c.name, c.type, c.nullable ? "yes" : "no", c.default ?? "", c.primary_key ? "primary" : ""])));
+    });
+    function sql() {
+      const text = labelled("SQL", { rows: 7, value: statement, placeholder: "SELECT …" });
+      const write = el("input", { type: "checkbox" });
+      const result = el("div", { class: "content", style: "padding:0" });
+      const run = async () => {
+        if (write.checked && !(await ask("Run this statement and keep its changes?", "Run"))) return;
+        const got = await call("pg_query", { sql: text.value, write: write.checked });
+        result.replaceChildren(...[el("p", { class: "muted" }, `${got.command || "Done"} · ${got.elapsed_ms} ms · ${got.committed ? "saved" : "read only"}`), outcome(got), cut(got)].filter(Boolean));
+        if (got.committed) await tables();
+      };
+      const go = button("Run", run, "primary");
+      text.oninput = () => { statement = text.value; };
+      text.onkeydown = (event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) go.click(); };
+      load(async () => () => content.replaceChildren(el("h2", {}, "SQL"), text,
+        el("div", { class: "bar" }, go, el("label", {}, write, " Allow writes"), el("span", { class: "muted" }, "One statement. Ctrl+Enter runs it.")), result)).then(() => text.focus());
+    }
+    content.append(el("p", { class: "muted" }, "Choose a table, or write SQL."));
+    await tables();
+  }
+
+  // ------------------------------------------------------------------- Redis
+
+  async function redis(panel) {
+    const { side, list, content } = layout(panel);
+    const load = latest();
+    const scans = latest();
+    let prefix = "";
+    const pattern = labelled("Pattern of the keys", { class: "mono grow", placeholder: "* or user:*" });
+    const scope = el("span", { class: "muted mono", title: "Every key of the app starts with this" });
+    const more = el("div", { class: "bar" });
+    const search = () => scan("0");
+    side.prepend(el("div", { class: "bar" }, scope, onEnter(pattern, search), button("Find", search), button("New key", () => create())));
+    side.append(more);
+
+    // A pasted key can have the prefix, which the server adds.
+    const typed = (value) => (prefix && value.startsWith(prefix) ? value.slice(prefix.length) : value);
+    const life = (ms) => (ms < 0 ? "no expiry" : ms < 120000 ? `${Math.ceil(ms / 1000)} s` : ms < 7200000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 3600000)} h`);
+
+    const scan = (cursor) => scans(async () => {
+      const got = await call("redis_scan", { pattern: typed(pattern.value.trim()), cursor });
+      return () => {
+        prefix = got.prefix;
+        scope.textContent = prefix;
+        if (cursor === "0") list.replaceChildren();
+        for (const k of got.keys) list.append(item(k.key, k.type, () => open(k.key)));
+        more.replaceChildren(got.done ? "" : button("More keys", () => scan(got.cursor)));
+        if (got.listing_error) {
+          const key = labelled("Exact key", { class: "mono grow", placeholder: "exact key" });
+          const show = () => open(typed(key.value));
+          list.append(el("p", { class: "muted" }, `${got.listing_error}. Open a key by its name:`), el("div", { class: "bar" }, onEnter(key, show), button("Open", show)));
+        } else if (got.done && !list.childElementCount) {
+          list.append(el("p", { class: "muted" }, "No keys."));
+        }
+      };
+    });
+
+    const open = (key, page = {}) => load(async () => {
+      const got = await call("redis_get", { key, ...page });
+      return () => {
+        const seconds = labelled("Seconds to live, 0 for no expiry", { type: "number", min: 0, value: got.ttl_ms > 0 ? Math.ceil(got.ttl_ms / 1000) : 0, style: "width:110px" });
+        const parts = [
+          el("div", { class: "bar" }, el("h2", { class: "grow mono" }, key), el("span", { class: "muted" }, `${got.type} · ${got.type === "string" ? size(got.length) : plural(got.length ?? 0, "item")} · ${life(got.ttl_ms)}`),
+            button("Delete", async () => {
+              if (!(await ask(`Delete the key ${key}?`, "Delete"))) return;
+              await call("redis_del", { key });
+              content.replaceChildren(el("p", { class: "muted" }, `Deleted ${key}.`));
+              await scan("0");
+            }, "danger")),
+          el("div", { class: "bar" }, el("span", { class: "muted" }, "Seconds to live (0: no expiry)"), seconds, button("Set", async () => {
+            await call("redis_expire", { key, ttl: Number(seconds.value) || 0 });
+            await open(key);
+          })),
+        ];
+        const numbered = (values) => parts.push(pages(got.offset, values.length, 200, got.offset + values.length < got.length, (offset) => open(key, { offset })));
+        const following = () => { if (got.cursor !== "0") parts.push(button("Next page", () => open(key, { cursor: got.cursor }))); };
+        if (got.type === "string" && typeof got.value === "string") {
+          const value = labelled("Value", { rows: 8, class: "fill", value: got.value, readOnly: got.truncated });
+          parts.push(value, got.truncated ? el("p", { class: "muted" }, "Cut at 256 KB: it cannot be changed here.") : el("div", { class: "bar" }, button("Save", async () => {
+            await call("redis_set", { key, value: value.value });
+            notice("Saved.", "ok");
+          }, "primary")));
+        } else if (got.type === "string") {
+          parts.push(el("p", {}, cell(got.value)));
+        } else if (got.type === "hash") {
+          parts.push(table(["Field", "Value"], got.entries.map((e) => [e.field, e.value])));
+          following();
+        } else if (got.type === "set") {
+          parts.push(table(["Member"], got.members.map((m) => [m])));
+          following();
+        } else if (got.type === "list") {
+          parts.push(table(["#", "Value"], got.items.map((value, i) => [got.offset + i, value])));
+          numbered(got.items);
+        } else if (got.type === "zset") {
+          parts.push(table(["#", "Member", "Score"], got.entries.map((e, i) => [got.offset + i, e.member, e.score])));
+          numbered(got.entries);
+        } else if (got.type === "stream") {
+          parts.push(table(["Entry", "Fields"], got.entries.map((e) => [e.id, e.fields])));
+          if (got.length > got.entries.length) parts.push(el("p", { class: "muted" }, `The first ${got.entries.length} entries.`));
+        } else {
+          parts.push(el("p", { class: "muted" }, "Keys of this type cannot be shown here."));
+        }
+        if (got.elements_truncated) parts.push(el("p", { class: "muted" }, "Some values are cut: a value shows 256 KB and a page 512 KB."));
+        content.replaceChildren(...parts);
+      };
+    });
+
+    function create() {
+      const key = labelled("Key", { class: "mono grow", placeholder: "key" });
+      const value = labelled("Value", { rows: 6, placeholder: "value" });
+      const seconds = labelled("Seconds to live, 0 for no expiry", { type: "number", min: 0, value: 0, style: "width:110px" });
+      load(async () => () => content.replaceChildren(el("h2", {}, "New key"), el("div", { class: "bar" }, el("span", { class: "muted mono" }, prefix), key), value,
+        el("div", { class: "bar" }, el("span", { class: "muted" }, "Seconds to live (0: no expiry)"), seconds, button("Create", async () => {
+          const name = typed(key.value.trim());
+          if (!name) throw new Error("Write the key.");
+          await call("redis_set", { key: name, value: value.value, ttl: Number(seconds.value) || 0, create: true });
+          await scan("0");
+          await open(name);
+        }, "primary")))).then(() => key.focus());
+    }
+    content.append(el("p", { class: "muted" }, "Choose a key, or create one."));
+    await scan("0");
+  }
+
+  // ------------------------------------------------------------------- Milvus
+
+  async function milvus(panel) {
+    const { list, content } = layout(panel);
+    const load = latest();
+    const step = 50;
+    const collections = async () => {
+      const got = await call("milvus_collections");
+      list.replaceChildren(...got.collections.map((c) => item(c.name, c.rows === undefined ? "" : `${c.rows}`, () => entities(c.name, "", 0))));
+      if (!got.collections.length) list.append(el("p", { class: "muted" }, "The database has no collections."));
+    };
+    const head = (name, other, action) => el("div", { class: "bar" }, el("h2", { class: "grow" }, name), button(other, action));
+
+    const entities = (name, wanted, offset) => load(async () => {
+      let rows = [];
+      let problem = null;
+      // A wrong filter must leave its field on screen.
+      try { rows = (await call("milvus_query", { collection: name, filter: wanted, limit: step, offset })).rows; } catch (error) { problem = error; }
+      return () => {
+        const filter = labelled("Filter", { class: "mono grow", value: wanted, placeholder: "filter, such as id > 0" });
+        const search = () => entities(name, filter.value.trim(), 0);
+        const remove = button("Delete matching", async () => {
+          if (!(await ask(`Delete every entity of ${name} where ${wanted}?`, "Delete"))) return;
+          await call("milvus_delete", { collection: name, filter: wanted });
+          notice("Deleted. Milvus can show the entities for a moment more.", "ok");
+          await Promise.all([collections(), entities(name, wanted, 0)]);
+        }, "danger");
+        remove.hidden = !wanted || !!problem;
+        const fields = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+        const vector = (value) => (value?.vector ? `[${value.vector.join(", ")}, …] ${value.dim}` : value);
+        content.replaceChildren(head(name, "Schema", () => schema(name)), el("div", { class: "bar" }, onEnter(filter, search), button("Find", search), remove));
+        if (problem) throw problem;
+        content.append(table(fields, rows.map((row) => fields.map((field) => vector(row[field])))),
+          pages(offset, rows.length, step, rows.length === step, (next) => entities(name, wanted, next)));
+      };
+    });
+    const schema = (name) => load(async () => {
+      const got = (await call("milvus_describe", { collection: name })).describe;
+      return () => content.replaceChildren(head(name, "Entities", () => entities(name, "", 0)),
+        table(["Field", "Type", "Key", "Description"], (got.fields || []).map((f) => [f.name, `${f.type}${(f.params || []).map((p) => ` ${p.key} ${p.value}`).join("")}`, f.primaryKey ? "primary" : "", f.description || ""])),
+        table(["Index", "Field", "Metric"], (got.indexes || []).map((i) => [i.indexName, i.fieldName, i.metricType])),
+        el("p", { class: "muted" }, `${got.load === "LoadStateLoaded" ? "Loaded" : got.load || ""}${got.enableDynamicField ? " · dynamic fields" : ""}`));
+    });
+    content.append(el("p", { class: "muted" }, "Choose a collection."));
+    await collections();
+  }
+
+  // ------------------------------------------------------------------- the buckets
+
+  const bucket = (which) => async (panel) => {
+    const { side, list, content } = layout(panel);
+    const load = latest();
+    const lists = latest();
+    const limits = { image: 4 << 20, download: 20 << 20, upload: 5 << 20 };
+    let folder = "";
+    const where = el("div", { class: "bar" });
+    const picker = el("input", { type: "file", multiple: true, hidden: true });
+    const more = el("div", { class: "bar" });
+    side.prepend(where, picker);
+    side.append(more);
+
+    const browse = (prefix, token = "") => lists(async () => {
+      const got = await call("s3_list", { bucket: which, prefix, token });
+      return () => {
+        folder = prefix;
+        const crumbs = prefix.split("/").filter(Boolean);
+        const step = (name, path) => button(name, () => browse(path), "plain");
+        where.replaceChildren(el("span", { class: "grow" }, step(which === "web" ? "Web" : "Data", ""), ...crumbs.flatMap((name, i) => [" / ", step(name, `${crumbs.slice(0, i + 1).join("/")}/`)])), button("Upload", () => picker.click()));
+        if (!token) list.replaceChildren();
+        for (const path of got.folders) list.append(item(path.slice(prefix.length), "", () => browse(path)));
+        for (const object of got.objects) list.append(item(object.key.slice(prefix.length), size(object.size), () => open(object.key)));
+        if (!list.childElementCount) list.append(el("p", { class: "muted" }, "Empty."));
+        more.replaceChildren(got.next_token ? button("More files", () => browse(prefix, got.next_token)) : "");
+      };
+    });
+
+    // read returns the first bytes of an object, all of them up to limit.
+    async function read(key, first, limit) {
+      let got = first || (await call("s3_read", { bucket: which, key, offset: 0 }));
+      const whole = got.size;
+      if (whole > limit) throw new Error(`${key} is ${size(whole)}: this page takes ${size(limit)}.`);
+      const bytes = new Uint8Array(whole);
+      for (let at = 0; ; got = await call("s3_read", { bucket: which, key, offset: at })) {
+        const piece = decode(got.data);
+        if (got.size !== whole || at + piece.length > whole || (!piece.length && at < whole)) throw new Error(`${key} changed while it was read: try again.`);
+        bytes.set(piece, at);
+        at += piece.length;
+        if (at === whole) return bytes;
+      }
+    }
+
+    const open = (key) => load(async () => {
+      const first = await call("s3_read", { bucket: which, key, offset: 0 });
+      const type = first.content_type || "application/octet-stream";
+      let shown;
+      if (/^image\/(?!svg)/.test(type) && first.size <= limits.image) {
+        shown = el("img", { alt: key, src: `data:${type.split(";")[0]};base64,${encode(await read(key, first, limits.image))}` });
+      } else {
+        const bytes = decode(first.data);
+        const text = asText(bytes, bytes.length < first.size);
+        shown = text === null ? el("p", { class: "muted" }, "Binary file.") : el("pre", {}, text);
+      }
+      return () => {
+        content.replaceChildren(el("div", { class: "bar" }, el("h2", { class: "grow" }, key),
+          button("Download", async () => TV.download(key.split("/").pop(), type, await read(key, null, limits.download))),
+          button("Delete", async () => {
+            if (!(await ask(`Delete ${key}?`, "Delete"))) return;
+            await call("s3_delete", { bucket: which, key });
+            content.replaceChildren(el("p", { class: "muted" }, `Deleted ${key}.`));
+            await browse(folder);
+          }, "danger")), el("p", { class: "muted" }, `${size(first.size)} · ${type}`), shown);
+        if (shown.tagName === "PRE" && first.size > decode(first.data).length) content.append(el("p", { class: "muted" }, "The first 256 KB."));
+      };
+    });
+
+    const upload = does(async (event) => {
+      const into = folder;
+      const files = [...(event.dataTransfer || picker).files];
+      picker.value = "";
+      if (!files.length) return;
+      const large = files.find((file) => file.size > limits.upload);
+      if (large) throw new Error(`${large.name} is ${size(large.size)}: this page uploads ${size(limits.upload)} at most.`);
+      if (!(await ask(`Upload ${files.map((file) => file.name).join(", ")} to ${into || "the top folder"}? A file with the same name is replaced.`, "Upload"))) return;
+      for (const file of files) {
+        notice(`Uploading ${file.name}…`, "muted");
+        await call("s3_upload", { bucket: which, key: into + file.name, data: encode(new Uint8Array(await file.arrayBuffer())), content_type: file.type });
+      }
+      notice(`Uploaded ${plural(files.length, "file")}.`, "ok");
+      await browse(into);
+    });
+    picker.onchange = upload;
+    side.ondragover = (event) => { event.preventDefault(); side.classList.add("drop"); };
+    side.ondragleave = () => side.classList.remove("drop");
+    side.ondrop = (event) => { side.classList.remove("drop"); upload(event); };
+    content.append(el("p", { class: "muted" }, which === "web" ? "The public files of the app." : "The private files of the app."));
+    await browse("");
+  };
+
+  // ------------------------------------------------------------------- tabs
+
+  const modules = { api, code, postgres, redis, milvus, web: bucket("web"), data: bucket("data") };
+  const tabs = []; // { id, title, reason, button, panel, failed }
+  let current;
+
+  async function open(tab, again) {
+    current = tab;
+    if (!answer) notice("");
+    for (const other of tabs) {
+      other.button.setAttribute("aria-selected", other === tab);
+      other.button.tabIndex = other === tab ? 0 : -1;
+      if (other.panel) other.panel.hidden = other !== tab;
+    }
+    if (tab.panel && !again) return;
+    tab.panel?.remove();
+    const panel = el("div", { class: "panel", id: `panel-${tab.id}`, role: "tabpanel" });
+    panel.setAttribute("aria-labelledby", tab.button.id);
+    tab.panel = panel;
+    $("panels").append(panel);
+    if (tab.reason) return panel.append(el("div", { class: "content" }, el("p", { class: "muted" }, tab.reason)));
+    tab.failed = false;
+    try {
+      await modules[tab.id](panel);
+    } catch (error) {
+      tab.failed = true; // a click on the tab tries again
+      panel.replaceChildren(el("div", { class: "content" }, el("p", { class: "err", role: "alert" }, error.message)));
+    }
+  }
+  $("reload").onclick = does(() => current && open(current, true));
+  $("tabs").onkeydown = (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs[(tabs.indexOf(current) + step + tabs.length) % tabs.length];
+    next.button.focus();
+    open(next);
+  };
+
+  function start(state) {
+    app = state.app;
+    $("app").textContent = app;
+    const titles = [{ id: "api", title: "API" }, ...(state.panel ? [] : [{ id: "code", title: "Code" }]), ...state.browsers];
+    for (const { id, title, reason } of titles) {
+      const tab = { id, title, reason };
+      tab.button = el("button", { id: `tab-${id}`, role: "tab", title: reason || title, onclick: () => open(tab, tab.failed) }, title);
+      if (reason) tab.button.className = "muted";
+      tabs.push(tab);
+      $("tabs").append(tab.button);
+    }
+    open(tabs.find((tab) => tab.id === state.tab) || tabs[0]);
+  }
+
+  // The host says which app and tab the agent opened. One that does not, or that
+  // shows an error, leaves the page to ask by itself.
+  const silence = new Promise((resolve) => { setTimeout(resolve, 4000); });
+  Promise.race([TV.shown, silence])
+    .then((state) => (state?.browsers ? state : TV.call("app_workbench")))
+    .then(start)
+    .catch((error) => notice(error.message));
+})();
+</script>
+</body>
+</html>

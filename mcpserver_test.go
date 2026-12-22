@@ -263,8 +263,8 @@ func TestMCPServerSurface(t *testing.T) {
 	}
 	slices.Sort(names)
 	want := []string{"action_deploy", "action_invoke", "action_list", "app_bundle", "app_create", "app_fetch", "app_publish", "app_save",
-		"app_select", "app_show", "app_status", "app_version", "apps_catalog", "apps_list", "files_delete", "files_list", "files_read",
-		"files_search", "files_write", "license_set", "publish_progress", "publish_provision", "publish_run", "publish_state", "publish_status"}
+		"app_select", "app_show", "app_status", "app_version", "app_workbench", "apps_catalog", "apps_list", "apps_progress", "files_delete", "files_list", "files_read",
+		"files_search", "files_write", "license_set", "publish_progress", "publish_provision", "publish_run", "publish_state", "publish_status", "view_call"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools %v", names)
 	}

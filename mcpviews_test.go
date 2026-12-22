@@ -350,7 +350,7 @@ func TestMCPViewToolsAreHidden(t *testing.T) {
 		}
 	}
 	slices.Sort(hidden)
-	if want := []string{"app_bundle", "app_fetch", "app_version", "license_set", "publish_progress", "publish_provision", "publish_run", "publish_state"}; !slices.Equal(hidden, want) {
+	if want := []string{"app_bundle", "app_fetch", "app_version", "apps_progress", "license_set", "publish_progress", "publish_provision", "publish_run", "publish_state", "view_call"}; !slices.Equal(hidden, want) {
 		t.Errorf("hidden: %v", hidden)
 	}
 	for _, name := range []string{"license_set", "publish_provision", "publish_run"} {
@@ -381,7 +381,7 @@ func setupMCPPublish(t *testing.T) (session *mcp.ClientSession, call func(name s
 	setupMCP(t)
 	publishRoute()
 	saved := mcpPublish
-	mcpPublish = &mcpPublishJob{state: mcpJobState{State: "none"}}
+	mcpPublish = newMCPJob()
 	t.Cleanup(func() { mcpPublish = saved })
 	session = connectMCP(t)
 	return session, func(name string, arguments map[string]any) mcpJobState {
@@ -440,7 +440,7 @@ func TestMCPPublishRunsOneJob(t *testing.T) {
 	isolateSharedWorkspace(t)
 	_, _ = setupMCPPublish(t)
 	mcpPublish.state = mcpJobState{State: "running", Kind: mcpJobPublish, App: "demoapp"}
-	if err := mcpPublish.start("demoapp", mcpJobProvision, "/", nil); err == nil {
+	if err := mcpPublish.start("demoapp", mcpJobProvision, nil); err == nil {
 		t.Error("a second job started")
 	}
 	if _, err := inMCPSession(t.Context(), "demoapp", "", nil, func() (string, error) { return "", nil }); !errors.Is(err, errMCPPublishing) {

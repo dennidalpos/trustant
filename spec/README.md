@@ -57,7 +57,8 @@ point to them.
 | [install.md](install.md) | Repository-root `install` | `install` | `start_script_test.go` |
 | [start.md](start.md) | `start.sh` and `start.ps1` | `start.sh`, `start.ps1` | `start_script_test.go` |
 | [setup.md](setup.md) | `setup.sh` | `setup.sh` | `setup_test.go` |
-| [22-mcpserver.md](22-mcpserver.md) | MCP server for external agents: `/mcp`, its token and tools, the `trumcp` bridge and its registration | `mcp*.go`, `mcpviews/`, `launch_steps.go`, `cmd/trumcp` | `mcpserver_test.go`, `mcpviews_test.go`, `cmd/trumcp/trumcp_test.go`, `tests/mcp-views.spec.mjs` |
+| [22-mcpserver.md](22-mcpserver.md) | MCP server for external agents: `/mcp`, its token and tools, the `trumcp` bridge and its registration | `mcp*.go`, `mcpviews/`, `launch_steps.go`, `cmd/trumcp` | `mcpserver_test.go`, `mcpviews_test.go`, `browse_test.go`, `cmd/trumcp/trumcp_test.go`, `tests/mcp-views.spec.mjs`, `tests/mcp-workbench.spec.mjs` |
+| [23-browsers.md](23-browsers.md) | Data browsers of an app: PostgreSQL, Redis, Milvus, S3, in the MCP view and in the web workbench | `browse*.go`, `postgres_wire.go`, `mcpviews/workbench.html`, `web/js/viewhost.js` | `browse*_test.go`, `tests/mcp-workbench.spec.mjs` |
 | [309-setup-ssl.md](309-setup-ssl.md) | `setup-ssl.sh`: Cloudflare DNS records and a wildcard Let's Encrypt certificate for a public host | `setup-ssl.sh` | `setup_ssl_script_test.go` |
 | [run.md](run.md) | `run.sh` | `run.sh`, `invoker_pool.go` | `run_invoker_pool_test.go`, `run_k3s_ready_test.go`, `invoker_pool_test.go` |
 | [build.md](build.md) | Build, hotfix and publish scripts | `build.sh`, `hotfix.sh`, `publish.sh`, `image/image.sh` | `build_script_test.go`, `dockerfile_test.go` |

@@ -272,9 +272,10 @@ src/ is the React frontend.
   the scaffolding of functions (openserverless__) and the check of the React code (react__). A function that
   openserverless__ creates or changes is deployed with action_deploy.
 - app_save commits the work and deploys the whole app, as Commit in the web UI does.
+- app_workbench opens a view where the user browses the app's data, calls its functions and edits its files.
 - app_publish opens a view where the user publishes the app to production; publish_status gives the outcome.
-  GitHub and the app's variables and secrets are in the web UI. Never ask the user for a license, token or
-  password in the conversation.
+- apps_list opens a view where the user sets the app's variables, pushes it to GitHub or deletes it. Only the
+  user does these. Never ask the user for a license, token or password in the conversation.
 
 Before writing code read the resources trustant://instructions/openserverless and
 trustant://instructions/contract (or use the build_fullstack_app prompt): they are the rules
@@ -303,6 +304,8 @@ func newTrustantMCPServer() *mcp.Server {
 	registerMCPActionTools(server)
 	registerMCPAppView(server)
 	registerMCPPublish(server)
+	registerMCPAppsView(server)
+	registerMCPWorkbench(server)
 	mcpProxies.attach(server)
 	registerMCPResources(server)
 	return server

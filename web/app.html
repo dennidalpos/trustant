@@ -39,6 +39,7 @@
     <script src="js/load-resource.js"></script>
     <script src="js/tutorial.js" defer></script>
     <script src="js/toolbar-collapse.js" defer></script>
+    <script src="js/viewhost.js"></script>
     <link rel="stylesheet" href="trustant-ui.css">
     <style>
         html, body {
@@ -114,6 +115,11 @@
                 class="nu-btn nu-btn-secondary flex items-center gap-1">
                 <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M4 19h16a1 1 0 001-1V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1z"/></svg>
                 <span class="nu-btn-label">Terminal</span>
+            </button>
+            <button id="dataBtn" onclick="toggleDataPanel()" title="Browse this app's database, cache, vectors and files, and call its functions" aria-label="Data" aria-pressed="false" aria-controls="dataPane"
+                class="nu-btn nu-btn-secondary flex items-center gap-1">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path stroke-linecap="round" d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                <span class="nu-btn-label">Data</span>
             </button>
             <div class="relative toolbar-pulldown">
                 <button id="configBtn" onclick="toggleToolbarMenu('config')" aria-expanded="false" aria-controls="configMenu" title="Edit this app's environment, skills and agent instructions" aria-label="Config menu"
@@ -254,6 +260,8 @@
                 <div id="deviceStage" class="absolute inset-0">
                     <iframe id="rightFrame" title="Application preview" class="w-full h-full"></iframe>
                 </div>
+                <!-- Over the preview while Data is on (js/viewhost.js). -->
+                <div id="dataPane" class="hidden absolute inset-0 bg-[color:var(--nu-paper)]"></div>
             </div>
         </div>
         <div id="terminalDivider" class="h-1.5 bg-[color:var(--nu-rule)] hover:bg-[color:var(--nu-brand)] cursor-row-resize flex-shrink-0 transition-colors hidden"></div>
@@ -716,9 +724,29 @@
             button.setAttribute('aria-pressed', String(value === 'dark'));
             document.getElementById('leftFrame').style.colorScheme = value;
             postChatTheme();
+            dataPanel?.setTheme();
         }
         function toggleWorkbenchTheme() {
             applyWorkbenchTheme(currentWorkbenchTheme() === 'dark' ? 'light' : 'dark');
+        }
+
+        // The Data panel (spec/23-browsers.md) covers the preview, which stays
+        // loaded. The panel keeps its state when it is hidden.
+        let dataPanel = null;
+        function toggleDataPanel() {
+            const pane = document.getElementById('dataPane');
+            const opening = pane.classList.contains('hidden');
+            if (opening && !dataPanel) {
+                dataPanel = TrustantViewHost.mount(pane, appName, currentWorkbenchTheme);
+            }
+            pane.classList.toggle('hidden', !opening);
+            const button = document.getElementById('dataBtn');
+            button.setAttribute('aria-pressed', String(opening));
+            button.classList.toggle('nu-btn-primary', opening);
+            button.classList.toggle('nu-btn-secondary', !opening);
+            // The preview is out of sight, and out of the keyboard's way.
+            document.getElementById('deviceStage').inert = opening;
+            if (opening && singlePane.matches) setSidebarHidden(true);
         }
         applyWorkbenchTheme(currentWorkbenchTheme());
         document.getElementById('leftFrame').addEventListener('load', postChatTheme);
@@ -1470,6 +1498,7 @@
                 // Disable pointer events on iframes while dragging
                 leftFrame.style.pointerEvents = 'none';
                 rightFrame.style.pointerEvents = 'none';
+                document.getElementById('dataPane').style.pointerEvents = 'none';
                 divider.classList.add('bg-[color:var(--nu-brand)]');
             });
 
@@ -1488,6 +1517,7 @@
                 isDragging = false;
                 leftFrame.style.pointerEvents = '';
                 rightFrame.style.pointerEvents = '';
+                document.getElementById('dataPane').style.pointerEvents = '';
                 divider.classList.remove('bg-[color:var(--nu-brand)]');
             });
         })();
@@ -1652,6 +1682,7 @@
                 e.preventDefault();
                 document.getElementById('leftFrame').style.pointerEvents = 'none';
                 document.getElementById('rightFrame').style.pointerEvents = 'none';
+                document.getElementById('dataPane').style.pointerEvents = 'none';
                 paneDivider.classList.add('bg-[color:var(--nu-brand)]');
             });
 
@@ -1669,6 +1700,7 @@
                 isDragging = false;
                 document.getElementById('leftFrame').style.pointerEvents = '';
                 document.getElementById('rightFrame').style.pointerEvents = '';
+                document.getElementById('dataPane').style.pointerEvents = '';
                 paneDivider.classList.remove('bg-[color:var(--nu-brand)]');
                 localStorage.setItem(TERMINAL_HEIGHT_KEY, parseInt(pane.style.height, 10) || 260);
                 sendResize();

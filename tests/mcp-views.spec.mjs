@@ -15,50 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-
-// The pages of the MCP server (spec/22-mcpserver.md) in a stand-in for an MCP
-// Apps host: a sandboxed frame without an origin, which answers over postMessage.
-const read = (name) => readFileSync(new URL(`../mcpviews/${name}`, import.meta.url), "utf8");
-const inline = (script) => `<script>${script}</script>`;
-
-// openView shows html and answers its tool calls with tools[name](arguments),
-// which returns the structured content, a whole result, or throws.
-async function openView(page, html, tools) {
-  const seen = { calls: [], messages: [], links: [] };
-  await page.exposeFunction("hostRequest", async ({ method, params }) => {
-    if (method === "ui/message") seen.messages.push(params.content[0].text);
-    if (method === "ui/open-link") seen.links.push(params.url);
-    if (method === "ui/initialize") return { result: { protocolVersion: params.protocolVersion, hostContext: { theme: "dark" } } };
-    if (method !== "tools/call") return { result: {} };
-    if (params.name !== "app_version") seen.calls.push(params);
-    if (!tools[params.name]) return { error: { code: -32601, message: "Method not found" } };
-    try {
-      const answer = await tools[params.name](params.arguments);
-      return { result: answer.content ? answer : { content: [{ type: "text", text: JSON.stringify(answer) }], structuredContent: answer } };
-    } catch (error) {
-      return { result: { isError: true, content: [{ type: "text", text: error.message }] } };
-    }
-  });
-  await page.route("http://host.example.test/", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: `<iframe sandbox="allow-scripts" style="width:700px;height:900px"></iframe><script>
-        const frame = document.querySelector("iframe");
-        addEventListener("message", async ({ source, data }) => {
-          if (source !== frame.contentWindow || data.id === undefined || !data.method) return;
-          const answer = await hostRequest({ method: data.method, params: data.params });
-          source.postMessage({ jsonrpc: "2.0", id: data.id, ...answer }, "*");
-        });</script>`,
-    }),
-  );
-  await page.goto("http://host.example.test/");
-  await page.locator("iframe").evaluate((frame, source) => {
-    frame.srcdoc = source;
-  }, html);
-  return { seen, view: page.frameLocator("iframe") };
-}
+import { inline, openView, read } from "./mcp-host.mjs";
 
 const appPage = (version, body) =>
   `<!doctype html><html><head>${inline(read("shim.js").replace("__TRUSTANT_BUNDLE_VERSION__", version))}</head><body>${body}</body></html>`;

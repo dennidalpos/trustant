@@ -272,6 +272,12 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 		if err := ensureDevelopmentLogin(app); err != nil {
 			return "", err
 		}
+		if cfg, err := loadOpsConfig(); err == nil {
+			err = saveAppServices(app, cfg)
+			if err != nil {
+				log.Printf("Could not save the services of %s: %s", app, err)
+			}
+		}
 		mcpDeploys.recordAll(app, root)
 		progress("checking the dependencies")
 		if err := refreshNodeDependencies(ctx, root); err != nil {
@@ -297,7 +303,7 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 	root, _, err := prepareWorkbench(app, func() { progress("setting up the skills") })
 	if err != nil {
 		if names, ok := launchErrorPayload(err)["missing_env"].([]string); ok {
-			return "", fmt.Errorf("%w: %s. The user sets them by opening %s in the Trustant web UI", err, strings.Join(names, ", "), app)
+			return "", fmt.Errorf("%w: %s. The user sets them in the view apps_list opens, or by opening %s in the Trustant web UI", err, strings.Join(names, ", "), app)
 		}
 		return "", err
 	}

@@ -402,6 +402,8 @@ The same version-2 manifest declares the private host-owned
 `ops ide devel` log under `~/.config/trustant/runtime/<app>/`. Launch creates
 it with mode `0600` before managed Pi starts; app content cannot supply or
 modify the path.
+After the login, launch copies the app's services to `services.json` in the same
+folder, mode `0600`, for the [data browsers](23-browsers.md).
 It also declares the private mode-`0600`
 `~/.config/trustant/runtime/<app>/mcp.json`. That file contains the complete
 process configuration and is never written in the checkout. Credential-bearing

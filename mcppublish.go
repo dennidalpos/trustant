@@ -56,9 +56,9 @@ var mcpViewBridge string
 // The view key
 // ---------------------------------------------------------------------------
 
-// mcpViewKey is in the page of the publish view, and the tools that act for the
-// user want it. Hosts without MCP Apps list those tools to the model: it must not
-// publish because it found one. This is no secret from an agent that reads the
+// mcpViewKey is in the pages of the views, and the tools that act for the user
+// want it. Hosts without MCP Apps list those tools to the model: it must not
+// publish or delete because it found one. This is no secret from an agent that reads the
 // page on purpose. It follows the token, so a page the host kept stays valid.
 func mcpViewKey() (string, error) {
 	token, err := mcpTokens.current()
@@ -75,15 +75,9 @@ func checkMCPViewKey(got string) error {
 		return err
 	}
 	if subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		return errors.New("only the publish view can do this: call app_publish, and the user completes it there")
+		return errors.New("only a view can do this: open it with app_publish, app_workbench or apps_list, and the user goes on there")
 	}
 	return nil
-}
-
-func publishViewPage(context.Context) string {
-	key, _ := mcpViewKey() // without one the view reports the refusal
-	bridge := "<script>" + strings.Replace(mcpViewBridge, mcpViewKeyMark, key, 1) + "</script>"
-	return strings.Replace(mcpPublishPage, mcpBridgeMark, bridge, 1)
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +151,7 @@ func callMCPStream(ctx context.Context, path string, body any, event func(kind s
 // The job
 // ---------------------------------------------------------------------------
 
-// Kinds of mcpPublishJob.
+// Kinds of mcpPublish.
 const (
 	mcpJobProvision = "provision"
 	mcpJobPublish   = "publish"
@@ -177,19 +171,21 @@ type mcpJobState struct {
 	Output   []string       `json:"output,omitempty"`
 }
 
-// mcpPublishJob is the provision or publish the view started last. It goes on
-// when the view is closed.
-type mcpPublishJob struct {
+// mcpJob is the operation a view started last. It goes on when the view is closed.
+type mcpJob struct {
 	mu    sync.Mutex
 	state mcpJobState
 }
 
+func newMCPJob() *mcpJob { return &mcpJob{state: mcpJobState{State: "none"}} }
+
 // errMCPPublishing is for a deploy that would wait for minutes behind a publish.
 var errMCPPublishing = errors.New("the user is publishing an app: nothing can be deployed until it ends, publish_status shows it. Then use action_deploy")
 
-var mcpPublish = &mcpPublishJob{state: mcpJobState{State: "none"}}
+// mcpPublish is the provision or publish of the publish view.
+var mcpPublish = newMCPJob()
 
-func (j *mcpPublishJob) snapshot(withOutput bool) mcpJobState {
+func (j *mcpJob) snapshot(withOutput bool) mcpJobState {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	state := j.state
@@ -200,13 +196,13 @@ func (j *mcpPublishJob) snapshot(withOutput bool) mcpJobState {
 	return state
 }
 
-func (j *mcpPublishJob) publishing() bool {
+func (j *mcpJob) publishing() bool {
 	state := j.snapshot(false)
 	return state.State == "running" && state.Kind == mcpJobPublish
 }
 
-// start posts body to path as the job of app.
-func (j *mcpPublishJob) start(app, kind, path string, body any) error {
+// start runs an operation on app in the background.
+func (j *mcpJob) start(app, kind string, run func(context.Context, *mcpJob) (map[string]any, error)) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.state.State == "running" {
@@ -230,12 +226,18 @@ func (j *mcpPublishJob) start(app, kind, path string, body any) error {
 			}
 			j.state.Result = publicJobResult(answer)
 		}()
-		answer, err = callMCPStream(ctx, path, body, j.event)
+		answer, err = run(ctx, j)
 	}()
 	return nil
 }
 
-func (j *mcpPublishJob) event(kind string, data []byte) {
+func (j *mcpJob) progress(message string) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.state.Message = message
+}
+
+func (j *mcpJob) event(kind string, data []byte) {
 	var event struct {
 		Stage   int    `json:"stage"`
 		Total   int    `json:"total"`
@@ -378,7 +380,9 @@ func registerMCPPublish(server *mcp.Server) {
 			return nil, err
 		}
 		body["name"] = app
-		if err := mcpPublish.start(app, kind, path, body); err != nil {
+		if err := mcpPublish.start(app, kind, func(ctx context.Context, job *mcpJob) (map[string]any, error) {
+			return callMCPStream(ctx, path, body, job.event)
+		}); err != nil {
 			return nil, err
 		}
 		return mcpStructured{"job": mcpPublish.snapshot(true)}, nil
@@ -396,5 +400,5 @@ func registerMCPPublish(server *mcp.Server) {
 				map[string]any{"apihost": strings.TrimSpace(in.Apihost), "user": strings.TrimSpace(in.User), "password": in.Password})
 		})
 
-	addMCPView(server, mcpPublishURI, "publish-view", "Publish", "Publishing the current app, shown by app_publish.", publishViewPage)
+	addMCPView(server, mcpPublishURI, "publish-view", "Publish", "Publishing the current app, shown by app_publish.", mcpViewPage(mcpPublishPage))
 }

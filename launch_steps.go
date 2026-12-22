@@ -253,6 +253,11 @@ func generateLaunchProjectFiles(workbenchPath string) (*opsConfig, error) {
 		return nil, &launchError{payload: map[string]interface{}{"error": fmt.Sprintf("failed to load post-login service configuration: %s", err)}, cause: errServiceConfig}
 	}
 
+	// The data browsers of the app use them from here on.
+	if err := saveAppServices(filepath.Base(workbenchPath), serviceConfig); err != nil {
+		log.Printf("Failed to save the services of the app: %s", err)
+	}
+
 	// Generate the project assets consumed by Pi: standard .mcp.json,
 	// AGENTS.md, the OpenServerless contract, and local checkers.
 	// Provider/model configuration is global under ~/.pi/agent.
