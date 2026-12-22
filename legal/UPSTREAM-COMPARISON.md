@@ -1281,11 +1281,11 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 - Origin: https://github.com/trustable-ai/openserverless-task
 - Baseline vendored by the fork: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c` (vendored 2026-11-24 (c41c63c))
 - Gitlink in the original repository: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c`; same commit
-- Files changed since the baseline: 21; every other file is identical to the baseline.
+- Files changed since the baseline: 25; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +21/-0 | (auto) fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user; 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; ... and 5 more |
+| `TRUSTANT-CHANGES.md` | added | +23/-0 | (auto) 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter; 58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process; fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; ... and 7 more |
 | `admin/docopts.md` | modified | +4/-3 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list; `admin deleteuser` empties the namespace first (#221). Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
 | `admin/opsfile.yml` | modified | +57/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user, and empties the namespace with the user's own key before deleting it (#221). Includes the Apache 4(b) modification notice. |
@@ -1298,14 +1298,18 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `ide/deploy/env_utils.js` | modified | +74/-4 | New commandArgs: the command line is split before the values are inserted, and the strings of `--param` are passed as JSON (#209). expandEnv tracks double quotes (#205). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/package.json` | modified | +1/-1 | Dependency update: glob 14.0.2 (commit 64a17b2), then 14.0.6 for GHSA-qxr8-q827-836c (Dependabot alert 217). |
 | `ide/deploy/scan.js` | modified | +7/-1 | A dry run does not write .ops/deployment.json. Plus the Apache 4(b) modification notice. |
+| `ide/deploy/scripts.test.js` | added | +131/-0 | (auto) 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter; 58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process |
 | `ide/deploy/syncDeployInfo.js` | modified | +36/-0 | New addActionToDeployInfo: every deployed action, also those deployed by the watcher, is recorded in .ops/deployment.json so undeploy removes it (#220). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/undeploy.js` | modified | +80/-13 | A failed `ops action delete` or `ops package delete` fails the undeploy and keeps what is left in .ops/deployment.json; an entity already absent counts as removed; --dry-run changes nothing. Plus the Apache 4(b) modification notice. |
 | `ide/deploy/watch.js` | modified | +73/-9 | The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). It runs one deploy at a time for each action, groups the files saved together and deploys afterwards those saved during a deploy. Plus the Apache 4(b) modification notice. |
 | `ide/deploy/watch.test.js` | modified | +111/-2 | Tests for the add events, the files that are not actions (#217) and the deploys of the same action, which never overlap. Plus the Apache 4(b) modification notice. |
-| `ide/opsfile.yml` | modified | +6/-5 | `login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). Plus the Apache 4(b) modification notice. |
+| `ide/nodejs/opsfile.yml` | modified | +2/-1 | The zip of an action is built by util/build-zip.sh, always from scratch, as for Python. Plus the Apache 4(b) modification notice. |
+| `ide/opsfile.yml` | modified | +7/-27 | `login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). `kill` leaves the check of deploy.pid to deploy/stop.sh, which ends only the deployer. Plus the Apache 4(b) modification notice. |
+| `ide/python/opsfile.yml` | modified | +2/-1 | The zip of an action is built by util/build-zip.sh, always from scratch: `7zz a` on an existing archive with a large file fails with E_NOTIMPL. Plus the Apache 4(b) modification notice. |
+| `ide/util/build-zip.sh` | added | +34/-0 | (auto) 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter |
 | `prereq.yml` | modified | +66/-14 | Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header. |
 | `setup/kubernetes/DEBUG.txt` | modified | +44/-43 | Only the Apache 4(b) modification notice in the first line; the whole file shows as changed because its line endings differ from the baseline (CRLF/LF). |
-| `util/upload/.env.test` | removed | +0/-23 | Removed: a test environment file that should not be vendored (not needed by the Trustant build). |
+| `util/upload/.env.test => ide/deploy/stop.sh` | ? | +22/-6 | (auto) changed by the vendoring commit itself (vendored 2026-11-24 (c41c63c)): standalone-repository file dropped or replaced by the root equivalent |
 
 ### Line diffs
 
@@ -1313,7 +1317,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,23 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustable-ai/openserverless-task
@@ -1329,6 +1333,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +- `ide/deploy/deploy.js`, `ide/deploy/scan.js`, `ide/deploy/undeploy.js`: `--dry-run` runs no command and leaves `.ops/deployment.json` unchanged; a failed package update still deploys the artifacts saved meanwhile; a failed delete fails `ide undeploy`, which keeps what is left in `.ops/deployment.json` and counts an entity already absent as removed.
 +- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. It runs one deploy at a time for each action, groups the files saved together and deploys afterwards those saved during a deploy. `ide/deploy/watch.test.js` covers both.
 +- `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
++- `ide/deploy/stop.sh` (added), `ide/opsfile.yml`: `kill` ends the process of `~/.ops/tmp/deploy.pid` only when it is the deployer (`bun .../ide/deploy/index.js`), and always removes the file: after a restart of the machine the number can belong to another process.
++- `ide/util/build-zip.sh` (added), `ide/python/opsfile.yml`, `ide/nodejs/opsfile.yml`: the zip of a multi-file action is built again at every deploy instead of updated in place, which failed with `E_NOTIMPL` when it held a large file. It leaves out the interpreter of the virtualenv and its `lib64` link, a second copy of the packages. `ide/deploy/scripts.test.js` (added) covers both scripts.
 +- `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 +- `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
 +- `setup/kubernetes/DEBUG.txt`: documentation change.
@@ -1621,6 +1627,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +    }
      try {
 ```
+
+`ide/deploy/scripts.test.js`: 133 diff lines, not reproduced (`git diff vendor/oplugins-baseline^{tree} HEAD:oplugins -- ide/deploy/scripts.test.js`).
 
 #### `ide/deploy/syncDeployInfo.js`
 
@@ -2016,20 +2024,59 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
  });
 ```
 
+#### `ide/nodejs/opsfile.yml`
+
+```diff
+@@ -1 +1,2 @@
++# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
+ # Licensed to the Apache Software Foundation (ASF) under one
+@@ -51,3 +52,3 @@ tasks:
+     - test -d "{{.DIR}}" || die "{{.DIR}} not found or not a directory"
+-    - 7zz a {{.DIR}}.zip * -tzip -x!node_modules/* >/dev/null
++    - bash "{{.TASKFILE_DIR}}/../util/build-zip.sh" "{{.DIR}}" "{{.DIR}}.zip"
+     - test -f "{{.DIR}}".zip || die "{{.DIR}}.zip not generated"
+```
+
 #### `ide/opsfile.yml`
 
 ```diff
 @@ -1 +1,2 @@
 +# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
  # Licensed to the Apache Software Foundation (ASF) under one
-@@ -139,4 +140,4 @@ tasks:
+@@ -96,24 +97,3 @@ tasks:
+         echo $PIDFILE
+-        if test -e $PIDFILE
+-        then
+-          PID=$(cat $PIDFILE)
+-
+-          if [ ! -z "$PID" ]; then
+-            if ps -p "$PID" > /dev/null;
+-            then
+-              echo "Found previous deploy pid: $PID"
+-              kill "$PID"
+-              # PGRP=$(ps -o 'pgid=' -p $PID | xargs)
+-              # if [ ! -z "$PGRP" ];
+-              # then
+-              #   echo "Terminating deploy process group $PGRP"
+-              #   kill "$PGRP"
+-              # else
+-              #   echo "Terminating deploy process $PID"
+-              #   kill "$PID"
+-              # fi
+-            fi
+-          fi
+-          rm -f $PIDFILE
+-        fi
++        bash "{{.TASKFILE_DIR}}/deploy/stop.sh" "$PIDFILE"
+
+@@ -139,4 +119,4 @@ tasks:
      dotenv:
 -      - "{{.OPS_PWD}}/.env.{{.__mode}}"
 -      - "{{.OPS_PWD}}/.env"
 +      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env.{{.__mode}}{{end}}"
 +      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
      cmds:
-@@ -254,5 +255,5 @@ tasks:
+@@ -254,5 +234,5 @@ tasks:
      dotenv:
 -      - "{{.OPS_PWD}}/.env.{{.__mode}}"
 +      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env.{{.__mode}}{{end}}"
@@ -2037,11 +2084,65 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -      - "{{.OPS_PWD}}/.env"
 +      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
      cmds:
-@@ -348,3 +349,3 @@ tasks:
+@@ -348,3 +328,3 @@ tasks:
      dotenv:
 -      - "{{.OPS_PWD}}/.env"
 +      - "{{if .TRUSTANT_ENV_PASSED}}/dev/null{{else}}{{.OPS_PWD}}/.env{{end}}"
        - "{{.OPS_PWD}}/packages/.env"
+```
+
+#### `ide/python/opsfile.yml`
+
+```diff
+@@ -1 +1,2 @@
++# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
+ # Licensed to the Apache Software Foundation (ASF) under one
+@@ -51,3 +52,3 @@ tasks:
+     - test -d "{{.DIR}}" || die "{{.DIR}} not found or not a directory"
+-    - 7zz a {{.DIR}}.zip * -tzip -x!virtualenv/* -x!requirements.txt >/dev/null
++    - bash "{{.TASKFILE_DIR}}/../util/build-zip.sh" "{{.DIR}}" "{{.DIR}}.zip"
+
+```
+
+#### `ide/util/build-zip.sh`
+
+```diff
++++ b/ide/util/build-zip.sh
+@@ -0,0 +1,34 @@
++#!/bin/bash
++# Licensed to the Apache Software Foundation (ASF) under one
++# or more contributor license agreements.  See the NOTICE file
++# distributed with this work for additional information
++# regarding copyright ownership.  The ASF licenses this file
++# to you under the Apache License, Version 2.0 (the
++# "License"); you may not use this file except in compliance
++# with the License.  You may obtain a copy of the License at
++#
++#   http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing,
++# software distributed under the License is distributed on an
++# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++# KIND, either express or implied.  See the License for the
++# specific language governing permissions and limitations
++# under the License.
++#
++# Added by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
++
++# Builds the zip of a multi-file action from its folder and the environment in it.
++# WHY: always a new archive. `7zz a` on an existing one fails with E_NOTIMPL when
++# it holds a file of more than about 500 KB once compressed, and keeps the files
++# deleted meanwhile.
++# WHY: 7zz follows links. The runtime uses its own interpreter, and lib64 is a
++# second copy of every package.
++DIR="${1:?directory}"
++ZIP="${2:?zip file}"
++cd "$DIR" || exit 1
++rm -f "$ZIP"
++exec 7zz a "$ZIP" -tzip * \
++  '-x!requirements.txt' \
++  '-x!virtualenv/lib64' \
++  '-x!virtualenv/bin/python' '-x!virtualenv/bin/python3' '-x!virtualenv/bin/python3.*' >/dev/null
 ```
 
 #### `prereq.yml`
@@ -2168,35 +2269,9 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
  # Licensed to the Apache Software Foundation (ASF) under one
 ```
 
-#### `util/upload/.env.test`
+#### `util/upload/.env.test => ide/deploy/stop.sh`
 
-```diff
-+++ /dev/null
-@@ -1,23 +0,0 @@
--# Licensed to the Apache Software Foundation (ASF) under one
--# or more contributor license agreements.  See the NOTICE file
--# distributed with this work for additional information
--# regarding copyright ownership.  The ASF licenses this file
--# to you under the Apache License, Version 2.0 (the
--# "License"); you may not use this file except in compliance
--# with the License.  You may obtain a copy of the License at
--#
--#   http://www.apache.org/licenses/LICENSE-2.0
--#
--# Unless required by applicable law or agreed to in writing,
--# software distributed under the License is distributed on an
--# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
--# KIND, either express or implied.  See the License for the
--# specific language governing permissions and limitations
--# under the License.
--
--OPSDEV_USERNAME=openserverless
--MINIO_ACCESS_KEY: openserverless
--MINIO_BUCKET: openserverless-web
--MINIO_HOST: localhost
--MINIO_PORT: "9000"
--MINIO_SECRET_KEY: fQMAiL5pp30NstLou7XcMsBl1gnpWxzBaP8oOKFE
-```
+No textual change besides line endings or deletion.
 
 ## `skills/`
 
@@ -3124,7 +3199,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 757 commits upstream lacks, upstream has 220 the fork lacks.
+- Merge base `b901510`; the fork has 761 commits upstream lacks, upstream has 220 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3162,7 +3237,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +689/-0 |  | 0afd7d6c 2026-12-22 setup.sh: complete the first installation when uv is missing<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 92 more |
+| `CHANGELOG.md` | A | +701/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 95 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 18 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3267,7 +3342,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `files_fifo_unix_test.go` | A | +48/-0 |  | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file |
 | `files_test.go` | M | +56/-0 | **yes** | 6cd5fd85 2026-12-09 Tests: move the FIFO file test to a unix-only file<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `frontend_guidance_test.go` | A | +56/-0 | **yes** | c905a7c7 2026-12-18 Prompts: frontend design and quality guidance (upstream #307) |
-| `git.go` | M | +391/-96 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 10 more |
+| `git.go` | M | +394/-97 | **yes** | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 11 more |
 | `git_pull_test.go` | M | +65/-5 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits |
 | `git_save_test.go` | M | +135/-0 | **yes** | e9fa9e0e 2026-12-02 Block stale Edit tabs after an app switch and wait for a closing terminal<br>f1b6e120 2026-12-02 Let the user write the commit message in the Commit dialog (ported from upstream #231)<br>... and 1 more |
 | `github.go` | M | +67/-26 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 2 more |
@@ -3305,9 +3380,9 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `launch_pi.go` | A | +249/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
-| `launch_redeploy.go` | A | +296/-0 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
+| `launch_redeploy.go` | A | +295/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 1 more |
 | `launch_services.go` | A | +212/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `launch_steps.go` | A | +277/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 1 more |
+| `launch_steps.go` | A | +277/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 2 more |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `launch_watcher.go` | A | +527/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
@@ -3316,12 +3391,12 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 13 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +673/-0 |  | f46c3469 2026-12-18 TruACP: provider-failure banner, with pi-acp publishing the provider error<br>9a8c4e0c 2026-12-17 Sync TruACP with workbench theme<br>... and 53 more |
+| `legal/VENDORED.md` | A | +678/-0 |  | 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process<br>... and 55 more |
 | `legal/deps.manual.txt` | M | +75/-30 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 29 more |
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +597/-0 |  | fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 66 more |
+| `legal/upstream_compare.py` | A | +599/-0 |  | 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process<br>... and 68 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3332,7 +3407,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `main.go` | M | +98/-12 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 14 more |
 | `main_test.go` | M | +16/-4 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio<br>... and 2 more |
 | `managed_mcp_test.go` | M | +38/-0 | **yes** | ed4b015c 2026-12-02 Make the MCP launcher independent of package.json "type" in parent directories |
-| `mcpapp.go` | A | +635/-0 | **yes** | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
+| `mcpapp.go` | A | +716/-0 | **yes** | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpapps.go` | A | +244/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `mcpdeploy.go` | A | +602/-0 | **yes** | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 2 more |
 | `mcpfiles.go` | A | +436/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
@@ -3340,15 +3415,15 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `mcpmanage.go` | A | +216/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpproxy.go` | A | +477/-0 | **yes** | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcppublish.go` | A | +404/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
-| `mcpserver.go` | A | +491/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>... and 2 more |
-| `mcpserver_test.go` | A | +788/-0 | **yes** | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 2 more |
+| `mcpserver.go` | A | +492/-0 | **yes** | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 3 more |
+| `mcpserver_test.go` | A | +858/-0 | **yes** | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 3 more |
 | `mcpviews/apps.html` | A | +317/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpviews/bridge.js` | A | +121/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/publish.html` | A | +271/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/shim.js` | A | +296/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/vite.config.mjs` | A | +34/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/workbench.html` | A | +722/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
-| `mcpviews_test.go` | A | +637/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 1 more |
+| `mcpviews_test.go` | A | +658/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 2 more |
 | `mcpworkbench.go` | A | +191/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `memory.go` | M | +18/-5 | **yes** | d12647db 2026-12-09 Workbench reads: confine AGENTS.md and SKILL.md to the workbench, upload status codes<br>120c8c0d 2026-11-24 Rende sicure le scritture nel workbench e limita il corpo delle richieste |
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
@@ -3427,12 +3502,12 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +92/-12 |  | fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action<br>2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>... and 11 more |
+| `spec/18-shared.md` | M | +104/-12 |  | 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process<br>... and 13 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +296/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>... and 2 more |
+| `spec/22-mcpserver.md` | A | +310/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 3 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
