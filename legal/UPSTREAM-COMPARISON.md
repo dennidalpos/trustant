@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (57 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (58 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 22.
+Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 29.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -189,6 +189,13 @@ Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, porte
 | `4f41adc2` | 2026-12-21 | Notebook sidecar saved in chunks (#340) | untriaged |  |
 | `6caebfd3` | 2026-12-21 | Notebook sidecar: append only what changed (#340) | untriaged |  |
 | `557dfa66` | 2026-12-21 | acp_processing: pi defaults for compaction, retries and tool output (#340) | untriaged |  |
+| `0e82ea74` | 2026-12-22 | trumcp: registering trustant-desktop removes trustant-cloud (#341) | untriaged |  |
+| `1e4c3a5c` | 2026-12-22 | start.sh: -M deregisters, -c<mem>[:<cpu>] sizes the VM, no Codex (#341) | untriaged |  |
+| `31e47ae0` | 2026-12-22 | start.sh -h prints the VM size and the MCP registrations (#341) | untriaged |  |
+| `25c2c8bf` | 2026-12-22 | start.sh -h lists the MCP registrations only when the VM answers a ping (#341) | untriaged |  |
+| `0161c894` | 2026-12-22 | start.sh -h: no error when current.ip is missing (#341) | untriaged |  |
+| `d8e05b44` | 2026-12-22 | start.sh: size.vm resizes an existing stopped VM at start (#341) | untriaged |  |
+| `09dfc8ab` | 2026-12-22 | start.sh -c: say to stop and restart the VM (#341) | untriaged |  |
 
 ## `acp/`
 
@@ -2284,7 +2291,7 @@ No textual change besides line endings or deletion.
 |---|---|---|---|
 | `use-database/SKILL.md` | added | +120/-0 | Added by Trustant: the use-database skill (read-only external databases, import into PostgreSQL JSONB, Milvus indexing; trustable-ai/truchat#2). 2026-12-18: passes a title to the refreshed use-tika index_document. |
 | `use-imap/SKILL.md` | added | +101/-0 | Added by Trustant: the use-imap skill (incremental, read-only mailbox import into Milvus with Tika for HTML and attachments; trustable-ai/truchat#2). 2026-12-18: titles for the refreshed use-tika index_document, attachment problems reported instead of stopping the import, and from upstream trustable-ai/skills#4 the untrusted-email note and the account = server + username rule for per-user mailboxes. |
-| `use-tika/SKILL.md` | added | +282/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). Trustant addition of 2026-12-20: the "Answering without an LLM" section, an extractive answer with one citation per passage used; after a live test, chunk_text keeps headings and paragraphs on their own lines and terms match only when their endings are short. 2026-12-21, after a live test with PDF and DOCX: join_lines keeps a heading apart from the paragraph before it, and document_title ignores placeholder titles; the Milvus collection is created with consistency_level Strong, so a new document is listed at once. 2026-12-22: query and search pass it too, for collections created earlier. |
+| `use-tika/SKILL.md` | added | +282/-0 | Added: the use-tika skill (extraction, S3 import, chunking, Milvus BM25), ported from upstream trustable-ai/skills#2 at d28d64e9 (endpoint shape, content type, titles, document list; trustant/trustant#325, not yet merged upstream; refreshed 2026-12-18). Trustant addition of 2026-12-20: the "Answering without an LLM" section, an extractive answer with one citation per passage used; after a live test, chunk_text keeps headings and paragraphs on their own lines and terms match only when their endings are short. 2026-12-21, after a live test with PDF and DOCX: join_lines keeps a heading apart from the paragraph before it, and document_title ignores placeholder titles; the Milvus collection is created with consistency_level Strong, so a new document is listed at once. 2026-12-22: query and search pass it too, for collections created earlier; the schema states enable_dynamic_field=False, as the temporary orjson rule of the app instructions asks. |
 
 ### Line diffs
 
@@ -3199,7 +3206,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 767 commits upstream lacks, upstream has 220 the fork lacks.
+- Merge base `b901510`; the fork has 770 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3237,7 +3244,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +704/-0 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 96 more |
+| `CHANGELOG.md` | A | +713/-0 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>... and 98 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 18 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3285,12 +3292,12 @@ No textual change besides line endings or deletion.
 | `cmd/trumcp/go.sum` | A | +24/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/health.go` | A | +263/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/icon.go` | A | +22/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `cmd/trumcp/main.go` | A | +181/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `cmd/trumcp/paths.go` | A | +159/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `cmd/trumcp/register.go` | A | +396/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `cmd/trumcp/main.go` | A | +191/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `cmd/trumcp/paths.go` | A | +209/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `cmd/trumcp/register.go` | A | +435/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/token.go` | A | +80/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `cmd/trumcp/trumcp_test.go` | A | +809/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `cmd/trumcp/up.go` | A | +175/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `cmd/trumcp/trumcp_test.go` | A | +940/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
+| `cmd/trumcp/up.go` | A | +181/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
 | `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
 | `configure.go` | M | +436/-2820 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 30 more |
@@ -3333,7 +3340,7 @@ No textual change besides line endings or deletion.
 | `docs/setup-macos.md` | A | +116/-0 |  | ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +205/-0 |  | fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 11 more |
+| `docs/use-cases.md` | A | +205/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 12 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +252/-28 | **yes** | 2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3396,7 +3403,7 @@ No textual change besides line endings or deletion.
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +599/-0 |  | 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process<br>... and 68 more |
+| `legal/upstream_compare.py` | A | +599/-0 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 69 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3429,13 +3436,14 @@ No textual change besides line endings or deletion.
 | `memory_test.go` | A | +49/-0 |  | fc95422d 2026-11-24 Allinea la documentazione al codice e aggiunge diagramma di routing |
 | `middleware.go` | M | +181/-20 | **yes** | 937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>cffd8aed 2026-12-18 Add app-scoped RAG upload and retrieval<br>... and 8 more |
 | `milvus_cli.tmpl => assets/templates/milvus_cli.tmpl` | ? | +0/-0 |  |  |
+| `milvus_guidance_test.go` | A | +49/-0 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson |
 | `ollama_instances.go` | A | +489/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 4 more |
 | `ollama_instances_test.go` | A | +348/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 3 more |
 | `ollama_local.go` | A | +187/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `ollama_local_test.go` | A | +172/-0 |  | bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `opencode_upgrade_plan.md` | D | +0/-146 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>d9af2891 2026-11-23 docs: note TruACP tests need Ubuntu, fix check script path in upgrade plan |
 | `openserverless-contract.md => assets/prompts/openserverless-contract.md` | ? | +6/-18 |  |  |
-| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +161/-48 |  |  |
+| `openserverless-instructions.md => assets/prompts/openserverless-instructions.md` | ? | +172/-48 |  |  |
 | `ops_command.go` | A | +133/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `ops_command_test.go` | A | +194/-0 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository |
 | `ops_session_test.go` | A | +497/-0 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 5 more |
@@ -3507,7 +3515,7 @@ No textual change besides line endings or deletion.
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +320/-0 |  | fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 4 more |
+| `spec/22-mcpserver.md` | A | +331/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 5 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
@@ -3534,7 +3542,7 @@ No textual change besides line endings or deletion.
 | `spec/issue98-session-enforcement-flow.svg` | D | +0/-58 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/notebook.md` | M | +17/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK)<br>... and 1 more |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
-| `spec/openserverless-instructions.md` | M | +152/-270 |  | c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>c905a7c7 2026-12-18 Prompts: frontend design and quality guidance (upstream #307)<br>... and 9 more |
+| `spec/openserverless-instructions.md` | M | +160/-270 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 10 more |
 | `spec/pi.md` | M | +50/-44 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 10 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 10 more |
