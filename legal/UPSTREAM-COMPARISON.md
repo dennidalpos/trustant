@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 777 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 780 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3256,7 +3256,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +715/-0 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>... and 99 more |
+| `CHANGELOG.md` | A | +719/-0 |  | 74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 100 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 18 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3439,7 +3439,7 @@ No textual change besides line endings or deletion.
 | `mcpviews/apps.html` | A | +317/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpviews/bridge.js` | A | +121/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/publish.html` | A | +271/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
-| `mcpviews/shim.js` | A | +296/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
+| `mcpviews/shim.js` | A | +306/-0 |  | 74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/vite.config.mjs` | A | +34/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/workbench.html` | A | +722/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpviews_test.go` | A | +658/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 2 more |
@@ -3527,7 +3527,7 @@ No textual change besides line endings or deletion.
 | `spec/2-repo.md` | M | +84/-30 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 11 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +343/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>da7c5ba7 2026-12-22 Spec: what the MCP views do in Claude Desktop<br>... and 7 more |
+| `spec/22-mcpserver.md` | A | +350/-0 |  | 74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>... and 8 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
@@ -3536,7 +3536,7 @@ No textual change besides line endings or deletion.
 | `spec/5-git.md` | M | +60/-14 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 6 more |
 | `spec/6-publish.md` | M | +37/-6 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
-| `spec/8-e2e.md` | M | +23/-445 |  | 41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 7 more |
+| `spec/8-e2e.md` | M | +26/-445 |  | 2bf35175 2026-12-22 Spec: list the MCP specs and the limit of check.ps1 with a redirected log<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>... and 8 more |
 | `spec/README.md` | A | +77/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 6 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
@@ -3607,7 +3607,7 @@ No textual change besides line endings or deletion.
 | `tests/issue98.spec.mjs` | D | +0/-1051 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/lovable-source.spec.mjs` | A | +128/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>93ae5c2d 2026-12-02 Add the Lovable project repo source to Add App |
 | `tests/mcp-host.mjs` | A | +64/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
-| `tests/mcp-views.spec.mjs` | A | +169/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
+| `tests/mcp-views.spec.mjs` | A | +184/-0 |  | 74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 1 more |
 | `tests/mcp-workbench.spec.mjs` | A | +286/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `tests/model-limits.test.mjs` | A | +109/-0 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets |
 | `tests/notebook-workflow.md` | M | +1/-1 |  | f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint |
