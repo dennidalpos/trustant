@@ -167,11 +167,16 @@ func handlePostPredefinedEnv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	predefined := make(map[string]string)
-	for _, v := range request.Vars {
+	for i, v := range request.Vars {
 		name := strings.TrimSpace(v.Name)
-		// A blank row is how the table represents "not filled in yet"; drop it
-		// rather than failing the save the user just asked for.
+		// A row with neither a name nor a value is "not filled in yet"; drop it
+		// rather than failing the save the user just asked for. With a value it
+		// is refused: dropping it would lose what the user typed.
 		if name == "" {
+			if strings.TrimSpace(v.Value) != "" {
+				http.Error(w, namelessVariableError(i), http.StatusBadRequest)
+				return
+			}
 			continue
 		}
 		if !predefinedEnvNamePattern.MatchString(name) {

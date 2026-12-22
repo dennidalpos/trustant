@@ -140,6 +140,106 @@ test("a failed reload does not let a new row replace the palette", async ({ page
   expect(state.posts).toEqual([]);
 });
 
+// The table of the card: the inputs and the message of one row, from 0.
+const poolRow = (page, index) => {
+  const row = page.locator("#predefinedEnvTableBody tr").nth(index);
+  return {
+    name: row.locator('input[data-predefined-env="name"]'),
+    value: row.locator('input[data-predefined-env="value"]'),
+    error: row.locator("[data-name-error]"),
+  };
+};
+
+test("a shared variable with a value and no name is reported, and nothing is saved", async ({
+  page,
+}) => {
+  const state = { posts: [] };
+  await openPool(page, state);
+  const status = page.locator("#predefinedEnvStatus");
+  await page.evaluate(() => addPredefinedEnvRow());
+  const row = poolRow(page, 5);
+  await row.value.pressSequentially("typed-value");
+  await expect(status).toContainText("Variable 6 has a value but no name");
+  await expect(status).toContainText("Nothing was saved");
+  await expect(status).not.toContainText("typed-value");
+  await expect(row.error).toBeVisible();
+  await expect(row.name).toHaveAttribute("aria-invalid", "true");
+  await expect(poolRow(page, 0).error).toBeHidden();
+  // The card saves by itself while the user types: the focus must not move.
+  await expect(row.value).toBeFocused();
+
+  // An edit of another row is not saved on its own either.
+  await poolRow(page, 4).value.fill("y");
+  await poolRow(page, 4).value.blur();
+  await expect(status).toContainText("Variable 6 has a value but no name");
+  expect(state.posts).toEqual([]);
+
+  // With a name, everything typed so far is saved.
+  await row.name.fill("ADDED");
+  await expect(row.error).toBeHidden();
+  await row.name.blur();
+  await expect(status).toContainText("Saved 6 variables");
+  await expect(row.name).not.toHaveAttribute("aria-invalid");
+  expect(state.posts).toEqual([
+    [...pool.slice(0, 4), { name: "Z", value: "y" }, { name: "ADDED", value: "typed-value" }],
+  ]);
+});
+
+test("clearing the name of a shared variable does not delete it", async ({ page }) => {
+  const state = { posts: [] };
+  await openPool(page, state);
+  await poolRow(page, 0).name.fill("");
+  await poolRow(page, 0).name.blur();
+  await expect(page.locator("#predefinedEnvStatus")).toContainText(
+    "Variable 1 has a value but no name",
+  );
+  expect(state.posts).toEqual([]);
+});
+
+test("a shared variable without a name is not lost by a removal or by Save & Configure", async ({
+  page,
+}) => {
+  const state = { posts: [] };
+  await openPool(page, state);
+  const sent = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") sent.push(`${request.method()} ${request.url()}`);
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.evaluate(() => addPredefinedEnvRow());
+  const row = poolRow(page, 5);
+  await row.value.fill("typed-value");
+  await row.value.blur();
+  await expect(row.error).toBeVisible();
+
+  // Removing an app-produced row reloads the table, which would drop the row.
+  await page.evaluate(() => deletePredefinedEnvVar("SUITE__URL", "suite"));
+  await expect(row.value).toHaveValue("typed-value");
+  // A successful Save & Configure leaves the page.
+  await page.evaluate(() => saveAndConfigure());
+  await expect(row.name).toBeFocused();
+  await expect(row.value).toHaveValue("typed-value");
+  expect(sent).toEqual([]);
+});
+
+test("nothing is added before the shared variables are loaded", async ({ page }) => {
+  const { promise, resolve } = deferred();
+  const posts = [];
+  await open(page, "/configure.html", async (url, request) => {
+    if (url.pathname !== "/api/predefined-env") return null;
+    if (request.method() === "POST") posts.push(request.postDataJSON().vars);
+    await promise;
+    return { json: { vars: pool, production: {} } };
+  });
+  await page.evaluate(() => addPredefinedEnvRow());
+  await expect(page.locator("#predefinedEnvStatus")).toContainText("not loaded");
+  await page.evaluate(() => persistPredefinedEnv({ fromModel: true }));
+  resolve();
+  await expect(poolRow(page, 0).name).toHaveValue("CREDS");
+  await expect(page.locator("#predefinedEnvTableBody tr")).toHaveCount(5);
+  expect(posts).toEqual([]);
+});
+
 // ---- Environment editor
 
 // Opens the variables page over a fake server that stores what it is sent.

@@ -127,6 +127,31 @@
             Boolean((v.dev_value || '').trim() || (v.prod_value || '').trim());
     }
 
+    // The server refuses the row with the same words (namelessVariableError). The
+    // message gives the position of the row, from 0 here, never its value.
+    function namelessMessage(index) {
+        return `Variable ${index + 1} has a value but no name. ` +
+            'Give it a name or remove the row. Nothing was saved.';
+    }
+
+    // Goes under the name field, which must be the first input of its row.
+    const NAME_ERROR_HTML = '<p data-name-error role="alert" class="hidden mt-1 text-xs text-[color:var(--nu-danger)]">Give this variable a name, or remove the row.</p>';
+
+    // Shows or clears the message of each row; isWrong(i) says which to show. In
+    // place: a render would take the focus from the input being edited.
+    function markNameErrors(tbody, isWrong) {
+        tbody.querySelectorAll('tr').forEach((tr, i) => {
+            const message = tr.querySelector('[data-name-error]');
+            if (!message) return;
+            const wrong = isWrong(i);
+            message.classList.toggle('hidden', !wrong);
+            const input = tr.querySelector('input');
+            input.classList.toggle('border-[color:var(--nu-danger)]', wrong);
+            if (wrong) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+        });
+    }
+
     // Records the values as the server knows them. Posted with the row, they tell
     // the server which cells the user edited: the binding of an untouched import
     // is kept even if its shared value changed meanwhile.
@@ -207,7 +232,7 @@
                 ? `<span class="nu-code text-xs">${escapeHtml(v.name)}</span>`
                 : `<input type="text" value="${escapeHtml(v.name)}" onchange="${id}.update(${i}, 'name', this.value)"
                     aria-label="Variable ${i + 1} name" class="nu-input nu-code w-full px-2 py-1 text-xs">
-                    <p data-name-error role="alert" class="hidden mt-1 text-xs text-[color:var(--nu-danger)]">Give this variable a name, or remove the row.</p>`;
+                    ${NAME_ERROR_HTML}`;
 
             // An imported variable takes its value from a shared variable another
             // application exports, so it is re-pointed with a pull-down rather
@@ -263,20 +288,10 @@
         this.onChange(this);
     };
 
-    // Shows or clears the message next to each row the last save refused. In
-    // place: a render would take the focus from the input being edited.
+    // Shows or clears the message next to each row the last save refused.
     EnvTable.prototype.showNameErrors = function () {
-        this.tbody.querySelectorAll('tr').forEach((tr, i) => {
-            const message = tr.querySelector('[data-name-error]');
-            if (!message) return;
-            const v = this.vars[i];
-            const wrong = this.nameErrors.has(v) && isNameless(v);
-            message.classList.toggle('hidden', !wrong);
-            const input = tr.querySelector('input');
-            input.classList.toggle('border-[color:var(--nu-danger)]', wrong);
-            if (wrong) input.setAttribute('aria-invalid', 'true');
-            else input.removeAttribute('aria-invalid');
-        });
+        markNameErrors(this.tbody, (i) =>
+            this.nameErrors.has(this.vars[i]) && isNameless(this.vars[i]));
     };
 
     // Inline handlers need a global path back to this instance; hosts register
@@ -463,15 +478,12 @@
         if (!this.loaded) throw new Error(NOT_LOADED);
 
         // Refused as a whole, like a blank variable below, and by the server too.
-        // The message gives the position of the row, never its value.
         this.nameErrors = new Set(this.vars.filter(isNameless));
         this.showNameErrors();
         if (this.nameErrors.size) {
             const first = this.vars.findIndex(isNameless);
             this.tbody.querySelectorAll('tr')[first]?.querySelector('input')?.focus();
-            throw new Error(
-                `Variable ${first + 1} has a value but no name. ` +
-                'Give it a name or remove the row. Nothing was saved.');
+            throw new Error(namelessMessage(first));
         }
 
         // The env editor holds only variables that have a value. A blank one
@@ -592,6 +604,15 @@
         instance._globalName = name;
         global[name] = instance;
         return instance;
+    };
+
+    // The rule for rows without a name, for the Shared Variables card too
+    // (configure.html), whose rows are saved in another way.
+    EnvTable.nameless = {
+        is: isNameless,
+        message: namelessMessage,
+        errorHtml: NAME_ERROR_HTML,
+        mark: markNameErrors
     };
 
     global.EnvTable = EnvTable;

@@ -731,8 +731,13 @@ on the workspace config.
 - Names must match `^[A-Za-z_][A-Za-z0-9_]*$` — what a shell and a `.env` file
   accept. A bad name is **400** and the response names the offending key.
 - Duplicate names are **400**.
-- Rows with a blank name are dropped: that is how the table represents a row the
-  user has not filled in yet, and it must not fail the save they just asked for.
+- A row with a **value and no name** is **400**, with the words of the env editor
+  ("Variable 6 has a value but no name", see
+  [The env editor holds no empty values](#the-env-editor-holds-no-empty-values)):
+  the position of the row, never its value. Nothing is saved.
+- A row with neither a name nor a value is dropped: that is how the table
+  represents a row the user has not filled in yet, and it must not fail the save
+  they just asked for.
 - An empty **value** is kept. It records the name as predefined without yet
   having anything to offer, and will not satisfy a required variable.
 - More than 256 entries is **400**, so the config file cannot become a data
@@ -801,9 +806,24 @@ Two details are deliberate and must survive any rewrite:
   loss the Save button caused, just through a narrower window.
 
 **Add Variable is the one mutation that does not save.** It pushes a blank
-`{name:'', value:''}`, the blank-name rule above drops it server-side, and the
+`{name:'', value:''}`, the empty-row rule above drops it server-side, and the
 result is a "saved 0" response that stores nothing. The row persists on its first
 edit instead, through the debounced path.
+
+#### A row with a value and no name is reported, not dropped
+
+`persistPredefinedEnv()` checks the rows before posting. A row with a value and no
+name is marked under its name field, the status line gives its position, and
+**nothing** is posted, the edits of the other rows included: they are saved with
+the first save after the row gets a name or is removed. Clearing the name of a
+variable is refused in the same way; **Remove** deletes it. The rule, the words and
+the markup are those of the env editor (`EnvTable.nameless` in `js/envtable.js`).
+
+The focus does not move, because this save runs while the user types. It does move
+to the row for the two buttons that would lose it, which are refused until it is
+corrected: **Remove** on an app-produced row, which reloads the table, and
+**Save & Configure**, which leaves the page. If a production host is selected, the
+card goes back to Development to show the row.
 
 #### An empty set is only ever written deliberately
 
@@ -846,7 +866,7 @@ an empty set, per the guards above.
 
 Because a dropped row and a deliberate clear are indistinguishable in the
 response, a **count of 0 is never reported as success**. It renders as a neutral
-"Nothing to save: no variables with a name." — a half-typed name is a legitimate
+"Nothing to save: no variables with a name." — a row still empty is a legitimate
 transient state on an auto-saving card, not an error. Only a non-zero count
 renders as "Saved N variables." The one exception is a **Remove** that posted an
 empty set (`fromModel` with no rows left): nothing could have been dropped, so it

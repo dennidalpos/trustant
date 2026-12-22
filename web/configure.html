@@ -25,6 +25,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/envtable.js"></script>
     <script src="js/model-limits.js"></script>
     <script src="js/ollama-local.js"></script>
     <script src="js/ollama-instances.js"></script>
@@ -1435,6 +1436,44 @@
         // post an empty set — and POST /api/predefined-env replaces the WHOLE
         // set, erasing predefined_env in trustant.json.
         let predefinedEnvLoaded = false;
+        // Rows the last save refused because they have a value and no name.
+        let predefinedEnvNameErrors = new Set();
+
+        function isNamelessPredefinedEnv(v) {
+            return EnvTable.nameless.is({ name: v.name, dev_value: v.value });
+        }
+
+        function showPredefinedEnvNameErrors() {
+            if (predefinedEnvScope) return; // other rows are on screen
+            EnvTable.nameless.mark(document.getElementById('predefinedEnvTableBody'), (i) => {
+                const v = predefinedEnvVars[i];
+                return predefinedEnvNameErrors.has(v) && isNamelessPredefinedEnv(v);
+            });
+        }
+
+        // Marks the rows that have a value and no name, with the same rule and
+        // words as the variables editor of an app (js/envtable.js). Returns the
+        // message for the first one, or ''.
+        function checkPredefinedEnvNames() {
+            predefinedEnvNameErrors = new Set(predefinedEnvVars.filter(isNamelessPredefinedEnv));
+            showPredefinedEnvNameErrors();
+            return predefinedEnvNameErrors.size
+                ? EnvTable.nameless.message(predefinedEnvVars.findIndex(isNamelessPredefinedEnv)) : '';
+        }
+
+        // For a button that would reload the table or leave the page, and lose
+        // the row: reports it, brings it on screen and moves the focus there.
+        // The save on edit does not: it would take the focus while typing.
+        function refuseNamelessPredefinedEnv() {
+            const message = checkPredefinedEnvNames();
+            if (!message) return '';
+            if (predefinedEnvScope) setPredefinedEnvScope('');
+            setPredefinedEnvStatus(message, 'error');
+            document.getElementById('predefinedEnvTableBody')
+                .querySelectorAll('tr')[predefinedEnvVars.findIndex(isNamelessPredefinedEnv)]
+                ?.querySelector('input')?.focus();
+            return message;
+        }
 
         // Which pool the table is showing: '' for development, or a production
         // apihost. A flat list would show the same name several times with no way
@@ -1512,7 +1551,8 @@
                             data-predefined-env="name" data-index="${i}"
                             oninput="updatePredefinedEnv(${i}, 'name', this.value)"
                             onblur="flushPredefinedEnv()"
-                            class="nu-input nu-code w-full px-2 py-1 text-sm">`;
+                            class="nu-input nu-code w-full px-2 py-1 text-sm">
+                       ${EnvTable.nameless.errorHtml}`;
                 const valueCell = readOnly
                     ? `<span class="nu-code text-sm text-[color:var(--nu-muted)]">${escapeAttr(predefinedEnvRevealed[v.name] ? v.value : maskPredefinedEnvValue(v.value))}</span>
                        <input type="hidden" value="${escapeAttr(v.value)}"
@@ -1542,6 +1582,7 @@
                     <td class="text-right py-1">${action}</td>
                 </tr>`;
             }).join('');
+            showPredefinedEnvNameErrors();
         }
 
         // Typing fires oninput per keystroke, so the edit path is debounced.
@@ -1551,6 +1592,7 @@
 
         function updatePredefinedEnv(index, field, value) {
             predefinedEnvVars[index][field] = value;
+            showPredefinedEnvNameErrors();
             setPredefinedEnvStatus('Saving…', 'info');
             if (predefinedEnvDebounce) clearTimeout(predefinedEnvDebounce);
             predefinedEnvDebounce = setTimeout(() => {
@@ -1570,7 +1612,7 @@
             persistPredefinedEnv({ rerender: false });
         }
 
-        // A fresh row has a blank name, and the server drops blank-name rows, so
+        // A fresh row is empty, and the server drops empty rows, so
         // saving here would POST a no-op. It persists on the first edit.
         function addPredefinedEnvRow() {
             if (predefinedEnvScope) {
@@ -1605,6 +1647,7 @@
         // while its producer still exports it. Saying so is the honest
         // description of the button, and it points at the real fix.
         async function deletePredefinedEnvVar(name, app) {
+            if (refuseNamelessPredefinedEnv()) return;
             if (app) {
                 const ok = confirm(
                     name + ' is shared by ' + app + '.\n\n'
@@ -1777,8 +1820,8 @@
 
         // The table, not the model, is the source of truth at save time. The row
         // inputs bind with `oninput`, but relying on any event to have fired is
-        // what once made saving silently store nothing: a row still holding its
-        // initial blank name is dropped by the server as "not filled in yet".
+        // what once made saving silently store nothing: a row still empty in the
+        // model is dropped by the server as "not filled in yet".
         // Reading the DOM here cannot lose an edit the user can see.
         function collectPredefinedEnvRows() {
             const tbody = document.getElementById('predefinedEnvTableBody');
@@ -1831,6 +1874,12 @@
                 if (rows.length === 0) return;
                 predefinedEnvVars = rows;
             }
+            // Refused as a whole, and by the server too.
+            const nameless = checkPredefinedEnvNames();
+            if (nameless) {
+                setPredefinedEnvStatus(nameless, 'error');
+                return;
+            }
             // Only a model save can post an empty set (the DOM path returns
             // above), and the model is empty only when Remove took the last row.
             const sentEmpty = opts.fromModel && predefinedEnvVars.length === 0;
@@ -1877,7 +1926,10 @@
         window.addEventListener('pagehide', flushPredefinedEnv);
 
         async function saveAndConfigure() {
-            const err = validatePiDefault() || validateOllamaHost() || validateNotebookConfiguration();
+            // Last: a success leaves the page, with any shared variable that
+            // could not be saved.
+            const err = validatePiDefault() || validateOllamaHost() || validateNotebookConfiguration()
+                || refuseNamelessPredefinedEnv();
             if (err) {
                 showPageNotice(err, 'error');
                 return;

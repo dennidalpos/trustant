@@ -471,6 +471,12 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 	})
 }
 
+// namelessVariableError refuses a row with a value and no name, in both variable
+// editors (index from 0). It gives the position of the row, never its value.
+func namelessVariableError(index int) string {
+	return fmt.Sprintf("Variable %d has a value but no name. Give it a name or remove the row. Nothing was saved.", index+1)
+}
+
 func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string) {
 	var req struct {
 		Vars []EnvVar `json:"vars"`
@@ -481,11 +487,10 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	}
 
 	// A value without a name cannot be stored, and dropping it would lose what
-	// the user typed. The message gives the position of the row, never the value.
+	// the user typed.
 	for i, v := range req.Vars {
 		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
-			writeJSONError(w, http.StatusBadRequest,
-				fmt.Sprintf("Variable %d has a value but no name. Give it a name or remove the row. Nothing was saved.", i+1))
+			writeJSONError(w, http.StatusBadRequest, namelessVariableError(i))
 			return
 		}
 	}

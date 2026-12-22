@@ -16,8 +16,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -118,13 +120,13 @@ func TestPredefinedEnvRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-// A blank row is how the table shows "not filled in yet"; it must not fail the
-// save the user just asked for. An empty value is kept: it records the name
+// A row with neither a name nor a value is how the table shows "not filled in
+// yet"; it must not fail the save the user just asked for. An empty value is kept: it records the name
 // without yet having anything to offer.
 func TestPredefinedEnvDropsBlankRowsButKeepsEmptyValues(t *testing.T) {
 	withPredefinedEnvWorkspace(t, "{}")
 
-	body := `{"vars":[{"name":"","value":"orphan"},{"name":"  ","value":""},{"name":"PENDING","value":""}]}`
+	body := `{"vars":[{"name":"","value":""},{"name":"  ","value":" "},{"name":"PENDING","value":""}]}`
 	recorder := httptest.NewRecorder()
 	handlePredefinedEnv(recorder, httptest.NewRequest(http.MethodPost, "/api/predefined-env", strings.NewReader(body)))
 	if recorder.Code != http.StatusOK {
@@ -137,6 +139,43 @@ func TestPredefinedEnvDropsBlankRowsButKeepsEmptyValues(t *testing.T) {
 	}
 	if value, ok := stored["PENDING"]; !ok || value != "" {
 		t.Fatalf("expected PENDING to be stored with an empty value, got %#v", stored)
+	}
+}
+
+// A row with a value and no name used to be dropped while the page said "Saved N
+// variables". It is refused, whole save included, and neither the answer nor the
+// log repeats the value.
+func TestPredefinedEnvRejectsValueWithoutName(t *testing.T) {
+	const typed = "typed-value"
+	for label, name := range map[string]string{"empty": "", "spaces": "  "} {
+		t.Run(label, func(t *testing.T) {
+			withPredefinedEnvWorkspace(t, `{"predefined_env": {"ALPHA": "a"}}`)
+			var logged bytes.Buffer
+			previous := log.Writer()
+			log.SetOutput(&logged)
+			t.Cleanup(func() { log.SetOutput(previous) })
+
+			body, err := json.Marshal(map[string]interface{}{
+				"vars": []PredefinedEnvVar{{Name: "ALPHA", Value: "changed"}, {Name: name, Value: typed}},
+			})
+			if err != nil {
+				t.Fatalf("marshal: %s", err)
+			}
+			recorder := httptest.NewRecorder()
+			handlePredefinedEnv(recorder, httptest.NewRequest(http.MethodPost, "/api/predefined-env", bytes.NewReader(body)))
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400: %s", recorder.Code, recorder.Body.String())
+			}
+			if !strings.Contains(recorder.Body.String(), "Variable 2 has a value but no name") {
+				t.Fatalf("the error must say which row has no name: %s", recorder.Body.String())
+			}
+			if strings.Contains(recorder.Body.String()+logged.String(), typed) {
+				t.Fatal("the value must not appear in the answer or in the log")
+			}
+			if stored := readPredefinedEnvFromDisk(t); len(stored) != 1 || stored["ALPHA"] != "a" {
+				t.Fatalf("stored = %v, want it unchanged", stored)
+			}
+		})
 	}
 }
 
