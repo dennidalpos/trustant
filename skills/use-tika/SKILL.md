@@ -167,7 +167,7 @@ from pymilvus import DataType, Function, FunctionType
 def create_collection(m, name="docs"):
     if m.has_collection(name):
         return
-    schema = m.create_schema(auto_id=True)
+    schema = m.create_schema(auto_id=True, enable_dynamic_field=False)
     schema.add_field("id", DataType.INT64, is_primary=True)
     schema.add_field("doc", DataType.VARCHAR, max_length=1024)
     schema.add_field("title", DataType.VARCHAR, max_length=1024)

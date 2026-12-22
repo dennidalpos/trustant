@@ -322,6 +322,17 @@ Choose the backend shape this way:
 - Use PostgreSQL for relational data.
 - Use Redis for cache, ephemeral state, and authenticated application sessions.
 - Use Milvus for vector search.
+- Temporary Milvus rule, while the action runtime ships an `orjson` with open
+  advisories and no fix (`pymilvus` uses it for JSON and dynamic fields,
+  LangSmith for tracing): give every collection an explicit schema of scalar and
+  vector fields only, with no `DataType.JSON` field and with
+  `create_schema(enable_dynamic_field=False)` written in code, and insert no
+  undeclared keys. Always pass that schema: the quick
+  `create_collection(name, dimension=...)` form turns dynamic fields on. Keep
+  user-shaped JSON in PostgreSQL `JSONB` or, if it must sit beside the vectors,
+  in a `VARCHAR` field written and read with the standard `json` module. Keep
+  LangSmith tracing off: do not set `LANGSMITH_TRACING` or
+  `LANGCHAIN_TRACING_V2`, or call LangSmith tracing in actions.
 - For search or question answering over uploaded documents (document RAG),
   extract the text with `action-add-tika` and index the chunks in Milvus with
   `action-add-milvus` (BM25 full-text search, no embedding model needed),

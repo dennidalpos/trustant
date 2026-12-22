@@ -7,6 +7,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- Until the Python action runtime ships without an `orjson` affected by
+  GHSA-x24x-6cph-g679, GHSA-gxwc-9pfr-x84p and GHSA-8w9h-qcf8-jg86, the
+  assistant instructions keep new app code away from it: Milvus collections
+  with an explicit schema, no JSON or dynamic fields, and LangSmith tracing
+  off. The `use-tika` schema states `enable_dynamic_field=False`. This does not
+  update the runtime or the code of existing apps.
 - Model discovery (`POST /api/discover-models`) refuses the addresses of cloud
   metadata services when it connects: link-local ones and the known AWS, Google,
   Alibaba, Oracle and Azure addresses outside that range. Before, only a

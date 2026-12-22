@@ -270,6 +270,14 @@ The guidance must tell assistants how to choose the backend shape:
 - use PostgreSQL for relational data;
 - use Redis for cache, ephemeral state, and authenticated app sessions;
 - use Milvus for vector search;
+- temporary (until the action runtime ships without an `orjson` affected by
+  GHSA-x24x-6cph-g679, GHSA-gxwc-9pfr-x84p and GHSA-8w9h-qcf8-jg86; remove it
+  then): Milvus collections have an explicit schema of scalar and vector fields
+  only, no `DataType.JSON`, `enable_dynamic_field=False` stated in code (the
+  quick `MilvusClient.create_collection` form defaults it to `True`) and no
+  undeclared keys in inserted rows; user-shaped JSON goes to PostgreSQL `JSONB`
+  or, beside the vectors, in a `VARCHAR` handled with the standard `json`
+  module; LangSmith tracing stays off. The `use-tika` collection complies;
 - build document search/question answering (document RAG) with Tika for
   extraction and Milvus BM25 for the index, following the `use-tika` skill,
   with originals in S3; never on PostgreSQL full-text search or `LIKE`;
