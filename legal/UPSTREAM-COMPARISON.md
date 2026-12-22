@@ -3124,7 +3124,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 753 commits upstream lacks, upstream has 220 the fork lacks.
+- Merge base `b901510`; the fork has 755 commits upstream lacks, upstream has 220 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3248,7 +3248,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `devel_watcher_test.go` | A | +424/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 7 more |
-| `docs/ci-environments.md` | A | +49/-0 |  | 4c657fea 2026-12-22 Docs: six attempts without a macOS runner for the Scripts job<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 16 more |
+| `docs/ci-environments.md` | A | +49/-0 |  | f195e4bc 2026-12-22 Docs: seven attempts without a macOS runner for the Scripts job<br>4c657fea 2026-12-22 Docs: six attempts without a macOS runner for the Scripts job<br>... and 17 more |
 | `docs/development-setup.md` | A | +146/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 1 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
