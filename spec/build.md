@@ -236,12 +236,13 @@ Existing instances may be enlarged further in place and are not reduced by
 
 `start.sh` also creates the `apihost-proxy` on port 8080, in the Lima VM and on
 native Ubuntu and WSL2. It rewrites browser-visible `<label>.<ip>.nip.io` hosts
-to the corresponding `<label>.miniops.me` host before forwarding to the in-cluster Traefik service.
-This additional Nginx hop must forward WebSocket `Upgrade` and `Connection`
-headers, disable request/response buffering, and use bounded 600-second proxy
-timeouts. Otherwise TruACP's `/ws` handshake becomes an ordinary HTTP request,
-the UI stays idle even though Pi completes the prompt, and `/ws` returns 404
-instead of `101 Switching Protocols`.
+to the corresponding `<label>.miniops.me` host before forwarding to the
+in-cluster Traefik service. This additional Nginx hop must forward WebSocket
+`Upgrade` and `Connection` headers, disable request/response buffering, set no
+limit on the request body ([18-shared.md](18-shared.md)), and use bounded
+600-second proxy timeouts. Otherwise TruACP's `/ws` handshake becomes an
+ordinary HTTP request, the UI stays idle even though Pi completes the prompt,
+and `/ws` returns 404 instead of `101 Switching Protocols`.
 
 `start.sh` also installs the pinned official Linux `kubefwd` archive in
 `trudev`, selecting amd64 or arm64 and verifying a checked-in SHA-256 before

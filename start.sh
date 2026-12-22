@@ -375,6 +375,9 @@ data:
       }
       server {
         listen 8080;
+        # As in scripts/proxy.sh: the Nginx default of 1 MiB refused, with HTTP
+        # 413, the zip of an action over about 780 KB. OpenWhisk has its own limit.
+        client_max_body_size 0;
         location / {
           proxy_http_version 1.1;
           proxy_set_header Host \$upstream_host;

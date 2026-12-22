@@ -113,7 +113,7 @@ func TestLoopbackHostnameBehindRewritingProxy(t *testing.T) {
 	}
 }
 
-func TestRewritingProxiesSendClientHost(t *testing.T) {
+func TestRewritingProxies(t *testing.T) {
 	for _, name := range []string{"start.sh", "scripts/proxy.sh"} {
 		content, err := os.ReadFile(name)
 		if err != nil {
@@ -121,6 +121,10 @@ func TestRewritingProxiesSendClientHost(t *testing.T) {
 		}
 		if !strings.Contains(string(content), "proxy_set_header "+clientHostHeader+` \$http_host;`) {
 			t.Errorf("%s does not send %s", name, clientHostHeader)
+		}
+		// The Nginx default of 1 MiB refuses the zip of an action with packages.
+		if !strings.Contains(string(content), "client_max_body_size 0;") {
+			t.Errorf("%s limits the request body", name)
 		}
 	}
 }

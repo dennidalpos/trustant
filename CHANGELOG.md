@@ -177,8 +177,11 @@ All notable changes to Trustant are listed here. The latest release tag is
   every save. Before, only the first zip was built: updating it failed.
 - An action with a `requirements.txt` no longer carries three copies of the Python
   interpreter and two of its packages: with one small package the zip goes from
-  8.3 MB, refused with HTTP 413, to 80 KB. In development a zip over about 780 KB
-  is still refused (`spec/18-shared.md`).
+  8.3 MB to 80 KB.
+- In development an action with a zip over about 780 KB, such as one with numpy, is
+  no longer refused with HTTP 413: the proxy `start.sh` creates on port 8080 has no
+  size limit any more. The limit of OpenWhisk, about 37 MB, stays. Run `start.sh`
+  again to update the proxy.
 - `app_status` of the MCP server says whether the page the app serves is behind
   its sources (`frontend.published`) apart from the one `app_show` builds
   (`frontend.app_show`). What a deploy writes in the app no longer makes either
