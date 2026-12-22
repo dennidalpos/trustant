@@ -63,6 +63,13 @@ The MCP server and its `trumcp` bridge use the
 earlier contributions under MIT) and the Go modules it needs, listed in
 [DEPS](DEPS). `trumcp` uses the same versions and nothing else.
 
+## Data browsers
+
+The PostgreSQL browser uses [pgx](https://github.com/jackc/pgx) with
+[pgpassfile](https://github.com/jackc/pgpassfile) and
+[pgservicefile](https://github.com/jackc/pgservicefile), all MIT, and
+[golang.org/x/text](https://github.com/golang/text) (BSD-3-Clause).
+
 ## Platform and tools
 
 Trustant runs on [OpenServerless](https://openserverless.apache.org)

@@ -16,62 +16,56 @@
 package main
 
 import (
-	"bufio"
 	"context"
-	"encoding/binary"
 	"fmt"
-	"io"
 	"net"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgproto3"
 )
 
-// fakePG speaks enough of the protocol for the browser. It trusts every login, and
-// answers the statements its answers know, by their start; the others only end.
+// fakePG speaks enough of the protocol for the browser. It has no TLS, trusts every
+// login unless it asks for a password, and answers the statements its answers know,
+// by their start; the others only end.
 type fakePG struct {
-	answers map[string]func(pg *fakePGSession)
+	answers  map[string]func(pg *fakePGSession)
+	password bool // ask for it in clear text
 
 	mu         sync.Mutex
 	statements []string
 	cancelled  int
+	leaked     bool // a password arrived
 }
 
-type fakePGSession struct {
-	*bufio.Writer
-}
+type fakePGSession struct{ *pgproto3.Backend }
 
-func (s fakePGSession) message(kind byte, body []byte) { _, _ = s.Write(pgMessage(kind, body)) }
-
-func (s fakePGSession) columns(columns ...string) { // name and type number, in turn
-	body := binary.BigEndian.AppendUint16(nil, uint16(len(columns)/2))
+func (s fakePGSession) columns(columns ...any) { // name and type number, in turn
+	described := &pgproto3.RowDescription{}
 	for i := 0; i < len(columns); i += 2 {
-		var oid uint32
-		fmt.Sscan(columns[i+1], &oid)
-		body = append(append(body, pgText(columns[i])...), 0, 0, 0, 0, 0, 0)
-		body = append(append(body, pgInt32(oid)...), 0, 0, 0, 0, 0, 0, 0, 0)
+		described.Fields = append(described.Fields, pgproto3.FieldDescription{Name: []byte(columns[i].(string)), DataTypeOID: uint32(columns[i+1].(int))})
 	}
-	s.message('T', body)
+	s.Send(described)
 }
 
 func (s fakePGSession) row(values ...any) {
-	body := binary.BigEndian.AppendUint16(nil, uint16(len(values)))
+	row := &pgproto3.DataRow{}
 	for _, value := range values {
 		if value == nil {
-			body = append(body, 0xff, 0xff, 0xff, 0xff)
+			row.Values = append(row.Values, nil)
 			continue
 		}
-		text := fmt.Sprint(value)
-		body = append(append(body, pgInt32(uint32(len(text)))...), text...)
+		row.Values = append(row.Values, []byte(fmt.Sprint(value)))
 	}
-	s.message('D', body)
+	s.Send(row)
 }
 
-func (s fakePGSession) done(tag string) { s.message('C', pgText(tag)) }
+func (s fakePGSession) done(tag string) { s.Send(&pgproto3.CommandComplete{CommandTag: []byte(tag)}) }
 
 func (s fakePGSession) fail(code, message string) {
-	s.message('E', append(pgText("SERROR", "C"+code, "M"+message), 0))
+	s.Send(&pgproto3.ErrorResponse{Severity: "ERROR", Code: code, Message: message})
 }
 
 func startFakePG(t *testing.T, answers map[string]func(*fakePGSession)) (*fakePG, *opsConfig) {
@@ -98,39 +92,52 @@ func startFakePG(t *testing.T, answers map[string]func(*fakePGSession)) (*fakePG
 
 func (f *fakePG) serve(conn net.Conn) {
 	defer conn.Close()
-	reader, out := bufio.NewReader(conn), &fakePGSession{bufio.NewWriter(conn)}
-	read := func(size uint32) []byte {
-		body := make([]byte, size)
-		_, _ = io.ReadFull(reader, body)
-		return body
+	out := &fakePGSession{pgproto3.NewBackend(conn, conn)}
+	start, err := out.ReceiveStartupMessage()
+	if err != nil {
+		return
 	}
-	size := binary.BigEndian.Uint32(read(4))
-	if binary.BigEndian.Uint32(read(size - 4)[:4]) == 80877102 {
+	switch start.(type) {
+	case *pgproto3.SSLRequest:
+		_, _ = conn.Write([]byte("N"))
+		return
+	case *pgproto3.CancelRequest:
 		f.mu.Lock()
 		f.cancelled++
 		f.mu.Unlock()
 		return
 	}
-	out.message('R', pgInt32(0))
-	out.message('S', pgText("server_version", "16"))
-	out.message('K', pgInt32(7, 9))
-	out.message('Z', []byte("I"))
+	if f.password {
+		out.Send(&pgproto3.AuthenticationCleartextPassword{})
+		_ = out.Flush()
+		_ = out.SetAuthType(pgproto3.AuthTypeCleartextPassword)
+		if _, err := out.Receive(); err == nil {
+			f.mu.Lock()
+			f.leaked = true
+			f.mu.Unlock()
+		}
+		return
+	}
+	out.Send(&pgproto3.AuthenticationOk{})
+	out.Send(&pgproto3.BackendKeyData{ProcessID: 7, SecretKey: []byte{0, 0, 0, 9}})
+	out.Send(&pgproto3.ReadyForQuery{TxStatus: 'I'})
 	_ = out.Flush()
 	for sql := ""; ; {
-		kind, err := reader.ReadByte()
-		if err != nil || kind == 'X' {
+		message, err := out.Receive()
+		if err != nil {
 			return
 		}
-		body := read(binary.BigEndian.Uint32(read(4)) - 4)
-		switch kind {
-		case 'P':
-			sql = strings.Split(string(body), "\x00")[1]
+		switch message := message.(type) {
+		case *pgproto3.Terminate:
+			return
+		case *pgproto3.Parse:
+			sql = message.Query
 			f.mu.Lock()
 			f.statements = append(f.statements, sql)
 			f.mu.Unlock()
-		case 'S':
-			out.message('1', nil)
-			out.message('2', nil)
+		case *pgproto3.Sync:
+			out.Send(&pgproto3.ParseComplete{})
+			out.Send(&pgproto3.BindComplete{})
 			answer := f.answers[sql]
 			for prefix, known := range f.answers {
 				if answer == nil && prefix != "" && strings.HasPrefix(sql, prefix) {
@@ -140,10 +147,10 @@ func (f *fakePG) serve(conn net.Conn) {
 			if answer != nil {
 				answer(out)
 			} else {
-				out.message('n', nil)
+				out.Send(&pgproto3.NoData{})
 				out.done(strings.Fields(sql)[0])
 			}
-			out.message('Z', []byte("T"))
+			out.Send(&pgproto3.ReadyForQuery{TxStatus: 'T'})
 			_ = out.Flush()
 		}
 	}
@@ -155,8 +162,8 @@ func (f *fakePG) seen() ([]string, int) {
 	return slices.Clone(f.statements), f.cancelled
 }
 
-var pgTypeNames = func(pg *fakePGSession) {
-	pg.columns("oid", "25", "typname", "19")
+func answerTypeNames(pg *fakePGSession) {
+	pg.columns("oid", 25, "typname", 19)
 	pg.row("23", "int4")
 	pg.row("25", "text")
 	pg.done("SELECT 2")
@@ -166,12 +173,12 @@ func TestPostgresReadsInAReadOnlyTransaction(t *testing.T) {
 	long := strings.Repeat("é", browsePGCell)
 	server, cfg := startFakePG(t, map[string]func(*fakePGSession){
 		`SELECT * FROM "public"."or""ders" ORDER BY "id" DESC LIMIT 2 OFFSET 4`: func(pg *fakePGSession) {
-			pg.columns("id", "23", "note", "25", "own", "90001")
+			pg.columns("id", 23, "note", 25, "own", 90001)
 			pg.row(1, nil, "x")
 			pg.row(2, long, "")
 			pg.done("SELECT 2")
 		},
-		"SELECT oid::text": pgTypeNames,
+		"SELECT oid::text": answerTypeNames,
 	})
 	got, err := pgRows(context.Background(), cfg, pgRowsArgs{pgTableArgs: pgTableArgs{"public", `or"ders`}, Offset: 4, Limit: 2, Order: "id", Desc: true})
 	if err != nil {
@@ -196,13 +203,13 @@ func TestPostgresReadsInAReadOnlyTransaction(t *testing.T) {
 func TestPostgresStopsALongRead(t *testing.T) {
 	server, cfg := startFakePG(t, map[string]func(*fakePGSession){
 		"SELECT n": func(pg *fakePGSession) {
-			pg.columns("n", "23")
+			pg.columns("n", 23)
 			for n := range browsePGRows + 50 {
 				pg.row(n)
 			}
 			pg.fail("57014", "canceling statement due to user request")
 		},
-		"SELECT oid::text": pgTypeNames,
+		"SELECT oid::text": answerTypeNames,
 	})
 	got, err := pgQuery(context.Background(), cfg, pgQueryArgs{SQL: "SELECT n"})
 	if err != nil {
@@ -221,7 +228,7 @@ func TestPostgresWritesOnlyWhenAsked(t *testing.T) {
 				pg.fail("25006", "cannot execute UPDATE in a read-only transaction")
 				return
 			}
-			pg.message('n', nil)
+			pg.Send(&pgproto3.NoData{})
 			pg.done("UPDATE 3")
 		},
 	})
@@ -236,7 +243,7 @@ func TestPostgresWritesOnlyWhenAsked(t *testing.T) {
 	if statements, _ := server.seen(); !slices.Contains(statements, "BEGIN READ WRITE") || !slices.Contains(statements, "COMMIT") {
 		t.Errorf("statements: %q", statements)
 	}
-	for _, sql := range []string{"", "  ", "SELECT '\x00'"} {
+	for _, sql := range []string{"", "  ", "SELECT '\x00'", "copy t FROM STDIN"} {
 		if _, err := pgQuery(context.Background(), cfg, pgQueryArgs{SQL: sql}); err == nil {
 			t.Errorf("%q ran", sql)
 		}
@@ -248,7 +255,7 @@ func TestPostgresAddressStaysPrivate(t *testing.T) {
 	if _, err := pgSchema(context.Background(), cfg, mcpNoArgs{}); err == nil || !strings.Contains(err.Error(), "not enabled") {
 		t.Errorf("without PostgreSQL: %v", err)
 	}
-	for _, address := range []string{"postgresql://u:s3cret@127.0.0.1:1/db", "http://u:s3cret@127.0.0.1/db", "postgresql://u:s3cret@%zz/db"} {
+	for _, address := range []string{"postgresql://u:s3cret@127.0.0.1:1/db", "http://u:s3cret@127.0.0.1/db", "postgresql://u:s3cret@%zz/db", "postgresql://u:s3cret@127.0.0.1:1/db?servicefile=/etc/passwd"} {
 		cfg.Postgres.URL = address
 		if _, err := pgSchema(context.Background(), cfg, mcpNoArgs{}); err == nil || strings.Contains(err.Error(), "s3cret") {
 			t.Errorf("%s: %v", address, err)
@@ -256,21 +263,13 @@ func TestPostgresAddressStaysPrivate(t *testing.T) {
 	}
 }
 
-// The example of RFC 7677, section 3.
-func TestPostgresScram(t *testing.T) {
-	login := &pgScram{password: "pencil", nonce: "rOprNGfwEbeRWgbNEkqO", messages: "n=user,r=rOprNGfwEbeRWgbNEkqO"}
-	const nonce = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0"
-	answer, err := login.final(nonce + ",s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096")
-	if err != nil || answer != "c=biws,"+nonce+",p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ=" {
-		t.Errorf("%s %v", answer, err)
-	}
-	if err := login.verify("v=AAAA"); err == nil || login.verified {
-		t.Error("another server was trusted")
-	}
-	if err := login.verify("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4="); err != nil || !login.verified {
-		t.Errorf("the server: %v", err)
-	}
-	if _, err := newPGScram("x").final("r=another,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"); err == nil {
-		t.Error("a nonce of another login was accepted")
+func TestPostgresLogin(t *testing.T) {
+	server, cfg := startFakePG(t, nil)
+	server.password = true
+	_, err := pgQuery(context.Background(), cfg, pgQueryArgs{SQL: "SELECT 1"})
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	if err == nil || strings.Contains(err.Error(), "s3cret") || server.leaked {
+		t.Errorf("a password in clear text: %v, sent %v", err, server.leaked)
 	}
 }

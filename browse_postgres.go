@@ -16,8 +16,8 @@
 package main
 
 // The PostgreSQL browser (spec/23-browsers.md): the functions are ported from
-// upstream trustant/trustant, over a small client of the wire protocol
-// (postgres_wire.go) instead of a driver.
+// upstream trustant/trustant. Each call opens one connection of pgx, through
+// pgconn: it gives every value as PostgreSQL prints it.
 //
 // A statement runs in a transaction that is read-only and rolled back unless the
 // user asked to write. The guard needs all of its three parts:
@@ -34,10 +34,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -45,6 +48,8 @@ const (
 	browsePGCell      = 2 << 10
 	browsePGReply     = 512 << 10
 	browsePGTimeoutMS = 15000
+	browsePGDial      = 5 * time.Second
+	browsePGMessage   = 64 << 20 // one row, before its values are cut
 )
 
 type pgColumn struct {
@@ -68,46 +73,100 @@ func (r *pgResult) data() map[string]any {
 	return map[string]any{"columns": columns, "rows": r.rows, "truncated": r.truncated, "command": r.command, "elapsed_ms": r.elapsed.Milliseconds()}
 }
 
+// pgError is an error the server reported.
+type pgError struct{ *pgconn.PgError }
+
+func (e pgError) Error() string { return "PostgreSQL: " + e.Message }
+
+func pgFailure(err error) error {
+	var reported *pgconn.PgError
+	if errors.As(err, &reported) {
+		return pgError{reported}
+	}
+	return err
+}
+
+// dialPG connects and logs in.
+func dialPG(ctx context.Context, address string) (*pgconn.PgConn, error) {
+	invalid := errors.New("the PostgreSQL address of this app is not valid") // without the address: it has the password
+	target, err := url.Parse(address)
+	if err != nil || (target.Scheme != "postgres" && target.Scheme != "postgresql") || target.Hostname() == "" || target.User == nil {
+		return nil, invalid
+	}
+	// The other keys can name files of this machine, or another server.
+	cfg, err := pgconn.ParseConfigWithOptions(address, pgconn.ParseConfigOptions{ConnStringAllowedKeys: []string{
+		"host", "port", "user", "password", "dbname", "sslmode", "channel_binding", "connect_timeout", "application_name",
+	}})
+	if err != nil {
+		return nil, invalid
+	}
+	cfg.RequireAuth = "scram-sha-256,md5,none" // never the password in clear text
+	cfg.ConnectTimeout = browsePGDial
+	cfg.MaxProtocolMessageBodyLen = browsePGMessage
+	cfg.RuntimeParams["application_name"] = "trustant-browser"
+	cfg.RuntimeParams["client_encoding"] = "UTF8"
+	conn, err := pgconn.ConnectConfig(ctx, cfg)
+	return conn, pgFailure(err)
+}
+
+// pgStart sends one statement, with text parameters and text results. The
+// extended protocol refuses a second statement in the same text.
+func pgStart(ctx context.Context, conn *pgconn.PgConn, sql string, args ...string) *pgconn.ResultReader {
+	values := make([][]byte, len(args))
+	for i, arg := range args {
+		values[i] = []byte(arg)
+	}
+	return conn.ExecParams(ctx, sql, values, nil, nil, nil)
+}
+
+func pgExec(ctx context.Context, conn *pgconn.PgConn, sql string, args ...string) (string, error) {
+	tag, err := pgStart(ctx, conn, sql, args...).Close()
+	return tag.String(), pgFailure(err)
+}
+
 // pgRun runs one statement and returns its first rows.
 func pgRun(ctx context.Context, cfg *opsConfig, sql string, write bool, args ...string) (*pgResult, error) {
 	if cfg.Postgres.URL == "" {
 		return nil, errors.New("PostgreSQL is not enabled for this app")
 	}
+	if strings.ContainsRune(sql, 0) {
+		return nil, errors.New("the statement has a zero byte")
+	}
+	if words := strings.Fields(sql); len(words) > 0 && strings.EqualFold(words[0], "COPY") {
+		return nil, errors.New("COPY does not work here") // it would wait for data, or send it outside of rows
+	}
 	conn, err := dialPG(ctx, cfg.Postgres.URL)
 	if err != nil {
 		return nil, err
 	}
-	defer conn.Close()
+	defer conn.Close(ctx) // the server rolls back an open transaction
 
 	begin := "BEGIN READ ONLY"
 	if write {
 		begin = "BEGIN READ WRITE"
 	}
-	if _, err := conn.query(begin, nil, nil); err != nil {
+	if _, err := pgExec(ctx, conn, begin); err != nil {
 		return nil, err
 	}
-	if _, err := conn.query("SELECT set_config('statement_timeout', $1, true)", []string{strconv.Itoa(browsePGTimeoutMS)}, nil); err != nil {
+	if _, err := pgExec(ctx, conn, "SELECT set_config('statement_timeout', $1, true)", strconv.Itoa(browsePGTimeoutMS)); err != nil {
 		return nil, err
 	}
 
 	result, size, cancelled := &pgResult{rows: [][]any{}}, 0, false
 	start := time.Now()
-	fields := []pgField{}
-	command, err := conn.query(sql, args, func(described []pgField, values [][]byte) {
-		fields = described
-		if values == nil {
-			return
-		}
+	reader := pgStart(ctx, conn, sql, args...)
+	for reader.NextRow() {
 		if len(result.rows) >= browsePGRows || size >= browsePGReply {
 			result.truncated = true
 			// The rest of a read is not worth its download. A write goes on to its
 			// end: a cancel would undo it.
-			if !write && !cancelled {
+			if !write {
 				cancelled = true
-				conn.cancel(ctx)
+				_ = conn.CancelRequest(ctx)
 			}
-			return
+			break // Close skips the rows that still arrive
 		}
+		values := reader.Values()
 		row := make([]any, len(values))
 		for i, value := range values {
 			if value == nil {
@@ -125,48 +184,50 @@ func pgRun(ctx context.Context, cfg *opsConfig, sql string, write bool, args ...
 			row[i] = text
 		}
 		result.rows = append(result.rows, row)
-	})
-	if err != nil && !cancelled {
-		return nil, err
 	}
-	result.command, result.elapsed = command, time.Since(start)
+	for _, field := range reader.FieldDescriptions() {
+		result.columns = append(result.columns, pgColumn{Name: field.Name, Type: strconv.FormatUint(uint64(field.DataTypeOID), 10)})
+	}
+	command, err := reader.Close()
+	if err != nil && !cancelled {
+		return nil, pgFailure(err)
+	}
+	result.command, result.elapsed = command.String(), time.Since(start)
 	if write {
-		if answer, err := conn.query("COMMIT", nil, nil); err != nil {
+		if answer, err := pgExec(ctx, conn, "COMMIT"); err != nil {
 			return nil, err
 		} else if answer != "COMMIT" {
 			return nil, errors.New("PostgreSQL rolled the statement back")
 		}
 	}
-	if len(fields) > 0 {
-		result.columns = pgColumnTypes(conn, fields)
+	if len(result.columns) > 0 {
+		pgTypeNames(ctx, conn, result.columns)
 	}
 	return result, nil
 }
 
-// pgColumnTypes names the types of the columns: the protocol gives their numbers.
-func pgColumnTypes(conn *pgConn, fields []pgField) []pgColumn {
-	columns, wanted := make([]pgColumn, len(fields)), make([]string, len(fields))
-	for i, field := range fields {
-		wanted[i] = strconv.FormatUint(uint64(field.oid), 10)
-		columns[i] = pgColumn{Name: field.name, Type: wanted[i]}
+// pgTypeNames names the types of the columns: the protocol gives their numbers.
+func pgTypeNames(ctx context.Context, conn *pgconn.PgConn, columns []pgColumn) {
+	// After a cancelled read the transaction has failed and refuses queries.
+	if _, err := pgExec(ctx, conn, "ROLLBACK"); err != nil {
+		return
+	}
+	wanted := make([]string, len(columns))
+	for i, column := range columns {
+		wanted[i] = column.Type
 	}
 	names := map[string]string{}
-	// After a cancelled read the transaction has failed and refuses queries.
-	if _, err := conn.query("ROLLBACK", nil, nil); err != nil {
-		return columns
+	types := pgStart(ctx, conn, "SELECT oid::text, typname FROM pg_catalog.pg_type WHERE oid = ANY ($1::oid[])", "{"+strings.Join(wanted, ",")+"}").Read()
+	for _, row := range types.Rows {
+		if len(row) == 2 {
+			names[string(row[0])] = string(row[1])
+		}
 	}
-	_, _ = conn.query("SELECT oid::text, typname FROM pg_catalog.pg_type WHERE oid = ANY ($1::oid[])",
-		[]string{"{" + strings.Join(wanted, ",") + "}"}, func(_ []pgField, values [][]byte) {
-			if len(values) == 2 {
-				names[string(values[0])] = string(values[1])
-			}
-		})
 	for i := range columns {
-		if name := names[wanted[i]]; name != "" {
+		if name := names[columns[i].Type]; name != "" {
 			columns[i].Type = name
 		}
 	}
-	return columns
 }
 
 func pgIdentifier(name string) (string, error) {
@@ -274,8 +335,8 @@ func pgQuery(ctx context.Context, cfg *opsConfig, in pgQueryArgs) (map[string]an
 		return nil, errors.New("write an SQL statement first")
 	}
 	result, err := pgRun(ctx, cfg, in.SQL, in.Write)
-	var refused *pgError
-	if errors.As(err, &refused) && refused.code == "25006" { // read_only_sql_transaction
+	var refused pgError
+	if errors.As(err, &refused) && refused.Code == "25006" { // read_only_sql_transaction
 		return nil, fmt.Errorf("%w: turn on Allow writes to change data", err)
 	}
 	if err != nil {

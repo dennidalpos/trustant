@@ -17,9 +17,8 @@ flowchart LR
     F --> S["services of the app"]
 ```
 
-Implemented by `browse.go` (services, functions, routes), `browse_postgres.go` with
-`postgres_wire.go`, `browse_redis.go`, `browse_milvus.go`, `browse_s3.go` and
-`web/js/viewhost.js`. The view of the MCP server is in
+Implemented by `browse.go` (services, functions, routes), `browse_postgres.go`,
+`browse_redis.go`, `browse_milvus.go`, `browse_s3.go` and `web/js/viewhost.js`. The view of the MCP server is in
 [22-mcpserver.md](22-mcpserver.md#the-workbench).
 
 ## Services of the app
@@ -59,9 +58,14 @@ column; columns; one SQL statement at a time.
   not limit what the app's database user can do.
 - Limits: 15 seconds, 500 rows, 2 KB per value, 512 KB per answer. A read that
   passes them is cancelled in the database, a write is never.
-- `postgres_wire.go` speaks the protocol itself, without a driver: SCRAM-SHA-256
-  login, or none when the server asks for none, and TLS when the address asks for it
-  with `sslmode`. A server that wants MD5 or a clear-text password is refused.
+- The driver is [pgx](https://github.com/jackc/pgx), only its `pgconn` package: one
+  connection for each call, no pool. Login is SCRAM-SHA-256, MD5 or none; a server
+  that wants the password in clear text is refused. `sslmode` works as in libpq:
+  without it TLS is used when the server has it.
+- The address of the app may only name the server, the login, the database and the
+  `sslmode`, `channel_binding`, `connect_timeout` and `application_name` options:
+  others, such as `servicefile`, can read files of the machine and are refused.
+- `COPY` is refused: its data does not come as rows.
 
 ## Redis
 
