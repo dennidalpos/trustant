@@ -34,6 +34,15 @@ ok()   { echo -e "${GREEN}✓ $1${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail() { echo -e "${RED}✗ $1${NC}"; exit 1; }
 
+# A command that ends the script through set -e may print nothing: name the
+# place. The command itself is left out, because it could be a line of .env.
+# -E covers functions; a subshell is skipped, the command that ran it reports.
+unexpected_stop() {
+  (( BASH_SUBSHELL )) || echo -e "${RED}✗ setup.sh stopped unexpectedly at line $3 of ${2##*/} (exit $1)${NC}"
+}
+set -E
+trap 'unexpected_stop "$?" "${BASH_SOURCE[0]:-$0}" "$LINENO"' ERR
+
 cd "$(dirname "$0")"
 # shellcheck source=scripts/apt.sh
 source ./scripts/apt.sh
@@ -241,7 +250,9 @@ UV_INSTALLER_SHA256="dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf
 # bare `command -v uv`, so a version bump never reached existing machines.
 # ~/.local/bin comes first on PATH (step 6); the ops copy is left alone.
 UV_LOCAL="$HOME/.local/bin/uv"
-UV_LOCAL_VERSION="$("$UV_LOCAL" --version 2>/dev/null | awk '{print $2}')"
+# `|| true`: on a new machine the file does not exist yet, which must lead to the
+# install below instead of ending setup.sh through set -e and pipefail.
+UV_LOCAL_VERSION="$("$UV_LOCAL" --version 2>/dev/null | awk '{print $2}' || true)"
 if [[ "$UV_LOCAL_VERSION" != "$UV_VERSION" ]]; then
   warn "installing uv ${UV_VERSION} for the local user (found: ${UV_LOCAL_VERSION:-none})..."
   uv_installer=$(curl -fsSL --proto '=https' --proto-redir '=https' "https://astral.sh/uv/${UV_VERSION}/install.sh") \
@@ -616,7 +627,7 @@ MILVUS_CLI_VERSION="1.2.1"
 UV_BIN="$(command -v uv)"
 MILVUS_CLI_INSTALLED_VERSION="$(
   sudo env UV_TOOL_DIR=/opt/uv/tools "$UV_BIN" tool list 2>/dev/null \
-    | awk '$1 == "milvus-cli" { sub(/^v/, "", $2); print $2; exit }'
+    | awk '$1 == "milvus-cli" { sub(/^v/, "", $2); print $2; exit }' || true
 )"
 if [[ "$MILVUS_CLI_INSTALLED_VERSION" != "$MILVUS_CLI_VERSION" ]] ||
    [[ ! -x /usr/local/bin/milvus_cli ]]; then

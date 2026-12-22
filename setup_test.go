@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -1199,16 +1200,74 @@ func TestStartScriptPrunesStaleHostPortChainsBeforeWaitingForOpenWhisk(t *testin
 	}
 }
 
-// A missing `ops -info` key or route must reach the message that explains it,
+// A missing `ops -info` key, route or tool list must reach the message that explains it,
 // not end setup.sh silently through set -e and pipefail.
 func TestSetupProbesSurviveMissingValues(t *testing.T) {
 	value := scriptBlock(t, "setup.sh", "ops_info_value() {", "OPS_SOURCE_ACTUAL=")
 	route := scriptBlock(t, "setup.sh", "    whisk_node_ip=", "    if [[ -n \"$whisk_node_ip\" ]]")
+	milvus := scriptBlock(t, "setup.sh", "MILVUS_CLI_INSTALLED_VERSION=", "if [[ \"$MILVUS_CLI_INSTALLED_VERSION\"")
 	out, err := runStartupFixture(t, "OPS_INFO=''\n"+value+"actual=$(ops_info_value OPS_REPO)\necho \"repo=[$actual]\"\n"+
 		"OPS_INFO='OPS_REPO: https://example.com/x'\necho \"repo=[$(ops_info_value OPS_REPO)]\"\n"+
-		"ip() { return 2; }\n"+route+"echo \"ip=[$whisk_node_ip]\"\n")
-	if want := "repo=[]\nrepo=[https://example.com/x]\nip=[]\n"; err != nil || out != want {
+		"ip() { return 2; }\n"+route+"echo \"ip=[$whisk_node_ip]\"\n"+
+		"UV_BIN=uv\nsudo() { return 1; }\n"+milvus+"echo \"milvus=[$MILVUS_CLI_INSTALLED_VERSION]\"\n")
+	if want := "repo=[]\nrepo=[https://example.com/x]\nip=[]\nmilvus=[]\n"; err != nil || out != want {
 		t.Fatalf("got %q (%v), want %q", out, err, want)
+	}
+}
+
+// The uv step on a new machine, where ~/.local/bin/uv does not exist yet, with
+// an older uv there, and with the pinned one.
+func TestSetupInstallsPinnedUV(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs POSIX file modes")
+	}
+	step := scriptBlock(t, "setup.sh", "UV_LOCAL=\"$HOME/.local/bin/uv\"", "# --- 4.")
+	for _, tc := range []struct{ name, installed, want string }{
+		{"missing", "", "installing uv 9.9.9 for the local user (found: none)...\ndownload\nuv 9.9.9 is available\n"},
+		{"older", "1.0.0", "installing uv 9.9.9 for the local user (found: 1.0.0)...\ndownload\nuv 9.9.9 is available\n"},
+		{"pinned", "9.9.9", "uv 9.9.9 is available\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("FIXTURE_INSTALLED", tc.installed)
+			out, err := runStartupFixture(t, `
+ok() { echo "$1"; }
+warn() { echo "$1"; }
+fail() { echo "FAIL $1"; exit 1; }
+add_to_path() { export PATH="$1:$PATH"; }
+write_uv() { printf 'mkdir -p "$HOME/.local/bin"\nprintf "#!/bin/sh\\necho uv %s\\n" > "$HOME/.local/bin/uv"\nchmod +x "$HOME/.local/bin/uv"\n' "$1"; }
+UV_VERSION=9.9.9
+UV_INSTALLER_SHA256=$(write_uv "$UV_VERSION" | sha256sum | cut -d' ' -f1)
+curl() { echo download >&2; write_uv "$UV_VERSION"; }
+if [[ -n "$FIXTURE_INSTALLED" ]]; then write_uv "$FIXTURE_INSTALLED" | sh; fi
+`+step)
+			if err != nil || out != tc.want {
+				t.Fatalf("got %q (%v), want %q", out, err, tc.want)
+			}
+		})
+	}
+}
+
+// A command that ends setup.sh through set -e names the place; a failure that is
+// handled, or already explained by fail, adds nothing.
+func TestSetupNamesTheLineOfAnUnexpectedStop(t *testing.T) {
+	handler := scriptBlock(t, "setup.sh", "fail() {", "\ncd \"$(dirname")
+	for _, tc := range []struct {
+		name, script, want string
+	}{
+		{"substitution", "value=\"$(exit 127 | cat)\"\n", "stopped unexpectedly at line LINE of bash (exit 127)"},
+		{"function", "step() { (exit 3); echo unreachable; }\nstep\n", "stopped unexpectedly at line LINE of main (exit 3)"},
+		{"fail", "fail explained\n", "explained"},
+		{"handled", "value=\"$(exit 4)\" || true\nif (exit 5); then :; fi\nvalue=\"$(false; echo fine)\"\necho \"$value\"\n", "fine"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := "RED='' NC=''\n" + handler + "\n"
+			out, err := runStartupFixture(t, prefix+tc.script)
+			want := strings.Replace(tc.want, "LINE", strconv.Itoa(strings.Count(prefix, "\n")+1), 1)
+			if (err == nil) != (tc.name == "handled") || !strings.Contains(out, want) || strings.Count(out, "\n") != 1 {
+				t.Fatalf("got %q (%v), want one line with %q", out, err, want)
+			}
+		})
 	}
 }
 

@@ -55,7 +55,11 @@ failure mode where `pi`/`claude`/`codex` are installed yet "not found".
 `~/.profile` is read by login shells regardless of interactivity; `~/.bashrc`
 keeps the same ordering for interactive non-login shells.
 
-If a check fails, abort and warn the user.
+If a check fails, abort and warn the user. A command that ends the script
+without a check of its own is reported as `setup.sh stopped unexpectedly at line
+N of FILE (exit CODE)`, without the command, which could be a line of `.env`. A
+probe for something a new machine does not have yet must lead to its
+installation, never end the script.
 
 0. Read from image/Dockerfile the variables in the format
 
@@ -139,7 +143,7 @@ Only `~/.local/bin/uv` is checked: `ops` ships an older uv of its own in
 `~/.ops/linux-<arch>/bin` (`oplugins/prereq.yml`), which stays untouched, and
 any uv on PATH would otherwise hide a version bump. `~/.local/bin` is then put
 first on PATH, and setup fails unless the uv found on PATH reports the pinned
-version.
+version. On a new machine the file does not exist: that is the normal case.
 
 4. if g is not in the path, install it — even when another `go` (apt,
 /usr/local/go) is already on the path; g's toolchain is prepended so it wins:
