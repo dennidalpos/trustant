@@ -93,7 +93,7 @@ npm run test:tutorial
 npm run lint
 ```
 
-CI ([tests.yml](.github/workflows/tests.yml)) runs the same checks plus `gofmt`, the Ollama, TruACP, Pi ACP, React MCP and MCP suites, Biome, Ruff and the legal tooling tests.
+CI ([tests.yml](.github/workflows/tests.yml)) runs the same checks plus `gofmt`, the Ollama, TruACP, Pi ACP, React MCP and MCP suites, the deploy and watcher tests (Bun), Biome, Ruff and the legal tooling tests.
 
 The TruACP suites (`npm test` in `acp/` and `acp/pi-acp/`) also assume POSIX paths. Release tooling is in [spec/build.md](spec/build.md): `build.sh --tag` and `--build` can replace local tags and commit.
 

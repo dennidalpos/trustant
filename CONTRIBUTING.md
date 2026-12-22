@@ -63,9 +63,9 @@ See [spec/8-e2e.md](spec/8-e2e.md).
   in the Ubuntu environment (CI also vets the Windows and macOS targets), in the
   root module and in `cmd/trumcp`, which is a Go module of its own.
 - The CI workflow [tests.yml](.github/workflows/tests.yml) is green: Go, Node
-  (TruACP, Pi ACP, React MCP, MCP, UI helpers), Go analysis (staticcheck,
-  govulncheck) and Lint (Biome, Ruff, legal tooling tests, Hadolint,
-  PSScriptAnalyzer).
+  (TruACP, Pi ACP, React MCP, MCP, UI helpers), Bun (the tests of
+  `oplugins/ide/deploy`), Go analysis (staticcheck, govulncheck) and Lint
+  (Biome, Ruff, legal tooling tests, Hadolint, PSScriptAnalyzer).
 - `./scripts/deps.sh` was rerun if dependencies changed.
 - Specs under [spec/](spec/) are updated when behaviour changes — the spec is
   the source of truth, and is iterated on before the code.

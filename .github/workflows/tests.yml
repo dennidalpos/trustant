@@ -92,6 +92,30 @@ jobs:
     with:
       runner: ubuntu-24.04
 
+  bun:
+    name: Bun
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Bun
+        # The version the product installs (oplugins/prereq.yml): update both
+        # together. Pinned release, verified against its published SHA-256.
+        run: |
+          version=1.3.14
+          sha256=951ee2aee855f08595aeec6225226a298d3fea83a3dcd6465c09cbccdf7e848f
+          curl -fsSL -o "$RUNNER_TEMP/bun.zip" "https://github.com/oven-sh/bun/releases/download/bun-v${version}/bun-linux-x64.zip"
+          echo "${sha256}  $RUNNER_TEMP/bun.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+      - name: Test the deploy and watcher scripts
+        working-directory: oplugins/ide/deploy
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun test
+
   lint:
     name: Lint
     runs-on: ubuntu-24.04

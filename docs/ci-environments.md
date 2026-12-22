@@ -7,6 +7,7 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
 | Go analysis | `ubuntu-24.04` | Staticcheck 0.8.2 on the root package for Linux, Windows and macOS (exceptions in `staticcheck.conf`) and govulncheck 1.10.0 |
 | Node ([`node.yml`](../.github/workflows/node.yml)) | `ubuntu-24.04`; on `macos-15` only on demand, in the Environments workflow below | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
+| Bun | `ubuntu-24.04` | The deploy and development watcher tests in `oplugins/ide/deploy`, with Bun 1.3.14 (the version in `oplugins/prereq.yml`; checksum verified) and the packages of its frozen `bun.lock` |
 | Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.15.1 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 
 Not in CI: `python legal/upstream_compare.py --check` (it needs the `upstream` remote); run it locally. ShellCheck runs only in the Environments workflow below and in `npm run lint`.
