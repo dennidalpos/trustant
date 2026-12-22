@@ -581,6 +581,7 @@ cffi                  2.1.1        MIT-0                                        
 charset-normalizer    3.5.1        MIT                                                 https://pypi.org/project/charset-normalizer
 click                 8.5.0        BSD-3-Clause                                        https://pypi.org/project/click
 cloudpickle           3.1.2        BSD-3-Clause                                        https://pypi.org/project/cloudpickle
+cryptography          51.0.1       Apache-2.0 OR BSD-3-Clause                          https://pypi.org/project/cryptography
 defusedxml            0.7.1        PSF-2.0                                             https://pypi.org/project/defusedxml
 distro                1.9.0        Apache-2.0                                          https://pypi.org/project/distro
 feedparser            6.0.14       BSD-2-Clause                                        https://pypi.org/project/feedparser
@@ -614,6 +615,7 @@ nltk                  3.10.4       Apache-2.0                                   
 numpy                 2.5.3        BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0  https://pypi.org/project/numpy
 ollama                0.6.2        MIT                                                 https://pypi.org/project/ollama
 openai                3.15.0       Apache-2.0                                          https://pypi.org/project/openai
+oracledb              26.2.0       UPL-1.0 OR Apache-2.0                               https://pypi.org/project/oracledb
 orjson                3.12.0       MPL-2.0 AND (Apache-2.0 OR MIT)                     https://pypi.org/project/orjson
 ormsgpack             1.12.2       Apache-2.0 OR MIT                                   https://pypi.org/project/ormsgpack
 packaging             26.3         Apache-2.0 OR BSD-2-Clause                          https://pypi.org/project/packaging
@@ -628,9 +630,12 @@ pycryptodome          3.23.0       BSD-2-Clause AND LicenseRef-Public-Domain    
 pydantic              2.13.5       MIT                                                 https://pypi.org/project/pydantic
 pydantic-core         2.46.5       MIT                                                 https://pypi.org/project/pydantic-core
 pymilvus              3.0.2        Apache-2.0                                          https://pypi.org/project/pymilvus
+pymysql               1.2.4        MIT                                                 https://pypi.org/project/pymysql
+pyopenssl             26.5.1       Apache-2.0                                          https://pypi.org/project/pyopenssl
 pyparsing             3.3.2        MIT                                                 https://pypi.org/project/pyparsing
 python-dateutil       2.9.0.post0  Apache-2.0 AND BSD-3-Clause                         https://pypi.org/project/python-dateutil
 python-dotenv         1.2.3        BSD-3-Clause                                        https://pypi.org/project/python-dotenv
+python-tds            1.17.1       MIT                                                 https://pypi.org/project/python-tds
 pyyaml                6.0.3        MIT                                                 https://pypi.org/project/pyyaml
 redis                 8.1.0        MIT                                                 https://pypi.org/project/redis
 regex                 2026.9.10    Apache-2.0 AND CNRI-Python                          https://pypi.org/project/regex

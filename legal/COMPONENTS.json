@@ -4240,7 +4240,7 @@
       "version": "2.15.0",
       "license": "Apache-2.0",
       "homepage": "https://www.npmjs.com/package/@agentclientprotocol/sdk",
-      "source": "path:acp/pi-acp/node_modules/@agentclientprotocol/sdk",
+      "source": "npm:@agentclientprotocol/sdk@2.15.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4256,7 +4256,7 @@
       "version": "4.6.7",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/zod",
-      "source": "path:acp/pi-acp/node_modules/zod",
+      "source": "npm:zod@4.6.7",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4272,7 +4272,7 @@
       "version": "2.1.13",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/@hono/node-server",
-      "source": "path:react-mcp/node_modules/@hono/node-server",
+      "source": "npm:@hono/node-server@2.1.13",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4288,7 +4288,7 @@
       "version": "1.32.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
-      "source": "path:react-mcp/node_modules/@modelcontextprotocol/sdk",
+      "source": "npm:@modelcontextprotocol/sdk@1.32.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4304,7 +4304,7 @@
       "version": "2.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/accepts",
-      "source": "path:react-mcp/node_modules/accepts",
+      "source": "npm:accepts@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4320,7 +4320,7 @@
       "version": "8.20.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ajv",
-      "source": "path:react-mcp/node_modules/ajv",
+      "source": "npm:ajv@8.20.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4336,7 +4336,7 @@
       "version": "3.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ajv-formats",
-      "source": "path:react-mcp/node_modules/ajv-formats",
+      "source": "npm:ajv-formats@3.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4352,7 +4352,7 @@
       "version": "2.4.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/body-parser",
-      "source": "path:react-mcp/node_modules/body-parser",
+      "source": "npm:body-parser@2.4.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4368,7 +4368,7 @@
       "version": "3.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/bytes",
-      "source": "path:react-mcp/node_modules/bytes",
+      "source": "npm:bytes@3.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4384,7 +4384,7 @@
       "version": "1.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/call-bind-apply-helpers",
-      "source": "path:react-mcp/node_modules/call-bind-apply-helpers",
+      "source": "npm:call-bind-apply-helpers@1.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4400,7 +4400,7 @@
       "version": "1.0.4",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/call-bound",
-      "source": "path:react-mcp/node_modules/call-bound",
+      "source": "npm:call-bound@1.0.4",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4416,7 +4416,7 @@
       "version": "2.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/content-disposition",
-      "source": "path:react-mcp/node_modules/content-disposition",
+      "source": "npm:content-disposition@2.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4432,7 +4432,7 @@
       "version": "1.0.5",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/content-type",
-      "source": "path:react-mcp/node_modules/content-type",
+      "source": "npm:content-type@1.0.5",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4448,7 +4448,7 @@
       "version": "2.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/content-type",
-      "source": "path:react-mcp/node_modules/type-is/node_modules/content-type",
+      "source": "npm:content-type@2.1.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4464,7 +4464,7 @@
       "version": "0.7.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cookie",
-      "source": "path:react-mcp/node_modules/cookie",
+      "source": "npm:cookie@0.7.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4480,7 +4480,7 @@
       "version": "1.2.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cookie-signature",
-      "source": "path:react-mcp/node_modules/cookie-signature",
+      "source": "npm:cookie-signature@1.2.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4496,7 +4496,7 @@
       "version": "2.8.6",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cors",
-      "source": "path:react-mcp/node_modules/cors",
+      "source": "npm:cors@2.8.6",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4512,7 +4512,7 @@
       "version": "7.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/cross-spawn",
-      "source": "path:react-mcp/node_modules/cross-spawn",
+      "source": "npm:cross-spawn@7.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4528,7 +4528,7 @@
       "version": "4.4.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/debug",
-      "source": "path:react-mcp/node_modules/debug",
+      "source": "npm:debug@4.4.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4544,7 +4544,7 @@
       "version": "2.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/depd",
-      "source": "path:react-mcp/node_modules/depd",
+      "source": "npm:depd@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4560,7 +4560,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/dunder-proto",
-      "source": "path:react-mcp/node_modules/dunder-proto",
+      "source": "npm:dunder-proto@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4576,7 +4576,7 @@
       "version": "1.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ee-first",
-      "source": "path:react-mcp/node_modules/ee-first",
+      "source": "npm:ee-first@1.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4592,7 +4592,7 @@
       "version": "2.0.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/encodeurl",
-      "source": "path:react-mcp/node_modules/encodeurl",
+      "source": "npm:encodeurl@2.0.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4608,7 +4608,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/es-define-property",
-      "source": "path:react-mcp/node_modules/es-define-property",
+      "source": "npm:es-define-property@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4624,7 +4624,7 @@
       "version": "1.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/es-errors",
-      "source": "path:react-mcp/node_modules/es-errors",
+      "source": "npm:es-errors@1.3.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4640,7 +4640,7 @@
       "version": "1.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/es-object-atoms",
-      "source": "path:react-mcp/node_modules/es-object-atoms",
+      "source": "npm:es-object-atoms@1.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4656,7 +4656,7 @@
       "version": "1.0.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/escape-html",
-      "source": "path:react-mcp/node_modules/escape-html",
+      "source": "npm:escape-html@1.0.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4672,7 +4672,7 @@
       "version": "1.8.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/etag",
-      "source": "path:react-mcp/node_modules/etag",
+      "source": "npm:etag@1.8.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4688,7 +4688,7 @@
       "version": "3.0.7",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/eventsource",
-      "source": "path:react-mcp/node_modules/eventsource",
+      "source": "npm:eventsource@3.0.7",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4704,7 +4704,7 @@
       "version": "3.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/eventsource-parser",
-      "source": "path:react-mcp/node_modules/eventsource-parser",
+      "source": "npm:eventsource-parser@3.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4720,7 +4720,7 @@
       "version": "5.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/express",
-      "source": "path:react-mcp/node_modules/express",
+      "source": "npm:express@5.3.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4736,7 +4736,7 @@
       "version": "8.7.6",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/express-rate-limit",
-      "source": "path:react-mcp/node_modules/express-rate-limit",
+      "source": "npm:express-rate-limit@8.7.6",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4752,7 +4752,7 @@
       "version": "3.1.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/fast-deep-equal",
-      "source": "path:react-mcp/node_modules/fast-deep-equal",
+      "source": "npm:fast-deep-equal@3.1.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4768,7 +4768,7 @@
       "version": "3.1.9",
       "license": "BSD-3-Clause",
       "homepage": "https://www.npmjs.com/package/fast-uri",
-      "source": "path:react-mcp/node_modules/fast-uri",
+      "source": "npm:fast-uri@3.1.9",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4784,7 +4784,7 @@
       "version": "2.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/finalhandler",
-      "source": "path:react-mcp/node_modules/finalhandler",
+      "source": "npm:finalhandler@2.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4800,7 +4800,7 @@
       "version": "0.2.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/forwarded",
-      "source": "path:react-mcp/node_modules/forwarded",
+      "source": "npm:forwarded@0.2.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4816,7 +4816,7 @@
       "version": "2.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/fresh",
-      "source": "path:react-mcp/node_modules/fresh",
+      "source": "npm:fresh@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4832,7 +4832,7 @@
       "version": "1.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/function-bind",
-      "source": "path:react-mcp/node_modules/function-bind",
+      "source": "npm:function-bind@1.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4848,7 +4848,7 @@
       "version": "1.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/get-intrinsic",
-      "source": "path:react-mcp/node_modules/get-intrinsic",
+      "source": "npm:get-intrinsic@1.3.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4864,7 +4864,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/get-proto",
-      "source": "path:react-mcp/node_modules/get-proto",
+      "source": "npm:get-proto@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4880,7 +4880,7 @@
       "version": "1.2.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/gopd",
-      "source": "path:react-mcp/node_modules/gopd",
+      "source": "npm:gopd@1.2.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4896,7 +4896,7 @@
       "version": "1.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/has-symbols",
-      "source": "path:react-mcp/node_modules/has-symbols",
+      "source": "npm:has-symbols@1.1.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4912,7 +4912,7 @@
       "version": "2.0.4",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/hasown",
-      "source": "path:react-mcp/node_modules/hasown",
+      "source": "npm:hasown@2.0.4",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4928,7 +4928,7 @@
       "version": "4.13.27",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/hono",
-      "source": "path:react-mcp/node_modules/hono",
+      "source": "npm:hono@4.13.27",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4944,7 +4944,7 @@
       "version": "2.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/http-errors",
-      "source": "path:react-mcp/node_modules/http-errors",
+      "source": "npm:http-errors@2.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4960,7 +4960,7 @@
       "version": "0.7.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/iconv-lite",
-      "source": "path:react-mcp/node_modules/iconv-lite",
+      "source": "npm:iconv-lite@0.7.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4976,7 +4976,7 @@
       "version": "2.0.4",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/inherits",
-      "source": "path:react-mcp/node_modules/inherits",
+      "source": "npm:inherits@2.0.4",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -4992,7 +4992,7 @@
       "version": "10.7.7",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ip-address",
-      "source": "path:react-mcp/node_modules/ip-address",
+      "source": "npm:ip-address@10.7.7",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5008,7 +5008,7 @@
       "version": "1.9.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ipaddr.js",
-      "source": "path:react-mcp/node_modules/ipaddr.js",
+      "source": "npm:ipaddr.js@1.9.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5024,7 +5024,7 @@
       "version": "4.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/is-promise",
-      "source": "path:react-mcp/node_modules/is-promise",
+      "source": "npm:is-promise@4.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5040,7 +5040,7 @@
       "version": "2.0.0",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/isexe",
-      "source": "path:react-mcp/node_modules/isexe",
+      "source": "npm:isexe@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5056,7 +5056,7 @@
       "version": "6.3.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/jose",
-      "source": "path:react-mcp/node_modules/jose",
+      "source": "npm:jose@6.3.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5072,7 +5072,7 @@
       "version": "1.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/json-schema-traverse",
-      "source": "path:react-mcp/node_modules/json-schema-traverse",
+      "source": "npm:json-schema-traverse@1.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5088,7 +5088,7 @@
       "version": "8.0.2",
       "license": "BSD-2-Clause",
       "homepage": "https://www.npmjs.com/package/json-schema-typed",
-      "source": "path:react-mcp/node_modules/json-schema-typed",
+      "source": "npm:json-schema-typed@8.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5104,7 +5104,7 @@
       "version": "1.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/math-intrinsics",
-      "source": "path:react-mcp/node_modules/math-intrinsics",
+      "source": "npm:math-intrinsics@1.1.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5120,7 +5120,7 @@
       "version": "1.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/media-typer",
-      "source": "path:react-mcp/node_modules/media-typer",
+      "source": "npm:media-typer@1.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5136,7 +5136,7 @@
       "version": "2.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/merge-descriptors",
-      "source": "path:react-mcp/node_modules/merge-descriptors",
+      "source": "npm:merge-descriptors@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5152,7 +5152,7 @@
       "version": "1.54.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/mime-db",
-      "source": "path:react-mcp/node_modules/mime-db",
+      "source": "npm:mime-db@1.54.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5168,7 +5168,7 @@
       "version": "3.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/mime-types",
-      "source": "path:react-mcp/node_modules/mime-types",
+      "source": "npm:mime-types@3.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5184,7 +5184,7 @@
       "version": "2.1.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/ms",
-      "source": "path:react-mcp/node_modules/ms",
+      "source": "npm:ms@2.1.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5200,7 +5200,7 @@
       "version": "1.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/negotiator",
-      "source": "path:react-mcp/node_modules/negotiator",
+      "source": "npm:negotiator@1.1.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5216,7 +5216,7 @@
       "version": "4.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/object-assign",
-      "source": "path:react-mcp/node_modules/object-assign",
+      "source": "npm:object-assign@4.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5232,7 +5232,7 @@
       "version": "1.14.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/object-inspect",
-      "source": "path:react-mcp/node_modules/object-inspect",
+      "source": "npm:object-inspect@1.14.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5248,7 +5248,7 @@
       "version": "2.4.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/on-finished",
-      "source": "path:react-mcp/node_modules/on-finished",
+      "source": "npm:on-finished@2.4.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5264,7 +5264,7 @@
       "version": "1.4.0",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/once",
-      "source": "path:react-mcp/node_modules/once",
+      "source": "npm:once@1.4.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5280,7 +5280,7 @@
       "version": "1.3.3",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/parseurl",
-      "source": "path:react-mcp/node_modules/parseurl",
+      "source": "npm:parseurl@1.3.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5296,7 +5296,7 @@
       "version": "3.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/path-key",
-      "source": "path:react-mcp/node_modules/path-key",
+      "source": "npm:path-key@3.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5312,7 +5312,7 @@
       "version": "8.4.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/path-to-regexp",
-      "source": "path:react-mcp/node_modules/path-to-regexp",
+      "source": "npm:path-to-regexp@8.4.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5328,7 +5328,7 @@
       "version": "5.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/pkce-challenge",
-      "source": "path:react-mcp/node_modules/pkce-challenge",
+      "source": "npm:pkce-challenge@5.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5344,7 +5344,7 @@
       "version": "2.0.8",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/proxy-addr",
-      "source": "path:react-mcp/node_modules/proxy-addr",
+      "source": "npm:proxy-addr@2.0.8",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5360,7 +5360,7 @@
       "version": "6.17.2",
       "license": "BSD-3-Clause",
       "homepage": "https://www.npmjs.com/package/qs",
-      "source": "path:react-mcp/node_modules/qs",
+      "source": "npm:qs@6.17.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5376,7 +5376,7 @@
       "version": "1.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/range-parser",
-      "source": "path:react-mcp/node_modules/range-parser",
+      "source": "npm:range-parser@1.3.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5392,7 +5392,7 @@
       "version": "3.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/raw-body",
-      "source": "path:react-mcp/node_modules/raw-body",
+      "source": "npm:raw-body@3.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5408,7 +5408,7 @@
       "version": "2.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/require-from-string",
-      "source": "path:react-mcp/node_modules/require-from-string",
+      "source": "npm:require-from-string@2.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5424,7 +5424,7 @@
       "version": "2.3.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/router",
-      "source": "path:react-mcp/node_modules/router",
+      "source": "npm:router@2.3.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5440,7 +5440,7 @@
       "version": "2.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/safer-buffer",
-      "source": "path:react-mcp/node_modules/safer-buffer",
+      "source": "npm:safer-buffer@2.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5456,7 +5456,7 @@
       "version": "1.2.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/send",
-      "source": "path:react-mcp/node_modules/send",
+      "source": "npm:send@1.2.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5472,7 +5472,7 @@
       "version": "2.2.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/serve-static",
-      "source": "path:react-mcp/node_modules/serve-static",
+      "source": "npm:serve-static@2.2.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5488,7 +5488,7 @@
       "version": "1.2.0",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/setprototypeof",
-      "source": "path:react-mcp/node_modules/setprototypeof",
+      "source": "npm:setprototypeof@1.2.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5504,7 +5504,7 @@
       "version": "2.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/shebang-command",
-      "source": "path:react-mcp/node_modules/shebang-command",
+      "source": "npm:shebang-command@2.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5520,7 +5520,7 @@
       "version": "3.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/shebang-regex",
-      "source": "path:react-mcp/node_modules/shebang-regex",
+      "source": "npm:shebang-regex@3.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5536,7 +5536,7 @@
       "version": "1.1.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/side-channel",
-      "source": "path:react-mcp/node_modules/side-channel",
+      "source": "npm:side-channel@1.1.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5552,7 +5552,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/side-channel-list",
-      "source": "path:react-mcp/node_modules/side-channel-list",
+      "source": "npm:side-channel-list@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5568,7 +5568,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/side-channel-map",
-      "source": "path:react-mcp/node_modules/side-channel-map",
+      "source": "npm:side-channel-map@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5584,7 +5584,7 @@
       "version": "1.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/side-channel-weakmap",
-      "source": "path:react-mcp/node_modules/side-channel-weakmap",
+      "source": "npm:side-channel-weakmap@1.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5600,7 +5600,7 @@
       "version": "2.0.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/statuses",
-      "source": "path:react-mcp/node_modules/statuses",
+      "source": "npm:statuses@2.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5616,7 +5616,7 @@
       "version": "1.0.1",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/toidentifier",
-      "source": "path:react-mcp/node_modules/toidentifier",
+      "source": "npm:toidentifier@1.0.1",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5632,7 +5632,7 @@
       "version": "2.1.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/type-is",
-      "source": "path:react-mcp/node_modules/type-is",
+      "source": "npm:type-is@2.1.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5648,7 +5648,7 @@
       "version": "6.0.3",
       "license": "Apache-2.0",
       "homepage": "https://www.npmjs.com/package/typescript",
-      "source": "path:react-mcp/node_modules/typescript",
+      "source": "npm:typescript@6.0.3",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5668,7 +5668,7 @@
       "version": "1.0.0",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/unpipe",
-      "source": "path:react-mcp/node_modules/unpipe",
+      "source": "npm:unpipe@1.0.0",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5684,7 +5684,7 @@
       "version": "1.1.2",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/vary",
-      "source": "path:react-mcp/node_modules/vary",
+      "source": "npm:vary@1.1.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5700,7 +5700,7 @@
       "version": "2.0.2",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/which",
-      "source": "path:react-mcp/node_modules/which",
+      "source": "npm:which@2.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5716,7 +5716,7 @@
       "version": "1.0.2",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/wrappy",
-      "source": "path:react-mcp/node_modules/wrappy",
+      "source": "npm:wrappy@1.0.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5732,7 +5732,7 @@
       "version": "4.6.7",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/zod",
-      "source": "path:react-mcp/node_modules/zod",
+      "source": "npm:zod@4.6.7",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -5748,7 +5748,7 @@
       "version": "3.25.2",
       "license": "ISC",
       "homepage": "https://www.npmjs.com/package/zod-to-json-schema",
-      "source": "path:react-mcp/node_modules/zod-to-json-schema",
+      "source": "npm:zod-to-json-schema@3.25.2",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
       "evidence": [
@@ -6364,6 +6364,22 @@
     },
     {
       "section": "python",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "homepage": "https://pypi.org/project/cryptography",
+      "source": "pypi",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "licenses__LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ]
+    },
+    {
+      "section": "python",
       "name": "defusedxml",
       "version": "0.7.1",
       "license": "PSF-2.0",
@@ -6892,6 +6908,22 @@
     },
     {
       "section": "python",
+      "name": "oracledb",
+      "version": "26.2.0",
+      "license": "UPL-1.0 OR Apache-2.0",
+      "homepage": "https://pypi.org/project/oracledb",
+      "source": "pypi",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "licenses__LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ]
+    },
+    {
+      "section": "python",
       "name": "orjson",
       "version": "3.12.0",
       "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
@@ -7116,6 +7148,38 @@
     },
     {
       "section": "python",
+      "name": "pymysql",
+      "version": "1.2.4",
+      "license": "MIT",
+      "homepage": "https://pypi.org/project/pymysql",
+      "source": "pypi",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "licenses__LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ]
+    },
+    {
+      "section": "python",
+      "name": "pyopenssl",
+      "version": "26.5.1",
+      "license": "Apache-2.0",
+      "homepage": "https://pypi.org/project/pyopenssl",
+      "source": "pypi",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "licenses__LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ]
+    },
+    {
+      "section": "python",
       "name": "pyparsing",
       "version": "3.3.2",
       "license": "MIT",
@@ -7152,6 +7216,22 @@
       "version": "1.2.3",
       "license": "BSD-3-Clause",
       "homepage": "https://pypi.org/project/python-dotenv",
+      "source": "pypi",
+      "status": "license-files-collected",
+      "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",
+      "evidence": [
+        {
+          "file": "licenses__LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ]
+    },
+    {
+      "section": "python",
+      "name": "python-tds",
+      "version": "1.17.1",
+      "license": "MIT",
+      "homepage": "https://pypi.org/project/python-tds",
       "source": "pypi",
       "status": "license-files-collected",
       "obligation": "Review the SPDX expression; preserve applicable license and attribution notices.",

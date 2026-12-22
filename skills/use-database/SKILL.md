@@ -13,7 +13,7 @@ To read an external database in an endpoint, first use the tool `add-database` w
 The user must have set `<ALIAS>_DB_URL` in the Trustant configuration, for example `CRM_DB_URL`. If the tool reports it missing, ask the user to set it and stop. URL formats (percent-encode special characters in the password):
 - `postgresql://user:password@host:5432/database`
 - `mysql://user:password@host:3306/database`
-- `sqlserver://user:password@host:1433/database`
+- `sqlserver://user:password@host:1433/database` (TLS with a verified certificate; only if the user confirms the server has no publicly trusted certificate and is on a trusted network, add `?encrypt=false`)
 - `oracle://user:password@host:1521/service_name`
 - `sqlite:///absolute/path/file.db`
 

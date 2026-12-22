@@ -23,6 +23,8 @@ were modified by the Trustant project:
   `src/index.ts`, `README.md`, `spec.md`: new `action_add_imap` (read-only IMAP
   mailbox) and `action_add_database` (read-only PostgreSQL, MySQL, SQL Server,
   Oracle and SQLite, gated on the runtime drivers) tools (trustable-ai/truchat#2).
+- `requirements.txt`: the MySQL, Oracle and SQL Server drivers of the runtime
+  (trustable-ai/openserverless-runtimes#1); SQL Server uses `python-tds`.
 - `package.json`: a `files` list names what `npm pack` publishes, so the image
   build no longer warns about the `.gitignore` fallback.
 

@@ -135,6 +135,45 @@ test("action_add_database refuses a missing URL, a bad alias and a bad engine", 
   })
 })
 
+test("action_add_database accepts all engines with the vendored runtime drivers", () => {
+  for (const engine of DATABASE_ENGINES) {
+    const driver = DATABASE_DRIVERS[engine]
+    assert.ok(!driver || runtimeLibraries().includes(normalizeRequirement(driver)), engine)
+  }
+})
+
+test("action_add_database encrypts SQL Server connections unless the URL opts out", (t) => {
+  const interpreter = python()
+  if (!interpreter) return t.skip("no Python interpreter")
+  inApp("ERP_DB_URL=x\n", (mainPath) => {
+    actionAddDatabase.handler({ endpoint: "v1/docs", engine: "sqlserver", alias: "erp" })
+    const script = `
+import json, sys, types
+calls = []
+sys.modules["certifi"] = types.SimpleNamespace(where=lambda: "/ca.pem")
+sys.modules["pytds"] = types.SimpleNamespace(connect=lambda **k: calls.append(k))
+scope = {}
+exec(open(sys.argv[1], encoding="utf-8").read(), scope)
+base = "sqlserver://us%40er:p%3Aw@db.example.com"
+for url in (base + "/erp", base + ":1444/erp?encrypt=false"):
+  scope["init_db_erp"]({"ERP_DB_URL": url}, types.SimpleNamespace())
+try:
+  scope["init_db_erp"]({"ERP_DB_URL": base + "/erp?encrypt=maybe"}, types.SimpleNamespace())
+except RuntimeError as e:
+  calls.append(str(e))
+print(json.dumps(calls))
+`
+    const run = spawnSync(interpreter, ["-c", script, mainPath], { encoding: "utf-8" })
+    assert.equal(run.status, 0, run.stderr)
+    const login = { dsn: "db.example.com", user: "us@er", password: "p:w", database: "erp" }
+    assert.deepEqual(JSON.parse(run.stdout), [
+      { ...login, port: 1433, cafile: "/ca.pem" },
+      { ...login, port: 1444, cafile: null },
+      "encrypt in the database URL must be true or false",
+    ])
+  })
+})
+
 test("action_add_database follows the drivers the action runtime ships", () => {
   const env = "ERP_DB_URL=x\n"
   for (const engine of DATABASE_ENGINES) {

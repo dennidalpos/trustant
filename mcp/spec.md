@@ -444,7 +444,7 @@ import its data. The app's own database stays `action-add-postgresql`.
 
 1. The engine's Python driver must be shipped by the action runtime (the
    vendored `requirements.txt`, as for `action-requirements`): `psycopg` for
-   postgresql, `PyMySQL` for mysql, `pymssql` for sqlserver, `oracledb` (thin
+   postgresql, `PyMySQL` for mysql, `python-tds` for sqlserver, `oracledb` (thin
    mode, no Oracle client) for oracle; sqlite uses the standard library. If
    the driver is not shipped, return an MCP error that lists the engines
    supported now and do not modify the endpoint.
@@ -453,6 +453,10 @@ import its data. The app's own database stays `action-add-postgresql`.
    `postgresql://user:password@host:5432/db`, `mysql://user:password@host:3306/db`,
    `sqlserver://user:password@host:1433/db`,
    `oracle://user:password@host:1521/service_name`, `sqlite:///path/file.db`.
+   SQL Server connections use TLS and verify the server certificate against
+   the `certifi` CA bundle, because `python-tds` otherwise sends the password
+   without encryption. `?encrypt=false` at the end of the URL turns TLS off,
+   for a server on a trusted network without a publicly trusted certificate.
 3. Adds in `__main__.py` after "## build-context ##" the
    `#--param <ALIAS>_DB_URL "$<ALIAS>_DB_URL"` line and `init_db_<alias>`,
    appended to `builder`, which checks the URL scheme, connects and sets:
@@ -465,19 +469,12 @@ alias.
 ## runtime drivers
 
 The OpenServerless Python 3.12 runtime (`requirements.txt`, refreshed from
-trustable-ai/openserverless-runtimes) ships `psycopg` but not yet the MySQL,
-SQL Server and Oracle drivers. To enable those engines, add to
-`runtime/python/v3.12/requirements.in` in openserverless-runtimes:
-
-```
-oracledb
-pymssql
-PyMySQL
-```
-
-then rebuild the runtime and refresh the vendored `requirements.txt` here. No
-tool change is needed: the engines are accepted as soon as their drivers are
-listed.
+trustable-ai/openserverless-runtimes) ships `psycopg`, `PyMySQL`, `oracledb`
+and `python-tds` (with `pyOpenSSL` for TLS), so all five engines are accepted.
+`pymssql` is not used because it is LGPL. The last three drivers are in the
+runtime since openserverless-runtimes#1 (2026-12-21, first image tag
+`all_26l21r22-snapshot`): on a cluster with an older runtime image the tool
+accepts the engine but the action fails when it imports the driver.
 
 ## returns
 

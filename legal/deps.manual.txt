@@ -158,6 +158,7 @@ python | cffi | * | MIT-0 | https://pypi.org/project/cffi | pypi
 python | charset-normalizer | * | MIT | https://pypi.org/project/charset-normalizer | pypi
 python | click | * | BSD-3-Clause | https://pypi.org/project/click | pypi
 python | cloudpickle | * | BSD-3-Clause | https://pypi.org/project/cloudpickle | pypi
+python | cryptography | * | Apache-2.0 OR BSD-3-Clause | https://pypi.org/project/cryptography | pypi
 python | defusedxml | * | PSF-2.0 | https://pypi.org/project/defusedxml | pypi
 python | distro | * | Apache-2.0 | https://pypi.org/project/distro | pypi
 python | feedparser | * | BSD-2-Clause | https://pypi.org/project/feedparser | pypi
@@ -191,6 +192,7 @@ python | nltk | * | Apache-2.0 | https://pypi.org/project/nltk | pypi
 python | numpy | * | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://pypi.org/project/numpy | pypi
 python | ollama | * | MIT | https://pypi.org/project/ollama | pypi
 python | openai | * | Apache-2.0 | https://pypi.org/project/openai | pypi
+python | oracledb | * | UPL-1.0 OR Apache-2.0 | https://pypi.org/project/oracledb | pypi
 python | orjson | * | MPL-2.0 AND (Apache-2.0 OR MIT) | https://pypi.org/project/orjson | pypi
 python | ormsgpack | * | Apache-2.0 OR MIT | https://pypi.org/project/ormsgpack | pypi
 python | packaging | * | Apache-2.0 OR BSD-2-Clause | https://pypi.org/project/packaging | pypi
@@ -205,9 +207,12 @@ python | pycryptodome | * | BSD-2-Clause AND LicenseRef-Public-Domain | https://
 python | pydantic | * | MIT | https://pypi.org/project/pydantic | pypi
 python | pydantic-core | * | MIT | https://pypi.org/project/pydantic-core | pypi
 python | pymilvus | * | Apache-2.0 | https://pypi.org/project/pymilvus | pypi
+python | pymysql | * | MIT | https://pypi.org/project/pymysql | pypi
+python | pyopenssl | * | Apache-2.0 | https://pypi.org/project/pyopenssl | pypi
 python | pyparsing | * | MIT | https://pypi.org/project/pyparsing | pypi
 python | python-dateutil | * | Apache-2.0 AND BSD-3-Clause | https://pypi.org/project/python-dateutil | pypi
 python | python-dotenv | * | BSD-3-Clause | https://pypi.org/project/python-dotenv | pypi
+python | python-tds | * | MIT | https://pypi.org/project/python-tds | pypi
 python | pyyaml | * | MIT | https://pypi.org/project/pyyaml | pypi
 python | redis | * | MIT | https://pypi.org/project/redis | pypi
 python | regex | * | Apache-2.0 AND CNRI-Python | https://pypi.org/project/regex | pypi

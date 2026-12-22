@@ -26,14 +26,14 @@ export type DatabaseEngine = (typeof DATABASE_ENGINES)[number]
 
 /**
  * Python driver of each engine. null means the standard library (sqlite3).
- * WHY: actions may only use what the action runtime ships. oracledb, pymssql
- * and PyMySQL are not in the runtime yet (see spec.md), so those engines are
- * refused until the vendored requirements.txt lists them.
+ * WHY: actions may only use what the action runtime ships, so an engine is
+ * refused when the vendored requirements.txt does not list its driver. The
+ * runtime ships python-tds for SQL Server because pymssql is LGPL (see spec.md).
  */
 export const DATABASE_DRIVERS: Record<DatabaseEngine, string | null> = {
   postgresql: "psycopg",
   mysql: "PyMySQL",
-  sqlserver: "pymssql",
+  sqlserver: "python-tds",
   oracle: "oracledb",
   sqlite: null,
 }
@@ -69,11 +69,19 @@ function connectCode(engine: DatabaseEngine): string {
     raise RuntimeError("database URL must start with mysql://")
   conn = pymysql.connect(host=u.hostname, port=u.port or 3306, user=unquote(u.username or ""), password=unquote(u.password or ""), database=unquote(u.path.lstrip("/")) or None, charset="utf8mb4")`
     case "sqlserver":
-      return `  import pymssql
+      // WHY: python-tds sends everything, password included, in clear unless it
+      // gets a CA file, so TLS is on unless the URL turns it off explicitly.
+      return `  import certifi
+  import pytds
+  from urllib.parse import parse_qs
   u = urlsplit(url)
   if u.scheme != "sqlserver":
     raise RuntimeError("database URL must start with sqlserver://")
-  conn = pymssql.connect(server=u.hostname, port=str(u.port or 1433), user=unquote(u.username or ""), password=unquote(u.password or ""), database=unquote(u.path.lstrip("/")))`
+  encrypt = parse_qs(u.query).get("encrypt", ["true"])[-1].lower()
+  if encrypt not in ("true", "false"):
+    raise RuntimeError("encrypt in the database URL must be true or false")
+  cafile = certifi.where() if encrypt == "true" else None
+  conn = pytds.connect(dsn=u.hostname, port=u.port or 1433, user=unquote(u.username or ""), password=unquote(u.password or ""), database=unquote(u.path.lstrip("/")), cafile=cafile)`
     case "oracle":
       return `  import oracledb
   u = urlsplit(url)

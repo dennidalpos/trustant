@@ -72,9 +72,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   and `IMAP_PASSWORD`; `action_add_database` reads an external PostgreSQL,
   MySQL, SQL Server, Oracle or SQLite database from `<ALIAS>_DB_URL`. New
   skills `use-tika`, `use-imap` and `use-database` cover import into
-  PostgreSQL `JSONB` and Milvus BM25 search. MySQL, SQL Server and Oracle stay
-  refused until the action runtime ships `PyMySQL`, `pymssql` and `oracledb`;
-  see `mcp/spec.md`.
+  PostgreSQL `JSONB` and Milvus BM25 search. MySQL, SQL Server and Oracle use
+  `PyMySQL`, `python-tds` and `oracledb` and need a runtime image that ships
+  them (`all_26l21r22-snapshot` or later). SQL Server connections use verified
+  TLS unless the URL ends with `?encrypt=false`; see `mcp/spec.md`.
 - A successful model test in Configure publishes the system's AI endpoint as the
   shared variables `AI_BASE_URL`, `AI_API_KEY` and `AI_CHAT_MODEL` (ported from
   upstream #329). Only an app that declares one of these names receives it, and

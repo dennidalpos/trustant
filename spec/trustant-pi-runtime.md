@@ -200,8 +200,10 @@ Version 2 revalidates the host contract inside Pi and:
 The single source of truth for "what an action may import" is the
 OpenServerless Python 3.12 runtime's
 [requirements.txt](https://raw.githubusercontent.com/trustable-ai/openserverless-runtimes/refs/heads/0.9.0/runtime/python/v3.12/requirements.txt),
-vendored **verbatim** in two places and read at runtime — no library list is
-hardcoded:
+vendored in two identical copies and read at runtime — no library list is
+hardcoded. The copies differ from the runtime only in `pymongo`, left out with its
+`dnspython` dependency because Trustant never uses MongoDB, and in some newer
+pins that resolve Dependabot alerts:
 
 - `acp/extensions/requirements.txt` — installed by `acp/setup.sh` beside
   `trustant-runtime.ts` in `~/.local/lib/truacp/extensions/` (staged by
