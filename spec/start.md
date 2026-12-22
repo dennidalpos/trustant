@@ -323,6 +323,10 @@ port, because S3 Signature Version 4 signs that header. Static pages requested
 through an application hostname still use Traefik and the application's web
 bucket.
 
+The proxy sets no limit on the request body (`client_max_body_size 0`), because the
+deploy of an action sends its whole zip in one request. The limits of OpenWhisk
+apply: see [18-shared.md](18-shared.md).
+
 Reachable from the host at http://<ip>:8080 and http://<host>.<ip>.nip.io:8080.
 Port 8080 is used (not 80) so traefik keeps owning the node's :80 untouched, and
 8080 is outside the package's :80/:443/:6443 firewall DROP. The proxy is
