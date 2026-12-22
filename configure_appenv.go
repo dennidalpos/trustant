@@ -480,6 +480,16 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 		return
 	}
 
+	// A value without a name cannot be stored, and dropping it would lose what
+	// the user typed. The message gives the position of the row, never the value.
+	for i, v := range req.Vars {
+		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
+			writeJSONError(w, http.StatusBadRequest,
+				fmt.Sprintf("Variable %d has a value but no name. Give it a name or remove the row. Nothing was saved.", i+1))
+			return
+		}
+	}
+
 	// Imports are declared in .env.dist, not here: an import row arrives with the
 	// value the pool gave it, and an unresolved one legitimately has none.
 	bindings := readAppEnvDistBindings(name)
@@ -539,7 +549,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 				(imported || isRef(oldProd[v.Name])) && unedited(v.ProdLoaded, v.ProdValue) {
 				v.ProdValue = oldProd[v.Name]
 			}
-			if v.Name == "" {
+			if strings.TrimSpace(v.Name) == "" { // no value either: an empty row
 				continue
 			}
 			if isServiceRuntimeEnvKey(v.Name) {

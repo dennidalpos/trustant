@@ -617,8 +617,19 @@ A row declared in `.env.dist` is exempt: an unresolved import legitimately
 arrives with no value, and the popup is what fills it.
 
 The refusal is **total** — one bad row writes nothing, so a partial save can
-never leave the two files overlapping. Rows with an empty **name** are still
-discarded silently.
+never leave the two files overlapping.
+
+A row with a **value and no name** is refused in the same way: 400 with the
+position of the row ("Variable 6 has a value but no name"), never its value, and
+nothing is saved. `EnvTable.save` checks it before posting, marks each such row
+with a message under its name field and moves the focus to the first one; the
+message goes away when the row gets a name. Clearing the name of an existing
+variable is therefore refused too: **Remove** is how a variable is deleted. Only
+a row with neither a name nor a value is discarded, because it holds nothing.
+
+A save posts the whole table, so `EnvTable` refuses to save, and to add rows,
+until its rows have been loaded: a Commit pressed before the load ends, or after
+it failed, would otherwise erase every variable of the app.
 
 A variable bound to a shared variable stores a `${{NAME}}` **reference** as its
 value (see [19-import.md](19-import.md)). Because the binding *is* the value, it
@@ -1265,6 +1276,8 @@ behavior while restyling.
 - **Add Variable** adds an empty row, **Add from shared** adds names from the
   shared variables. Both change only the in-memory table until **Commit**. There
   is no import from a local `.env` file on this page.
+- **Commit** refuses a row with a value and no name, and reports it next to the
+  row (see [The env editor holds no empty values](#the-env-editor-holds-no-empty-values)).
 
 ### Exact values in `ops`
 

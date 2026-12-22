@@ -140,6 +140,105 @@ test("a failed reload does not let a new row replace the palette", async ({ page
   expect(state.posts).toEqual([]);
 });
 
+// ---- Environment editor
+
+// Opens the variables page over a fake server that stores what it is sent.
+async function openEnv(page, state) {
+  state.posts = [];
+  await open(page, "/appconfig.html?app=demo", async (url, request) => {
+    if (url.pathname !== "/api/appconfig/demo") return null;
+    if (request.method() === "POST") {
+      state.posts.push(request.postDataJSON().vars);
+      return { json: { status: "saved" } };
+    }
+    if (state.loading) await state.loading;
+    if (state.fail) return text(500, "read failed");
+    return { json: { vars: [{ name: "KEEP", dev_value: "k", prod_value: "" }] } };
+  });
+}
+
+test("Commit reports a row with a value and no name, and saves nothing", async ({ page }) => {
+  const state = {};
+  await openEnv(page, state);
+  await expect(page.getByLabel("Variable 1 name")).toHaveValue("KEEP");
+  await page.getByRole("button", { name: "Add Variable" }).click();
+  await page.getByLabel("Variable 2 development value").pressSequentially("s3cret-value");
+  const commit = page.getByRole("button", { name: "Commit" });
+  await commit.click();
+
+  const name = page.getByLabel("Variable 2 name");
+  const rowError = page.locator("#envTableBody tr").nth(1).locator("[data-name-error]");
+  await expect(rowError).toBeVisible();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#envTableBody tr").nth(0).locator("[data-name-error]")).toBeHidden();
+  await expect(page.locator("#pageNotice")).toContainText("Variable 2 has a value but no name");
+  await expect(page.locator("#pageNotice")).not.toContainText("s3cret-value");
+  expect(state.posts).toEqual([]);
+
+  // The typed value is still there; with a name the same Commit saves it. The
+  // name is still being typed when Commit is clicked.
+  await expect(page.getByLabel("Variable 2 development value")).toHaveValue("s3cret-value");
+  await name.pressSequentially("IMAP_HOST");
+  await commit.click();
+  await expect(page.locator("#pageNotice")).toContainText("Configuration saved");
+  await expect(rowError).toBeHidden();
+  expect(state.posts).toHaveLength(1);
+  expect(state.posts[0]).toMatchObject([
+    { name: "KEEP", dev_value: "k" },
+    { name: "IMAP_HOST", dev_value: "s3cret-value" },
+  ]);
+});
+
+test("clearing the name of a variable does not delete it on Commit", async ({ page }) => {
+  const state = {};
+  await openEnv(page, state);
+  await page.getByLabel("Variable 1 name").fill("");
+  await page.getByRole("button", { name: "Commit" }).click();
+  await expect(page.locator("#pageNotice")).toContainText("Variable 1 has a value but no name");
+  expect(state.posts).toEqual([]);
+});
+
+test("nothing is added or committed before the variables are loaded", async ({ page }) => {
+  const { promise, resolve } = deferred();
+  const state = { loading: promise };
+  await openEnv(page, state);
+  await page.getByRole("button", { name: "Commit" }).click();
+  await expect(page.locator("#pageNotice")).toContainText("not loaded");
+  await page.getByRole("button", { name: "Add Variable" }).click();
+  expect(await page.evaluate(() => envTable.vars.length)).toBe(0);
+  resolve();
+  await expect(page.getByLabel("Variable 1 name")).toHaveValue("KEEP");
+  expect(state.posts).toEqual([]);
+});
+
+test("Commit after a failed load does not erase the variables", async ({ page }) => {
+  const state = { fail: true };
+  await openEnv(page, state);
+  await expect(page.locator("#pageNotice")).toContainText("read failed");
+  await page.getByRole("button", { name: "Commit" }).click();
+  await expect(page.locator("#pageNotice")).toContainText("not loaded");
+  expect(state.posts).toEqual([]);
+});
+
+test("the missing-variables dialog reports a row without a name", async ({ page }) => {
+  const posts = [];
+  await open(page, "/applist.html", (url, request) => {
+    if (url.pathname !== "/api/appconfig/suite") return null;
+    if (request.method() === "POST") posts.push(request.postDataJSON());
+    return { json: { vars: [{ name: "KEEP", dev_value: "k", prod_value: "" }] } };
+  });
+  await page.evaluate(() => showMissingEnvModal("suite", false));
+  const dialog = page.locator("#missingEnvModal");
+  await expect(dialog.getByLabel("Variable 1 name")).toHaveValue("KEEP");
+  await dialog.getByRole("button", { name: "Add Variable" }).click();
+  await dialog.getByLabel("Variable 2 production value").fill("s3cret-value");
+  await page.locator("#missingEnvSaveBtn").click();
+  await expect(page.locator("#missingEnvError")).toContainText("Variable 2 has a value but no name");
+  await expect(dialog.locator("[data-name-error]").nth(1)).toBeVisible();
+  expect(posts).toEqual([]);
+});
+
 // ---- Share and Add from shared
 
 test("Export cannot be saved until the current exports are known", async ({ page }) => {

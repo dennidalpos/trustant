@@ -120,6 +120,13 @@
         return !v.readonly && !(v.dev_value || '').trim();
     }
 
+    // A value typed in a row that has no name yet: it cannot be saved, and it
+    // must not be dropped either. A row with neither holds nothing to lose.
+    function isNameless(v) {
+        return !(v.name || '').trim() &&
+            Boolean((v.dev_value || '').trim() || (v.prod_value || '').trim());
+    }
+
     // Records the values as the server knows them. Posted with the row, they tell
     // the server which cells the user edited: the binding of an untouched import
     // is kept even if its shared value changed meanwhile.
@@ -143,9 +150,18 @@
         this.vars = [];
         this.savedSnapshot = '[]';
         this.localEnvKeys = [];
+        // False until the server's rows are here: a save posts the whole table,
+        // so an empty one would erase the variables of the app.
+        this.loaded = false;
+        // Rows the last save refused because they have a value and no name.
+        this.nameErrors = new Set();
     }
 
+    const NOT_LOADED = 'The variables are not loaded yet. Wait for the table, or reload the page.';
+
     EnvTable.prototype.load = async function () {
+        this.loaded = false;
+        this.nameErrors.clear();
         const resp = await fetch(`/api/appconfig/${encodeURIComponent(this.appName)}`);
         if (!resp.ok) {
             throw new Error(await resp.text());
@@ -156,6 +172,7 @@
         this.localEnvKeys = data.localenv_keys || [];
         this.prodHost = data.prod_host || '';
         this.savedSnapshot = JSON.stringify(this.vars);
+        this.loaded = true;
         this.render();
         return data;
     };
@@ -189,7 +206,8 @@
             const nameField = (this.readOnly || v.readonly || v.fixed)
                 ? `<span class="nu-code text-xs">${escapeHtml(v.name)}</span>`
                 : `<input type="text" value="${escapeHtml(v.name)}" onchange="${id}.update(${i}, 'name', this.value)"
-                    aria-label="Variable ${i + 1} name" class="nu-input nu-code w-full px-2 py-1 text-xs">`;
+                    aria-label="Variable ${i + 1} name" class="nu-input nu-code w-full px-2 py-1 text-xs">
+                    <p data-name-error role="alert" class="hidden mt-1 text-xs text-[color:var(--nu-danger)]">Give this variable a name, or remove the row.</p>`;
 
             // An imported variable takes its value from a shared variable another
             // application exports, so it is re-pointed with a pull-down rather
@@ -241,7 +259,24 @@
                     <td class="text-right">${removeBtn}</td>
                 </tr>`;
         }).join('');
+        this.showNameErrors();
         this.onChange(this);
+    };
+
+    // Shows or clears the message next to each row the last save refused. In
+    // place: a render would take the focus from the input being edited.
+    EnvTable.prototype.showNameErrors = function () {
+        this.tbody.querySelectorAll('tr').forEach((tr, i) => {
+            const message = tr.querySelector('[data-name-error]');
+            if (!message) return;
+            const v = this.vars[i];
+            const wrong = this.nameErrors.has(v) && isNameless(v);
+            message.classList.toggle('hidden', !wrong);
+            const input = tr.querySelector('input');
+            input.classList.toggle('border-[color:var(--nu-danger)]', wrong);
+            if (wrong) input.setAttribute('aria-invalid', 'true');
+            else input.removeAttribute('aria-invalid');
+        });
     };
 
     // Inline handlers need a global path back to this instance; hosts register
@@ -264,6 +299,7 @@
             const input = this.tbody.querySelectorAll('tr')[index]?.querySelectorAll('input')[field === 'name' ? 0 : 1];
             if (input) input.classList.toggle('border-[color:var(--nu-danger)]', stillMissing);
         }
+        this.showNameErrors();
         this.onChange(this);
     };
 
@@ -274,6 +310,11 @@
 
     EnvTable.prototype.add = function () {
         if (this.readOnly) return;
+        // The rows about to arrive would replace this one.
+        if (!this.loaded) {
+            pageNotice(NOT_LOADED, 'warning');
+            return;
+        }
         this.vars.push({ name: '', dev_value: '', prod_value: '', readonly: false, fixed: false });
         this.render();
         const inputs = this.tbody.querySelectorAll('input[type="text"]');
@@ -370,6 +411,10 @@
         if (this.readOnly || !Array.isArray(entries) || entries.length === 0) {
             return { added: 0, filled: 0, names: [] };
         }
+        if (!this.loaded) {
+            pageNotice(NOT_LOADED, 'warning');
+            return { added: 0, filled: 0, names: [] };
+        }
         const scope = target === 'production' ? 'production' : 'development';
         const names = [];
         let added = 0;
@@ -415,6 +460,19 @@
         // A read-only table has nothing to save, and posting its rows would
         // rewrite the app's config from a view that was never editable.
         if (this.readOnly) return this.missingNames();
+        if (!this.loaded) throw new Error(NOT_LOADED);
+
+        // Refused as a whole, like a blank variable below, and by the server too.
+        // The message gives the position of the row, never its value.
+        this.nameErrors = new Set(this.vars.filter(isNameless));
+        this.showNameErrors();
+        if (this.nameErrors.size) {
+            const first = this.vars.findIndex(isNameless);
+            this.tbody.querySelectorAll('tr')[first]?.querySelector('input')?.focus();
+            throw new Error(
+                `Variable ${first + 1} has a value but no name. ` +
+                'Give it a name or remove the row. Nothing was saved.');
+        }
 
         // The env editor holds only variables that have a value. A blank one
         // belongs in the Import tab of the Share dialog, where the shared pool

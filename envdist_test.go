@@ -16,7 +16,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"log"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -201,6 +203,60 @@ func TestPostAppConfigRejectsEmptyValue(t *testing.T) {
 	}
 	if _, ok := cfg.Apps["demo"].Development["BLANK"]; ok {
 		t.Fatal("BLANK must not be stored")
+	}
+}
+
+// A row with a value and no name used to be dropped while the page said
+// "Configuration saved". It is refused, whole save included, and neither the
+// answer nor the log repeats the value.
+func TestPostAppConfigRejectsValueWithoutName(t *testing.T) {
+	const secret = "s3cret-value"
+	for label, row := range map[string]EnvVar{
+		"development": {DevValue: secret},
+		"production":  {ProdValue: secret},
+		"spaces":      {Name: "  ", DevValue: secret},
+	} {
+		t.Run(label, func(t *testing.T) {
+			envDistTestApp(t, "demo", map[string]string{"ALPHA": "a"}, nil)
+			var logged bytes.Buffer
+			previous := log.Writer()
+			log.SetOutput(&logged)
+			t.Cleanup(func() { log.SetOutput(previous) })
+
+			body, err := json.Marshal(map[string]interface{}{
+				"vars": []EnvVar{{Name: "ALPHA", DevValue: "changed"}, row},
+			})
+			if err != nil {
+				t.Fatalf("marshal: %s", err)
+			}
+			rec := httptest.NewRecorder()
+			handlePostAppConfig(rec, httptest.NewRequest("POST", "/api/appconfig/demo", strings.NewReader(string(body))), "demo", "")
+			if rec.Code != 400 {
+				t.Fatalf("status = %d, want 400: %s", rec.Code, rec.Body.String())
+			}
+			if !strings.Contains(rec.Body.String(), "Variable 2 has a value but no name") {
+				t.Fatalf("the error must say which row has no name: %s", rec.Body.String())
+			}
+			if strings.Contains(rec.Body.String()+logged.String(), secret) {
+				t.Fatal("the value must not appear in the answer or in the log")
+			}
+			cfg, err := loadWorkspaceConfig()
+			if err != nil {
+				t.Fatalf("load config: %s", err)
+			}
+			if got := cfg.Apps["demo"].Development; len(got) != 1 || got["ALPHA"] != "a" {
+				t.Fatalf("development = %v, want it unchanged", got)
+			}
+		})
+	}
+}
+
+// A row with neither a name nor a value holds nothing to lose.
+func TestPostAppConfigIgnoresEmptyRow(t *testing.T) {
+	envDistTestApp(t, "demo", map[string]string{"ALPHA": "a"}, nil)
+	app := saveAppConfigVars(t, "demo", []EnvVar{{Name: "ALPHA", DevValue: "a2"}, {}})
+	if len(app.Development) != 1 || app.Development["ALPHA"] != "a2" {
+		t.Fatalf("development = %v, want only ALPHA=a2", app.Development)
 	}
 }
 
