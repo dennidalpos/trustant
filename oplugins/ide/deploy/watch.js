@@ -20,6 +20,7 @@
 const SKIPDIR = ["virtualenv", "node_modules", "__pycache__"];
 
 import {watch} from 'chokidar';
+import {existsSync} from 'fs';
 import {resolve} from 'path';
 import {deploy} from './deploy.js';
 import {logs, serve} from './client.js';
@@ -76,6 +77,52 @@ export function shouldDeploy(changeType, src) {
   return !shouldIgnoreFile(src);
 }
 
+// Time to collect the changes that belong together, such as the files of a
+// new action, before their deploy starts.
+const GROUP_DELAY = 300;
+
+// The files changed since the last deploy started, for each action waiting for
+// a deploy or being deployed.
+const changedFiles = new Map();
+
+/**
+ * Deploy the action of `src`, one deploy at a time for each action.
+ *
+ * WHY: every file event used to start its own deploy, so the files of a new
+ * action were packaged twice at once in the same folder, and one of the two
+ * failed with "File exists". A file changed during a deploy is deployed after
+ * it. Different actions still go in parallel.
+ * @param src
+ */
+async function deployInTurn(src) {
+  // An action in a folder is packages/<package>/<action>/..., a single file
+  // is an action by itself.
+  const action = src.split('/').slice(0, 3).join('/');
+  if (changedFiles.has(action)) {
+    changedFiles.get(action).add(src);
+    return;
+  }
+
+  const changed = new Set([src]);
+  changedFiles.set(action, changed);
+  try {
+    while (changed.size > 0) {
+      await new Promise((done) => setTimeout(done, GROUP_DELAY));
+      // Any file of the action deploys it whole; skip those removed meanwhile.
+      const file = [...changed].find((path) => existsSync(path));
+      changed.clear();
+      if (!file) continue;
+      try {
+        await deploy(file);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  } finally {
+    changedFiles.delete(action);
+  }
+}
+
 /**
  * This function will receive fs watcher events and
  * decide if the file should be deployed
@@ -93,7 +140,7 @@ export async function checkAndDeploy(changeType, path) {
   if (!shouldDeploy(changeType, src)) return;
 
   console.log(`(checkAndDeploy -> deploy) > ${changeType} ${path}`);
-  await deploy(src);
+  await deployInTurn(src);
 }
 
 /**

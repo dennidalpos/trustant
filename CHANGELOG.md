@@ -165,6 +165,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   says "Configuration saved": the row is marked, nothing is saved, and the server
   refuses it too. Commit pressed before the variables are loaded, or after the load
   failed, no longer erases them.
+- The watcher of the app in Edit deploys an action once at a time. Before, the
+  two files of a new action started two deploys together and one could fail with
+  "File exists". A file saved during a deploy is deployed after it.
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

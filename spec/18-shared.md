@@ -335,8 +335,14 @@ The `ops ide devel` watcher of the app open in Edit deploys every saved file wit
 that same session, including a file created while it runs (a new action, or the
 first one of a new package; files outside a package and dotfiles beside the
 actions are skipped), and `ops ide clean`, `deploy` and `undeploy` of any app
-terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`). So the
-operations that run `ops` while an app is in Edit take charge of it
+terminate it (they kill the process recorded in `~/.ops/tmp/deploy.pid`).
+
+It runs one deploy at a time for each action: the files saved within 300 ms of
+the first one, such as those of a new action, go in one deploy, and a file saved
+during a deploy is deployed after it. Different actions still go in parallel
+([watch.js](../oplugins/ide/deploy/watch.js)).
+
+The operations that run `ops` while an app is in Edit take charge of the watcher
 (`pausedWatcher` in [launch_watcher.go](../launch_watcher.go)), under the lifecycle lock:
 
 | Operation | Watcher and preview of the app in Edit |
