@@ -197,6 +197,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   its sources (`frontend.published`) apart from the one `app_show` builds
   (`frontend.app_show`). What a deploy writes in the app no longer makes either
   look out of date.
+- The view of `app_show` no longer stops reloading for good when the host loses
+  the answer to one `app_version` call: the call is given up after 10 seconds and
+  a later one tries again. Whether this is why an open view did not reload in
+  Claude Desktop is not proven.
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

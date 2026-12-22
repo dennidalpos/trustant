@@ -174,12 +174,16 @@ root, except `.env*`.
   same host;
 - links open through the agent, routes and forms never leave the frame;
 - every 2 seconds it asks `app_version`, which builds again when the sources
-  changed, and replaces the page.
+  changed, and replaces the page. A host that loses an answer must not stop this:
+  `app_version` is given up after 10 seconds and a later poll asks again, a piece
+  of `app_bundle` after 15 seconds, at most three times. The other calls have no
+  limit of the shim.
 
 Limits: `XMLHttpRequest`, `WebSocket`, cookies and addresses of other sites
 do not work there. A file of `public/` over 2 MB, or named by an address the code
 composes, is missing: `app_show` lists what it left out for size. In Claude Desktop
-the open view did not show a change until `app_show` ran again: see [Tests](#tests).
+the open view did not show a change until `app_show` ran again. A lost answer to
+`app_version` would explain it, but this is not proven: see [Tests](#tests).
 
 ### Publishing
 
@@ -322,14 +326,17 @@ registration can stay: `-c` removes it, or the next plain run when it ends.
 `cmd/trumcp/trumcp_test.go`;
 `scripts/check.sh` and `scripts/check.ps1` run both modules.
 `tests/mcp-views.spec.mjs` and `tests/mcp-workbench.spec.mjs` run the pages in a
-stand-in for an MCP Apps host (`tests/mcp-host.mjs`).
+stand-in for an MCP Apps host (`tests/mcp-host.mjs`). There the view still
+replaces its page after the host never answers one `app_version`.
 
 Tried by hand in a Claude Desktop chat (19.56994.0, Windows, 2026-12-22):
 
 - `app_show` opens the view and the app's calls to its own functions answer;
 - a change made from the chat reached the sources, but the open view did not show
   it: it took another `app_show`. The bridge log has the view's calls, with pauses,
-  so the [live reload](#the-app) ran at least part of the time. The cause is not known;
+  so the [live reload](#the-app) ran at least part of the time. The cause is not known.
+  The shim then waited for `app_version` with no limit; it has one now, and the
+  reload has not been tried again in Claude Desktop;
 - `app_publish` publishes to a second user of the same cluster with the licence
   check off, and reports a function OpenServerless refuses.
 

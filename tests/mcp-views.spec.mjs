@@ -81,6 +81,21 @@ test("the app page replaces itself when Trustant built another one", async ({ pa
   expect(seen.calls.filter((call) => call.name === "app_bundle").length).toBe(pieces);
 });
 
+test("a lost answer to app_version does not stop the live reload", async ({ page }) => {
+  let latest = "v1";
+  let asked = 0;
+  const next = appPage("v2", '<p id="out">second</p>');
+  const { view } = await openView(page, appPage("v1", '<p id="out">first</p>'), {
+    // The host never answers the first call.
+    app_version: () => (asked++ ? { version: latest } : new Promise(() => {})),
+    app_bundle: () => ({ content: [{ type: "text", text: next }], structuredContent: { version: "v2", next: 0 } }),
+  });
+  await expect.poll(() => asked).toBe(1);
+  latest = "v2";
+  // The shim gives the lost call up after 10 seconds, and a later poll asks again.
+  await expect(view.locator("#out")).toHaveText("second");
+});
+
 test("a host that refuses tool calls is explained", async ({ page }) => {
   const { view } = await openView(page, appPage("v1", "<p>app</p>"), {});
   await expect(view.locator("#trustant-banner")).toContainText("cannot reach Trustant from here");

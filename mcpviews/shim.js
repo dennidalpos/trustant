@@ -22,6 +22,8 @@
   const UNSUPPORTED =
     "This view cannot reach Trustant from here: open Trustant from a Chat or Cowork session of Claude Desktop, not the Code tab.";
   const PIECE_MS = 15000;
+  // app_version does not wait for the build, so an answer this late is lost.
+  const VERSION_MS = 10000;
 
   let version = VERSION;
   let unsupported = false;
@@ -94,10 +96,23 @@
   let sequence = 0;
   const send = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
   const notify = (method, params = {}) => send({ method, params });
-  function request(method, params = {}) {
+  // A host may lose an answer. With a limit the call is then given up and
+  // forgotten, so a late answer finds nothing to do.
+  function request(method, params = {}, limit = 0) {
     return new Promise((resolve, reject) => {
       const id = `trustant-${++sequence}`;
-      pending.set(id, { resolve, reject, method });
+      let timer;
+      const settle = (done) => (value) => {
+        clearTimeout(timer);
+        done(value);
+      };
+      pending.set(id, { resolve: settle(resolve), reject: settle(reject), method });
+      if (limit) {
+        timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error("no answer from the host"));
+        }, limit);
+      }
       send({ id, method, params });
     });
   }
@@ -129,10 +144,10 @@
       .filter((item) => item.type === "text")
       .map((item) => item.text)
       .join("\n");
-  async function tool(name, args = {}) {
+  async function tool(name, args = {}, limit = 0) {
     await ready;
     if (unsupported) throw new Error(UNSUPPORTED);
-    const result = await request("tools/call", { name, arguments: args });
+    const result = await request("tools/call", { name, arguments: args }, limit);
     if (result?.isError) throw new Error(text(result) || `${name} failed`);
     return result;
   }
@@ -209,16 +224,10 @@
   // pieces. A piece the host loses is asked again.
   async function piece(offset) {
     for (let left = 2; ; left--) {
-      let timer;
-      const late = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("no answer from the host")), PIECE_MS);
-      });
       try {
-        return await Promise.race([tool("app_bundle", { offset }), late]);
+        return await tool("app_bundle", { offset }, PIECE_MS);
       } catch (error) {
         if (unsupported || left === 0) throw error;
-      } finally {
-        clearTimeout(timer);
       }
     }
   }
@@ -239,7 +248,8 @@
     if (polling || unsupported) return;
     polling = true;
     try {
-      const latest = structured(await tool("app_version")).version;
+      // With no limit one lost answer would leave polling set for good.
+      const latest = structured(await tool("app_version", {}, VERSION_MS)).version;
       if (latest && latest !== version) {
         const page = await loadPage(latest).catch(() => {
           banner("The app changed: ask the agent to run app_show.");
