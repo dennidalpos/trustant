@@ -228,7 +228,7 @@ func loginLaunchedApp(app, workbenchPath string, waiting func(pending bool)) err
 // refuses is the warning, not an error: the app must open to be corrected.
 func deployLaunchedApp(app, workbenchPath string) (warning string, err error) {
 	log.Printf("Running ops ide deploy for %s...", app)
-	output, err := opsIDECommand(workbenchPath, "deploy").CombinedOutput()
+	output, err := deployWholeApp(workbenchPath)
 	if err != nil {
 		log.Printf("ops ide deploy for %s failed: %s, output: %s", app, err, string(output))
 		return "", launchFailuref("ops ide deploy failed: %s", string(output))

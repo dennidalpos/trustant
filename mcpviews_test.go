@@ -158,6 +158,27 @@ func TestAppBundler(t *testing.T) {
 	}
 }
 
+// What a deploy builds is no source, unlike a folder uploaded as it is.
+func TestDeployBuildDir(t *testing.T) {
+	root := t.TempDir()
+	for _, test := range []struct{ manifest, want string }{
+		{`{"openserverless":{"deploy":"npm run build"}}`, "web"},
+		{`{"openserverless":{"deploy":"npm run build","upload":"out/site"}}`, "out/site"},
+		{`{"openserverless":{"devel":"npm run dev"}}`, ""},
+		{`{}`, ""},
+		{`broken`, ""},
+	} {
+		writeTree(t, root, map[string]string{"package.json": test.manifest})
+		want := ""
+		if test.want != "" {
+			want = filepath.Join(root, filepath.FromSlash(test.want))
+		}
+		if got := deployBuildDir(root); got != want {
+			t.Errorf("%s: %q, want %q", test.manifest, got, want)
+		}
+	}
+}
+
 func TestAppBundlerGivesUpBeforeTheAgent(t *testing.T) {
 	root := t.TempDir()
 	changeSource(t, root, "src/main.js", "one")

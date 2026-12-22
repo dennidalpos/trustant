@@ -74,7 +74,7 @@ When the app is open in the web UI its launch already did this work.
 | `apps_catalog` | starters and template applications `app_create` can use |
 | `app_select` | choose the current app; again, to install new npm dependencies |
 | `app_create` | new app from a starter (default `trustable-ai/trureact`) or a template |
-| `app_status` | preparation state, OpenServerless host, functions, build of the frontend, the app's MCP servers, git status |
+| `app_status` | preparation state, OpenServerless host, functions, [frontend](#the-app), the app's MCP servers, git status |
 | `app_show` | build the frontend and show it in the conversation |
 | `app_publish` | open the publish view |
 | `app_workbench` | open the workbench view, on a `tab` if given |
@@ -152,6 +152,20 @@ only changes the output, into `node_modules/.trustant-mcpapp`. Script, styleshee
 and the files of `public/` the page names become one HTML page. It waits 45
 seconds, then says that the build goes on. A build that fails is the error of the
 tool, and the page before stays.
+
+`app_status` tells two pages apart under `frontend`:
+
+- `published` is the page the app serves. `app_save` deploys it, like Commit,
+  Revert, Redeploy and opening the app in the web UI. `changed_since` says whether
+  the sources changed after that deploy began. It is missing while `deployed` says
+  that Trustant has not deployed the page since it started.
+- `app_show` is the page of the view. A save does not build it: `stale` means that
+  the next `app_show` will.
+
+Sources are the files of the app without `packages/`, `node_modules`, the folder
+the deploy builds into (`openserverless.upload` of `package.json`, by default
+`web`, when `openserverless.deploy` is set), and the documents and dot files of the
+root, except `.env*`.
 
 `mcpviews/shim.js`, first in the page, makes it work in the frame:
 

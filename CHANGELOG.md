@@ -179,6 +179,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   interpreter and two of its packages: with one small package the zip goes from
   8.3 MB, refused with HTTP 413, to 80 KB. In development a zip over about 780 KB
   is still refused (`spec/18-shared.md`).
+- `app_status` of the MCP server says whether the page the app serves is behind
+  its sources (`frontend.published`) apart from the one `app_show` builds
+  (`frontend.app_show`). What a deploy writes in the app no longer makes either
+  look out of date.
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

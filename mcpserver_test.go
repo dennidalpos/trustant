@@ -689,6 +689,76 @@ func TestMCPSave(t *testing.T) {
 	isDeployed(true)
 }
 
+// The page the app serves and the one app_show builds are told apart: after a
+// save only the second can be behind (#94).
+func TestMCPStatusOfTheFrontend(t *testing.T) {
+	installFakeOpsSession(t)
+	setupMCP(t)
+	fakeFrontendBuild(t)
+	saved := publishedPages
+	publishedPages = &pagePublisher{pages: map[string]publishedPage{}}
+	t.Cleanup(func() { publishedPages = saved })
+	_, root := makeSavedApp(t, "demoapp")
+	if err := os.Remove(getCurrentFile()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := selectMCPApp("demoapp"); err != nil {
+		t.Fatal(err)
+	}
+	setDevelopmentSession(t, "demoapp")
+	session := connectMCP(t)
+	expect := func(moment string, wantChanged any, wantStale bool) {
+		t.Helper()
+		text, failed := callMCPTool(t, session, "app_status", nil)
+		var status struct {
+			Frontend struct {
+				Published map[string]any `json:"published"`
+				AppShow   map[string]any `json:"app_show"`
+			} `json:"frontend"`
+		}
+		if err := json.Unmarshal([]byte(text), &status); err != nil || failed {
+			t.Fatalf("%s: %v %s", moment, err, text)
+		}
+		if got := status.Frontend.Published["changed_since"]; got != wantChanged {
+			t.Errorf("%s: published changed_since = %v, want %v", moment, got, wantChanged)
+		}
+		if got := status.Frontend.AppShow["stale"]; got != wantStale {
+			t.Errorf("%s: app_show stale = %v, want %v", moment, got, wantStale)
+		}
+	}
+	save := func() {
+		t.Helper()
+		if text, failed := callMCPTool(t, session, "app_save", nil); failed {
+			t.Fatal(text)
+		}
+	}
+	// As the real command, every deploy writes in the app the page it builds and
+	// its record.
+	writeTree(t, root, map[string]string{"package.json": `{"openserverless":{"deploy":"npm run build"}}`})
+	t.Setenv("DEPLOY_HOOK", "sleep 0.05; mkdir -p .ops web && date > .ops/deployment.json && date > web/index.html")
+
+	changeSource(t, root, "src/main.js", "one")
+	expect("before any deploy", nil, true)
+	save()
+	expect("after the save", false, true)
+	if text, failed := callMCPTool(t, session, "app_show", nil); failed {
+		t.Fatal(text)
+	}
+	expect("after app_show", false, false)
+	changeSource(t, root, "packages/v1/hello.py", "x")
+	time.Sleep(20 * time.Millisecond)
+	save()
+	writeTree(t, root, map[string]string{"AGENTS.md": "x", ".mcp.json": "{}"})
+	expect("after the save of a function", false, false)
+	changeSource(t, root, "src/main.js", "two")
+	expect("after a change", true, true)
+	t.Setenv("DEPLOY_HOOK", "exit 1")
+	if text, failed := callMCPTool(t, session, "app_save", nil); !failed {
+		t.Fatal(text)
+	}
+	expect("after a failed deploy", true, true)
+}
+
 func TestMCPPendingChanges(t *testing.T) {
 	isolateSharedWorkspace(t)
 	setupMCP(t)

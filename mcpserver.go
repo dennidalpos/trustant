@@ -364,7 +364,8 @@ type mcpSaveArgs struct {
 
 func registerMCPLifecycleTools(server *mcp.Server) {
 	addMCPTool(server, &mcp.Tool{Name: "app_status", Annotations: mcpReadOnlyTool(),
-		Description: "Status of the current app: init state, OpenServerless host, its functions with their deploy state, the build of its frontend, its MCP servers and git status."},
+		Description: "Status of the current app: init state, OpenServerless host, its functions with their deploy state, its frontend, its MCP servers and git status. " +
+			"In frontend, published is the page the app serves, deployed by app_save, and app_show the one shown in the conversation: stale there only means that app_show would build it again."},
 		func(ctx context.Context, _ mcpNoArgs) (any, error) {
 			state := mcpInit.snapshot()
 			status := map[string]any{"app": state.App, "init": state}
@@ -376,7 +377,7 @@ func registerMCPLifecycleTools(server *mcp.Server) {
 			}
 			status["actions"] = actionStatus(state.App)
 			if root, err := mcpAppRoot(state.App); err == nil {
-				status["frontend"] = bundleStatus(state.App, root)
+				status["frontend"] = frontendStatus(state.App, root)
 			}
 			status["mcp_servers"] = mcpProxies.status()
 			if git, err := callMCPAPI(ctx, http.MethodGet, "/api/git/status/"+state.App, nil); err == nil {

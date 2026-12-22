@@ -522,8 +522,7 @@ func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
 		return fmt.Errorf("ops ide clean failed: %w", cleanErr)
 	}
 
-	deployCmd := opsIDECommand(workbenchPath, "deploy")
-	deployOutput, deployErr := deployCmd.CombinedOutput()
+	deployOutput, deployErr := deployWholeApp(workbenchPath)
 	if output != nil && len(deployOutput) > 0 {
 		fmt.Fprintf(output, "$ ops ide deploy\n%s", string(deployOutput))
 		if !bytes.HasSuffix(deployOutput, []byte("\n")) {
@@ -996,8 +995,11 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 	}
 	deployErr := ""
 	for _, subcommand := range []string{"clean", "deploy"} {
-		cmd := opsIDECommand(workbenchPath, subcommand)
-		output, err := cmd.CombinedOutput()
+		run := deployWholeApp
+		if subcommand == "clean" {
+			run = func(root string) ([]byte, error) { return opsIDECommand(root, "clean").CombinedOutput() }
+		}
+		output, err := run(workbenchPath)
 		if err != nil {
 			log.Printf("ops ide %s failed: %s, output: %s", subcommand, err, string(output))
 			deployErr = fmt.Sprintf("ops ide %s failed: %s", subcommand, output)
@@ -1139,7 +1141,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 			if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
 				log.Printf("Warning: deploy after revert skipped: %s", loginErr)
 				deployErr = loginErr.Error()
-			} else if opsDeployOutput, opsDeployErr := opsIDECommand(workbenchPath, "deploy").CombinedOutput(); opsDeployErr != nil {
+			} else if opsDeployOutput, opsDeployErr := deployWholeApp(workbenchPath); opsDeployErr != nil {
 				log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
 				deployErr = fmt.Sprintf("ops ide deploy failed: %s", opsDeployOutput)
 			} else {

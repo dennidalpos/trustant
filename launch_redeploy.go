@@ -157,8 +157,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 		return
 	}
 	log.Printf("Redeploy: running ops ide deploy for %s...", req.Name)
-	deployCmd := opsIDECommand(workbenchPath, "deploy")
-	deployOutput, err := deployCmd.CombinedOutput()
+	deployOutput, err := deployWholeApp(workbenchPath)
 	if err != nil {
 		send("error", fmt.Sprintf("ops ide deploy failed: %s\n%s", err, string(deployOutput)))
 		return
