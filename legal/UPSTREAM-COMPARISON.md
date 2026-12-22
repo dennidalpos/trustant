@@ -3199,7 +3199,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 761 commits upstream lacks, upstream has 220 the fork lacks.
+- Merge base `b901510`; the fork has 763 commits upstream lacks, upstream has 220 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3237,7 +3237,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +701/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 95 more |
+| `CHANGELOG.md` | A | +704/-0 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 96 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 18 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3278,7 +3278,7 @@ No textual change besides line endings or deletion.
 | `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +29/-12 |  |  |
 | `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
 | `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
-| `client_host_test.go` | A | +126/-0 |  | 314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>abbe7251 2026-12-03 Keep the browser's host name across traefik behind the rewriting proxy |
+| `client_host_test.go` | A | +130/-0 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>314f2939 2026-12-04 Sign in behind the rewriting proxies and ask host tokens only with auth on<br>... and 1 more |
 | `cmd/trumcp/.gitignore` | A | +2/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/bridge.go` | A | +554/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/go.mod` | A | +18/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
@@ -3502,7 +3502,7 @@ No textual change besides line endings or deletion.
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +104/-12 |  | 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process<br>... and 13 more |
+| `spec/18-shared.md` | M | +105/-12 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 14 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
@@ -3523,7 +3523,7 @@ No textual change besides line endings or deletion.
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/authentication.md` | M | +298/-7 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>... and 21 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/build.md` | M | +151/-80 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>... and 15 more |
+| `spec/build.md` | M | +157/-85 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/github.md` | M | +4/-3 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263) |
 | `spec/install.md` | M | +14/-7 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 3 more |
@@ -3548,7 +3548,7 @@ No textual change besides line endings or deletion.
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +129/-24 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 2 more |
-| `start.sh` | M | +419/-217 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>185e8948 2026-12-18 start.sh: skip the ollama download when the pinned version is installed<br>... and 18 more |
+| `start.sh` | M | +422/-217 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 19 more |
 | `start_script_test.go` | M | +540/-7 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>185e8948 2026-12-18 start.sh: skip the ollama download when the pinned version is installed<br>... and 9 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
