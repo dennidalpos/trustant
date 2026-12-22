@@ -1292,10 +1292,10 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +23/-0 | (auto) 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter; 58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process; fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; ... and 7 more |
+| `TRUSTANT-CHANGES.md` | added | +23/-0 | (auto) 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json; 69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter; 58c96480 2026-12-22 ops ide deploy: ignore a deploy.pid that names another process; fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action; ... and 8 more |
 | `admin/docopts.md` | modified | +4/-3 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list; `admin deleteuser` empties the namespace first (#221). Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
-| `admin/opsfile.yml` | modified | +57/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user, and empties the namespace with the user's own key before deleting it (#221). Includes the Apache 4(b) modification notice. |
+| `admin/opsfile.yml` | modified | +68/-4 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user, and empties the namespace with the user's own key before deleting it (#221); it also succeeds when config.json has no key for the user. Includes the Apache 4(b) modification notice. |
 | `admin/usage/usagechecker/package-lock.json` | modified | +78/-56 | Lockfile for the dependency update: @clack/prompts 1.9.0, yaml 2.9.1, bun-types and @types/bun 1.4.5. |
 | `admin/usage/usagechecker/package.json` | modified | +1/-1 | Dependency update: @clack/prompts ^0.7.0 -> ^1.9.0 (declared, not imported by the checker). |
 | `debug/runtime/invoke.py` | modified | +3/-2 | Code quality: `!= None` becomes `is not None`; bare `except:` becomes `except Exception:` (a bare except also swallows KeyboardInterrupt and SystemExit); a comment clarifies payload handling. |
@@ -1332,7 +1332,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +LICENSE and NOTICE are unchanged. As required by Apache-2.0 section 4(b), these files
 +were modified by the Trustant project:
 +
-+- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user, and empties the namespace (rules, triggers, actions, packages) before the user is deleted, so a new user with the same name does not get them back.
++- `admin/docopts.md`, `admin/opsfile.yml`: admin password can be passed through `OPS_ADMIN_PASSWORD`. User deletion tolerates an already absent user and a user with no key in `config.json`, and empties the namespace (rules, triggers, actions, packages) before the user is deleted, so a new user with the same name does not get them back.
 +- `admin/ingress/opsfile.yml`: ingress deletion tolerates resources already removed.
 +- `debug/runtime/invoke.py`: payload handling and exception clean-up.
 +- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
@@ -1390,7 +1390,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 @@ -1 +1,2 @@
 +# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
  # Licensed to the Apache Software Foundation (ASF) under one
-@@ -56,4 +57,51 @@ tasks:
+@@ -56,5 +57,62 @@ tasks:
          {{.DRY}} ops admin ingress undeploy U="{{._username_}}"
 +      # Trustant: empty the namespace before its user goes. Deleting wsku leaves
 +      # the rules, triggers, actions and packages stored for the namespace, and a
@@ -1398,6 +1398,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +      # the user's own key, from a private file, never a command line.
        - |
 -        {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}}
+-        {{.DRY}}  $OPS -config -r {{._username_}}
 +        AUTH="$(kubectl -n openserverless get wsku/{{._username_}} --ignore-not-found -o jsonpath='{.spec.auth}')"
 +        test -n "$AUTH" || exit 0
 +        if test -n "{{.DRY}}"
@@ -1442,8 +1443,19 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +        echo "Namespace {{._username_}} emptied"
 +      - |
 +        {{.DRY}} kubectl -n openserverless delete wsku/{{._username_}} --ignore-not-found=true
-         {{.DRY}}  $OPS -config -r {{._username_}}
-@@ -66,3 +114,9 @@ tasks:
++        # A user with no key in config.json is not an error: nothing to remove.
++        if ! OUT="$({{.DRY}} $OPS -config -r {{._username_}} 2>&1)"
++        then
++          case "$OUT" in
++          *"key does not exist in config.json"*) ;;
++          *) echo "$OUT" >&2; exit 1 ;;
++          esac
++        elif test -n "$OUT"
++        then
++          echo "$OUT"
++        fi
+
+@@ -66,3 +124,9 @@ tasks:
          export EMAIL={{._email_}}
 -        export PASSWORD={{._password_}}
 +        # OPS_ADMIN_PASSWORD keeps the password out of the process list;
@@ -1454,7 +1466,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +        fi
 +        unset OPS_ADMIN_PASSWORD
          export SECRET_USER_AUTH="$($OPS -random -u):$($OPS -random --str 64)"
-@@ -202,2 +256,2 @@ tasks:
+@@ -202,2 +266,2 @@ tasks:
          fi
 -        bun usage/usage.js $FLAG
 \ No newline at end of file
@@ -3206,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 775 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 777 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3244,7 +3256,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +713/-0 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>... and 98 more |
+| `CHANGELOG.md` | A | +715/-0 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>... and 99 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 18 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3403,7 +3415,7 @@ No textual change besides line endings or deletion.
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +599/-0 |  | 3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 69 more |
+| `legal/upstream_compare.py` | A | +599/-0 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>... and 70 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3512,7 +3524,7 @@ No textual change besides line endings or deletion.
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `spec/18-shared.md` | M | +105/-12 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 14 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
-| `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
+| `spec/2-repo.md` | M | +84/-30 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 11 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/22-mcpserver.md` | A | +343/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>da7c5ba7 2026-12-22 Spec: what the MCP views do in Claude Desktop<br>... and 7 more |
@@ -3557,7 +3569,7 @@ No textual change besides line endings or deletion.
 | `ssh.sh => scripts/ssh.sh` | ? | +1/-1 |  |  |
 | `start.ps1` | M | +129/-24 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 2 more |
 | `start.sh` | M | +422/-217 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 19 more |
-| `start_script_test.go` | M | +540/-7 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>185e8948 2026-12-18 start.sh: skip the ollama download when the pinned version is installed<br>... and 9 more |
+| `start_script_test.go` | M | +587/-7 | **yes** | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 10 more |
 | `starter_vite.go` | A | +98/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `static.go` | A | +134/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
