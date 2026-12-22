@@ -50,6 +50,56 @@ func desktopConfig() string {
 
 const desktopConfigName = "claude_desktop_config.json"
 
+// desktopDirsEnv names further Claude Desktop data folders: a Claude Desktop
+// started with --user-data-dir reads the config in that folder. It is a path
+// list, and each entry is a folder or a config file, with filepath.Glob
+// wildcards.
+const desktopDirsEnv = "TRUSTANT_CLAUDE_DESKTOP_DIRS"
+
+// desktopConfigs returns the standard config file, existing or not, then the
+// existing ones desktopDirsEnv names, and why an entry of it named none.
+func desktopConfigs() (paths, problems []string) {
+	key := func(p string) string {
+		if abs, err := filepath.Abs(p); err == nil {
+			p = abs
+		}
+		if runtime.GOOS == "windows" {
+			p = strings.ToLower(p)
+		}
+		return p
+	}
+	std := desktopConfig()
+	paths, seen := []string{std}, map[string]bool{key(std): true}
+	for _, entry := range filepath.SplitList(os.Getenv(desktopDirsEnv)) {
+		if entry = strings.TrimSpace(entry); entry == "" {
+			continue
+		}
+		pattern := entry
+		if !strings.EqualFold(filepath.Base(pattern), desktopConfigName) {
+			pattern = filepath.Join(pattern, desktopConfigName)
+		}
+		matches, err := filepath.Glob(pattern)
+		found := false
+		for _, m := range matches {
+			if st, err := os.Stat(m); err != nil || st.IsDir() {
+				continue
+			}
+			found = true
+			if k := key(m); !seen[k] {
+				seen[k] = true
+				paths = append(paths, filepath.Clean(m))
+			}
+		}
+		switch {
+		case err != nil:
+			problems = append(problems, entry+": "+err.Error())
+		case !found:
+			problems = append(problems, entry+": no "+desktopConfigName+" found")
+		}
+	}
+	return paths, problems
+}
+
 // desktopConfigFor is the claude_desktop_config.json Claude Desktop reads.
 // On Windows there are two builds: the classic installer keeps it in
 // %APPDATA%\Claude, the Microsoft Store (MSIX) build in

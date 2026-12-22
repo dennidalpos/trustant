@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -70,16 +71,18 @@ func registerAs(o options, exe string) error {
 		args = append(args, "--port", strconv.Itoa(o.port))
 	}
 	var errs []error
+	desktopPaths, _ := desktopConfigs()
 	for _, a := range []struct {
-		name, config string
-		add, remove  bool
-		fn           func(bool, string, []string) error
+		name        string
+		configs     []string
+		add, remove bool
+		fn          func(bool, string, []string) error
 	}{
-		{"Claude Code", claudeCodeConfig(), o.claude, o.unClaude, claudeCode},
-		{"Claude Desktop", desktopConfig(), o.desktop, o.unDesktop, desktop},
-		{"Codex", codexConfig(), o.code, o.unCode, codex},
+		{"Claude Code", []string{claudeCodeConfig()}, o.claude, o.unClaude, claudeCode},
+		{"Claude Desktop", desktopPaths, o.desktop, o.unDesktop, desktop},
+		{"Codex", []string{codexConfig()}, o.code, o.unCode, codex},
 	} {
-		if a.add && o.all && needConfig(a.name, a.config) != nil {
+		if a.add && o.all && !installed(a.configs) {
 			done("%s: not found, skipped", a.name)
 			continue
 		}
@@ -100,6 +103,14 @@ func needConfig(agent, path string) error {
 		return fmt.Errorf("%s: %s not found, not registered (start %s once first)", agent, path, agent)
 	}
 	return nil
+}
+
+// installed reports whether one of an agent's config files exists.
+func installed(configs []string) bool {
+	return slices.ContainsFunc(configs, func(p string) bool {
+		_, err := os.Stat(p)
+		return err == nil
+	})
 }
 
 // claudeCodeConfig is where Claude Code keeps its user-scope MCP servers.
@@ -173,8 +184,33 @@ func claudeCode(clean bool, exe string, args []string) error {
 	return nil
 }
 
+// partial is the error of a registration that reached some config files.
+type partial struct{ error }
+
+func (p partial) Unwrap() error { return p.error }
+
+// desktop registers or deregisters in every Claude Desktop config file: one
+// that fails does not stop the others.
 func desktop(clean bool, exe string, args []string) error {
-	path := desktopConfig()
+	paths, _ := desktopConfigs()
+	// Profiles are enough: the standard file need not exist then.
+	if _, err := os.Stat(paths[0]); !clean && len(paths) > 1 && os.IsNotExist(err) {
+		paths = paths[1:]
+	}
+	var errs []error
+	for _, path := range paths {
+		if err := desktopFile(clean, path, exe, args); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	err := errors.Join(errs...)
+	if !clean && len(errs) > 0 && len(errs) < len(paths) {
+		return partial{err}
+	}
+	return err
+}
+
+func desktopFile(clean bool, path, exe string, args []string) error {
 	old, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		if clean {
@@ -259,7 +295,10 @@ func listRegistrations(w io.Writer) {
 		}
 	}
 	show("Claude Code", claudeCodeConfig(), fromJSON(claudeCodeConfig()))
-	show("Claude Desktop", desktopConfig(), fromJSON(desktopConfig()))
+	desktopPaths, _ := desktopConfigs()
+	for _, p := range desktopPaths {
+		show("Claude Desktop", p, fromJSON(p))
+	}
 	show("Codex", codexConfig(), func() (string, bool, error) {
 		data, err := os.ReadFile(codexConfig())
 		if err != nil {

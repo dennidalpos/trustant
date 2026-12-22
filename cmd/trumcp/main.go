@@ -68,7 +68,11 @@ Registering needs the agent's config file to exist already.
                         ones given (run by start.sh/start.ps1)
       --port N          Trustant port (default %d; development uses 8910)
   -h, --help            this help
-`, defaultPort)
+
+%s names further Claude Desktop data folders, as
+--user-data-dir takes them (separated by "%c", wildcards allowed): -d, -D and -l
+also use the claude_desktop_config.json in each.
+`, defaultPort, desktopDirsEnv, os.PathListSeparator)
 }
 
 func parseArgs(args []string, stderr io.Writer) (options, error) {
@@ -149,6 +153,12 @@ func main() {
 	}
 	if err != nil {
 		os.Exit(2)
+	}
+	if o.desktop {
+		_, problems := desktopConfigs()
+		for _, p := range problems {
+			warn("%s: %s", desktopDirsEnv, p)
+		}
 	}
 	if o.up {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

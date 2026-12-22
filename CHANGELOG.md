@@ -58,6 +58,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   and `app_publish` opens a view to publish, where license, token and password
   are typed out of the model's sight. The app's own MCP servers are offered as
   `<server>__<tool>`. See `spec/22-mcpserver.md`.
+- `TRUSTANT_CLAUDE_DESKTOP_DIRS` names the data folders of a Claude Desktop
+  started with `--user-data-dir`, as profile managers do: `trumcp` registers
+  and removes itself in their `claude_desktop_config.json` too.
 - Data browsers for PostgreSQL, Redis, Milvus and the web and data files of an app
   (ported from upstream #286, #312 and #322 and adapted): the **Data** button of
   the workbench, and `app_workbench` in an agent with MCP Apps, which adds a Code

@@ -261,11 +261,22 @@ builds without the server, with the same SDK versions (checked by a test). It:
 It is registered as `trustant-desktop`, only in an agent whose configuration file
 exists, and never touches another entry.
 
-`-d` writes one file, the one of the default Claude Desktop installation. A
-Claude Desktop started with its own `--user-data-dir`, as profile managers do,
-reads the `claude_desktop_config.json` in that folder: copy the
-`trustant-desktop` entry there by hand, and remove it by hand too, because `-D`,
-`--clean` and the end of a plain run do not reach it.
+A Claude Desktop started with its own `--user-data-dir`, as profile managers do,
+reads the `claude_desktop_config.json` in that folder. The variable
+`TRUSTANT_CLAUDE_DESKTOP_DIRS` names those folders, in addition to the default
+installation; `trumcp` does not look for running instances.
+
+- Entries are separated as in `PATH` (`;` on Windows, `:` elsewhere). Each is a
+  data folder or a `claude_desktop_config.json` file, with wildcards, for example
+  `C:\Users\me\AppData\Local\Profiles\*\claude-desktop`.
+- Only files that exist are written; a file named twice is written once. An entry
+  that names none, or a malformed pattern, is a warning when registering.
+- `-d`, `-D`, `--all`, `--clean`, `--up` and `-l` work on every file. A file that
+  fails is reported and left untouched, and the others are still written.
+- Claude Desktop counts as installed when any of the files exists.
+
+`trumcp` reads the variable from its environment: set it where `start.sh` or
+`start.ps1` runs, and keep it set to remove the entries.
 
 ## Registration at start
 

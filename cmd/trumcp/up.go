@@ -50,16 +50,17 @@ type upAgent struct {
 // agents are the ones asked for; with --all, those of them that are installed.
 func (o options) agents() []upAgent {
 	var a []upAgent
+	desktopPaths, _ := desktopConfigs()
 	for _, c := range []struct {
-		wanted bool
-		config string
+		wanted  bool
+		configs []string
 		upAgent
 	}{
-		{o.claude, claudeCodeConfig(), upAgent{"Claude Code", func(o *options) { o.claude = true }}},
-		{o.desktop, desktopConfig(), upAgent{"Claude Desktop", func(o *options) { o.desktop = true }}},
-		{o.code, codexConfig(), upAgent{"Codex", func(o *options) { o.code = true }}},
+		{o.claude, []string{claudeCodeConfig()}, upAgent{"Claude Code", func(o *options) { o.claude = true }}},
+		{o.desktop, desktopPaths, upAgent{"Claude Desktop", func(o *options) { o.desktop = true }}},
+		{o.code, []string{codexConfig()}, upAgent{"Codex", func(o *options) { o.code = true }}},
 	} {
-		if c.wanted && (!o.all || needConfig(c.name, c.config) == nil) {
+		if c.wanted && (!o.all || installed(c.configs)) {
 			a = append(a, c.upAgent)
 		}
 	}
@@ -89,11 +90,16 @@ func up(ctx context.Context, o options, v *vm, out io.Writer, reg func(options) 
 	for _, a := range agents {
 		one := options{port: o.port}
 		a.pick(&one)
-		if err := reg(one); err != nil {
-			say("⚠ %v", err)
+		err := reg(one)
+		if err == nil {
+			names = append(names, a.name)
 			continue
 		}
-		names = append(names, a.name)
+		say("⚠ %s", strings.ReplaceAll(err.Error(), "\n", "\r\n⚠ "))
+		var p partial
+		if errors.As(err, &p) {
+			names = append(names, a.name+" (not in every config file)")
+		}
 	}
 	if len(names) == 0 {
 		say("✗ MCP server ready (%d tools), but registered in no agent", tools)

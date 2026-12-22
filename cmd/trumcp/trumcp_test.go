@@ -32,6 +32,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -526,6 +527,7 @@ func TestRegister(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("CODEX_HOME", filepath.Join(home, "codex"))
 	t.Setenv("PATH", home+":/bin:/usr/bin")
+	t.Setenv(desktopDirsEnv, "")
 	os.WriteFile(filepath.Join(home, "claude"), []byte("#!/bin/sh\necho \"$@\" >> "+home+"/claude.log\n"), 0755)
 	dp, cp := desktopConfig(), codexConfig()
 	os.MkdirAll(filepath.Dir(dp), 0755)
@@ -627,6 +629,125 @@ func TestRegister(t *testing.T) {
 	}
 	if !isGoRun("/tmp/go-build123/b001/exe/trumcp") || isGoRun("/usr/local/bin/trumcp") {
 		t.Error("isGoRun")
+	}
+}
+
+func TestDesktopProfiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("APPDATA", filepath.Join(home, "appdata"))
+	t.Setenv("LOCALAPPDATA", filepath.Join(home, "local"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("CODEX_HOME", filepath.Join(home, "codex"))
+	t.Setenv("CLAUDE_CONFIG_DIR", home)
+	read := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
+	root := filepath.Join(home, "profiles")
+	config := func(profile string) string {
+		return filepath.Join(root, profile, "claude-desktop", desktopConfigName)
+	}
+	write := func(p, content string) {
+		t.Helper()
+		os.MkdirAll(filepath.Dir(p), 0755)
+		if err := os.WriteFile(p, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const other = `{"keep":1,"mcpServers":{"other":{"command":"o"}}}`
+	std, a, b, bad, single := desktopConfig(), config("a"), config("b"), config("bad"), filepath.Join(home, "single", desktopConfigName)
+	for _, p := range []string{a, b, single} {
+		write(p, other)
+	}
+	empty := filepath.Join(root, "empty", "claude-desktop")
+	os.MkdirAll(empty, 0755)
+	servers := func(p string) string {
+		t.Helper()
+		var cfg struct {
+			Keep    int            `json:"keep"`
+			Servers map[string]any `json:"mcpServers"`
+		}
+		if err := json.Unmarshal([]byte(read(p)), &cfg); err != nil || cfg.Keep != 1 {
+			t.Fatalf("%s: %v %+v", p, err, cfg)
+		}
+		return strings.Join(slices.Sorted(maps.Keys(cfg.Servers)), " ")
+	}
+
+	// Without the variable there is only the standard file.
+	t.Setenv(desktopDirsEnv, "")
+	if paths, problems := desktopConfigs(); !reflect.DeepEqual(paths, []string{std}) || problems != nil {
+		t.Fatalf("%v %v", paths, problems)
+	}
+	add := options{desktop: true, port: 80}
+	if err := registerAs(add, "/x"); err == nil || !strings.Contains(err.Error(), std+" not found") {
+		t.Errorf("no config at all: %v", err)
+	}
+
+	list := func(entries ...string) string { return strings.Join(entries, string(os.PathListSeparator)) }
+	nothing, malformed := filepath.Join(root, "none*"), filepath.Join(root, "[")
+	t.Setenv(desktopDirsEnv, list(
+		" "+filepath.Join(root, "*", "claude-desktop")+" ", "", filepath.Dir(a), single, filepath.Dir(std), empty, nothing, malformed))
+	paths, problems := desktopConfigs()
+	if want := []string{std, a, b, single}; !reflect.DeepEqual(paths, want) {
+		t.Fatalf("paths: %v", paths)
+	}
+	// The standard folder, the empty one and the two bad patterns name no file.
+	if len(problems) != 4 || !strings.HasPrefix(problems[3], malformed) {
+		t.Errorf("problems: %v", problems)
+	}
+
+	// The standard file missing, profiles present.
+	all, _ := parseArgs([]string{"--all"}, io.Discard)
+	if got := all.agents(); len(got) != 1 || got[0].name != "Claude Desktop" {
+		t.Errorf("agents: %v", got)
+	}
+	for _, o := range []options{add, {all: true, desktop: true, port: 80}} {
+		if err := registerAs(o, "/x"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{a, b, single} {
+		if got := servers(p); got != "other trustant-desktop" {
+			t.Errorf("%s: %s", p, got)
+		}
+		if read(p+".bak") == "" {
+			t.Errorf("%s: no backup", p)
+		}
+	}
+	for _, p := range []string{std, filepath.Join(empty, desktopConfigName)} {
+		if _, err := os.Stat(p); err == nil {
+			t.Errorf("%s created", p)
+		}
+	}
+	var lst strings.Builder
+	listRegistrations(&lst)
+	for _, want := range []string{"no config (" + std, "(" + a + ")", "(" + b + ")", "(" + single + ")"} {
+		if !strings.Contains(lst.String(), want) {
+			t.Errorf("-l misses %q:\n%s", want, lst.String())
+		}
+	}
+
+	// One invalid file is left as it is and does not stop the others.
+	write(std, other)
+	write(bad, "{bad")
+	err := registerAs(add, "/x")
+	var p partial
+	if !errors.As(err, &p) || !strings.Contains(err.Error(), bad) || read(bad) != "{bad" || servers(std) != "other trustant-desktop" {
+		t.Errorf("one bad file: %v", err)
+	}
+	if err := registerAs(options{unDesktop: true, port: 80}, ""); err == nil || read(bad) != "{bad" {
+		t.Errorf("removal with a bad file: %v", err)
+	}
+	for _, p := range []string{std, a, b, single} {
+		if got := servers(p); got != "other" {
+			t.Errorf("%s after removal: %s", p, got)
+		}
+	}
+
+	// Every file failing is not a partial success.
+	t.Setenv(desktopDirsEnv, filepath.Dir(bad))
+	write(std, "{bad")
+	if err := registerAs(add, "/x"); err == nil || errors.As(err, &p) {
+		t.Errorf("all bad: %v", err)
 	}
 }
 
@@ -777,6 +898,16 @@ func TestUp(t *testing.T) {
 	f.core.Store(true)
 	if code, out, _ := run(f, v, options{port: 8910}); code != 1 || !strings.Contains(out, "in no agent") {
 		t.Errorf("no agent: code=%d\n%s", code, out)
+	}
+
+	// Registered in some config files only: said, and the agent still listed.
+	var said bytes.Buffer
+	code = up(context.Background(), options{desktop: true, port: 8910}, v, &said, func(options) error {
+		return partial{errors.Join(errors.New("first broken"), errors.New("second broken"))}
+	})
+	if out := said.String(); code != 0 || !strings.Contains(out, "⚠ first broken\r\n⚠ second broken\r\n") ||
+		!strings.Contains(out, "in Claude Desktop (not in every config file)") {
+		t.Errorf("partial: code=%d\n%s", code, out)
 	}
 
 	o, err := parseArgs([]string{"--up", "-c"}, io.Discard)
