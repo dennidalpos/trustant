@@ -178,7 +178,8 @@ root, except `.env*`.
 
 Limits: `XMLHttpRequest`, `WebSocket`, cookies and addresses of other sites
 do not work there. A file of `public/` over 2 MB, or named by an address the code
-composes, is missing: `app_show` lists what it left out for size.
+composes, is missing: `app_show` lists what it left out for size. In Claude Desktop
+the open view did not show a change until `app_show` ran again: see [Tests](#tests).
 
 ### Publishing
 
