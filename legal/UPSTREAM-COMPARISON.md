@@ -3206,7 +3206,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 772 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 775 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3340,7 +3340,7 @@ No textual change besides line endings or deletion.
 | `docs/setup-macos.md` | A | +116/-0 |  | ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 3 more |
 | `docs/setup-ubuntu.md` | A | +101/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>448136bc 2026-12-02 Support Debian 12+ hosts alongside Ubuntu 24.04+ (ported from upstream #234, #235)<br>... and 3 more |
 | `docs/setup-windows.md` | A | +139/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation<br>... and 4 more |
-| `docs/use-cases.md` | A | +205/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 12 more |
+| `docs/use-cases.md` | A | +205/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>... and 13 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +252/-28 | **yes** | 2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3515,7 +3515,7 @@ No textual change besides line endings or deletion.
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +331/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 5 more |
+| `spec/22-mcpserver.md` | A | +343/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>da7c5ba7 2026-12-22 Spec: what the MCP views do in Claude Desktop<br>... and 7 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
