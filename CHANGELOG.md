@@ -173,6 +173,12 @@ All notable changes to Trustant are listed here. The latest release tag is
   "File exists". A file saved during a deploy is deployed after it.
 - A deploy no longer fails, or ends an unrelated process, because of the
   `deploy.pid` left by a watcher that a stop of the machine interrupted.
+- An action with a large file (over about 500 KB compressed) is deployed again at
+  every save. Before, only the first zip was built: updating it failed.
+- An action with a `requirements.txt` no longer carries three copies of the Python
+  interpreter and two of its packages: with one small package the zip goes from
+  8.3 MB, refused with HTTP 413, to 80 KB. In development a zip over about 780 KB
+  is still refused (`spec/18-shared.md`).
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

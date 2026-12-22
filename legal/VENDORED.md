@@ -351,7 +351,7 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - Upstream: https://github.com/trustable-ai/openserverless-task
 - Baseline revision: `27b281eb7615c9094f1c6edab10a2b4fe2fd621c`
 - License: Apache-2.0, Copyright 2024-2026 The Apache Software Foundation
-- Files: 188 unmodified, 20 modified, 4 added, 1 removed upstream files
+- Files: 188 unmodified, 20 modified, 5 added, 1 removed upstream files
 
 ### Modified (20)
 
@@ -376,12 +376,13 @@ Listed as a count only; every tracked file not named above is identical to upstr
 - `prereq.yml`
 - `setup/kubernetes/DEBUG.txt`
 
-### Added (4)
+### Added (5)
 
 - `TRUSTANT-CHANGES.md`
 - `ide/deploy/deploy.test.js`
 - `ide/deploy/scripts.test.js`
 - `ide/deploy/stop.sh`
+- `ide/util/build-zip.sh`
 
 ### Removed (1)
 

@@ -344,6 +344,16 @@ the first one, such as those of a new action, go in one deploy, and a file saved
 during a deploy is deployed after it. Different actions still go in parallel
 ([watch.js](../oplugins/ide/deploy/watch.js)).
 
+The zip of a multi-file action is built again at every deploy, with its
+`virtualenv` or `node_modules`
+([build-zip.sh](../oplugins/ide/util/build-zip.sh)). The interpreter of the
+virtualenv stays out: the runtime uses its own.
+
+In development a zip over about 780 KB is refused with HTTP 413: OpenWhisk gets it
+as base64 in one request, and the `apihost-proxy` of [start.sh](../start.sh) keeps
+the Nginx default of 1 MiB for a request (measured on 2026-12-22; the same request
+sent straight to the cluster is accepted).
+
 The operations that run `ops` while an app is in Edit take charge of the watcher
 (`pausedWatcher` in [launch_watcher.go](../launch_watcher.go)), under the lifecycle lock:
 
