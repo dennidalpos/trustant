@@ -106,7 +106,8 @@ func milvusPost(ctx context.Context, cfg *opsConfig, endpoint string, body map[s
 }
 
 // shortenVectors cuts long numeric arrays (embeddings) to a few values, so a
-// page of entities stays readable and small.
+// page of entities stays readable and small. An integer that JavaScript would round,
+// as the ids Milvus makes, becomes text: the user copies it into a filter.
 func shortenVectors(v any) any {
 	switch t := v.(type) {
 	case []any:
@@ -134,6 +135,10 @@ func shortenVectors(v any) any {
 			out[k] = shortenVectors(x)
 		}
 		return out
+	case json.Number:
+		if n, err := t.Int64(); err == nil && (n > 1<<53-1 || n < -(1<<53-1)) {
+			return t.String()
+		}
 	}
 	return v
 }

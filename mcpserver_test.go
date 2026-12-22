@@ -44,12 +44,20 @@ func setupMCP(t *testing.T) {
 	tokens, initializer, deploys, auth := mcpTokens, mcpInit, mcpDeploys, hostAuth
 	t.Cleanup(func() { mcpTokens, mcpInit, mcpDeploys, hostAuth = tokens, initializer, deploys, auth })
 	proxies := mcpProxies
-	t.Cleanup(func() { mcpProxies.stop(); mcpProxies = proxies })
+	t.Cleanup(func() { stopMCPProxies(); mcpProxies = proxies })
 	mcpProxies = newMCPProxyManager()
 	mcpTokens = &mcpTokenStore{}
 	mcpDeploys = &mcpDeployer{records: map[string]map[string]deployRecord{}}
 	mcpInit = newMCPInitializer(func(context.Context, string, func(string)) (string, error) { return "", nil })
 	hostAuth = nil
+}
+
+// stopMCPProxies waits for the sync a request left in the background: it reads the
+// state the end of a test puts back.
+func stopMCPProxies() {
+	mcpProxies.syncing.Lock()
+	defer mcpProxies.syncing.Unlock()
+	mcpProxies.stop()
 }
 
 func serveMCP(method, target, body, bearer string, handler http.HandlerFunc) *httptest.ResponseRecorder {

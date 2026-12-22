@@ -463,7 +463,7 @@ func TestPublicJobResult(t *testing.T) {
 func setupMCPProxies(t *testing.T) (started map[string]*mcp.ServerSession) {
 	t.Helper()
 	saved := mcpProxies
-	t.Cleanup(func() { mcpProxies.stop(); mcpProxies = saved })
+	t.Cleanup(func() { stopMCPProxies(); mcpProxies = saved })
 	t.Setenv("HOME", t.TempDir())
 	cache := filepath.Join(t.TempDir(), "tools.json")
 	started = map[string]*mcp.ServerSession{}

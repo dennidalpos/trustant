@@ -43,7 +43,7 @@ func TestMilvusToolsAgainstFakeServer(t *testing.T) {
 		case "/v2/vectordb/collections/get_load_state":
 			w.Write([]byte(`{"code":0,"data":{"loadState":"LoadStateLoaded"}}`))
 		case "/v2/vectordb/entities/query":
-			w.Write([]byte(`{"code":0,"data":[{"id":1,"text":"a","vec":[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]}]}`))
+			w.Write([]byte(`{"code":0,"data":[{"id":471315372225857053,"small":1,"text":"a","vec":[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]}]}`))
 		case "/v2/vectordb/collections/describe":
 			w.Write([]byte(`{"code":100,"message":"collection not found"}`))
 		default:
@@ -70,6 +70,9 @@ func TestMilvusToolsAgainstFakeServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := q["rows"].([]any)[0].(map[string]any)
+	if shown, _ := json.Marshal([]any{row["id"], row["small"]}); string(shown) != `["471315372225857053",1]` {
+		t.Fatalf("JavaScript would round the id: %s", shown)
+	}
 	vec := row["vec"].(map[string]any)
 	if vec["dim"] != 10 || len(vec["vector"].([]any)) != browseMilvusVectorShow || q["limit"] != browseMilvusLimit {
 		t.Fatalf("query must shorten vectors and cap the limit: %v", q)
