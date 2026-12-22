@@ -1279,7 +1279,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 | File | Status | +/- | Why |
 |---|---|---|---|
-| `TRUSTANT-CHANGES.md` | added | +21/-0 | (auto) 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user; 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; 205681da 2026-12-05 Deploy actions and packages created while the devel watcher runs; ... and 4 more |
+| `TRUSTANT-CHANGES.md` | added | +21/-0 | (auto) fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action; 23a1fda9 2026-12-08 Vendored: fix undeploy, deploy queue and dry-run, pi-acp turn and pipe errors, TruACP races; c9179112 2026-12-05 Empty the namespace before ops admin deleteuser removes the user; 17f3628a 2026-12-05 Keep the devel watcher deploying after a failure and record what it deploys; ... and 5 more |
 | `admin/docopts.md` | modified | +4/-3 | Documents the OPS_ADMIN_PASSWORD environment variable added to `admin adduser` (see opsfile.yml): the password no longer has to appear in the process list; `admin deleteuser` empties the namespace first (#221). Plus the Apache 4(b) modification notice. |
 | `admin/ingress/opsfile.yml` | modified | +3/-1 | Ingress deletion tolerates resources already removed so a retry can finish cleaning up the app. Includes the Apache 4(b) modification notice. |
 | `admin/opsfile.yml` | modified | +57/-3 | Security: `adduser` reads the password from OPS_ADMIN_PASSWORD when set (keeps it out of argv and the process list), falls back to the positional argument, then unsets the variable (commit a0bd211, #119). User deletion tolerates an already absent user, and empties the namespace with the user's own key before deleting it (#221). Includes the Apache 4(b) modification notice. |
@@ -1294,8 +1294,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `ide/deploy/scan.js` | modified | +7/-1 | A dry run does not write .ops/deployment.json. Plus the Apache 4(b) modification notice. |
 | `ide/deploy/syncDeployInfo.js` | modified | +36/-0 | New addActionToDeployInfo: every deployed action, also those deployed by the watcher, is recorded in .ops/deployment.json so undeploy removes it (#220). Plus the Apache 4(b) modification notice. |
 | `ide/deploy/undeploy.js` | modified | +80/-13 | A failed `ops action delete` or `ops package delete` fails the undeploy and keeps what is left in .ops/deployment.json; an entity already absent counts as removed; --dry-run changes nothing. Plus the Apache 4(b) modification notice. |
-| `ide/deploy/watch.js` | modified | +25/-8 | The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). Plus the Apache 4(b) modification notice. |
-| `ide/deploy/watch.test.js` | modified | +19/-1 | Tests for the add events and the files that are not actions (#217). Plus the Apache 4(b) modification notice. |
+| `ide/deploy/watch.js` | modified | +73/-9 | The devel watcher deploys files created while it runs (add events: a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions (#217). It runs one deploy at a time for each action, groups the files saved together and deploys afterwards those saved during a deploy. Plus the Apache 4(b) modification notice. |
+| `ide/deploy/watch.test.js` | modified | +111/-2 | Tests for the add events, the files that are not actions (#217) and the deploys of the same action, which never overlap. Plus the Apache 4(b) modification notice. |
 | `ide/opsfile.yml` | modified | +6/-5 | `login`, `deploy` and `devel` do not read .env and .env.<mode> when TRUSTANT_ENV_PASSED is set: Trustant passes the exact values in the environment, and ops fails on files with some quotes or `{{` (#209). Plus the Apache 4(b) modification notice. |
 | `prereq.yml` | modified | +66/-14 | Supply chain: the new `download-verified` task pins and sha256-verifies the Linux Kubernetes tool downloads instead of fetching them unchecked. Fork note added in the header. |
 | `setup/kubernetes/DEBUG.txt` | modified | +44/-43 | Only the Apache 4(b) modification notice in the first line; the whole file shows as changed because its line endings differ from the baseline (CRLF/LF). |
@@ -1321,7 +1321,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +- `ide/deploy/deploy.js`, `ide/deploy/env_utils.js`: the values of variables are inserted after the command line is split, and the strings passed to `--param` as JSON, so secrets containing `$`, quotes or backslashes reach the actions unchanged, and a failed command no longer prints them. `ide/deploy/deploy.test.js` (added) covers it.
 +- `ide/deploy/deploy.js`, `ide/deploy/syncDeployInfo.js`: an action whose `ops package update` failed is deployed again at the next save, and every deployed action is recorded in `.ops/deployment.json`, so `ide undeploy` also removes the actions deployed by the watcher. `ide/deploy/deploy.test.js` covers both.
 +- `ide/deploy/deploy.js`, `ide/deploy/scan.js`, `ide/deploy/undeploy.js`: `--dry-run` runs no command and leaves `.ops/deployment.json` unchanged; a failed package update still deploys the artifacts saved meanwhile; a failed delete fails `ide undeploy`, which keeps what is left in `.ops/deployment.json` and counts an entity already absent as removed.
-+- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. `ide/deploy/watch.test.js` covers it.
++- `ide/deploy/watch.js`: the `devel` watcher also deploys files created while it runs (a new action or package), not only changed ones, and skips files outside a package and dotfiles beside the actions. It runs one deploy at a time for each action, groups the files saved together and deploys afterwards those saved during a deploy. `ide/deploy/watch.test.js` covers both.
 +- `ide/opsfile.yml`: `login`, `deploy` and `devel` do not read `.env` and `.env.<mode>` when `TRUSTANT_ENV_PASSED` is set, because Trustant then passes the variables in the environment.
 +- `ide/deploy/package.json`, `ide/deploy/bun.lock`: dependency update (glob).
 +- `prereq.yml`: pinned, checksum-verified downloads of the Linux Kubernetes tools.
@@ -1793,7 +1793,11 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
 +
  const SKIPDIR = ["virtualenv", "node_modules", "__pycache__"];
-@@ -54,2 +56,24 @@ export function shouldIgnoreFile(path) {
+@@ -20,2 +22,3 @@ const SKIPDIR = ["virtualenv", "node_modules", "__pycache__"];
+ import {watch} from 'chokidar';
++import {existsSync} from 'fs';
+ import {resolve} from 'path';
+@@ -54,2 +57,70 @@ export function shouldIgnoreFile(path) {
 
 +/**
 + * Tells whether a watcher event on `src` (a path relative to the
@@ -1817,8 +1821,54 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +  return !shouldIgnoreFile(src);
 +}
 +
++// Time to collect the changes that belong together, such as the files of a
++// new action, before their deploy starts.
++const GROUP_DELAY = 300;
++
++// The files changed since the last deploy started, for each action waiting for
++// a deploy or being deployed.
++const changedFiles = new Map();
++
++/**
++ * Deploy the action of `src`, one deploy at a time for each action.
++ *
++ * WHY: every file event used to start its own deploy, so the files of a new
++ * action were packaged twice at once in the same folder, and one of the two
++ * failed with "File exists". A file changed during a deploy is deployed after
++ * it. Different actions still go in parallel.
++ * @param src
++ */
++async function deployInTurn(src) {
++  // An action in a folder is packages/<package>/<action>/..., a single file
++  // is an action by itself.
++  const action = src.split('/').slice(0, 3).join('/');
++  if (changedFiles.has(action)) {
++    changedFiles.get(action).add(src);
++    return;
++  }
++
++  const changed = new Set([src]);
++  changedFiles.set(action, changed);
++  try {
++    while (changed.size > 0) {
++      await new Promise((done) => setTimeout(done, GROUP_DELAY));
++      // Any file of the action deploys it whole; skip those removed meanwhile.
++      const file = [...changed].find((path) => existsSync(path));
++      changed.clear();
++      if (!file) continue;
++      try {
++        await deploy(file);
++      } catch (error) {
++        console.error(error);
++      }
++    }
++  } finally {
++    changedFiles.delete(action);
++  }
++}
++
  /**
-@@ -68,10 +92,3 @@ export async function checkAndDeploy(changeType, path) {
+@@ -68,13 +139,6 @@ export async function checkAndDeploy(changeType, path) {
 
 -  if (changeType !== 'change') return;
 -  if (src.endsWith('/')) return;
@@ -1830,20 +1880,28 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -  if (shouldIgnoreFile(src)) return;
 +  if (!shouldDeploy(changeType, src)) return;
 
+   console.log(`(checkAndDeploy -> deploy) > ${changeType} ${path}`);
+-  await deploy(src);
++  await deployInTurn(src);
+ }
 ```
 
 #### `ide/deploy/watch.test.js`
 
 ```diff
-@@ -19,4 +19,6 @@
+@@ -19,4 +19,9 @@
 
+-import { describe, expect, test } from "bun:test";
+-import { watcherOptions } from "./watch.js";
 +// Modified by the Trustant project: see oplugins/TRUSTANT-CHANGES.md.
 +
- import { describe, expect, test } from "bun:test";
--import { watcherOptions } from "./watch.js";
-+import { shouldDeploy, watcherOptions } from "./watch.js";
++import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
++import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "fs";
++import { tmpdir } from "os";
++import { join } from "path";
++import { checkAndDeploy, shouldDeploy, watcherOptions } from "./watch.js";
 
-@@ -29,2 +31,18 @@ describe("development watcher", () => {
+@@ -29,2 +34,106 @@ describe("development watcher", () => {
    });
 +
 +  test("deploys files created while devel runs, not only changed ones", () => {
@@ -1860,6 +1918,94 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +    expect(shouldDeploy("add", "packages/probe/hello.zip")).toBe(false);
 +    expect(shouldDeploy("add", "packages/probe/multi/node_modules/x/index.js")).toBe(false);
 +    expect(shouldDeploy("add", "")).toBe(false);
++  });
++});
++
++describe("deploys of the watcher", () => {
++  const saved = { ...process.env };
++  const cwd = process.cwd();
++  const log = console.log;
++  let dir;
++
++  beforeAll(() => {
++    dir = realpathSync(mkdtempSync(join(tmpdir(), "watch-test-")));
++    for (const action of ["one", "two"]) {
++      mkdirSync(join(dir, "packages/shop", action), { recursive: true });
++      writeFileSync(join(dir, "packages/shop", action, "requirements.txt"), "");
++    }
++    // Like the real packaging, `ops ide util action` fails when another one of
++    // the same action is running. It logs the source it packages.
++    writeFileSync(join(dir, "ops"), `#!/bin/sh
++[ "$1 $2 $3" = "ide util action" ] || exit 0
++action="\${4#A=}"
++lock="$OPS_PWD/lock-\${action#shop/}"
++mkdir "$lock" || { echo "overlap $action" >> "$OPS_PWD/log"; exit 17; }
++echo "start $action $(cat "$OPS_PWD/packages/$action/__main__.py")" >> "$OPS_PWD/log"
++sleep 0.5
++echo "end $action" >> "$OPS_PWD/log"
++rmdir "$lock"
++`);
++    chmodSync(join(dir, "ops"), 0o755);
++    Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, OPS_PWD: dir });
++    process.chdir(dir);
++    console.log = () => {};
++  });
++
++  beforeEach(() => {
++    writeFileSync(join(dir, "log"), "");
++    for (const action of ["one", "two"]) write(action, "v1");
++  });
++
++  afterAll(() => {
++    console.log = log;
++    process.chdir(cwd);
++    for (const name of ["PATH", "OPS_PWD"]) {
++      if (saved[name] === undefined) delete process.env[name];
++      else process.env[name] = saved[name];
++    }
++    rmSync(dir, { recursive: true });
++  });
++
++  const write = (action, text) => writeFileSync(join(dir, "packages/shop", action, "__main__.py"), text);
++  const events = () => readFileSync(join(dir, "log"), "utf8").trim().split("\n");
++  const until = async (line) => {
++    while (!events().includes(line)) await Bun.sleep(10);
++  };
++
++  test("groups the files of a new action in one deploy", async () => {
++    await Promise.all([
++      checkAndDeploy("add", "packages/shop/one/__main__.py"),
++      checkAndDeploy("add", "packages/shop/one/requirements.txt"),
++    ]);
++    expect(events()).toEqual(["start shop/one v1", "end shop/one"]);
++  });
++
++  test("deploys a change made during a deploy after it", async () => {
++    const first = checkAndDeploy("change", "packages/shop/one/__main__.py");
++    await until("start shop/one v1");
++    write("one", "v2");
++    await Promise.all([first, checkAndDeploy("change", "packages/shop/one/__main__.py")]);
++    expect(events()).toEqual(["start shop/one v1", "end shop/one", "start shop/one v2", "end shop/one"]);
++  });
++
++  test("a file removed at once does not hide the change of another one", async () => {
++    const gone = join(dir, "packages/shop/one/gone.py");
++    writeFileSync(gone, "");
++    const deploys = [
++      checkAndDeploy("add", "packages/shop/one/gone.py"),
++      checkAndDeploy("change", "packages/shop/one/__main__.py"),
++    ];
++    rmSync(gone);
++    await Promise.all(deploys);
++    expect(events()).toEqual(["start shop/one v1", "end shop/one"]);
++  });
++
++  test("deploys different actions in parallel", async () => {
++    await Promise.all([
++      checkAndDeploy("change", "packages/shop/one/__main__.py"),
++      checkAndDeploy("change", "packages/shop/two/__main__.py"),
++    ]);
++    expect(events().map((line) => line.split(" ")[0])).toEqual(["start", "start", "end", "end"]);
 +  });
  });
 ```
@@ -2972,7 +3118,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 743 commits upstream lacks, upstream has 214 the fork lacks.
+- Merge base `b901510`; the fork has 745 commits upstream lacks, upstream has 214 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3010,7 +3156,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +679/-0 |  | 2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 89 more |
+| `CHANGELOG.md` | A | +682/-0 |  | fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 90 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 17 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3169,7 +3315,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +597/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 65 more |
+| `legal/upstream_compare.py` | A | +597/-0 |  | fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 66 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3275,7 +3421,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +86/-12 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 10 more |
+| `spec/18-shared.md` | M | +92/-12 |  | fe3fc40c 2026-12-22 Watcher: one deploy at a time for each action<br>2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>... and 11 more |
 | `spec/19-import.md` | M | +16/-2 |  | 55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `spec/2-repo.md` | M | +83/-30 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 10 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
