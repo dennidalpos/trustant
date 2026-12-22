@@ -323,9 +323,20 @@ registration can stay: `-c` removes it, or the next plain run when it ends.
 `tests/mcp-views.spec.mjs` and `tests/mcp-workbench.spec.mjs` run the pages in a
 stand-in for an MCP Apps host (`tests/mcp-host.mjs`).
 
-Tried by hand with a test client only: the views in Claude Desktop, and a publish
-to a production host from the view, are not verified yet. In Claude Desktop the
-bridge connected and a chat selected an app (2026-12-22), but `app_show` was not
-offered to it. Several Claude Desktop instances were open and the log of the one
-with the server said `duplicate_device_id`; that this was the cause is likely, not
-proven. Try the views with one instance open.
+Tried by hand in a Claude Desktop chat (19.56994.0, Windows, 2026-12-22):
+
+- `app_show` opens the view and the app's calls to its own functions answer;
+- a change made from the chat reached the sources, but the open view did not show
+  it: it took another `app_show`. The bridge log has the view's calls, with pauses,
+  so the [live reload](#the-app) ran at least part of the time. The cause is not known;
+- `app_publish` publishes to a second user of the same cluster with the licence
+  check off, and reports a function OpenServerless refuses.
+
+Not verified yet: `app_workbench` and the apps view in Claude Desktop, downloads
+included; the licence step, "Create App on <host>" and a publish to a separate
+production host.
+
+Earlier the same day a chat was not offered `app_show`. Several Claude Desktop
+instances were open and the log of one said `duplicate_device_id`; that this was
+the cause is likely, not proven. Two instances were open in the later trial too,
+and the views worked.
