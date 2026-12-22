@@ -211,7 +211,7 @@ Summary: equivalent 4, not applicable 16, not ported 66, partly ported 14, porte
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
 | `eslint.config.mjs` | removed | +0/-42 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
-| `extensions/requirements.txt` | modified | +5/-9 | (auto) 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
+| `extensions/requirements.txt` | modified | +21/-9 | (auto) 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers; 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 4c9c653d 2026-11-19 fix(deps): resolve Dependabot alerts in npm lockfiles and Python pins |
 | `extensions/trustant-runtime.ts` | modified | +269/-28 | Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path). No mongodb managed server or mutation pattern any more; direct mongodb-mcp-server/mongosh launches stay refused (ported from upstream trustant/trustant#230, acp c0e75b4). |
 | `manifest.json` | removed | +0/-11 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin |
 | `package-lock.json` | modified | +2242/-8877 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 044b0e99 2026-11-23 Aggiorna @types/node a 26 in acp, pi-acp e react-mcp; rimuove @tanstack/react-virtual inutilizzato da acp (#106, #102); 9786b187 2026-11-23 Migrazione dipendenze passo 3: react 19 in acp (#098); bee1b82d 2026-11-23 Migrazione dipendenze passo 1: tslib 2.9.1 in acp (#096); ... and 8 more |
@@ -2183,19 +2183,19 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | File | Status | +/- | Why |
 |---|---|---|---|
 | `README.md` | modified | +12/-2 | Says there is no MongoDB tool and that document data goes to PostgreSQL JSONB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. Lists action_add_tika (ported from upstream trustant/trustant#325) and the Trustant action_add_imap and action_add_database tools (trustable-ai/truchat#2). |
-| `TRUSTANT-CHANGES.md` | added | +29/-0 | (auto) d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings; 6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2); 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles; ... and 1 more |
+| `TRUSTANT-CHANGES.md` | added | +31/-0 | (auto) 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers; d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings; 6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2); 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); ... and 2 more |
 | `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216). |
 | `package.json` | modified | +16/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. Lists the published files (`files`), so npm pack no longer falls back to .gitignore (task #36). |
-| `requirements.txt` | modified | +5/-9 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). Trustant never uses MongoDB: pymongo and its dnspython dependency are removed (ported from upstream trustant/trustant#230, mcp bf184de). |
-| `spec.md` | modified | +115/-17 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Adds the action-add-tika section (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action-add-imap and action-add-database sections with the runtime driver note (trustable-ai/truchat#2). |
+| `requirements.txt` | modified | +21/-9 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). Trustant never uses MongoDB: pymongo and its dnspython dependency are removed (ported from upstream trustant/trustant#230, mcp bf184de). Adds the runtime's MySQL, Oracle and SQL Server drivers from trustable-ai/openserverless-runtimes#1 (2026-12-22). |
+| `spec.md` | modified | +114/-19 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Adds the action-add-tika section (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action-add-imap and action-add-database sections with the runtime driver note (trustable-ai/truchat#2). |
 | `src/index.ts` | modified | +7/-2 | Stops registering action_add_mongodb: Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. Registers action_add_tika (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action_add_imap and action_add_database tools (trustable-ai/truchat#2). |
-| `src/tools/add-database.ts` | added | +164/-0 | Added by Trustant: the action_add_database tool, read-only ctx.DB[alias] connections to external PostgreSQL, MySQL, SQL Server, Oracle and SQLite databases from <ALIAS>_DB_URL; engines whose driver the vendored runtime requirements.txt lacks are refused (trustable-ai/truchat#2). |
+| `src/tools/add-database.ts` | added | +172/-0 | Added by Trustant: the action_add_database tool, read-only ctx.DB[alias] connections to external PostgreSQL, MySQL, SQL Server, Oracle and SQLite databases from <ALIAS>_DB_URL; engines whose driver the vendored runtime requirements.txt lacks are refused (trustable-ai/truchat#2). |
 | `src/tools/add-imap.ts` | added | +175/-0 | Added by Trustant: the action_add_imap tool, a read-only IMAP mailbox client (ctx.IMAP) on the Python standard library; refuses when IMAP_HOST, IMAP_USER or IMAP_PASSWORD is missing from .env (trustable-ai/truchat#2). |
 | `src/tools/add-mongodb.ts` | removed | +0/-54 | Removed: the action_add_mongodb tool, since Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). |
 | `src/tools/add-tika.ts` | added | +80/-0 | Added: the action_add_tika tool (Apache Tika text extraction, ctx.TIKA), ported from upstream trustant/trustant#325 (openserverless-mcp#3, not yet merged upstream) with its later commit ec13cd2a: the generated client decodes Tika's text as UTF-8 instead of letting requests guess Latin-1 (2026-12-18). |
 | `src/tools/new.ts` | modified | +16/-0 | Refuses endpoint names the generated Python wrapper cannot import: keywords and the wrapper's own names (#202). Plus the Apache 4(b) modification notice. |
 | `src/tools/secret-unbind.ts` | modified | +2/-1 | The instructions name trustant_runtime_redeploy, because manual deploys are blocked in a Trustant workbench (#202). Plus the Apache 4(b) modification notice. |
-| `tests/connectors.test.ts` | added | +168/-0 | Added by Trustant: tests for action_add_imap and action_add_database, including a Python syntax check of the generated wrapper (trustable-ai/truchat#2). |
+| `tests/connectors.test.ts` | added | +207/-0 | Added by Trustant: tests for action_add_imap and action_add_database, including a Python syntax check of the generated wrapper (trustable-ai/truchat#2). |
 | `tests/invoke.test.ts` | modified | +5/-1 | The test writes a POSIX shebang stub for `ops`, which Windows cannot execute, so it is skipped on win32 (commit 11f03a7, #125 #126). Plus the Apache 4(b) modification notice. |
 | `tests/secrets.test.ts` | modified | +18/-0 | Tests for the two tool changes above. Plus the Apache 4(b) modification notice. |
 | `tests/tika.test.ts` | added | +78/-0 | Added: tests for action_add_tika, ported unchanged from upstream trustant/trustant#325 (openserverless-mcp#3). |
@@ -2233,7 +2233,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ```diff
 +++ b/TRUSTANT-CHANGES.md
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,31 @@
 +# Changes made by the Trustant project
 +
 +This directory is a vendored copy of https://github.com/trustant/openserverless-mcp
@@ -2259,6 +2259,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 +  `src/index.ts`, `README.md`, `spec.md`: new `action_add_imap` (read-only IMAP
 +  mailbox) and `action_add_database` (read-only PostgreSQL, MySQL, SQL Server,
 +  Oracle and SQLite, gated on the runtime drivers) tools (trustable-ai/truchat#2).
++- `requirements.txt`: the MySQL, Oracle and SQL Server drivers of the runtime
++  (trustable-ai/openserverless-runtimes#1); SQL Server uses `python-tds`.
 +- `package.json`: a `files` list names what `npm pack` publishes, so the image
 +  build no longer warns about the `.gitignore` fallback.
 +
@@ -2309,39 +2311,73 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 -certifi==2026.7.22
 +certifi==2026.10.18
      # via
-@@ -66,4 +66,2 @@ distro==1.9.0
+@@ -55,3 +55,5 @@ certifi==2026.7.22
+ cffi==2.1.1
+-    # via argon2-cffi-bindings
++    # via
++    #   argon2-cffi-bindings
++    #   cryptography
+ charset-normalizer==3.5.1
+@@ -62,2 +64,6 @@ cloudpickle==3.1.2
+     # via joblib
++cryptography==51.0.1
++    # via
++    #   oracledb
++    #   pyopenssl
+ defusedxml==0.7.1
+@@ -66,4 +72,2 @@ distro==1.9.0
      # via langsmith
 -dnspython==2.8.0
 -    # via pymongo
  feedparser==6.0.14
-@@ -130,3 +128,3 @@ langdetect==1.0.9
+@@ -130,3 +134,3 @@ langdetect==1.0.9
      # via -r requirements.in
 -langgraph==1.2.11
 +langgraph==1.2.14
      # via langchain
-@@ -138,3 +136,3 @@ langgraph-prebuilt==1.1.0
+@@ -138,3 +142,3 @@ langgraph-prebuilt==1.1.0
      # via langgraph
 -langgraph-sdk==0.4.4
 +langgraph-sdk==0.4.6
      # via langgraph
-@@ -146,3 +144,3 @@ narwhals==2.26.0
+@@ -146,3 +150,3 @@ narwhals==2.26.0
      # via plotly
 -nltk==3.10.3
 +nltk==3.10.4
      # via -r requirements.in
-@@ -194,4 +192,2 @@ pymilvus==3.0.2
+@@ -154,2 +158,4 @@ openai==3.15.0
+     # via -r requirements.in
++oracledb==26.2.0
++    # via -r requirements.in
+ orjson==3.12.0
+@@ -194,3 +200,5 @@ pymilvus==3.0.2
      # via -r requirements.in
 -pymongo==4.18.1
--    # via -r requirements.in
- pyparsing==3.3.2
-@@ -234,3 +230,3 @@ sniffio==1.3.1
++pymysql==1.2.4
++    # via -r requirements.in
++pyopenssl==26.5.1
+     # via -r requirements.in
+@@ -206,2 +214,4 @@ python-dotenv==1.2.3
+     # via pymilvus
++python-tds==1.17.1
++    # via -r requirements.in
+ pyyaml==6.0.3
+@@ -234,3 +244,3 @@ sniffio==1.3.1
      #   openai
 -soupsieve==2.9.2
 +soupsieve==4.0.0
      # via beautifulsoup4
+@@ -255,2 +265,3 @@ typing-extensions==4.16.0
+     #   openai
++    #   oracledb
+     #   psycopg
+@@ -258,2 +269,3 @@ typing-extensions==4.16.0
+     #   pydantic-core
++    #   pyopenssl
+     #   typing-inspection
 ```
 
-`spec.md`: 157 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- spec.md`).
+`spec.md`: 155 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- spec.md`).
 
 #### `src/index.ts`
 
@@ -2366,7 +2402,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
    secretStatus,
 ```
 
-`src/tools/add-database.ts`: 166 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- src/tools/add-database.ts`).
+`src/tools/add-database.ts`: 174 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- src/tools/add-database.ts`).
 
 `src/tools/add-imap.ts`: 177 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- src/tools/add-imap.ts`).
 
@@ -2560,7 +2596,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
        return text(lines.join("\n"))
 ```
 
-`tests/connectors.test.ts`: 170 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- tests/connectors.test.ts`).
+`tests/connectors.test.ts`: 209 diff lines, not reproduced (`git diff vendor/mcp-baseline^{tree} HEAD:mcp -- tests/connectors.test.ts`).
 
 #### `tests/invoke.test.ts`
 
@@ -2936,7 +2972,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 734 commits upstream lacks, upstream has 214 the fork lacks.
+- Merge base `b901510`; the fork has 736 commits upstream lacks, upstream has 214 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -2974,14 +3010,14 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +123/-0 |  | d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>e74bd8f3 2026-12-06 Record sb check false positives flagged on lines pushed before<br>... and 5 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +667/-0 |  | 7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>... and 86 more |
+| `CHANGELOG.md` | A | +668/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>... and 87 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +79/-9 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 17 more |
 | `CREDITS.md` | A | +143/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 24 more |
-| `DEPS` | M | +236/-179 | **yes** | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 32 more |
+| `DEPS` | M | +241/-179 | **yes** | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 33 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
-| `LICENSE` | M | +77/-20 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 18 more |
-| `NOTICE` | M | +22982/-1527 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 27 more |
+| `LICENSE` | M | +103/-20 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 19 more |
+| `NOTICE` | M | +23112/-1527 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 28 more |
 | `README.md` | M | +81/-301 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>52c988a4 2026-12-09 Docs: index of the example apps built from the demo prompts<br>... and 52 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
@@ -3113,16 +3149,17 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `launch_watcher.go` | A | +527/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `legal/COMPONENTS.json` | A | +7974/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 32 more |
+| `legal/COMPONENTS.json` | A | +8054/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 33 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 13 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
 | `legal/VENDORED.md` | A | +673/-0 |  | f46c3469 2026-12-18 TruACP: provider-failure banner, with pi-acp publishing the provider error<br>9a8c4e0c 2026-12-17 Sync TruACP with workbench theme<br>... and 53 more |
-| `legal/deps.manual.txt` | M | +65/-30 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 27 more |
+| `legal/deps.manual.txt` | M | +70/-30 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 28 more |
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
-| `legal/upstream_compare.py` | A | +597/-0 |  | 7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>5ec366f1 2026-12-21 use-tika: a document just uploaded is at once in the list and the search<br>... and 62 more |
+| `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
+| `legal/upstream_compare.py` | A | +597/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>7020c58b 2026-12-22 use-tika: strong reads also for Milvus collections created earlier<br>... and 63 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +71/-44 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
@@ -3263,7 +3300,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/start.md` | M | +207/-106 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>185e8948 2026-12-18 start.sh: skip the ollama download when the pinned version is installed<br>... and 23 more |
 | `spec/status_check.md` | M | +1/-1 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code |
 | `spec/trustant-auth-flow.svg` | M | +1/-1 |  | 482b764b 2026-11-26 Auth locale: sessione host-only per l'host dell'assistente truacp |
-| `spec/trustant-pi-runtime.md` | M | +16/-19 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>... and 1 more |
+| `spec/trustant-pi-runtime.md` | M | +20/-21 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 2 more |
 | `spec/user_provisioning.md` | M | +1/-1 |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `splash.png` | D | +-/-- |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>d15f1edd 2026-12-02 Recompress splash.png, add Hadolint/PSScriptAnalyzer/upstream CI jobs and gated frame spec |
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
