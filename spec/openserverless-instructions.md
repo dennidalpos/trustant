@@ -256,8 +256,9 @@ The embedded guidance must include a concrete backend execution loop, under a
 5. Edit only the generated editable module, not `__main__.py`. If the module
    exists without a wrapper, stop and repair/create the action through the MCP
    action tool before continuing.
-6. Add Python libraries with `action-requirements` — never with a virtualenv or
-   a `requirements.txt`.
+6. Use only the Python libraries the action runtime ships; check one with
+   `action-requirements` when unsure. Implement anything else in code — never
+   with a virtualenv or a `requirements.txt`.
 7. Run `ops ide deploy` after every action change. If setup actions changed,
    run `ops ide setup` after deploy, inspect failures, then validate via the
    real HTTP app path.
@@ -304,7 +305,8 @@ the matching exposed tool:
   check/no-op; continue without retrying it.
 - `action-invoke` / `action_invoke`: invoke private actions such as setup
   actions.
-- `action-requirements` / `action_requirements`: add Python libraries.
+- `action-requirements` / `action_requirements`: check that a Python library
+  ships with the action runtime.
 - `action-add-secret` / `action_add_secret`: add an environment secret.
 - `action-add-s3` / `action_add_s3`: add S3 service wiring.
 - `action-add-postgresql` / `action_add_postgresql`: add PostgreSQL service
@@ -822,16 +824,16 @@ The embedded guidance must say:
   result: the Python import, requirement and virtualenv restrictions apply to
   Python actions only, while the credential and secret rules apply everywhere,
   `src/` included;
-- Python dependencies are added only with `action-requirements`;
+- actions use only the Python libraries the runtime ships; `action-requirements`
+  tells whether one is available and refuses the others;
 - assistants must never create a virtualenv (`python -m venv`, `virtualenv`,
   `uv venv`, or any `.venv`/`venv` directory) and must never create or edit a
-  `requirements.txt`. `action-requirements` is the only supported path for
-  Python dependencies: actions are built and deployed server-side, so a local
+  `requirements.txt`: actions are built and deployed server-side, so a local
   virtualenv is never used at runtime and only creates artifacts that
   `ops ide clean` then has to remove (see [4-launch.md](4-launch.md));
-- before importing a non-stdlib Python package such as `bcrypt`, `jwt`,
-  `requests`, or a database driver, assistants must add it with
-  `action-requirements` and redeploy the action;
+- before importing a non-stdlib Python package, assistants must know that the
+  runtime ships it, checking with `action-requirements` when unsure; what is not
+  shipped (e.g. `jwt`) is implemented in code;
 - if action logs show `ModuleNotFoundError`, assistants must fix the dependency
   or import before doing any other validation and must not mark the feature
   complete;
