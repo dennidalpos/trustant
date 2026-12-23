@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 780 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 784 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3339,11 +3339,11 @@ No textual change besides line endings or deletion.
 | `demo/shop/PROMPTS.md` | A | +124/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 3 more |
 | `demo/shop/README.md` | A | +59/-0 |  | 9a9cce47 2026-12-09 Demo prompts: fold in the erpdemo fixes, align key binding with the secret tools<br>a97ed0df 2026-12-07 Demo prompts: protect the provider key, make resets possible, cross-app rule<br>... and 2 more |
 | `deps.sh => scripts/deps.sh` | ? | +1/-1 |  |  |
-| `devel_watcher_test.go` | A | +424/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>df85fa29 2026-12-06 Redeploy the watcher of the app in Edit when its variables are saved<br>... and 2 more |
+| `devel_watcher_test.go` | A | +437/-0 |  | 20728f89 2026-12-23 Test: wait for the restarted watcher to replace the recorded pid<br>2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>... and 3 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +41/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>0453cf5d 2026-12-16 Docs: development setup on a new computer<br>... and 7 more |
 | `docs/ci-environments.md` | A | +49/-0 |  | 93a29766 2026-12-22 Docs: the runtime's Python libraries and the tenth macOS attempt<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 21 more |
-| `docs/development-setup.md` | A | +146/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 1 more |
+| `docs/development-setup.md` | A | +150/-0 |  | 1a2baff1 2026-12-23 Docs: where check.ps1 shows a failed Go test<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 2 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
 | `docs/ollama.md` | A | +74/-0 |  | bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>7f7a2874 2026-11-26 Ollama Instance: propone di aggiornare il preset Ollama host con IP WSL cambiato<br>... and 3 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
@@ -3496,7 +3496,7 @@ No textual change besides line endings or deletion.
 | `screenshot.sh => scripts/screenshot.sh` | ? | +12/-11 |  |  |
 | `screenshot_script_test.go` | M | +3/-3 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `scripts/apt.sh` | A | +54/-0 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start |
-| `scripts/check.ps1` | A | +269/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1 |
+| `scripts/check.ps1` | A | +324/-0 |  | cd2d46c0 2026-12-23 check.ps1: keep the output of the Go tests and run them in three shards<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 1 more |
 | `scripts/check.sh` | A | +217/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1 |
 | `scripts/macos-check.sh` | A | +344/-0 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac |
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
@@ -3536,7 +3536,7 @@ No textual change besides line endings or deletion.
 | `spec/5-git.md` | M | +60/-14 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 6 more |
 | `spec/6-publish.md` | M | +37/-6 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
-| `spec/8-e2e.md` | M | +26/-445 |  | 2bf35175 2026-12-22 Spec: list the MCP specs and the limit of check.ps1 with a redirected log<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1<br>... and 8 more |
+| `spec/8-e2e.md` | M | +32/-445 |  | cd2d46c0 2026-12-23 check.ps1: keep the output of the Go tests and run them in three shards<br>2bf35175 2026-12-22 Spec: list the MCP specs and the limit of check.ps1 with a redirected log<br>... and 9 more |
 | `spec/README.md` | A | +77/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 6 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
