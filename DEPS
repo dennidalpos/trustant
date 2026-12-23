@@ -267,7 +267,7 @@ get-proto                  1.0.1    MIT           https://www.npmjs.com/package/
 gopd                       1.2.0    MIT           https://www.npmjs.com/package/gopd
 has-symbols                1.1.0    MIT           https://www.npmjs.com/package/has-symbols
 hasown                     2.0.4    MIT           https://www.npmjs.com/package/hasown
-hono                       4.13.19  MIT           https://www.npmjs.com/package/hono
+hono                       4.13.28  MIT           https://www.npmjs.com/package/hono
 http-errors                2.0.1    MIT           https://www.npmjs.com/package/http-errors
 iconv-lite                 0.7.3    MIT           https://www.npmjs.com/package/iconv-lite
 inherits                   2.0.4    ISC           https://www.npmjs.com/package/inherits

@@ -3485,7 +3485,7 @@
     {
       "section": "npm-mcp",
       "name": "hono",
-      "version": "4.13.19",
+      "version": "4.13.28",
       "license": "MIT",
       "homepage": "https://www.npmjs.com/package/hono",
       "source": "path:mcp/node_modules/hono",
