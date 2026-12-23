@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 790 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 795 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3249,8 +3249,8 @@ No textual change besides line endings or deletion.
 | `.github/workflows/environments.yml` | A | +240/-0 |  | 0461f40d 2026-12-22 Docs: the macOS Lima job stays on Intel until fall 2027<br>7c292881 2026-12-21 CI: the Node checks run on macOS on demand<br>... and 4 more |
 | `.github/workflows/image-smoke.yml` | A | +141/-0 |  | a914d6cc 2026-11-27 Add native smoke tests for the published Trustant image |
 | `.github/workflows/images.yml` | M | +45/-22 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
-| `.github/workflows/node.yml` | A | +67/-0 |  | 7c292881 2026-12-21 CI: the Node checks run on macOS on demand |
-| `.github/workflows/tests.yml` | A | +166/-0 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>7c292881 2026-12-21 CI: the Node checks run on macOS on demand<br>... and 16 more |
+| `.github/workflows/node.yml` | A | +68/-0 |  | 4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>7c292881 2026-12-21 CI: the Node checks run on macOS on demand |
+| `.github/workflows/tests.yml` | A | +171/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 17 more |
 | `.gitignore` | M | +25/-0 |  | 5284b11a 2026-12-05 Give ops the exact variables and run the tasks of this repository<br>35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>... and 5 more |
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
@@ -3258,7 +3258,7 @@ No textual change besides line endings or deletion.
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
 | `CHANGELOG.md` | A | +728/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 102 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
-| `CONTRIBUTING.md` | M | +84/-9 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 19 more |
+| `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
 | `DEPS` | M | +245/-179 | **yes** | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 34 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
@@ -3292,8 +3292,8 @@ No textual change besides line endings or deletion.
 | `browse_s3.go` | A | +404/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `browse_s3_test.go` | A | +233/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `browse_test.go` | A | +340/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
-| `build.sh` | M | +57/-24 |  | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 4 more |
-| `build_script_test.go` | M | +139/-47 | **yes** | 64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
+| `build.sh` | M | +60/-43 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>... and 5 more |
+| `build_script_test.go` | M | +212/-49 | **yes** | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>64ccb05f 2026-12-09 CI: log in to GHCR only after the full image's npm builds<br>... and 2 more |
 | `check_openserverless_actions.sh => assets/checkers/check_openserverless_actions.sh` | ? | +29/-12 |  |  |
 | `check_trustant_app.sh => assets/checkers/check_trustant_app.sh` | ? | +0/-0 |  |  |
 | `check_trustant_frontend.sh => assets/checkers/check_trustant_frontend.sh` | ? | +0/-0 |  |  |
@@ -3311,7 +3311,7 @@ No textual change besides line endings or deletion.
 | `cmd/trumcp/trumcp_test.go` | A | +940/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `cmd/trumcp/up.go` | A | +181/-0 |  | 80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `code_scanning_hardening_test.go` | A | +73/-0 |  | e5631f85 2026-12-02 Harden git arguments and the Ollama tags request flagged by code scanning |
-| `configuration_secrets_test.go` | A | +88/-0 |  | 465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
+| `configuration_secrets_test.go` | A | +88/-0 |  | 93a143fe 2026-12-23 Tests: keep the demo app's .env out of the checkout<br>465003ce 2026-12-03 Keep secrets out of GET /api/configuration and mask the provider API key |
 | `configure.go` | M | +436/-2821 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 31 more |
 | `configure_appenv.go` | A | +648/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 3 more |
 | `configure_appenv_test.go` | A | +109/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>6a757a3a 2026-12-09 Tests: split configure_test.go by feature to match the configure_*.go files (pure moves) |
@@ -3342,10 +3342,10 @@ No textual change besides line endings or deletion.
 | `devel_watcher_test.go` | A | +437/-0 |  | 20728f89 2026-12-23 Test: wait for the restarted watcher to replace the recorded pid<br>2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>... and 3 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +42/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>... and 8 more |
-| `docs/ci-environments.md` | A | +49/-0 |  | 93a29766 2026-12-22 Docs: the runtime's Python libraries and the tenth macOS attempt<br>fee1f557 2026-12-22 Docs: Claude Desktop profiles and the ninth attempt of the macOS job<br>... and 21 more |
-| `docs/development-setup.md` | A | +150/-0 |  | 1a2baff1 2026-12-23 Docs: where check.ps1 shows a failed Go test<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 2 more |
+| `docs/ci-environments.md` | A | +49/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>93a29766 2026-12-22 Docs: the runtime's Python libraries and the tenth macOS attempt<br>... and 22 more |
+| `docs/development-setup.md` | A | +150/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>1a2baff1 2026-12-23 Docs: where check.ps1 shows a failed Go test<br>... and 3 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
-| `docs/maintaining.md` | A | +105/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
+| `docs/maintaining.md` | A | +107/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>... and 1 more |
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
@@ -3376,7 +3376,7 @@ No textual change besides line endings or deletion.
 | `hardening_test.go` | A | +145/-0 |  | e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>54298db1 2026-12-03 Reuse the signed-in session from the 401 page and keep it with Strict host cookies<br>... and 1 more |
 | `headroom_experiment_plan.md` | D | +0/-30 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `home_isolation_test.go` | A | +67/-0 |  | ba985dbe 2026-11-25 Ripristina main_test.go e sposta l'isolamento della home in un file proprio |
-| `hotfix.sh` | M | +40/-15 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
+| `hotfix.sh` | M | +44/-39 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 2 more |
 | `http_response.go` | A | +70/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API |
 | `http_response_test.go` | A | +86/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API |
 | `image/Dockerfile` | M | +138/-50 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 13 more |
@@ -3465,9 +3465,9 @@ No textual change besides line endings or deletion.
 | `ops_session_test.go` | A | +497/-0 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 5 more |
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1346/-26 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 2 more |
-| `package.json` | M | +20/-8 |  | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 12 more |
+| `package.json` | M | +21/-8 |  | 4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 13 more |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
-| `predefined_env_test.go` | M | +202/-44 | **yes** | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 2 more |
+| `predefined_env_test.go` | M | +206/-46 | **yes** | 93a143fe 2026-12-23 Tests: keep the demo app's .env out of the checkout<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 3 more |
 | `preflight.go` | M | +50/-45 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 5 more |
 | `preflight_test.go` | M | +69/-0 | **yes** | 04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>55de7447 2026-12-04 Keep computed values, import bindings and newer Pi settings on save |
 | `prep.sh` | D | +0/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>... and 2 more |
@@ -3500,10 +3500,12 @@ No textual change besides line endings or deletion.
 | `screenshot.sh => scripts/screenshot.sh` | ? | +12/-11 |  |  |
 | `screenshot_script_test.go` | M | +3/-3 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `scripts/apt.sh` | A | +54/-0 |  | bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start |
-| `scripts/check.ps1` | A | +324/-0 |  | cd2d46c0 2026-12-23 check.ps1: keep the output of the Go tests and run them in three shards<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 1 more |
-| `scripts/check.sh` | A | +217/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>41369d4c 2026-12-09 Scripts: one check command, scripts/check.sh and scripts/check.ps1 |
+| `scripts/build-common.sh` | A | +44/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions |
+| `scripts/check.ps1` | A | +351/-0 |  | f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 3 more |
+| `scripts/check.sh` | A | +223/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 1 more |
 | `scripts/macos-check.sh` | A | +344/-0 |  | 8cdddbc3 2026-12-07 Add scripts/macos-check.sh, the macOS check for a real Mac |
 | `scripts/prep.sh` | A | +41/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
+| `scripts/tool-versions.env` | A | +7/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions |
 | `scripts/trumcp-build.sh` | A | +36/-0 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `security_gaps_test.go` | A | +219/-0 |  | 478ec5e9 2026-11-24 Esegue l'escape di Host nella pagina errore e vincola la sorgente OPS_SKILLS (#114 #116 #123)<br>c7ff349e 2026-11-24 Aggiunge test per sessione, logout e routing per hostname |
 | `setup-ssl.sh` | A | +169/-0 |  | ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
@@ -3540,15 +3542,15 @@ No textual change besides line endings or deletion.
 | `spec/5-git.md` | M | +60/-14 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 6 more |
 | `spec/6-publish.md` | M | +37/-6 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
-| `spec/8-e2e.md` | M | +32/-445 |  | cd2d46c0 2026-12-23 check.ps1: keep the output of the Go tests and run them in three shards<br>2bf35175 2026-12-22 Spec: list the MCP specs and the limit of check.ps1 with a redirected log<br>... and 9 more |
+| `spec/8-e2e.md` | M | +48/-445 |  | f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 12 more |
 | `spec/9-util.md` | D | +0/-15 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
-| `spec/README.md` | A | +77/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 7 more |
+| `spec/README.md` | A | +77/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>... and 9 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/authentication.md` | M | +298/-7 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>2d0837e3 2026-12-09 Auth: GET /api/testmodel needs the CSRF token<br>... and 21 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/build.md` | M | +157/-85 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 16 more |
+| `spec/build.md` | M | +163/-85 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>... and 17 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/github.md` | M | +4/-3 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263) |
 | `spec/install.md` | M | +14/-7 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 3 more |
@@ -3590,6 +3592,7 @@ No textual change besides line endings or deletion.
 | `tests/active-app.spec.mjs` | A | +88/-0 |  | 0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239) |
 | `tests/applist-labels.test.mjs` | A | +45/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>dcb3f376 2026-11-26 UI/UX: lotto verificato di correzioni a lista, configurazione ed editor (#49) |
 | `tests/auto-commit-back.spec.mjs` | A | +164/-0 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 2 more |
+| `tests/docs-links.test.mjs` | A | +305/-0 |  | 4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation |
 | `tests/e2e_action_workflow.sh` | D | +0/-37 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_auth.sh` | D | +0/-39 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `tests/e2e_compaction.sh` | D | +0/-30 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
