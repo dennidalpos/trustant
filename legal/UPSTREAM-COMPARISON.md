@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 803 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 805 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3345,7 +3345,7 @@ No textual change besides line endings or deletion.
 | `docs/ci-environments.md` | A | +49/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 23 more |
 | `docs/development-setup.md` | A | +154/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 4 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
-| `docs/maintaining.md` | A | +108/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 2 more |
+| `docs/maintaining.md` | A | +108/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 3 more |
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
@@ -3394,7 +3394,7 @@ No textual change besides line endings or deletion.
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
-| `launch.go` | M | +196/-1616 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 31 more |
+| `launch.go` | M | +281/-1889 | **yes** | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 32 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +286/-0 | **yes** | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 6 more |
 | `launch_ops.go` | A | +367/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
@@ -3403,6 +3403,8 @@ No textual change besides line endings or deletion.
 | `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_redeploy.go` | A | +293/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 2 more |
+| `launch_runtime.go` | A | +295/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
+| `launch_runtime_test.go` | A | +327/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
 | `launch_services.go` | A | +212/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_steps.go` | A | +277/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 2 more |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
@@ -3485,7 +3487,8 @@ No textual change besides line endings or deletion.
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +254/-205 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 4 more |
 | `react-mcp/package.json` | M | +6/-3 | **yes** | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 2 more |
-| `repo.go` | M | +397/-133 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 20 more |
+| `repo.go` | M | +578/-213 | **yes** | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 21 more |
+| `repo_create_test.go` | A | +247/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
 | `repo_user_test.go` | A | +188/-0 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
@@ -3538,13 +3541,13 @@ No textual change besides line endings or deletion.
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
-| `spec/4-launch.md` | M | +223/-122 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 32 more |
+| `spec/4-launch.md` | M | +225/-122 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 33 more |
 | `spec/5-git.md` | M | +60/-14 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 6 more |
 | `spec/6-publish.md` | M | +37/-6 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +48/-445 |  | f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 12 more |
 | `spec/9-util.md` | D | +0/-15 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
-| `spec/README.md` | A | +77/-0 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>... and 9 more |
+| `spec/README.md` | A | +77/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 10 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
