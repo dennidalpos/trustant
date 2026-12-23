@@ -24,9 +24,9 @@ import (
 
 func TestConfigurationSecretsStayOnTheServer(t *testing.T) {
 	t.Setenv("PI_CODING_AGENT_DIR", t.TempDir())
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
+	WorkspaceDir, WorkbenchDir = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = origWorkspace, origWorkbench })
 	stub := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(stub.Close)
 

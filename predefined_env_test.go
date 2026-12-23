@@ -39,11 +39,13 @@ import (
 
 func withPredefinedEnvWorkspace(t *testing.T, workspaceJSON string) string {
 	t.Helper()
-	origWorkspace := WorkspaceDir
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
+	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = origWorkspace, origWorkbench })
 
 	root := t.TempDir()
 	WorkspaceDir = filepath.Join(root, "workspace")
+	// An empty WorkbenchDir would write the apps' .env files into the module.
+	WorkbenchDir = filepath.Join(root, "workbench")
 	if err := os.MkdirAll(WorkspaceDir, 0755); err != nil {
 		t.Fatalf("mkdir workspace: %s", err)
 	}
