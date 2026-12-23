@@ -80,6 +80,7 @@ are launched again or their skills are updated.
 | Settings in `.env` | `.env.dist`, `preflight.go` | [0-preflight](../spec/0-preflight.md) | `envdist_test.go`, `preflight_test.go` |
 | Image, release, hotfix | `build.sh`, `hotfix.sh`, `image/` | [build](../spec/build.md) | `build_script_test.go`, `dockerfile_test.go` |
 | HTTPS certificate of a public host | `setup-ssl.sh` | [309-setup-ssl](../spec/309-setup-ssl.md) | `setup_ssl_script_test.go` |
+| Links and paths in the documentation | `docs/`, `spec/`, the root Markdown files | [8-e2e](../spec/8-e2e.md) | `tests/docs-links.test.mjs` |
 | CI | `.github/workflows/` | [CI environments](ci-environments.md) | a push, or the workflow run by hand |
 
 ## Run one test

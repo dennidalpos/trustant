@@ -39,6 +39,7 @@ jobs:
           npm run test:web-modules
           npm run test:tailwind-css
           npm run test:files-viewer
+          npm run test:docs-links
       - name: Test and build TruACP
         working-directory: acp
         run: |
