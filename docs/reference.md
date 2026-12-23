@@ -16,6 +16,7 @@ Trustant runs as a server and is used from a web browser. The repository has no 
 | Understand the architecture | [How it works](how-it-works.md) |
 | Do something with it | [Use cases](use-cases.md): first run, building an app, a local model with Ollama, publishing |
 | Know the exact intended behavior | [spec/](../spec/) |
+| Find the code to change | [Where to change things](maintaining.md) |
 | Contribute | [CONTRIBUTING.md](../CONTRIBUTING.md) and [AGENTS.md](../AGENTS.md) |
 
 ## How it fits together

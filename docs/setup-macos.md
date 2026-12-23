@@ -87,7 +87,7 @@ The start script installs a CPU-only Ollama **inside the VM** at `localhost:1143
 
 - **Address**: Lima exposes the Mac to the VM as `host.lima.internal`. Open a shell in the VM with `./scripts/ssh.sh -d` for the check.
 
-> These steps (`launchctl setenv`, `host.lima.internal`, the detection by the **Ollama Instance** card) have not been verified on a Mac yet (tracker #34), and no automated check covers them.
+> These steps (`launchctl setenv`, `host.lima.internal`, the detection by the **Ollama Instance** card) have not been verified on a Mac yet, and no automated check covers them.
 
 ## Troubleshooting
 

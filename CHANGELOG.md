@@ -55,6 +55,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- `docs/maintaining.md`, a guide for maintainers: from the thing to change to
+  its files, its spec and its quickest test. The procedure for an external
+  Ollama is now only in `docs/ollama.md`; the setup guides keep what is
+  specific to each system.
 - Trustant is an MCP server: Claude Code, Claude Desktop and Codex can list,
   create, edit, deploy and save apps through `/mcp` and the `trumcp` bridge
   (ported from upstream #266-#322 and adapted). `./start.sh` and `.\start.ps1`
