@@ -214,6 +214,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   its sources (`frontend.published`) apart from the one `app_show` builds
   (`frontend.app_show`). What a deploy writes in the app no longer makes either
   look out of date.
+- A call to the MCP server that arrives just as the current app becomes ready no
+  longer prepares it a second time, with another login, dependency check and
+  deploy.
 - The view of `app_show` no longer stops reloading for good when the host loses
   the answer to one `app_version` call: the call is given up after 10 seconds and
   a later one tries again. Whether this is why an open view did not reload in

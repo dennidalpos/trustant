@@ -63,7 +63,10 @@ the lock file changed, and `ops ide deploy --packages`. No TruACP, Pi or Vite
 starts. A call waits up to 45 seconds, then answers that the app is still
 initializing and to try again. `app_status` shows the state: `idle`,
 `initializing`, `ready` or `failed`. A failed preparation is repeated by the next
-call. Functions that do not deploy are a warning, so the agent can fix them.
+call. Calls that arrive together, or just as the preparation ends, share one
+preparation. A ready app is prepared again on request: by `app_select`, by a
+`POST` to `/api/v1/init` and when its variables are saved in the apps view.
+Functions that do not deploy are a warning, so the agent can fix them.
 When the app is open in the web UI its launch already did this work.
 
 ## Tools
