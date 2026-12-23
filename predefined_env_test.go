@@ -254,11 +254,8 @@ func TestPostConfigurationIgnoresStaleWorkspaceFields(t *testing.T) {
 }
 
 func TestConfigurePageSendsOnlyItsOwnSettings(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, afterStart, found := strings.Cut(string(source), "function buildConfig()")
+	source := readWebPage(t, "web/configure.html")
+	_, afterStart, found := strings.Cut(source, "function buildConfig()")
 	if !found {
 		t.Fatal("configure page is missing buildConfig")
 	}
@@ -507,11 +504,7 @@ func TestImportDefaultPredefinedEnvStopsAtTheCap(t *testing.T) {
 // properties that keep it consistent with parseEnvFile and the server's limits,
 // in the style of setup_test.go and screenshot_script_test.go.
 func TestConfigurePageImportsEnvFilesConsistently(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 	for name, needle := range map[string]string{
 		"has an import control":         `id="predefinedEnvFile"`,
 		"splits on the first '='":       "line.indexOf('=')",
@@ -542,11 +535,7 @@ func TestConfigurePageImportsEnvFilesConsistently(t *testing.T) {
 // that needed a separate click was silently lost whenever the user pressed the
 // page's own Save Configuration, which navigates away on success.
 func TestConfigurePagePersistsPaletteWithoutASaveButton(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 
 	// The button and its handler must be gone, not merely hidden.
 	for name, needle := range map[string]string{
@@ -610,11 +599,7 @@ func TestConfigurePagePersistsPaletteWithoutASaveButton(t *testing.T) {
 // blank-name rows, and the resulting "Saved 0 variables" is indistinguishable
 // from the silently-dropped-row bug. It persists on the first edit instead.
 func TestConfigurePageDoesNotSaveAnEmptyNewRow(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 	body := code[strings.Index(code, "function addPredefinedEnvRow()"):]
 	body = body[:strings.Index(body, "function removePredefinedEnvRow")]
 	if strings.Contains(body, "persistPredefinedEnv") {
@@ -625,11 +610,7 @@ func TestConfigurePageDoesNotSaveAnEmptyNewRow(t *testing.T) {
 // Importing a file must store the merge, not park it in the table behind a
 // button that no longer exists.
 func TestConfigurePageSavesImportedVariablesImmediately(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 	body := code[strings.Index(code, "async function importPredefinedEnvFile("):]
 	body = body[:strings.Index(body, "function setPredefinedEnvStatus")]
 	if !strings.Contains(body, "persistPredefinedEnv") {
@@ -648,11 +629,7 @@ func TestConfigurePageSavesImportedVariablesImmediately(t *testing.T) {
 // a table showing the "No predefined variables yet." placeholder, which has no
 // input rows. Both look exactly like "the user cleared the palette" on the wire.
 func TestConfigurePageCannotSaveAnUnloadedPalette(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 
 	if !strings.Contains(code, "let predefinedEnvLoaded = false;") {
 		t.Error("the palette no longer tracks whether it has loaded, so a save can race the load")
@@ -687,11 +664,7 @@ func TestConfigurePageCannotSaveAnUnloadedPalette(t *testing.T) {
 // it must keep working: it goes through fromModel, bypassing the empty-read
 // guard above. Without this the palette could be filled but never emptied.
 func TestConfigurePageCanStillClearTheLastVariable(t *testing.T) {
-	source, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	code := string(source)
+	code := readWebPage(t, "web/configure.html")
 	body := code[strings.Index(code, "function removePredefinedEnvRow(index)"):]
 	body = body[:strings.Index(body, "// Same rules as parseEnvFile")]
 	if !strings.Contains(body, "fromModel: true") {

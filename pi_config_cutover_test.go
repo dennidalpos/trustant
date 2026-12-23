@@ -31,7 +31,7 @@ func readWebAssetForPiCutoverTest(t *testing.T, path string) string {
 }
 
 func TestConfigureUsesSinglePiModelSelection(t *testing.T) {
-	html := readWebAssetForPiCutoverTest(t, "web/configure.html")
+	html := readWebPage(t, "web/configure.html")
 	for _, required := range []string{
 		`id="piDefault"`,
 		`pi: { default: '' }`,
@@ -70,18 +70,8 @@ func TestAppListRequiresPiConfiguration(t *testing.T) {
 	}
 }
 
-// The splash page and its script are checked together: the rules hold for both.
-func readIndexPageForPiCutoverTest(t *testing.T) string {
-	t.Helper()
-	html := readWebAssetForPiCutoverTest(t, "web/index.html")
-	if !strings.Contains(html, `<script src="js/index-page.js"></script>`) {
-		t.Fatal("web/index.html does not load js/index-page.js")
-	}
-	return html + readWebAssetForPiCutoverTest(t, "web/js/index-page.js")
-}
-
 func TestProviderSelectionPersistsPiContract(t *testing.T) {
-	html := readIndexPageForPiCutoverTest(t)
+	html := readWebPage(t, "web/index.html")
 	for _, required := range []string{
 		`pi: { default: refreshedDefault }`,
 		`const configuredPiDefault = String((currentConfig.pi && currentConfig.pi.default) || '').trim()`,
@@ -107,7 +97,7 @@ func TestProviderSelectionPersistsPiContract(t *testing.T) {
 }
 
 func TestProviderSelectionResumesPiGateAfterOllamaCloudSignin(t *testing.T) {
-	html := readIndexPageForPiCutoverTest(t)
+	html := readWebPage(t, "web/index.html")
 	for _, required := range []string{
 		`async function waitForOllamaSignin()`,
 		`line.startsWith('AUTH_REQUIRED:')`,

@@ -29,6 +29,10 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const read = (path) => readFileSync(new URL('../web/' + path, import.meta.url), 'utf8');
+// The scripts moved out of a page, which loads its own after the shared modules.
+const PAGE_SCRIPTS = { 'configure.html': 'js/configure-page.js', 'index.html': 'js/index-page.js' };
+// A page followed by its own script, for the rules that hold for both.
+const readPage = (page) => read(page) + (PAGE_SCRIPTS[page] ? read(PAGE_SCRIPTS[page]) : '');
 
 // ---- sanitize-html.js, with a hand-built tree in place of the HTML parser
 
@@ -184,13 +188,14 @@ test('pages and modules take the text helpers from text.js, loaded first', () =>
     const pages = readdirSync(web).filter((name) => name.endsWith('.html'));
     const modules = readdirSync(new URL('js/', web))
         .filter((name) => name.endsWith('.js') && !name.endsWith('.min.js') && name !== 'text.js');
-    const users = modules.filter((name) => /\b(?:escapeHtml|jsArg|maskValue)\b/.test(read('js/' + name)));
+    const pageScripts = Object.values(PAGE_SCRIPTS);
+    const users = modules.filter((name) => !pageScripts.includes('js/' + name) && /\b(?:escapeHtml|jsArg|maskValue)\b/.test(read('js/' + name)));
     assert.deepEqual(users.sort(), ['bind.js', 'envtable.js', 'shared.js']);
     for (const path of [...pages, ...modules.map((name) => 'js/' + name)]) {
         assert.doesNotMatch(read(path), /function (?:escape(?:html|attr)|jsArg|mask\w*Value)\b/i, path);
     }
     for (const page of pages) {
-        const source = read(page);
+        const source = readPage(page);
         const at = source.indexOf('<script src="js/text.js"></script>');
         const uses = source.search(/\b(?:escapeHtml|jsArg|maskValue)\(|<script src="js\/(?:bind|envtable|shared)\.js"/);
         if (uses >= 0) assert.ok(at >= 0 && at < uses, page + ' must load js/text.js first');
@@ -232,8 +237,6 @@ test('dialogs mounted by scripts use the scrim that modal-a11y.js watches', () =
 // ---- page-notice.js: outcomes in the page instead of alert() (#235)
 
 const PAGES = ['app.html', 'appconfig.html', 'applist.html', 'configure.html', 'index.html'];
-// The scripts moved out of a page, which loads its own after the shared modules.
-const PAGE_SCRIPTS = { 'index.html': 'js/index-page.js' };
 // Strips comments so a note mentioning alert() is not taken for a call. Not a
 // sanitizer: the loop only keeps a comment rebuilt by a removal from staying.
 const withoutComments = (source) => {

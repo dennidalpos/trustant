@@ -306,20 +306,13 @@ func TestManagedGitHubRemoteUsesAuthenticatedHTTPS(t *testing.T) {
 
 func TestGitHubUIContainsNoTokenSurface(t *testing.T) {
 	for _, path := range []string{"web/configure.html", "web/applist.html"} {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		content := string(data)
+		content := readWebPage(t, path)
 		if strings.Contains(content, "gh auth token") || strings.Contains(content, "api.opencode.ai") {
 			t.Fatalf("%s exposes a forbidden GitHub integration surface", path)
 		}
 	}
-	configure, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(configure), `setGitHubElementVisible('gitUserCard', !status.authenticated)`) {
+	configure := readWebPage(t, "web/configure.html")
+	if !strings.Contains(configure, `setGitHubElementVisible('gitUserCard', !status.authenticated)`) {
 		t.Fatal("configure UI does not hide the Git User card for a connected managed account")
 	}
 }

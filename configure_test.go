@@ -341,11 +341,7 @@ func TestApihostFilePathFor(t *testing.T) {
 // An active saved Ollama instance owns the endpoint and hides the hand-typed
 // host card, so Save & Configure must not demand a hostname from it.
 func TestConfigurePageSkipsHostCheckForActiveOllamaInstance(t *testing.T) {
-	data, err := os.ReadFile("web/configure.html")
-	if err != nil {
-		t.Fatalf("read configure.html: %s", err)
-	}
-	page := string(data)
+	page := readWebPage(t, "web/configure.html")
 	start := strings.Index(page, "function validateOllamaHost()")
 	if start < 0 {
 		t.Fatal("validateOllamaHost is missing from configure.html")

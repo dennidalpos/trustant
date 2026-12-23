@@ -17,6 +17,7 @@ package main
 
 import (
 	"os"
+	"path"
 	"regexp"
 	"strings"
 	"testing"
@@ -40,6 +41,18 @@ func readWebFile(t *testing.T, name string) string {
 		t.Fatalf("read %s: %s", name, err)
 	}
 	return string(data)
+}
+
+// readWebPage returns a page followed by its own script when the page loads one
+// (web/js/<page>-page.js): a rule about a page holds for both.
+func readWebPage(t *testing.T, name string) string {
+	t.Helper()
+	page := readWebFile(t, name)
+	script := "js/" + strings.TrimSuffix(path.Base(name), ".html") + "-page.js"
+	if strings.Contains(page, `<script src="`+script+`"></script>`) {
+		page += readWebFile(t, "web/"+script)
+	}
+	return page
 }
 
 // htmlCode strips HTML and line comments so assertions match what the page
@@ -73,7 +86,7 @@ func TestGitHubAccountFormIsSharedComponent(t *testing.T) {
 	}
 
 	for _, page := range []string{"web/applist.html", "web/configure.html"} {
-		source := readWebFile(t, page)
+		source := readWebPage(t, page)
 		if !strings.Contains(source, `src="js/github-account.js"`) {
 			t.Errorf("%s does not load the shared GitHub account form", page)
 		}

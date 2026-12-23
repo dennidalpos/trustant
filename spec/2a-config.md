@@ -1187,6 +1187,8 @@ Saves the development and production values to `apps.<name>.development` and `ap
 
 # Configuration UI (configure.html)
 
+The markup is in `web/configure.html` and its script in `web/js/configure-page.js`.
+
 ## Entry point
 
 The **Configure** button on `applist.html` links directly to `configure.html`. Provider selection is **not** re-prompted here — once a provider has been chosen on first run (see [1-index.md](1-index.md)), the Configure button always opens the model-and-defaults editor.
