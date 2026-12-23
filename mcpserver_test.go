@@ -27,6 +27,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -558,6 +560,39 @@ func TestMCPInit(t *testing.T) {
 	release <- nil
 	if app, err := mcpInit.ready(t.Context()); err != nil || app != "secondapp" {
 		t.Fatalf("%s %v", app, err)
+	}
+}
+
+// An app is prepared once, also when the preparation ends just as a call looks at
+// its state. The calls keep coming while it ends, to meet that moment.
+func TestMCPInitReadyPreparesOnce(t *testing.T) {
+	isolateSharedWorkspace(t)
+	setupMCP(t)
+	selectTestApp(t, "demoapp")
+	for round := range 300 {
+		var prepared atomic.Int32
+		release := make(chan struct{})
+		mcpInit = newMCPInitializer(func(context.Context, string, func(string)) (string, error) {
+			prepared.Add(1)
+			<-release
+			return "", nil
+		})
+		mcpInit.start("demoapp")
+		var calls sync.WaitGroup
+		for call := range 32 {
+			calls.Go(func() {
+				if call == 16 {
+					close(release)
+				}
+				if _, err := mcpInit.ready(t.Context()); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		calls.Wait()
+		if n := prepared.Load(); n != 1 {
+			t.Fatalf("round %d: prepared %d times", round, n)
+		}
 	}
 }
 

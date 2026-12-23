@@ -167,6 +167,10 @@ func (m *mcpInitializer) snapshot() mcpInitState {
 func (m *mcpInitializer) start(app string) mcpInitState {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.startLocked(app)
+}
+
+func (m *mcpInitializer) startLocked(app string) mcpInitState {
 	if app == "" || (m.state.App == app && m.state.State == mcpInitializing) {
 		return m.stateLocked(app)
 	}
@@ -221,13 +225,16 @@ func (m *mcpInitializer) ready(ctx context.Context) (string, error) {
 	if app == "" {
 		return "", errNoMCPApp
 	}
+	// Under one lock: a preparation that ended in between would run again.
 	m.mu.Lock()
-	state := m.stateLocked(app)
+	ready := m.stateLocked(app).State == mcpReady
+	if !ready {
+		m.startLocked(app)
+	}
 	m.mu.Unlock()
-	if state.State == mcpReady {
+	if ready {
 		return app, nil
 	}
-	m.start(app)
 	deadline := time.NewTimer(m.wait)
 	defer deadline.Stop()
 	for {
