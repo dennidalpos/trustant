@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (58 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 29.
+Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 31.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -196,6 +196,8 @@ Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, porte
 | `0161c894` | 2026-12-22 | start.sh -h: no error when current.ip is missing (#341) | untriaged |  |
 | `d8e05b44` | 2026-12-22 | start.sh: size.vm resizes an existing stopped VM at start (#341) | untriaged |  |
 | `09dfc8ab` | 2026-12-22 | start.sh -c: say to stop and restart the VM (#341) | untriaged |  |
+| `e49698c9` | 2026-12-23 | AGENTS.md: never close a reply by offering more help | untriaged |  |
+| `acafe643` | 2026-12-23 | keep in data | untriaged |  |
 
 ## `acp/`
 
@@ -3218,7 +3220,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 805 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 807 commits upstream lacks, upstream has 230 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3394,7 +3396,7 @@ No textual change besides line endings or deletion.
 | `intro.png` | D | +-/-- |  | 086b68d0 2026-11-21 Remove private workstation examples from current sources |
 | `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
-| `launch.go` | M | +281/-1889 | **yes** | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 32 more |
+| `launch.go` | M | +281/-1891 | **yes** | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 33 more |
 | `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
 | `launch_lifecycle_test.go` | M | +286/-0 | **yes** | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 6 more |
 | `launch_ops.go` | A | +367/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
@@ -3403,10 +3405,10 @@ No textual change besides line endings or deletion.
 | `launch_process.go` | A | +308/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_progress_test.go` | M | +27/-9 | **yes** | 7bbc2076 2026-11-25 Formatta i file Go, riscrive la spec del completion gate e rigenera DEPS |
 | `launch_redeploy.go` | A | +293/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 2 more |
-| `launch_runtime.go` | A | +295/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
-| `launch_runtime_test.go` | A | +327/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
+| `launch_runtime.go` | A | +299/-0 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
+| `launch_runtime_test.go` | A | +360/-0 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
 | `launch_services.go` | A | +212/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
-| `launch_steps.go` | A | +277/-0 |  | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 2 more |
+| `launch_steps.go` | A | +272/-0 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 3 more |
 | `launch_test.go` | M | +15/-0 | **yes** | 4df9ce18 2026-11-29 Verify the ops login left a session and tighten the shop demo prompts |
 | `launch_watcher.go` | A | +527/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
@@ -3487,8 +3489,8 @@ No textual change besides line endings or deletion.
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +254/-205 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 4 more |
 | `react-mcp/package.json` | M | +6/-3 | **yes** | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 2 more |
-| `repo.go` | M | +578/-213 | **yes** | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 21 more |
-| `repo_create_test.go` | A | +247/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
+| `repo.go` | M | +601/-214 | **yes** | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 22 more |
+| `repo_create_test.go` | A | +282/-0 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
 | `repo_user_test.go` | A | +188/-0 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
@@ -3533,7 +3535,7 @@ No textual change besides line endings or deletion.
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `spec/18-shared.md` | M | +105/-12 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 14 more |
 | `spec/19-import.md` | M | +23/-4 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 1 more |
-| `spec/2-repo.md` | M | +84/-30 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 11 more |
+| `spec/2-repo.md` | M | +92/-30 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 12 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/22-mcpserver.md` | A | +353/-0 |  | 35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>... and 9 more |
