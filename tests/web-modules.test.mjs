@@ -30,7 +30,11 @@ import vm from 'node:vm';
 
 const read = (path) => readFileSync(new URL('../web/' + path, import.meta.url), 'utf8');
 // The scripts moved out of a page, which loads its own after the shared modules.
-const PAGE_SCRIPTS = { 'configure.html': 'js/configure-page.js', 'index.html': 'js/index-page.js' };
+const PAGE_SCRIPTS = {
+    'app.html': 'js/app-page.js',
+    'configure.html': 'js/configure-page.js',
+    'index.html': 'js/index-page.js',
+};
 // A page followed by its own script, for the rules that hold for both.
 const readPage = (page) => read(page) + (PAGE_SCRIPTS[page] ? read(PAGE_SCRIPTS[page]) : '');
 
@@ -371,7 +375,7 @@ test('pages and their modules use the colour tokens, not the raw Tailwind palett
 });
 
 test('the redeploy and clean status pages carry no hard-coded colours', () => {
-    const page = read('app.html');
+    const page = read('js/app-page.js');
     const start = page.indexOf('function statusPage(');
     assert.ok(start > 0, 'statusPage() not found');
     const builder = page.slice(start, page.indexOf('async function redeploy()', start));

@@ -15,17 +15,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-// Files viewer (spec/11-files.md): runs the real script of app.html
+// Files viewer (spec/11-files.md): runs the real script of app.html (web/js/app-page.js)
 // against a stub DOM, with fetches resolved by hand to control their order.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html = fs.readFileSync(new URL('../web/app.html', import.meta.url), 'utf8');
-const start = html.indexOf("let filesCurrentContent = '';");
-const end = html.indexOf('async function copyFileContent()');
-assert.ok(start > 0 && end > start, 'Files viewer script not found in app.html');
+const script = fs.readFileSync(new URL('../web/js/app-page.js', import.meta.url), 'utf8');
+const start = script.indexOf("let filesCurrentContent = '';");
+const end = script.indexOf('async function copyFileContent()');
+assert.ok(start > 0 && end > start, 'Files viewer script not found in js/app-page.js');
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -60,7 +60,7 @@ function panel() {
             reply: (data) => resolve({ ok: true, json: async () => data }),
         })),
     });
-    vm.runInContext(html.slice(start, end), context);
+    vm.runInContext(script.slice(start, end), context);
     return { $, pending, context };
 }
 

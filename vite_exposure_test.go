@@ -57,11 +57,7 @@ func TestLaunchWarningIsABannerInTheEditor(t *testing.T) {
 		t.Error("a launch without a warning no longer clears an old one")
 	}
 
-	editor, err := os.ReadFile("web/app.html")
-	if err != nil {
-		t.Fatalf("read app.html: %s", err)
-	}
-	page := string(editor)
+	page := readWebPage(t, "web/app.html")
 	for _, want := range []string{
 		"const LAUNCH_WARNING_KEY = 'trustant.launchWarning';",
 		`id="launchWarning"`,

@@ -1,4 +1,4 @@
-This file describe the code for the application page, put the code in `app.html`
+This file describe the code for the application page, put the markup in `app.html` and its script in `js/app-page.js`
 
 # Application
 

@@ -22,11 +22,7 @@ import (
 )
 
 func TestWorkbenchTheme(t *testing.T) {
-	app, err := os.ReadFile("web/app.html")
-	if err != nil {
-		t.Fatalf("read web/app.html: %s", err)
-	}
-	src := string(app)
+	src := readWebPage(t, "web/app.html")
 	headEnd := strings.Index(src, "</head>")
 	if headEnd < 0 {
 		t.Fatal("web/app.html has no closing head tag")
@@ -47,7 +43,7 @@ func TestWorkbenchTheme(t *testing.T) {
 	for _, want := range []string{
 		`class="wb-logo-light`, `class="wb-logo-dark`,
 		"aria-pressed", "localStorage.setItem('trustant-theme'",
-		"postMessage(\n                        { type: 'trustant-theme', theme: currentWorkbenchTheme() }, origin",
+		"postMessage(\n                { type: 'trustant-theme', theme: currentWorkbenchTheme() }, origin",
 		"const chatNext = `/?theme=${encodeURIComponent(currentWorkbenchTheme())}`",
 	} {
 		if !strings.Contains(src, want) {

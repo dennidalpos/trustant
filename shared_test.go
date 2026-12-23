@@ -734,11 +734,7 @@ func TestShareButtonIsOnTheAppListAndNotTheEnvEditor(t *testing.T) {
 }
 
 func TestWorkbenchEnvModalIsReadOnly(t *testing.T) {
-	body, err := os.ReadFile("web/app.html")
-	if err != nil {
-		t.Fatalf("read app.html: %s", err)
-	}
-	src := string(body)
+	src := readWebPage(t, "web/app.html")
 	if !strings.Contains(src, "readOnly: true") {
 		t.Fatalf("app.html must register its env table read-only")
 	}
