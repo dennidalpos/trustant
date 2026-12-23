@@ -98,6 +98,10 @@ after `setup.sh`. The suite also needs the ignored `_build.txt`, which the
 development loop writes; the check script creates a placeholder when it is
 missing.
 
+The script runs the server tests in three parallel processes. When one fails, its
+whole output is printed, followed by the names of the failed tests, also when
+the script is redirected to a file: `./scripts/check.ps1 *> check.log`.
+
 ## What setup.sh installs in the environment
 
 `./start.ps1` or `./start.sh` runs [setup.sh](../setup.sh) inside the
