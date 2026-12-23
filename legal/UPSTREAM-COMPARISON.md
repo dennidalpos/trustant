@@ -2430,7 +2430,7 @@ No textual change besides line endings or deletion.
 |---|---|---|---|
 | `README.md` | modified | +12/-2 | Says there is no MongoDB tool and that document data goes to PostgreSQL JSONB (ported from upstream trustant/trustant#230, mcp bf184de). Plus the Apache 4(b) modification notice. Lists action_add_tika (ported from upstream trustant/trustant#325) and the Trustant action_add_imap and action_add_database tools (trustable-ai/truchat#2). |
 | `TRUSTANT-CHANGES.md` | added | +31/-0 | (auto) 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers; d1063a5d 2026-12-17 openserverless-mcp: list the published files; document the accepted npm warnings; 6aa919eb 2026-12-17 Tika, IMAP and database connectors for document, email and database RAG (truchat#2); 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230); ... and 2 more |
-| `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216). |
+| `package-lock.json` | modified | +66/-61 | Lockfile regenerated for the zod 4.6.7 update (commit d254cb9); cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (Dependabot alert 216); hono 4.13.28 for GHSA-fchq-xxfc-3c5m (alert 228). |
 | `package.json` | modified | +16/-5 | Dependency update: zod 4.6.7 (commit d254cb9, Dependabot alerts); allowScripts approves the esbuild install script for npm 11. Lists the published files (`files`), so npm pack no longer falls back to .gitignore (task #36). |
 | `requirements.txt` | modified | +21/-9 | Python pins updated for Dependabot alerts (certifi 2026.10.18, dnspython 2.9.2 and others; commit d254cb9). Trustant never uses MongoDB: pymongo and its dnspython dependency are removed (ported from upstream trustant/trustant#230, mcp bf184de). Adds the runtime's MySQL, Oracle and SQL Server drivers from trustable-ai/openserverless-runtimes#1 (2026-12-22). |
 | `spec.md` | modified | +114/-19 | Describes the refused endpoint names and the redeploy step of secret_unbind. Plus the Apache 4(b) modification notice. The action_add_mongodb section is replaced by a note that Trustant never uses MongoDB (ported from upstream trustant/trustant#230, mcp bf184de). Adds the action-add-tika section (ported from upstream trustant/trustant#325, openserverless-mcp#3) and the Trustant action-add-imap and action-add-database sections with the runtime driver note (trustable-ai/truchat#2). |
@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 795 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 797 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3260,10 +3260,10 @@ No textual change besides line endings or deletion.
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
-| `DEPS` | M | +245/-179 | **yes** | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 34 more |
+| `DEPS` | M | +245/-179 | **yes** | 5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 35 more |
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
 | `LICENSE` | M | +103/-20 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 20 more |
-| `NOTICE` | M | +23209/-1511 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 29 more |
+| `NOTICE` | M | +23209/-1511 |  | 5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 30 more |
 | `README.md` | M | +81/-301 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 54 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
@@ -3409,7 +3409,7 @@ No textual change besides line endings or deletion.
 | `launch_watcher.go` | A | +527/-0 |  | 2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `launch_workbench.go` | A | +187/-0 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file |
 | `legal.go` | M | +1/-2 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API |
-| `legal/COMPONENTS.json` | A | +8118/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 34 more |
+| `legal/COMPONENTS.json` | A | +8118/-0 |  | 5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 35 more |
 | `legal/IMAGE-v1.0.3.md` | A | +124/-0 |  | e265902e 2026-11-27 Document Ollama in the historical Trustant image<br>5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>... and 4 more |
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +168/-0 |  | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 13 more |
@@ -3419,7 +3419,7 @@ No textual change besides line endings or deletion.
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +599/-0 |  | 6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>... and 70 more |
+| `legal/upstream_compare.py` | A | +599/-0 |  | 5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 71 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +73/-47 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 2 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
