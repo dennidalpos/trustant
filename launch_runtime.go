@@ -29,9 +29,9 @@ import (
 )
 
 // The last launch steps (handleLaunchGet): they start TruACP and the
-// `ops ide devel` watcher in one process group. From record on, a step that fails
-// stops the group itself, and removes the pgid file once it is written; the
-// handler removes the current marker.
+// `ops ide devel` watcher in one process group. A step that fails stops the group
+// itself, and removes the pgid file once it is written; the handler removes the
+// current marker.
 
 // launchedRuntime is the runtime of a launch.
 type launchedRuntime struct {
@@ -205,6 +205,10 @@ func (rt *launchedRuntime) startTruACP(leftPort int) error {
 	}()
 	if errMsg := earlyExit("truacp", truacpExited); errMsg != "" {
 		log.Printf("truacp: %s (see truacp stdout/stderr above for the cause)", errMsg)
+		// What it started outlives it in its group.
+		if err := killPgid(pgid); err != nil {
+			log.Printf("Warning: failed to kill process group %d: %s", pgid, err)
+		}
 		return launchFailure(errMsg)
 	}
 	log.Printf("truacp: pid=%d still alive after 500ms, serving on port %d", truacpCmd.Process.Pid, leftPort)

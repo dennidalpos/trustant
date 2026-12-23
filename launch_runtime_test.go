@@ -166,6 +166,39 @@ func TestStartTruACPReportsAnEarlyEnd(t *testing.T) {
 	}
 }
 
+// A truacp that ends at once can leave a process it started in its group.
+func TestStartTruACPStopsWhatAnEarlyEndLeft(t *testing.T) {
+	rt := launchFixture(t, "sleep 60 >/dev/null 2>&1 &\nexit 3\n", "")
+	wantLaunchError(t, rt.startTruACP(4321), "truacp exited with error: exit status 3")
+	if rt.pgid <= 1 {
+		t.Fatalf("pgid = %d", rt.pgid)
+	}
+	t.Cleanup(func() { _ = killPgid(rt.pgid) })
+	assertRuntimeStopped(t, rt)
+}
+
+// Stage 6 is reported on every launch, before its work can fail.
+func TestPrepareLaunchToolsReportsItsStage(t *testing.T) {
+	for _, test := range []struct{ name, config string }{
+		{"service configuration unreadable", "{"},
+		{"service configuration readable", "{}"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			isolateSharedWorkspace(t)
+			installFakeOps(t, "exit 1\n")
+			writeTestFile(t, filepath.Join(os.Getenv("HOME"), ".ops", "config.json"), test.config)
+			var stages []int
+			err := prepareLaunchTools(makeWorkbench(t, "demoapp"), func(stage int, _ string) { stages = append(stages, stage) })
+			if test.config == "{" && err == nil {
+				t.Error("an unreadable service configuration must stop the launch")
+			}
+			if !reflect.DeepEqual(stages, []int{6}) {
+				t.Errorf("stages = %v, want 6 once (error %v)", stages, err)
+			}
+		})
+	}
+}
+
 const serveForever = "exec sleep 60\n"
 
 func TestStartTruACPPassesTheBootstrapAndLeavesItSet(t *testing.T) {

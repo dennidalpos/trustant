@@ -285,13 +285,11 @@ func ensureLaunchPortsFree(leftPort, rightPort int) error {
 }
 
 // prepareLaunchTools generates the project files and the CLI tooling of the
-// assistant from the services of the login.
+// assistant from the services of the login (stage 6).
 func prepareLaunchTools(workbenchPath string, progress func(stage int, message string)) error {
+	progress(6, "Preparing agent tools...")
 	serviceConfig, err := generateLaunchProjectFiles(workbenchPath)
 	if err != nil {
-		if errors.Is(err, errServiceConfig) {
-			progress(6, "Preparing agent tools...")
-		}
 		return err
 	}
 	// Configure the CLI tooling (rclone, psql, redis-cli) that accompanies the

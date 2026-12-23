@@ -46,8 +46,12 @@ func installCreateFixture(t *testing.T, gh string, remotes map[string]string) (o
 		"ops": `#!/bin/sh
 printf '%s\n' "$*" >> "$CREATE_OPS_LOG"
 case "$1 $2" in
-  "util kubeget") exit 1 ;;
-  "admin adduser") [ -z "$CREATE_ADDUSER_FAILS" ] || { echo "no cluster"; exit 1; } ;;
+  "util kubeget")
+    # Once adduser ran, the cluster holds its password or the given one.
+    [ -n "$CREATE_USER_LEFT" ] && [ -e "$CREATE_OPS_LOG.password" ] || exit 1
+    if [ "$CREATE_USER_LEFT" = ours ]; then cat "$CREATE_OPS_LOG.password"; else echo "$CREATE_USER_LEFT"; fi ;;
+  "admin adduser") printf '%s\n' "$OPS_ADMIN_PASSWORD" > "$CREATE_OPS_LOG.password"
+    [ -z "$CREATE_ADDUSER_FAILS" ] || { echo "no cluster"; exit 1; } ;;
 esac
 `,
 		"gh": gh,
@@ -149,7 +153,23 @@ func TestPostRepoRollsBackAFailedCreation(t *testing.T) {
 		{
 			name: "user not created", body: plain,
 			prepare:  func(t *testing.T) { t.Setenv("CREATE_ADDUSER_FAILS", "1") },
-			wantCode: http.StatusInternalServerError, wantBody: "Failed to create user: no cluster\n", wantOps: added,
+			wantCode: http.StatusInternalServerError, wantBody: "Failed to create user: no cluster\n", wantOps: added + lookup,
+		},
+		{
+			name: "user partly created", body: plain,
+			prepare: func(t *testing.T) {
+				t.Setenv("CREATE_ADDUSER_FAILS", "1")
+				t.Setenv("CREATE_USER_LEFT", "ours")
+			},
+			wantCode: http.StatusInternalServerError, wantBody: "Failed to create user: no cluster\n", wantOps: added + lookup + "admin deleteuser demoapp1\n",
+		},
+		{
+			name: "user of someone else", body: plain,
+			prepare: func(t *testing.T) {
+				t.Setenv("CREATE_ADDUSER_FAILS", "1")
+				t.Setenv("CREATE_USER_LEFT", "another-password")
+			},
+			wantCode: http.StatusInternalServerError, wantBody: "Failed to create user: no cluster\n", wantOps: added + lookup,
 		},
 		{
 			name: "clone", body: plain, remotes: missing,
@@ -243,5 +263,20 @@ func TestPostRepoAnswer(t *testing.T) {
 				t.Fatalf("answer = %v (%v), want %v", got, err, test.want)
 			}
 		})
+	}
+}
+
+// github_account names the managed account, so it is absent without one even when
+// the request chose the branch.
+func TestCreationResultNamesOnlyAManagedAccount(t *testing.T) {
+	creation := &appCreation{name: "demoapp1", repo: "owner/repo", defaultBranch: "trunk"}
+	want := map[string]interface{}{"name": "demoapp1", "repo": "owner/repo", "default_branch": "trunk"}
+	if got := creation.result(nil); !reflect.DeepEqual(got, want) {
+		t.Errorf("without an account = %v, want %v", got, want)
+	}
+	creation.githubLogin, creation.managedRepository = "alice", &githubRepository{}
+	want["github_account"] = "alice"
+	if got := creation.result(nil); !reflect.DeepEqual(got, want) {
+		t.Errorf("with an account = %v, want %v", got, want)
 	}
 }

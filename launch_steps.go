@@ -33,14 +33,9 @@ import (
 // answers with.
 type launchError struct {
 	payload map[string]interface{}
-	cause   error
 }
 
 func (e *launchError) Error() string { return fmt.Sprint(e.payload["error"]) }
-func (e *launchError) Unwrap() error { return e.cause }
-
-// errServiceConfig marks a post-login ops configuration that cannot be read.
-var errServiceConfig = errors.New("service configuration")
 
 func launchFailure(message string) error {
 	return &launchError{payload: map[string]interface{}{"error": message}}
@@ -250,7 +245,7 @@ func generateLaunchProjectFiles(workbenchPath string) (*opsConfig, error) {
 	serviceConfig, err := loadOpsConfig()
 	if err != nil {
 		log.Printf("Failed to load post-login service configuration: %s", err)
-		return nil, &launchError{payload: map[string]interface{}{"error": fmt.Sprintf("failed to load post-login service configuration: %s", err)}, cause: errServiceConfig}
+		return nil, launchFailuref("failed to load post-login service configuration: %s", err)
 	}
 
 	// The data browsers of the app use them from here on.

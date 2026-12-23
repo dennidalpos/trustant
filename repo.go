@@ -509,7 +509,7 @@ func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 		Name string `json:"name"`
 		Repo string `json:"repo"`
 		// Password is accepted for backwards compatibility but ignored: the
-		// password is either reused from an existing user or generated here.
+		// password is always generated here.
 		Password string `json:"password"`
 		// Templates is the starter's notebook/templates repository. Empty means
 		// the app inherits the global notebook.repository default.
@@ -625,10 +625,30 @@ func (c *appCreation) createUser() *createFailure {
 	email := c.name + "@n7s.co"
 	if output, err := addOpsUser(c.name, email, localPassword); err != nil {
 		log.Printf("Failed to add user: %s, output: %s", err, string(output))
+		c.undoPartialUser(localPassword)
 		return &createFailure{http.StatusInternalServerError, fmt.Sprintf("Failed to create user: %s", string(output))}
 	}
 	c.password = localPassword
 	return nil
+}
+
+// undoPartialUser removes what a failed adduser left of the user.
+// WHY: deleting a user empties its namespace for good, and the name can belong
+// to another Trustant: the check before the creation also passes when the
+// cluster does not answer. Only a user with the password just generated is ours.
+func (c *appCreation) undoPartialUser(password string) {
+	output, err := opsCommand("util", "kubeget", "whiskuser/"+c.name, ".spec.password").Output()
+	if err != nil {
+		log.Printf("Not deleting user %s after its failed creation: it does not exist or cannot be read: %s", c.name, err)
+		return
+	}
+	if strings.TrimSpace(string(output)) != password {
+		log.Printf("Not deleting user %s after its failed creation: this creation did not write it", c.name)
+		return
+	}
+	if output, err := opsCommand("admin", "deleteuser", c.name).CombinedOutput(); err != nil {
+		log.Printf("Warning: failed to delete user %s after its failed creation: %s, output: %s", c.name, err, string(output))
+	}
 }
 
 // rollback removes the user and the clone of a creation that failed.
@@ -803,6 +823,8 @@ func (c *appCreation) result(missingEnv []string) map[string]interface{} {
 	}
 	if c.defaultBranch != "" {
 		result["default_branch"] = c.defaultBranch
+	}
+	if c.managedRepository != nil {
 		result["github_account"] = c.githubLogin
 	}
 	if c.lovableSummary != nil {

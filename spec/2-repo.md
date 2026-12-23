@@ -79,7 +79,11 @@ Otherwise:
 
 `ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
 
-Return error if fails. Every later failure of the creation deletes the user it
+Return error if fails. `adduser` can fail after it wrote the user, so read the
+password of the user again with the command above and delete the user only when it
+is the `<local-password>` just generated: any other user belongs to someone else,
+and deleting it would empty its namespace. When the user cannot be read it stays,
+and the log says so. Every later failure of the creation deletes the user it
 created.
 
 ## Store the starter templates
@@ -141,6 +145,10 @@ discover them at the first launch:
 editor on those keys as soon as creation succeeds (after the user has read the
 warning or conversion report, if there is one), in place, so the app can be
 completed immediately instead of failing into the launch gate later.
+
+The response carries `default_branch` when the creation chose one (from the
+managed GitHub account or a Lovable `@branch`), and `github_account` only with a
+managed account.
 
 Failure to read `.env.dist` or to seed is logged and does not fail the creation —
 the launch gate ([4-launch.md](4-launch.md)) still catches the missing values.
