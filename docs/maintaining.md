@@ -17,13 +17,16 @@ and tests; the [operations runbook](operations.md) covers running and releasing.
 
 ## The web UI
 
-The pages are in `web/`, each with its own inline script; shared scripts are in
-`web/js/`. The development server reads `web/` from the disk, so reload the
+The pages are in `web/`; shared scripts are in `web/js/`. The script of
+`web/index.html` is `web/js/index-page.js`; the other pages still keep theirs
+inline. A script moved out of a page is named `web/js/<page>-page.js`, is a
+classic script (inline handlers call its functions) and is loaded where the
+inline one was. The development server reads `web/` from the disk, so reload the
 browser to see a change.
 
 | To change | Open | Read | Quickest test |
 |---|---|---|---|
-| Splash page, first provider choice | `web/index.html` | [1-index](../spec/1-index.md) | `tests/private-default-model.spec.mjs` |
+| Splash page, first provider choice | `web/index.html`, `web/js/index-page.js` | [1-index](../spec/1-index.md) | `tests/web-ui-robustness.spec.mjs` |
 | Application list and its dialogs | `web/applist.html` | [1-applist](../spec/1-applist.md) | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs` |
 | Workbench of an app | `web/app.html` | [3-app](../spec/3-app.md) | `tests/files-viewer.test.mjs`, `tests/auto-commit-back.spec.mjs` |
 | Configure page | `web/configure.html`, `configure*.go` | [2a-config](../spec/2a-config.md) | `tests/uix02.spec.mjs`, `configure_test.go` |

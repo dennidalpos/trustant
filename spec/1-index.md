@@ -1,4 +1,4 @@
-This file describes the index splash screen page, put the code in file `index.html`
+This file describes the index splash screen page, put the markup in file `index.html` and its script in `js/index-page.js`
 
 # Version
 

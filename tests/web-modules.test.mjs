@@ -232,6 +232,8 @@ test('dialogs mounted by scripts use the scrim that modal-a11y.js watches', () =
 // ---- page-notice.js: outcomes in the page instead of alert() (#235)
 
 const PAGES = ['app.html', 'appconfig.html', 'applist.html', 'configure.html', 'index.html'];
+// The scripts moved out of a page, which loads its own after the shared modules.
+const PAGE_SCRIPTS = { 'index.html': 'js/index-page.js' };
 // Strips comments so a note mentioning alert() is not taken for a call. Not a
 // sanitizer: the loop only keeps a comment rebuilt by a removal from staying.
 const withoutComments = (source) => {
@@ -246,11 +248,19 @@ const withoutComments = (source) => {
 
 test('pages and their modules report outcomes without alert()', () => {
     const modules = ['js/bind.js', 'js/envtable.js', 'js/github-account.js', 'js/shared.js'];
-    for (const path of [...PAGES, ...modules]) {
+    for (const path of [...PAGES, ...Object.values(PAGE_SCRIPTS), ...modules]) {
         assert.doesNotMatch(withoutComments(read(path)), /(^|[^.\w])alert\(/m, path);
     }
     for (const page of PAGES) {
         assert.match(read(page), /<script src="js\/page-notice\.js"><\/script>/, page);
+    }
+});
+
+test('a page loads its own script once, as a classic script after every shared one', () => {
+    for (const [page, script] of Object.entries(PAGE_SCRIPTS)) {
+        const tags = read(page).match(/<script\b[^>]*>/g);
+        assert.equal(tags.at(-1), `<script src="${script}">`, page);
+        assert.equal(tags.filter((tag) => tag.includes(script)).length, 1, page);
     }
 });
 
@@ -351,7 +361,7 @@ const RAW_PALETTE = /(?<![\w-])(?:hover:|focus:)?(?:text|bg|border|ring|fill|str
 test('pages and their modules use the colour tokens, not the raw Tailwind palette', () => {
     const modules = ['js/bind.js', 'js/envtable.js', 'js/shared.js', 'js/github-account.js',
         'js/ollama-instances.js', 'js/ollama-local.js', 'js/model-limits.js', 'js/page-notice.js', 'js/text.js'];
-    for (const path of [...PAGES, 'debug.html', 'login.html', ...modules]) {
+    for (const path of [...PAGES, ...Object.values(PAGE_SCRIPTS), 'debug.html', 'login.html', ...modules]) {
         const match = withoutComments(read(path)).match(RAW_PALETTE);
         assert.equal(match, null, `${path}: ${match && match[0]} — use a --nu-* token`);
     }
