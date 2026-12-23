@@ -3237,7 +3237,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 824 commits upstream lacks, upstream has 250 the fork lacks.
+- Merge base `b901510`; the fork has 826 commits upstream lacks, upstream has 250 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3553,7 +3553,7 @@ No textual change besides line endings or deletion.
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +105/-12 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 14 more |
+| `spec/18-shared.md` | M | +113/-12 |  | 4b370116 2026-12-24 Docs: known limits of Git Pull and of the .env.shared commit<br>fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>... and 15 more |
 | `spec/19-import.md` | M | +23/-4 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 1 more |
 | `spec/2-repo.md` | M | +100/-31 |  | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>569f8536 2026-12-23 Launch and creation: fix four small defects<br>... and 13 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
@@ -3564,7 +3564,7 @@ No textual change besides line endings or deletion.
 | `spec/3-app.md` | M | +108/-25 |  | b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 14 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +229/-124 |  | 519e89a4 2026-12-23 Docs: changelog and launch spec for the four launch and creation fixes<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 34 more |
-| `spec/5-git.md` | M | +60/-14 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>5132ebfc 2026-12-20 Commit reports the functions OpenServerless refused<br>... and 6 more |
+| `spec/5-git.md` | M | +70/-14 |  | 4b370116 2026-12-24 Docs: known limits of Git Pull and of the .env.shared commit<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 7 more |
 | `spec/6-publish.md` | M | +37/-6 |  | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 7 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +48/-445 |  | f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 12 more |
