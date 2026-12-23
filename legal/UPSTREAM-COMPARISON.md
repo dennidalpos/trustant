@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 799 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 801 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3434,12 +3434,12 @@ No textual change besides line endings or deletion.
 | `mcpapps.go` | A | +244/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
 | `mcpdeploy.go` | A | +602/-0 | **yes** | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 2 more |
 | `mcpfiles.go` | A | +436/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge |
-| `mcpinit.go` | A | +388/-0 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>... and 2 more |
+| `mcpinit.go` | A | +395/-0 | **yes** | 20ae9916 2026-12-23 MCP: an app that just became ready is not prepared a second time<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 3 more |
 | `mcpmanage.go` | A | +216/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpproxy.go` | A | +477/-0 | **yes** | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcppublish.go` | A | +404/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpserver.go` | A | +492/-0 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 4 more |
-| `mcpserver_test.go` | A | +858/-0 | **yes** | 56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 3 more |
+| `mcpserver_test.go` | A | +893/-0 | **yes** | 20ae9916 2026-12-23 MCP: an app that just became ready is not prepared a second time<br>56881a0e 2026-12-22 MCP: app_status tells the served page from the one of app_show<br>... and 4 more |
 | `mcpviews/apps.html` | A | +317/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `mcpviews/bridge.js` | A | +121/-0 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
 | `mcpviews/publish.html` | A | +271/-0 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers |
