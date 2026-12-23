@@ -154,8 +154,27 @@ function Invoke-WslGoTest([string]$Distro) {
         $script = @'
 set -u
 dir=$(mktemp -d) || exit 1
-trap 'rm -rf "$dir"' EXIT
+# When wsl.exe ends (Ctrl-C), this shell gets SIGHUP and its exit trap runs, but
+# shells and servers that the tests start in groups of their own go on: end every
+# process that names this run's folder in its environment or arguments.
+cleanup() {
+  trap '' HUP INT TERM
+  # Bash reports the jobs it loses; on wsl.exe's closed pipe that would end it.
+  exec > /dev/null 2>&1
+  local pids i
+  for i in 1 2 3 4 5; do
+    # The folder goes to grep through stdin, so that grep does not find itself.
+    pids=$(printf '%s/' "$dir" | env -i grep -lsF -f - /proc/[0-9]*/environ /proc/[0-9]*/cmdline | cut -d/ -f3 | sort -u)
+    [ -n "$pids" ] || break
+    kill -9 $pids
+    sleep 0.1
+  done
+  rm -rf "$dir"
+}
+trap cleanup EXIT
 exec 2>&1
+# The temporary folders of Go and of the tests go in there too.
+mkdir "$dir/tmp" && export TMPDIR="$dir/tmp" || exit 1
 mkdir "$dir/src" && tar -x -C "$dir/src" || exit 1
 cd "$dir/src" || exit 1
 export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
