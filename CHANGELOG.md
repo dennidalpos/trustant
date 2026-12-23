@@ -232,8 +232,8 @@ All notable changes to Trustant are listed here. The latest release tag is
   Before, it could be empty for a Lovable project with a branch.
 - The view of `app_show` no longer stops reloading for good when the host loses
   the answer to one `app_version` call: the call is given up after 10 seconds and
-  a later one tries again. Whether this is why an open view did not reload in
-  Claude Desktop is not proven.
+  a later one tries again. In Claude Desktop the open view now follows a change
+  made from the chat.
 - Commit reports the functions OpenServerless refused, with the reason, instead
   of "committed and deployed successfully": `ops ide deploy` exits with 0 in that
   case. The changes are saved anyway. Revert, the deploy after Git Pull, Redeploy

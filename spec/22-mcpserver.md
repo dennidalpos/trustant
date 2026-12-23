@@ -184,9 +184,7 @@ root, except `.env*`.
 
 Limits: `XMLHttpRequest`, `WebSocket`, cookies and addresses of other sites
 do not work there. A file of `public/` over 2 MB, or named by an address the code
-composes, is missing: `app_show` lists what it left out for size. In Claude Desktop
-the open view did not show a change until `app_show` ran again. A lost answer to
-`app_version` would explain it, but this is not proven: see [Tests](#tests).
+composes, is missing: `app_show` lists what it left out for size.
 
 ### Publishing
 
@@ -336,16 +334,25 @@ Tried by hand in a Claude Desktop chat (19.56994.0, Windows, 2026-12-22):
 
 - `app_show` opens the view and the app's calls to its own functions answer;
 - a change made from the chat reached the sources, but the open view did not show
-  it: it took another `app_show`. The bridge log has the view's calls, with pauses,
-  so the [live reload](#the-app) ran at least part of the time. The cause is not known.
-  The shim then waited for `app_version` with no limit; it has one now, and the
-  reload has not been tried again in Claude Desktop;
+  it: it took another `app_show`. The shim then waited for `app_version` with no
+  limit. It has one now, and the [live reload](#the-app) works (below); that the
+  missing limit was the cause is likely, not proven;
 - `app_publish` publishes to a second user of the same cluster with the licence
   check off, and reports a function OpenServerless refuses.
 
-Not verified yet: `app_workbench` and the apps view in Claude Desktop, downloads
-included; the licence step, "Create App on <host>" and a publish to a separate
-production host.
+Tried by hand in a Claude Desktop chat (19.56994.1, Windows, 2026-12-23), each
+step checked in the app's files and services:
+
+- the open view of `app_show` shows a change made from the chat by itself;
+- `app_workbench`: a file of Web files is downloaded, and one is uploaded to Web
+  files and to Data files;
+- the apps view creates an app, sets a variable and deletes an app with its user.
+
+The bridge log of Claude Desktop had no line for any of these calls: do not take
+it as proof that a chat did not reach Trustant.
+
+Not verified yet: the licence step, "Create App on <host>" and a publish to a
+separate production host.
 
 Earlier the same day a chat was not offered `app_show`. Several Claude Desktop
 instances were open and the log of one said `duplicate_device_id`; that this was
