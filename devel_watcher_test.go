@@ -154,7 +154,7 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 				t.Setenv("TEST_IGNORE_SIGTERM", "1")
 			}
 			port, pgid, sessions := startFakeEditRuntime(t, "editapp")
-			fakeWatcherPid(t)
+			fakeWatcherPid(t, "")
 			t.Setenv("FAIL_LOGIN_USER", test.failLogin)
 			// Long enough for a watcher left running to notice the session.
 			hook := "sleep 0.3"
@@ -190,16 +190,21 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 	}
 }
 
-// fakeWatcherPid waits for the fixture watcher to record itself.
-func fakeWatcherPid(t *testing.T) string {
+// fakeWatcherPid waits for the fixture watcher to record itself. A restart does
+// not always remove the file, and on a busy machine the new watcher is late:
+// previous is the pid it must replace, or "".
+func fakeWatcherPid(t *testing.T, previous string) string {
 	t.Helper()
+	pid := ""
 	path := filepath.Join(os.Getenv("HOME"), ".ops", "tmp", "deploy.pid")
 	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if data, err := os.ReadFile(path); err == nil && len(data) > 0 {
-			return string(data)
+			if pid = string(data); pid != previous {
+				break
+			}
 		}
 	}
-	return ""
+	return pid
 }
 
 // Every `ops ide` command terminates the watcher, and a login as another app
@@ -259,7 +264,7 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 			}
 			setDevelopmentSession(t, "editapp")
 			port, pgid, sessions := startFakeEditRuntime(t, "editapp")
-			before := fakeWatcherPid(t)
+			before := fakeWatcherPid(t, "")
 			// Long enough for a watcher left running to notice the session.
 			hook := "sleep 0.2"
 			if test.editDuring {
@@ -292,7 +297,11 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 				}
 				return
 			}
-			after := fakeWatcherPid(t)
+			previous := before
+			if test.stays {
+				previous = ""
+			}
+			after := fakeWatcherPid(t, previous)
 			pid, err := strconv.Atoi(after)
 			if err != nil || !processInGroup(pid, pgid) || (after == before) != test.stays {
 				t.Errorf("watcher pid %q, before %q", after, before)
@@ -344,7 +353,7 @@ func TestSavingVariablesRedeploysTheWatcherOfTheAppInEdit(t *testing.T) {
 			}
 			t.Setenv("TEST_ENV_NAME", test.env)
 			port, pgid, _ := startFakeEditRuntime(t, "editapp")
-			before := fakeWatcherPid(t)
+			before := fakeWatcherPid(t, "")
 			if err := os.Remove(opsLog); err != nil {
 				t.Fatal(err)
 			}
@@ -359,7 +368,11 @@ func TestSavingVariablesRedeploysTheWatcherOfTheAppInEdit(t *testing.T) {
 			if group, err := getpgid(pgid); err != nil || group != pgid {
 				t.Error("TruACP was stopped")
 			}
-			after := fakeWatcherPid(t)
+			previous := before
+			if !test.restarts {
+				previous = ""
+			}
+			after := fakeWatcherPid(t, previous)
 			if pid, err := strconv.Atoi(after); err != nil || !processInGroup(pid, pgid) || (after != before) != test.restarts {
 				t.Errorf("watcher pid %q, before %q", after, before)
 			}
