@@ -17,7 +17,8 @@
 #
 #   ./scripts/check.ps1          everything: gofmt, go vet (Linux, Windows,
 #                                macOS), staticcheck, govulncheck, Go tests in
-#                                WSL with -race -shuffle=on, npm run lint, the
+#                                WSL with -race -shuffle=on (the server's in
+#                                three parallel shards), npm run lint, the
 #                                UI helper tests and the Playwright E2E specs
 #   ./scripts/check.ps1 -Quick   no Playwright, no govulncheck (network), Go
 #                                tests without -race
@@ -128,7 +129,8 @@ function Get-WslDistro {
 }
 
 # Invoke-WslGoTest copies the checkout into a temporary folder of the
-# distribution through stdin and runs go test there.
+# distribution through stdin and tests it there. The server's test binary is
+# built once and run as three parallel shards.
 function Invoke-WslGoTest([string]$Distro) {
     $list = New-TemporaryFile
     $archive = New-TemporaryFile
@@ -145,8 +147,9 @@ function Invoke-WslGoTest([string]$Distro) {
 set -u
 dir=$(mktemp -d) || exit 1
 trap 'rm -rf "$dir"' EXIT
-tar -x -C "$dir" || exit 1
-cd "$dir" || exit 1
+exec 2>&1
+mkdir "$dir/src" && tar -x -C "$dir/src" || exit 1
+cd "$dir/src" || exit 1
 export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
 command -v go >/dev/null || { echo "go not found in the WSL distribution"; exit 1; }
 [ -e _build.txt ] || printf 'Version: check\n' > _build.txt
@@ -158,9 +161,42 @@ else
   set --
 fi
 rc=0
-for module in . cmd/trumcp; do
-  go -C "$module" test "$@" -count=1 -shuffle=on . || rc=1
-done
+run_shards() {
+  local i names status pids=()
+  go test "$@" -c -o "$dir/server.test" . || { echo "FAIL: the server's tests do not build"; return 1; }
+  "$dir/server.test" -test.list . > "$dir/list" || { cat "$dir/list"; echo "FAIL: cannot list the server's tests"; return 1; }
+  # Benchmarks are listed too, and are not part of the run.
+  grep -E '^(Test|Example|Fuzz)' "$dir/list" > "$dir/tests" || { echo "FAIL: no server test listed"; return 1; }
+  echo "server tests listed: $(wc -l < "$dir/tests")"
+  for i in 0 1 2; do
+    awk -v i="$i" 'NR % 3 == i' "$dir/tests" > "$dir/shard$i"
+    names=$(paste -sd '|' "$dir/shard$i")
+    echo "shard $((i + 1))/3: $(wc -l < "$dir/shard$i") tests"
+    # go test adds paniconexit0, without which a test calling os.Exit(0) passes.
+    "$dir/server.test" -test.run="^($names)\$" -test.count=1 -test.shuffle=on \
+      -test.timeout=10m -test.paniconexit0 > "$dir/log$i" 2>&1 &
+    pids+=($!)
+  done
+  rc=0
+  for i in 0 1 2; do
+    wait "${pids[$i]}"
+    status=$?
+    if [ "$status" -eq 0 ]; then
+      # Like go test, keep the server's log lines of a passing run to itself.
+      echo "ok shard $((i + 1))/3 $(grep -m1 '^-test.shuffle' "$dir/log$i")"
+    else
+      rc=1
+      echo "=== shard $((i + 1))/3 output ==="
+      cat "$dir/log$i"
+      echo "FAIL shard $((i + 1))/3 (exit $status)"
+      grep -E '^(--- FAIL:|panic:)' "$dir/log$i"
+    fi
+  done
+  return "$rc"
+}
+rc=0
+run_shards "$@" || rc=1
+go -C cmd/trumcp test "$@" -count=1 -shuffle=on . || rc=1
 exit "$rc"
 '@ -replace "`r", ''
 
@@ -170,15 +206,34 @@ exit "$rc"
         }
         $start.UseShellExecute = $false
         $start.RedirectStandardInput = $true
+        # Through PowerShell, so that a redirected run keeps the output.
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $start.StandardOutputEncoding = $start.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+        $start.Environment['WSL_UTF8'] = '1' # wsl.exe's own messages are UTF-16 otherwise
         $process = [System.Diagnostics.Process]::Start($start)
         $stream = [System.IO.File]::OpenRead($archive.FullName)
         try {
-            $stream.CopyTo($process.StandardInput.BaseStream)
+            # The script writes to stdout; stderr carries only wsl.exe's messages.
+            $errors = $process.StandardError.ReadToEndAsync()
+            # Send the archive while reading, or two full pipes would deadlock.
+            $copy = $stream.CopyToAsync($process.StandardInput.BaseStream)
+            $line = $process.StandardOutput.ReadLineAsync()
+            while ($true) {
+                if ($copy -and $copy.IsCompleted) {
+                    $process.StandardInput.Close()
+                    $copy = $null
+                }
+                if (-not $line.Wait(200)) { continue }
+                if ($null -eq $line.Result) { break }
+                Write-Host $line.Result
+                $line = $process.StandardOutput.ReadLineAsync()
+            }
+            $process.WaitForExit()
+            if ($errors.Result) { Write-Host $errors.Result.TrimEnd() }
         } finally {
             $stream.Dispose()
-            $process.StandardInput.Close()
         }
-        $process.WaitForExit()
         return $process.ExitCode -eq 0
     } finally {
         Remove-Item -LiteralPath $list.FullName, $archive.FullName -Force -ErrorAction SilentlyContinue
