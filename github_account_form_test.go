@@ -100,7 +100,7 @@ func TestGitHubAccountFormIsSharedComponent(t *testing.T) {
 
 // All three applist surfaces that need repository access must mount the form.
 func TestApplistOffersGitHubLoginWhereverRepoAccessIsNeeded(t *testing.T) {
-	page := htmlCode(readWebFile(t, "web/applist.html"))
+	page := htmlCode(readWebPage(t, "web/applist.html"))
 	surfaces := map[string]struct{ container, mount string }{
 		"Git Push modal":         {"gitPushGithubPanel", "gitPushGithubForm"},
 		"Add App panel":          {"addAppGithubPanel", "addAppGithubForm"},
@@ -120,7 +120,7 @@ func TestApplistOffersGitHubLoginWhereverRepoAccessIsNeeded(t *testing.T) {
 // ssh key shown below it. That sentence contradicts the connect form now in the
 // modal, so it must not come back.
 func TestOwnStarterModalDoesNotDirectUsersToTheSSHKey(t *testing.T) {
-	page := htmlCode(readWebFile(t, "web/applist.html"))
+	page := htmlCode(readWebPage(t, "web/applist.html"))
 	if strings.Contains(page, "access the repo with the ssh key") {
 		t.Error("the My Application Starter modal still tells the user to use the ssh key")
 	}
@@ -132,7 +132,7 @@ func TestOwnStarterModalDoesNotDirectUsersToTheSSHKey(t *testing.T) {
 // The SSH key survives as a fallback for installations that never connect an
 // account, but it must be behind a disclosure rather than presented up front.
 func TestSSHKeyRemainsAvailableAsACollapsedFallback(t *testing.T) {
-	page := readWebFile(t, "web/applist.html")
+	page := readWebPage(t, "web/applist.html")
 	for _, fragment := range []string{
 		"Use an SSH deploy key instead",
 		"Use an SSH key instead",

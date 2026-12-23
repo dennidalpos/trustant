@@ -23,7 +23,7 @@ import (
 // Importing from Lovable is an Add App mode, not a row of the starter list, and
 // must stay reachable when the template catalog is empty (issue #263).
 func TestApplistLovableIsAnAddAppMode(t *testing.T) {
-	page := htmlCode(readWebFile(t, "web/applist.html"))
+	page := htmlCode(readWebPage(t, "web/applist.html"))
 	for _, want := range []string{
 		`data-add-app-mode="lovable"`,
 		">Import from Lovable<",

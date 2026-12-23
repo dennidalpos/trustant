@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const html = readFileSync(new URL('../web/applist.html', import.meta.url), 'utf8');
+const script = readFileSync(new URL('../web/js/applist-page.js', import.meta.url), 'utf8');
 
 test('inventory dialog fields have explicit accessible names', () => {
     const labelIds = ['gitPushRepo', 'publishApiHost', 'publishUser', 'publishPassword', 'publishProvisionToken'];
@@ -35,11 +36,11 @@ test('inventory dialog fields have explicit accessible names', () => {
 });
 
 test('Open dev goes through the signed-in trustant host when a login is required', () => {
-    const body = html.match(/function developmentLink\(appName\) \{[\s\S]*?\n {8}\}/)[0];
+    const body = script.match(/function developmentLink\(appName\) \{[\s\S]*?\n\}/)[0];
     const build = new Function('hostLoginRequired', 'developmentUrl', body + '; return developmentLink;');
     const direct = (name) => 'http://' + name + '.localhost:8910/';
 
     assert.equal(build(false, direct)('shop'), 'http://shop.localhost:8910/');
     assert.equal(build(true, direct)('shop'), '/auth/host-open?host=shop&next=%2F');
-    assert.match(html, /local: developmentLink\(app\.name\)/);
+    assert.match(script, /local: developmentLink\(app\.name\)/);
 });

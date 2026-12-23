@@ -32,6 +32,7 @@ const read = (path) => readFileSync(new URL('../web/' + path, import.meta.url), 
 // The scripts moved out of a page, which loads its own after the shared modules.
 const PAGE_SCRIPTS = {
     'app.html': 'js/app-page.js',
+    'applist.html': 'js/applist-page.js',
     'configure.html': 'js/configure-page.js',
     'index.html': 'js/index-page.js',
 };

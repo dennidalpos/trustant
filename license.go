@@ -287,7 +287,7 @@ func isLocalApihost(apihost string) bool {
 	return localAPIHosts[strings.ToLower(u.Hostname())]
 }
 
-// Error prefixes are a frontend contract: web/applist.html keys its license
+// Error prefixes are a frontend contract: web/js/applist-page.js keys its license
 // modal off them. Changing the wording here breaks that modal.
 const (
 	licenseRequiredPrefix = "License required: "

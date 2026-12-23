@@ -293,11 +293,7 @@ func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
 }
 
 func TestGitPullUIOffersOptionalDeploy(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("web", "applist.html"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := string(data)
+	page := readWebPage(t, "web/applist.html")
 	for _, expected := range []string{
 		"Git pull completed. Do you want to deploy too?",
 		"fetch('/api/git/deploy'",

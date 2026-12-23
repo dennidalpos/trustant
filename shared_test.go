@@ -717,11 +717,8 @@ func TestGetPredefinedEnvMarksAppProducedRows(t *testing.T) {
 // --- frontend invariants --------------------------------------------------
 
 func TestShareButtonIsOnTheAppListAndNotTheEnvEditor(t *testing.T) {
-	applist, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read applist.html: %s", err)
-	}
-	if !strings.Contains(string(applist), "openSharedPicker(") {
+	applist := readWebPage(t, "web/applist.html")
+	if !strings.Contains(applist, "openSharedPicker(") {
 		t.Fatalf("the Share action must be on the app list: the pool it writes into is workspace-wide")
 	}
 	appconfig, err := os.ReadFile("web/appconfig.html")
@@ -771,11 +768,7 @@ func TestEnvTableReadOnlySuppressesMutation(t *testing.T) {
 // The Share picker's outcome must reach the app list as a page line, never as a
 // native alert that holds the page and blocks automated browsers (#232).
 func TestSharePickerReportsOnThePageNotWithAlert(t *testing.T) {
-	list, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read applist.html: %s", err)
-	}
-	page := string(list)
+	page := readWebPage(t, "web/applist.html")
 	onSaved := page[strings.Index(page, "sharedPicker.onSaved = (data) => {"):]
 	onSaved = onSaved[:strings.Index(onSaved, "function openSharedPicker(name)")]
 	if strings.Contains(onSaved, "alert(") {

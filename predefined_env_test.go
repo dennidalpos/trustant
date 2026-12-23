@@ -335,11 +335,7 @@ func TestApplyPredefinedFillRuleIsConservative(t *testing.T) {
 // what the old "Use predefined values" button approximated. The guard follows
 // the feature to its current home.
 func TestMissingEnvScreenOffersSharedValues(t *testing.T) {
-	page, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read applist.html: %s", err)
-	}
-	source := string(page)
+	source := readWebPage(t, "web/applist.html")
 	if !strings.Contains(source, "importResolver.open(") {
 		t.Error("the launch gate no longer opens the resolution popup")
 	}

@@ -16,19 +16,9 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
-
-func readWebAssetForPiCutoverTest(t *testing.T, path string) string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read %s: %s", path, err)
-	}
-	return string(data)
-}
 
 func TestConfigureUsesSinglePiModelSelection(t *testing.T) {
 	html := readWebPage(t, "web/configure.html")
@@ -50,7 +40,7 @@ func TestConfigureUsesSinglePiModelSelection(t *testing.T) {
 }
 
 func TestAppListRequiresPiConfiguration(t *testing.T) {
-	html := readWebAssetForPiCutoverTest(t, "web/applist.html")
+	html := readWebPage(t, "web/applist.html")
 	for _, required := range []string{
 		`bootConfig.pi`,
 		`configure.html?setup=1`,

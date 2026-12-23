@@ -18,7 +18,6 @@ package main
 import (
 	"encoding/json"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
@@ -64,11 +63,7 @@ func TestLaunchProgressSSEPreservesErrorPayload(t *testing.T) {
 }
 
 func TestApplicationListLaunchProgressWiring(t *testing.T) {
-	content, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read application list: %v", err)
-	}
-	html := string(content)
+	html := readWebPage(t, "web/applist.html")
 	for _, expected := range []string{`id="launchProgressBar"`, `role="progressbar"`, `'Accept': 'text/event-stream'`, `response.body.getReader()`} {
 		if !strings.Contains(html, expected) {
 			t.Errorf("application list does not contain %q", expected)

@@ -16,7 +16,6 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
@@ -40,11 +39,8 @@ func TestExposedListeners(t *testing.T) {
 // The launch warning must reach the editor as a banner, not as a native alert
 // that holds the navigation and blocks automated browsers.
 func TestLaunchWarningIsABannerInTheEditor(t *testing.T) {
-	list, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read applist.html: %s", err)
-	}
-	launch := string(list)
+	list := readWebPage(t, "web/applist.html")
+	launch := list
 	launch = launch[strings.Index(launch, "async function launchApp(name)"):]
 	launch = launch[:strings.Index(launch, "function configureApp(name)")]
 	if strings.Contains(launch, "alert(") {
@@ -70,7 +66,7 @@ func TestLaunchWarningIsABannerInTheEditor(t *testing.T) {
 			t.Errorf("app.html no longer contains %q", want)
 		}
 	}
-	if !strings.Contains(string(list), "const LAUNCH_WARNING_KEY = 'trustant.launchWarning';") {
+	if !strings.Contains(list, "const LAUNCH_WARNING_KEY = 'trustant.launchWarning';") {
 		t.Error("applist.html and app.html no longer share the storage key")
 	}
 }

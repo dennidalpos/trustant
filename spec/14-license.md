@@ -208,7 +208,7 @@ subscriptions", linking to https://trustant.ai.
 # Frontend contract
 
 The error prefixes `License required` and `Host not licensed` are a **contract**
-with [web/applist.html](../web/applist.html): `isLicenseError` keys off them, and
+with [web/js/applist-page.js](../web/js/applist-page.js): `isLicenseError` keys off them, and
 `showLicenseModal` picks which explanation to show. Changing the wording
 server-side breaks the modal.
 

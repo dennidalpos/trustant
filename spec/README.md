@@ -19,7 +19,7 @@ point to them.
 | Spec | Topic | Main files | Tests |
 |---|---|---|---|
 | [0-preflight.md](0-preflight.md) | Environment setup: `.env`, preflight checks | `preflight.go`, `.env.dist`, `start.sh`, `setup.sh`, `run.sh` | `preflight_test.go`, `envdist_test.go`, `start_script_test.go` |
-| [1-applist.md](1-applist.md) | Application list page | `web/applist.html` | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs`, `tests/web-ui-robustness.spec.mjs` |
+| [1-applist.md](1-applist.md) | Application list page | `web/applist.html`, `web/js/applist-page.js` | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs`, `tests/web-ui-robustness.spec.mjs` |
 | [1-index.md](1-index.md) | Splash screen page | `web/index.html`, `web/js/index-page.js` | `tests/web-ui-robustness.spec.mjs` |
 | [2-repo.md](2-repo.md) | `GET /api/version` and the app repositories | `repo.go` | `repo_version_test.go`, `repo_link_test.go`, `repo_user_test.go`, `repo_create_test.go` |
 | [2a-config.md](2a-config.md) | Layered configuration, providers and models | `configure.go` and `configure_*.go` (models, pi, assets, testmodel, appenv, predefined), `web/configure.html`, `web/js/configure-page.js`, `web/js/ollama-local.js` | `configure_test.go` and `configure_*_test.go`, `configuration_secrets_test.go`, `tests/ollama-local.test.mjs`, `tests/model-limits.test.mjs`, `tests/ollama-instances.test.mjs` |

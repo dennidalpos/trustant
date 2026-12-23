@@ -17,18 +17,16 @@ and tests; the [operations runbook](operations.md) covers running and releasing.
 
 ## The web UI
 
-The pages are in `web/`; shared scripts are in `web/js/`. The scripts of
-`web/index.html`, `web/configure.html` and `web/app.html` are in
-`web/js/<page>-page.js`; the other pages still keep theirs inline. A script
-moved out of a page is named `web/js/<page>-page.js`, is a classic script
-(inline handlers call its functions) and is loaded where the inline one was.
-The development server reads `web/` from the disk, so reload the
-browser to see a change.
+The pages are in `web/`; shared scripts are in `web/js/`. The script of
+`web/index.html`, `web/configure.html`, `web/app.html` and `web/applist.html` is
+`web/js/<page>-page.js`, a classic script (inline handlers call its functions)
+loaded at the end of the body; the smaller pages keep theirs inline. The
+development server reads `web/` from the disk, so reload the browser to see a change.
 
 | To change | Open | Read | Quickest test |
 |---|---|---|---|
 | Splash page, first provider choice | `web/index.html`, `web/js/index-page.js` | [1-index](../spec/1-index.md) | `tests/web-ui-robustness.spec.mjs` |
-| Application list and its dialogs | `web/applist.html` | [1-applist](../spec/1-applist.md) | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs` |
+| Application list and its dialogs | `web/applist.html`, `web/js/applist-page.js` | [1-applist](../spec/1-applist.md) | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs` |
 | Workbench of an app | `web/app.html`, `web/js/app-page.js` | [3-app](../spec/3-app.md) | `tests/files-viewer.test.mjs`, `tests/auto-commit-back.spec.mjs` |
 | Configure page | `web/configure.html`, `web/js/configure-page.js`, `configure*.go` | [2a-config](../spec/2a-config.md) | `tests/uix02.spec.mjs`, `configure_test.go` |
 | Table of an app's variables | `web/js/envtable.js` | [3-app](../spec/3-app.md) | `tests/envtable.test.mjs` |

@@ -21,7 +21,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
@@ -255,11 +254,7 @@ func TestPublishOutputWriterStreamsLinesAndAccumulates(t *testing.T) {
 }
 
 func TestApplicationListPublishProgressWiring(t *testing.T) {
-	content, err := os.ReadFile("web/applist.html")
-	if err != nil {
-		t.Fatalf("read application list: %v", err)
-	}
-	html := string(content)
+	html := readWebPage(t, "web/applist.html")
 	for _, expected := range []string{
 		`id="publishProgressBar"`,
 		`id="publishProgressTrack"`,

@@ -1,4 +1,4 @@
-This file describes the application list page, put the code in file `applist.html`
+This file describes the application list page, put the markup in file `applist.html` and its script in `js/applist-page.js`
 
 # Version
 
