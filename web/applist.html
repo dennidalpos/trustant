@@ -25,6 +25,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/text.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/bind.js"></script>
     <script src="js/shared.js"></script>
@@ -2837,21 +2838,6 @@
                 }
             } catch (e) {}
             return window.location.origin + '/';
-        }
-
-        // Escapes text for HTML content and for quoted attribute values.
-        function escapeHtml(text) {
-            return String(text ?? '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#39;');
-        }
-
-        // A JavaScript string literal, HTML-escaped for an inline handler attribute.
-        function jsArg(value) {
-            return escapeHtml(JSON.stringify(String(value ?? '')));
         }
 
         function showCreatingModal() {

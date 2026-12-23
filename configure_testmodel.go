@@ -184,8 +184,7 @@ func truncateForWarning(s string) string {
 }
 
 func handleTestModel(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -264,8 +263,7 @@ func isOllamaSigninRequired(message string) bool {
 // `ollama signin` and scrapes its output for the first https://ollama.com/connect
 // URL — query strings from the calling page are not forwarded.
 func handleOllamaConnect(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -373,8 +371,7 @@ func refuseMetadataAddr(_, address string, _ syscall.RawConn) error {
 // 127.0.0.1 / localhost are rejected because trustable-app runs inside a k3s VM
 // and a loopback there is not the user's loopback.
 func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

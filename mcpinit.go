@@ -374,8 +374,7 @@ func refreshNodeDependencies(ctx context.Context, root string) error {
 // handleMCPInit serves /api/v1/init with the same bearer as /mcp: POST prepares
 // the current app, GET reports how far that is.
 func handleMCPInit(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	if !requireMCPBearer(w, r) {

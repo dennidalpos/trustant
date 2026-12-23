@@ -454,7 +454,7 @@ func handleLicense(w http.ResponseWriter, r *http.Request) {
 		writeLicenseStatus(w, currentLicenseStatus())
 
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
 	}
 }
 
@@ -467,8 +467,7 @@ var provisioningEmailPattern = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+/=?^_{|}~-
 // <host>". An empty token leaves the stored one unchanged; clear_token removes
 // it. See spec/14-license.md.
 func handleLicenseSettings(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	var req struct {

@@ -59,8 +59,7 @@ func aipURLsFromConfig() (aipURLs, error) {
 //   - on 2xx from the proxy: return the JSON body verbatim
 //   - on non-2xx from the proxy: 502 with {"error": "<status>: <body>"}
 func handleCredits(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -122,8 +121,7 @@ var allowedTopUpAmounts = map[int64]bool{
 //   - 2xx: return the proxy body verbatim
 //   - other non-2xx: 502 with {"error": "<status>: <body>"}
 func handleTopUp(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -195,10 +193,4 @@ func bytesContainInvalidAmount(body []byte) bool {
 		return false
 	}
 	return probe.Error.Code == "invalid_amount"
-}
-
-func writeJSONError(w http.ResponseWriter, status int, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }

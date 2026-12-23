@@ -341,7 +341,7 @@ func handleAppConfig(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handlePostAppConfig(w, r, name, workspacePath)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

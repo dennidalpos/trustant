@@ -253,6 +253,14 @@ GitHub account, installing skills from a source outside the allow-list, an
 https endpoint without API key), and `beforeunload` keeps the browser's own
 "Leave site?" prompt (#235).
 
+### Text helpers
+
+`web/js/text.js` holds the only copies of `escapeHtml` (content and quoted
+attribute values), `jsArg` (string argument of an inline handler) and
+`maskValue` (a secret on screen: at most its last four characters). A page that
+builds markup, or loads `bind.js`, `envtable.js` or `shared.js`, loads it before
+them; `tests/web-modules.test.mjs` checks both rules.
+
 ## Publishing gate
 
 The Git Push and Publish buttons are always rendered and always call their respective backend APIs. Git Push needs no license. For Publish the backend verifies the installed license (see [6-publish.md](6-publish.md) and [14-license.md](14-license.md)) and returns HTTP 402 with `{"error": "License required: ..."}`, or `{"error": "Host not licensed: ..."}` when publishing to an apihost the license does not cover. `isLicenseError` recognizes both prefixes and `showLicenseModal` offers to paste a license; any other error is surfaced verbatim in the existing result modal.

@@ -661,7 +661,7 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 		case http.MethodPost:
 			handleProductionImportsSave(w, r, app, host)
 		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowed(w, http.MethodGet, http.MethodPost)
 		}
 		return
 	}
@@ -672,7 +672,7 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handleImportsSave(w, r, app)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

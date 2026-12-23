@@ -196,7 +196,7 @@ func handleMCPToken(w http.ResponseWriter, r *http.Request) {
 		closeMCPSessions()
 		writeAuthJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPut)
 	}
 }
 

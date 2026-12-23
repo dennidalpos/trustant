@@ -152,6 +152,51 @@ test('closing the GitHub form stops a load or a login start already running', as
     assert.equal(timers.length, 1);
 });
 
+// ---- text.js: the only escaping and masking helpers
+
+function textHelpers() {
+    const window = {};
+    vm.runInNewContext(read('js/text.js'), { window });
+    return window;
+}
+
+test('escapeHtml covers content and quoted attributes', () => {
+    const { escapeHtml } = textHelpers();
+    assert.equal(escapeHtml(`<b a="1" c='2'>&amp;`), '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;amp;');
+    assert.deepEqual([null, undefined, '', 0, false].map(escapeHtml), ['', '', '', '0', 'false']);
+});
+
+test('jsArg gives a literal that survives the attribute it is written in', () => {
+    const { jsArg } = textHelpers();
+    assert.equal(jsArg(`a'b"c`), '&quot;a&#39;b\\&quot;c&quot;');
+    assert.equal(jsArg(null), '&quot;&quot;');
+});
+
+test('maskValue shows at most the last four characters', () => {
+    const { maskValue } = textHelpers();
+    assert.equal(maskValue('sk-1234567890'), '••••7890');
+    assert.deepEqual(['abcd', 'abcde'].map(maskValue), ['••••', '••••bcde']);
+    assert.deepEqual(['', null, undefined].map(maskValue), ['', '', '']);
+});
+
+test('pages and modules take the text helpers from text.js, loaded first', () => {
+    const web = new URL('../web/', import.meta.url);
+    const pages = readdirSync(web).filter((name) => name.endsWith('.html'));
+    const modules = readdirSync(new URL('js/', web))
+        .filter((name) => name.endsWith('.js') && !name.endsWith('.min.js') && name !== 'text.js');
+    const users = modules.filter((name) => /\b(?:escapeHtml|jsArg|maskValue)\b/.test(read('js/' + name)));
+    assert.deepEqual(users.sort(), ['bind.js', 'envtable.js', 'shared.js']);
+    for (const path of [...pages, ...modules.map((name) => 'js/' + name)]) {
+        assert.doesNotMatch(read(path), /function (?:escape(?:html|attr)|jsArg|mask\w*Value)\b/i, path);
+    }
+    for (const page of pages) {
+        const source = read(page);
+        const at = source.indexOf('<script src="js/text.js"></script>');
+        const uses = source.search(/\b(?:escapeHtml|jsArg|maskValue)\(|<script src="js\/(?:bind|envtable|shared)\.js"/);
+        if (uses >= 0) assert.ok(at >= 0 && at < uses, page + ' must load js/text.js first');
+    }
+});
+
 // ---- markup conventions
 
 test('inline handlers never quote an escaped value by hand', () => {
@@ -305,7 +350,7 @@ const RAW_PALETTE = /(?<![\w-])(?:hover:|focus:)?(?:text|bg|border|ring|fill|str
 
 test('pages and their modules use the colour tokens, not the raw Tailwind palette', () => {
     const modules = ['js/bind.js', 'js/envtable.js', 'js/shared.js', 'js/github-account.js',
-        'js/ollama-instances.js', 'js/ollama-local.js', 'js/model-limits.js', 'js/page-notice.js'];
+        'js/ollama-instances.js', 'js/ollama-local.js', 'js/model-limits.js', 'js/page-notice.js', 'js/text.js'];
     for (const path of [...PAGES, 'debug.html', 'login.html', ...modules]) {
         const match = withoutComments(read(path)).match(RAW_PALETTE);
         assert.equal(match, null, `${path}: ${match && match[0]} — use a --nu-* token`);

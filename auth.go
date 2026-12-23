@@ -376,9 +376,7 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	if !sameRequestOrigin(r) {
@@ -429,9 +427,7 @@ func (a *authManager) handleSession(w http.ResponseWriter, r *http.Request) {
 		writeAuthJSON(w, http.StatusOK, map[string]any{"enabled": false})
 		return
 	}
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
@@ -452,9 +448,7 @@ func (a *authManager) handleLogout(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	if cookie := sessionCookie(r); cookie != nil {
@@ -742,11 +736,4 @@ func (a *authManager) cleanupAttemptsLocked(now time.Time) {
 			delete(a.attempts, client)
 		}
 	}
-}
-
-func writeAuthJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(body)
 }

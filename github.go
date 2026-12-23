@@ -569,20 +569,13 @@ func (c *githubLoginController) reset() {
 	}
 }
 
-func writeGitHubJSON(w http.ResponseWriter, status int, payload interface{}) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
-}
-
 func handleGitHubStatus(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), managedGitHubCommandTimeout)
 	defer cancel()
-	writeGitHubJSON(w, http.StatusOK, getManagedGitHubStatus(ctx))
+	writeJSONStatus(w, http.StatusOK, getManagedGitHubStatus(ctx))
 }
 
 func handleGitHubLogin(w http.ResponseWriter, r *http.Request) {
@@ -597,38 +590,36 @@ func handleGitHubLogin(w http.ResponseWriter, r *http.Request) {
 				snapshot = managedGitHubLogin.reconcileAuthenticated()
 			}
 		}
-		writeGitHubJSON(w, http.StatusOK, snapshot)
+		writeJSONStatus(w, http.StatusOK, snapshot)
 	case http.MethodPost:
 		snapshot, err := managedGitHubLogin.start()
 		if errors.Is(err, errGitHubLoginInProgress) {
-			writeGitHubJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+			writeJSONStatus(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
 		if err != nil {
-			writeGitHubJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
+			writeJSONStatus(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 			return
 		}
-		writeGitHubJSON(w, http.StatusAccepted, snapshot)
+		writeJSONStatus(w, http.StatusAccepted, snapshot)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 
 func handleGitHubLoginCancel(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	if !managedGitHubLogin.cancelLogin() {
-		writeGitHubJSON(w, http.StatusConflict, map[string]string{"error": "no GitHub login is active"})
+		writeJSONStatus(w, http.StatusConflict, map[string]string{"error": "no GitHub login is active"})
 		return
 	}
-	writeGitHubJSON(w, http.StatusOK, map[string]string{"state": "cancelled"})
+	writeJSONStatus(w, http.StatusOK, map[string]string{"state": "cancelled"})
 }
 
 func handleGitHubLogout(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	managedGitHubLogin.cancelLogin()
@@ -651,17 +642,17 @@ func handleGitHubLogout(w http.ResponseWriter, r *http.Request) {
 	}
 	root := stateDir("github")
 	if err := os.RemoveAll(root); err != nil {
-		writeGitHubJSON(w, http.StatusInternalServerError, map[string]string{"error": "managed GitHub state could not be removed"})
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": "managed GitHub state could not be removed"})
 		return
 	}
 	managedGitHubLogin.reset()
 	if logoutFailed {
-		writeGitHubJSON(w, http.StatusInternalServerError, map[string]string{
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
 			"error": "GitHub logout did not complete, but Trustant-managed credentials were removed",
 		})
 		return
 	}
-	writeGitHubJSON(w, http.StatusOK, githubAccountStatus{
+	writeJSONStatus(w, http.StatusOK, githubAccountStatus{
 		Available: true,
 		Hostname:  managedGitHubHost,
 		Protocol:  "https",
@@ -669,8 +660,7 @@ func handleGitHubLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleGitHubRepos(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	page := 1
@@ -696,15 +686,15 @@ func handleGitHubRepos(w http.ResponseWriter, r *http.Request) {
 	status := getManagedGitHubStatus(ctx)
 	if !status.Authenticated {
 		// Not 401: the page treats that as an expired Trustant session.
-		writeGitHubJSON(w, http.StatusConflict, map[string]string{"error": "Connect a GitHub account first"})
+		writeJSONStatus(w, http.StatusConflict, map[string]string{"error": "Connect a GitHub account first"})
 		return
 	}
 	repositories, err := listManagedGitHubRepositories(ctx, page, perPage)
 	if err != nil {
-		writeGitHubJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		writeJSONStatus(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
 		return
 	}
-	writeGitHubJSON(w, http.StatusOK, map[string]interface{}{
+	writeJSONStatus(w, http.StatusOK, map[string]interface{}{
 		"repositories": repositories,
 		"page":         page,
 		"per_page":     perPage,

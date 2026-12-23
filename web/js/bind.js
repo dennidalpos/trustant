@@ -39,29 +39,14 @@
         else if (typeof console !== 'undefined') console.warn(message);
     }
 
-    function escapeHTML(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
-    }
-
-    // A string argument of an inline handler: a JavaScript literal, then escaped
-    // for the attribute. A name comes from the app's .env.dist and may hold quotes.
-    function jsArg(s) {
-        return escapeHTML(JSON.stringify(String(s == null ? '' : s)));
-    }
+    // js/text.js, loaded before this file.
+    const { escapeHtml, jsArg, maskValue } = global;
 
     // Embedding and reranking models cannot answer a chat request, so they are
     // not offered for AI_CHAT_MODEL (they stay typeable for unusual setups).
     function isChatModel(name) {
         return !/(^|[\/:_-])(bge|nomic-embed|mxbai-embed|snowflake-arctic-embed|all-minilm|gte|e5)\b|embed|rerank/i
             .test(String(name || ''));
-    }
-
-    function maskValue(value) {
-        if (!value) return '';
-        if (value.length <= 8) return '••••••••';
-        return value.slice(0, 4) + '••••••••' + value.slice(-2);
     }
 
     // --- ImportEditor: the Import tab ---------------------------------------
@@ -181,7 +166,7 @@
             if (count === 0) {
                 hint = '<span class="text-[color:var(--nu-danger)]">no match</span>';
             } else if (count === 1) {
-                const source = res && res.source ? ' — ' + escapeHTML(res.source) : '';
+                const source = res && res.source ? ' — ' + escapeHtml(res.source) : '';
                 hint = '<span class="text-[color:var(--nu-muted)]">1 match' + source + '</span>';
             } else {
                 hint = '<span class="text-[color:var(--nu-signal-text)]">' + count + ' matches — you will be asked to choose</span>';
@@ -189,13 +174,13 @@
             return `
                 <div class="nu-card p-2 mb-2">
                   <div class="flex gap-2 items-center">
-                    <input type="text" value="${escapeHTML(b.name)}"
+                    <input type="text" value="${escapeHtml(b.name)}"
                         oninput="${g}.setName(${i}, this.value)"
                         placeholder="VARIABLE_NAME"
                         aria-label="Import ${i + 1} variable name"
                         class="nu-input nu-mono text-xs flex-1" />
                     <span class="text-xs text-[color:var(--nu-muted)]">=</span>
-                    <input type="text" value="${escapeHTML(b.pattern)}"
+                    <input type="text" value="${escapeHtml(b.pattern)}"
                         oninput="${g}.setPattern(${i}, this.value)"
                         placeholder="leave empty for an exact name, or use * "
                         aria-label="Import ${i + 1} shared variable pattern"
@@ -539,8 +524,8 @@
             // An editable row labels its value field, so a click on the name
             // focuses it and assistive technology reads the name with the field.
             const label = editable
-                ? `<label for="${literalID}" class="nu-mono text-xs font-semibold">${escapeHTML(row.name)}</label>`
-                : `<div class="nu-mono text-xs font-semibold">${escapeHTML(row.name)}</div>`;
+                ? `<label for="${literalID}" class="nu-mono text-xs font-semibold">${escapeHtml(row.name)}</label>`
+                : `<div class="nu-mono text-xs font-semibold">${escapeHtml(row.name)}</div>`;
             const choiceID = this.prefix + 'Choice-' + row.name;
             const suggestionsID = this.prefix + 'Suggestions-' + row.name;
 
@@ -552,7 +537,7 @@
                 const options = ['<option value="">Choose a shared variable…</option>'].concat(
                     row.matches.map((m) => {
                         const selected = m === current ? ' selected' : '';
-                        return `<option value="${escapeHTML(m)}"${selected}>${escapeHTML(m)}</option>`;
+                        return `<option value="${escapeHtml(m)}"${selected}>${escapeHtml(m)}</option>`;
                     })
                 ).join('');
                 control = `
@@ -560,7 +545,7 @@
                         onchange="${g}.setChoice(${jsArg(row.name)}, this.value)"
                         class="nu-input nu-mono text-xs w-full">${options}</select>
                     <div class="text-[11px] text-[color:var(--nu-muted)] mt-1">
-                      matches <span class="nu-code">${escapeHTML(row.pattern)}</span>
+                      matches <span class="nu-code">${escapeHtml(row.pattern)}</span>
                     </div>`;
             } else if (editable) {
                 control = '';
@@ -569,16 +554,16 @@
                 // installed here. Typing the value is the only way forward, and
                 // without it the app could never be launched.
                 control = `
-                    <input type="text" value="${escapeHTML(row.value || '')}"
+                    <input type="text" value="${escapeHtml(row.value || '')}"
                         oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="No shared variable matches — enter the value"
                         class="nu-input nu-mono text-xs w-full" />
                     <div class="text-[11px] text-[color:var(--nu-signal-text)] mt-1">
-                      nothing matches <span class="nu-code">${escapeHTML(row.pattern)}</span>
+                      nothing matches <span class="nu-code">${escapeHtml(row.pattern)}</span>
                     </div>`;
             } else if (row.pending) {
                 control = `
-                    <input type="text" value="${escapeHTML(row.value || '')}"
+                    <input type="text" value="${escapeHtml(row.value || '')}"
                         oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="Enter a value"
                         class="nu-input nu-mono text-xs w-full" />`;
@@ -586,10 +571,10 @@
                 // Already resolved: shown so the popup states the whole picture,
                 // not only what is missing.
                 const from = row.source
-                    ? `<div class="text-[11px] text-[color:var(--nu-muted)] mt-1">from <span class="nu-code">${escapeHTML(row.source)}</span></div>`
+                    ? `<div class="text-[11px] text-[color:var(--nu-muted)] mt-1">from <span class="nu-code">${escapeHtml(row.source)}</span></div>`
                     : '';
                 control = `
-                    <div class="nu-mono text-xs text-[color:var(--nu-muted)] px-2 py-1">${escapeHTML(maskValue(row.value))}</div>
+                    <div class="nu-mono text-xs text-[color:var(--nu-muted)] px-2 py-1">${escapeHtml(maskValue(row.value))}</div>
                     ${from}`;
             }
             if (editable) {
@@ -616,17 +601,17 @@
                 : '';
             const help = VARIABLE_HELP[row.name];
             const helpIcon = help
-                ? `<span class="nu-help" tabindex="0" role="img" aria-label="${escapeHTML(help.title + ': ' + help.tip)}" title="${escapeHTML(help.title + ': ' + help.tip)}">?</span>`
+                ? `<span class="nu-help" tabindex="0" role="img" aria-label="${escapeHtml(help.title + ': ' + help.tip)}" title="${escapeHtml(help.title + ': ' + help.tip)}">?</span>`
                 : '';
             const helpLine = help && editable
-                ? `<div class="text-[11px] text-[color:var(--nu-muted)] mb-1">${escapeHTML(help.hint)}</div>`
+                ? `<div class="text-[11px] text-[color:var(--nu-muted)] mb-1">${escapeHtml(help.hint)}</div>`
                 : '';
             // Production: the producer chosen in development has nothing on this
             // host yet. Publishing it there first is the usual way out.
             if (row.producer) {
                 control += `
                     <div class="text-[11px] text-[color:var(--nu-signal-text)] mt-1">
-                      publish <strong>${escapeHTML(row.producer)}</strong> to this host first, or enter the value
+                      publish <strong>${escapeHtml(row.producer)}</strong> to this host first, or enter the value
                     </div>`;
             }
             return `

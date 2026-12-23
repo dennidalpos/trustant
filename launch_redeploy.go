@@ -81,8 +81,7 @@ func (s *sseWriter) keepalive(interval time.Duration) (stop func()) {
 }
 
 func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -206,8 +205,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 // checkout of app and writes the JSON result. The workbench must already exist —
 // both Undeploy and Clean operate on a launched app and never provision one.
 func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, doneMessage string) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -225,18 +223,18 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 
 	workbenchPath, err := canonicalWorkbenchPath(req.Name)
 	if err != nil {
-		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	info, statErr := os.Stat(workbenchPath)
 	if os.IsNotExist(statErr) || (statErr == nil && !info.IsDir()) {
-		writeGitJSON(w, http.StatusBadRequest, map[string]string{
+		writeJSONStatus(w, http.StatusBadRequest, map[string]string{
 			"error": "workbench not found - launch the app first",
 		})
 		return
 	}
 	if statErr != nil {
-		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": statErr.Error()})
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": statErr.Error()})
 		return
 	}
 
@@ -252,7 +250,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 		watcher, err = pauseForDeploy(subcommand, req.Name)
 	}
 	if err != nil {
-		writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	if watcher.app == req.Name {
@@ -269,7 +267,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	// `ops ide clean` only touches local files and needs no session.
 	if subcommand != "clean" {
 		if err := ensureDevelopmentLogin(req.Name); err != nil {
-			writeGitJSON(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
+			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 			return
 		}
 	}
@@ -281,14 +279,14 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	warning := watcher.resume()
 	if runErr != nil {
 		log.Printf("ops ide %s for %s failed: %s, output: %s", subcommand, req.Name, runErr, output)
-		writeGitJSON(w, http.StatusInternalServerError, map[string]string{
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  withWarning(fmt.Sprintf("ops ide %s failed: %s", subcommand, runErr), warning),
 			"output": output,
 		})
 		return
 	}
 	log.Printf("ops ide %s for %s completed successfully", subcommand, req.Name)
-	writeGitJSON(w, http.StatusOK, map[string]string{
+	writeJSONStatus(w, http.StatusOK, map[string]string{
 		"message": withWarning(doneMessage, warning),
 		"output":  output,
 	})

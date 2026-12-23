@@ -27,7 +27,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const SOURCE = readFileSync(new URL('../web/js/envtable.js', import.meta.url), 'utf8');
+// In the order the pages load them.
+const SOURCE = ['text.js', 'envtable.js']
+    .map((name) => readFileSync(new URL('../web/js/' + name, import.meta.url), 'utf8')).join('\n');
 
 // Values built inside the vm context are not reference-equal to local ones.
 const plain = (v) => JSON.parse(JSON.stringify(v));

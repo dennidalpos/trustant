@@ -43,8 +43,7 @@ var legalTexts = map[string]*string{
 
 // handleLegal serves GET /api/legal/{deps,notice,license} as plain text.
 func handleLegal(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet, http.MethodHead) {
 		return
 	}
 	text, ok := legalTexts[strings.TrimPrefix(r.URL.Path, "/api/legal/")]

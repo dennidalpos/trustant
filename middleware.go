@@ -55,7 +55,7 @@ func guardWorkbenchActivity(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost && (r.URL.Path == "/api/session/prompt" || r.URL.Path == "/api/session/shell") {
 			if !workbenchActivityMu.TryRLock() {
-				writeGitJSON(w, http.StatusConflict, map[string]string{"error": "Trustant is switching apps. Try again when launch finishes."})
+				writeJSONStatus(w, http.StatusConflict, map[string]string{"error": "Trustant is switching apps. Try again when launch finishes."})
 				return
 			}
 			defer workbenchActivityMu.RUnlock()

@@ -29,18 +29,8 @@
 (function (global) {
     'use strict';
 
-    // Also escapes the quotes: the result goes into attribute values too.
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text == null ? '' : String(text);
-        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    // A string argument of an inline handler: a JavaScript literal, then escaped
-    // for the attribute that carries it.
-    function jsArg(text) {
-        return escapeHtml(JSON.stringify(String(text)));
-    }
+    // js/text.js, loaded before this file.
+    const { escapeHtml, jsArg, maskValue } = global;
 
     // The same normalization as sharedHostKey in shared.go, which keys the
     // production pool.
@@ -60,14 +50,6 @@
     // an object node is a group of secrets, not one.
     function isLeaf(value) {
         return value === null || typeof value !== 'object';
-    }
-
-    // Values are masked by default so the picker is usable over a shared screen.
-    // The user is choosing by path, not by value.
-    function maskValue(value) {
-        const text = value == null ? '' : String(value);
-        if (text.length <= 4) return '••••';
-        return '••••' + text.slice(-4);
     }
 
     // The name the file will carry once resolved: APPNAME__NAME.
@@ -256,7 +238,9 @@
                 }
 
                 const checked = Object.prototype.hasOwnProperty.call(self.selection, path);
-                const shown = self.revealed[path] ? escapeHtml(value) : escapeHtml(maskValue(value));
+                // Masked by default, so the picker is usable over a shared screen: the
+                // user chooses by path, not by value. An empty value is masked too.
+                const shown = escapeHtml(self.revealed[path] ? value : maskValue(value) || '••••');
                 return `
                     <div class="flex items-center gap-2 py-1 text-xs" style="${pad}">
                         <input type="checkbox" ${checked ? 'checked' : ''}

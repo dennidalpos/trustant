@@ -101,6 +101,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- The launch and publish popup for imported variables masks a value like the
+  rest of the UI: only its last four characters, instead of the first four and
+  the last two.
+- Every API endpoint that refuses a method names the accepted ones in the
+  `Allow` header of its 405 answer; before, only the sign-in ones did.
 - Apps get their skills from the copy bundled with Trustant when `OPS_SKILLS`
   is the default `trustable-ai/skills`, instead of cloning that repository,
   which lacks `use-tika`, `use-imap` and `use-database`; other sources are

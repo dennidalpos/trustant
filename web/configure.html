@@ -25,6 +25,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/text.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/model-limits.js"></script>
     <script src="js/ollama-local.js"></script>
@@ -968,8 +969,8 @@
                 return `
                 <tr>
                     <td data-label="Model" class="model-name nu-code">${escapeHtml(name)}</td>
-                    <td data-label="Context Size" data-limit-cell="maxToken" data-model="${escapeAttr(name)}">${limitCell(name, 'maxToken', index)}</td>
-                    <td data-label="Max Output" data-limit-cell="maxOutput" data-model="${escapeAttr(name)}">${limitCell(name, 'maxOutput', index)}</td>
+                    <td data-label="Context Size" data-limit-cell="maxToken" data-model="${escapeHtml(name)}">${limitCell(name, 'maxToken', index)}</td>
+                    <td data-label="Max Output" data-limit-cell="maxOutput" data-model="${escapeHtml(name)}">${limitCell(name, 'maxOutput', index)}</td>
                     <td data-label="For coding">
                         ${statusNote ? `
                             <details>
@@ -1015,13 +1016,13 @@
                 + `(${formatSize(field === 'maxToken' ? DEFAULT_CONTEXT : DEFAULT_MAX_OUTPUT)}).`
                 + (max ? ` The provider reports up to ${max}.` : '');
             return `
-                        <input type="text" value="${escapeAttr(formatSize(value))}" list="${listId}"
-                            aria-label="${label} for ${escapeAttr(name)}" aria-describedby="${listId}-source"
+                        <input type="text" value="${escapeHtml(formatSize(value))}" list="${listId}"
+                            aria-label="${label} for ${escapeHtml(name)}" aria-describedby="${listId}-source"
                             onchange="setModelLimit(${jsArg(name)}, '${field}', this.value, this)"
-                            title="${escapeAttr(hint)}"
+                            title="${escapeHtml(hint)}"
                             class="nu-input nu-code model-limit px-2 py-1 text-xs">
                         <datalist id="${listId}">${presets.map(p =>
-                            `<option value="${escapeAttr(p.value)}"${p.label ? ` label="${escapeAttr(p.label)}"` : ''}></option>`).join('')}</datalist>
+                            `<option value="${escapeHtml(p.value)}"${p.label ? ` label="${escapeHtml(p.label)}"` : ''}></option>`).join('')}</datalist>
                         <span id="${listId}-source" class="model-limit-source">${escapeHtml(source)}</span>`;
         }
 
@@ -1243,24 +1244,6 @@
                 if (!stale && o === selected) opt.selected = true;
                 el.appendChild(opt);
             }
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // For text inside a quoted HTML attribute (and safe as element content):
-        // escapeHtml alone leaves the quotes, which would end the attribute.
-        function escapeAttr(text) {
-            return escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
-        // A string argument of an inline handler: a JavaScript literal first,
-        // then escaped for the attribute that carries it.
-        function jsArg(text) {
-            return escapeAttr(JSON.stringify(String(text)));
         }
 
         function showAddModelModal() {
@@ -1503,19 +1486,12 @@
             renderPredefinedEnv();
         }
 
-        function maskPredefinedEnvValue(value) {
-            const text = value == null ? '' : String(value);
-            if (text === '') return '';
-            if (text.length <= 4) return '••••';
-            return '••••' + text.slice(-4);
-        }
-
         function renderPredefinedEnvScopes() {
             const select = document.getElementById('predefinedEnvScope');
             if (!select) return;
             const hosts = Object.keys(predefinedEnvProduction).sort();
             select.innerHTML = ['<option value="">Development</option>']
-                .concat(hosts.map(h => `<option value="${escapeAttr(h)}">Production — ${escapeAttr(h)}</option>`))
+                .concat(hosts.map(h => `<option value="${escapeHtml(h)}">Production — ${escapeHtml(h)}</option>`))
                 .join('');
             select.value = predefinedEnvScope;
         }
@@ -1542,11 +1518,11 @@
                 // from the set it posts.
                 const readOnly = viewOnly || Boolean(v.app);
                 const nameCell = readOnly
-                    ? `<span class="nu-code text-sm">${escapeAttr(v.name)}</span>
-                       ${v.app ? `<span class="text-xs text-[color:var(--nu-muted)] ml-2">shared by ${escapeAttr(v.app)}</span>` : ''}
-                       <input type="hidden" value="${escapeAttr(v.name)}"
+                    ? `<span class="nu-code text-sm">${escapeHtml(v.name)}</span>
+                       ${v.app ? `<span class="text-xs text-[color:var(--nu-muted)] ml-2">shared by ${escapeHtml(v.app)}</span>` : ''}
+                       <input type="hidden" value="${escapeHtml(v.name)}"
                             data-predefined-env="name" data-index="${i}">`
-                    : `<input type="text" value="${escapeAttr(v.name)}"
+                    : `<input type="text" value="${escapeHtml(v.name)}"
                             placeholder="VARIABLE_NAME"
                             data-predefined-env="name" data-index="${i}"
                             oninput="updatePredefinedEnv(${i}, 'name', this.value)"
@@ -1554,10 +1530,10 @@
                             class="nu-input nu-code w-full px-2 py-1 text-sm">
                        ${EnvTable.nameless.errorHtml}`;
                 const valueCell = readOnly
-                    ? `<span class="nu-code text-sm text-[color:var(--nu-muted)]">${escapeAttr(predefinedEnvRevealed[v.name] ? v.value : maskPredefinedEnvValue(v.value))}</span>
-                       <input type="hidden" value="${escapeAttr(v.value)}"
+                    ? `<span class="nu-code text-sm text-[color:var(--nu-muted)]">${escapeHtml(predefinedEnvRevealed[v.name] ? v.value : maskValue(v.value))}</span>
+                       <input type="hidden" value="${escapeHtml(v.value)}"
                             data-predefined-env="value" data-index="${i}">`
-                    : `<input type="text" value="${escapeAttr(v.value)}"
+                    : `<input type="text" value="${escapeHtml(v.value)}"
                             data-predefined-env="value" data-index="${i}"
                             oninput="updatePredefinedEnv(${i}, 'value', this.value)"
                             onblur="flushPredefinedEnv()"

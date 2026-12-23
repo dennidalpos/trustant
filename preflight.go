@@ -510,8 +510,7 @@ func checkSSHKey() {
 
 // handleSSHKey serves the SSH public key via GET /api/sshkey
 func handleSSHKey(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -554,8 +553,7 @@ func initLockPath() string {
 // and the development case, where image/start.sh never runs and no lock is
 // ever created: the splash must not hang on a dev machine.
 func handleInitStatus(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 

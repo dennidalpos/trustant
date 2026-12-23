@@ -191,7 +191,7 @@ whole picture and can re-point a binding that is already resolved:
 
 | Row | Rendered as |
 |---|---|
-| already has a value | the value, masked |
+| already has a value | the value, masked (only its last four characters) |
 | exact import | the value it takes from the pool, masked, naming its source |
 | wildcard import | a **pull-down of the matching pool names** |
 | import matching nothing | a **free-text field** |

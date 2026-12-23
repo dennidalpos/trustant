@@ -57,7 +57,7 @@ func handlePredefinedEnv(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		handleDeletePredefinedEnv(w, r)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
 	}
 }
 

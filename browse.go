@@ -230,8 +230,7 @@ var viewCalls = map[string]viewCall{
 func handleBrowse(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/browse/view":
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
 		header := w.Header()
@@ -241,8 +240,7 @@ func handleBrowse(w http.ResponseWriter, r *http.Request) {
 		header.Set("X-Content-Type-Options", "nosniff")
 		_, _ = io.WriteString(w, viewPage(workbenchPage, ""))
 	case "/api/browse/call":
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		if !requireMethod(w, r, http.MethodPost) {
 			return
 		}
 		var req struct {

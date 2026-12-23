@@ -33,6 +33,7 @@
     <script src="trustant-auth.js"></script>
     <script src="js/modal-a11y.js" defer></script>
     <script src="js/page-notice.js"></script>
+    <script src="js/text.js"></script>
     <script src="js/envtable.js"></script>
     <script src="js/marked.min.js"></script>
     <script src="js/sanitize-html.js"></script>
@@ -1947,13 +1948,6 @@
                 body.appendChild(TrustantSanitize.sanitizeHtml(marked.parse(skill.body)));
                 bodyDiv.appendChild(body);
             }
-        }
-
-        // Also escapes the quotes: the result goes into attribute values too.
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         // Skills update functions

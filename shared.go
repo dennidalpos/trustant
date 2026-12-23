@@ -881,8 +881,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/shared"), "/")
 
 	if rest == "" {
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
 		handleSharedList(w, r)
@@ -895,8 +894,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Invalid app name", http.StatusBadRequest)
 			return
 		}
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		if !requireMethod(w, r, http.MethodGet) {
 			return
 		}
 		handleSharedTree(w, app)
@@ -914,7 +912,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handleSharedSave(w, r, app)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

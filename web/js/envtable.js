@@ -36,24 +36,13 @@
         else if (typeof console !== 'undefined') console.warn(message);
     }
 
-    // Quotes included: the result is also used inside value="..." attributes.
-    function escapeHtml(text) {
-        return String(text === undefined || text === null ? '' : text).replace(/[&<>"']/g, (c) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
-    }
+    // js/text.js, loaded before this file.
+    const { escapeHtml, maskValue } = global;
 
     // The production password of an app is shown like the other secrets of the
     // UI: only its last characters, and as a password field when it is edited.
     function isSecret(v) {
         return v.name === 'OPS_PASSWORD';
-    }
-
-    function maskValue(value) {
-        const text = value === undefined || value === null ? '' : String(value);
-        if (text === '') return '';
-        if (text.length <= 4) return '••••';
-        return '••••' + text.slice(-4);
     }
 
     function stripInlineComment(value) {
@@ -616,6 +605,5 @@
     };
 
     global.EnvTable = EnvTable;
-    global.envTableEscapeHtml = escapeHtml;
     global.envTableParseEnvText = parseEnvText;
 })(window);

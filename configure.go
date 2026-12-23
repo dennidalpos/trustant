@@ -741,8 +741,7 @@ func storedAPIKey(baseURL string) (string, error) {
 
 // handleConfigure handles GET /api/configure - pulls models and materializes Pi's global config, streaming progress.
 func handleConfigure(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -948,7 +947,7 @@ func handleConfiguration(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handlePostConfiguration(w, r)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

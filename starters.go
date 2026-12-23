@@ -231,8 +231,7 @@ func loadStarters() ([]starter, map[string][]application, string) {
 // still offer "My Application Starter". "applications" is always an object,
 // never null, because the frontend iterates it unconditionally.
 func handleStarters(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	list, applications, warning := loadStarters()

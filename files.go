@@ -16,7 +16,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -83,8 +82,7 @@ func handleFiles(w http.ResponseWriter, r *http.Request) {
 	// previous paths even after the user presses Refresh (GH-022).
 	w.Header().Set("Cache-Control", "no-store")
 
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -332,9 +330,4 @@ func isBinary(content []byte) bool {
 		return true
 	}
 	return false
-}
-
-func writeJSON(w http.ResponseWriter, payload interface{}) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(payload)
 }

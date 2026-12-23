@@ -158,7 +158,7 @@ func handleOllamaLocal(w http.ResponseWriter, r *http.Request) {
 		st = waitOllamaLocal(r.Context(), body.Action == "start")
 		json.NewEncoder(w).Encode(st)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

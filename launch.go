@@ -602,7 +602,7 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 		defer unlock()
 		handleLaunchDelete(w, r)
 	default:
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		methodNotAllowed(w, http.MethodGet, http.MethodDelete)
 	}
 }
 
@@ -611,8 +611,7 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 // assistant and preview ports (4096/5173) are shared, so once another tab
 // launches B the stale tab would otherwise drive B under A's labels.
 func handleActiveApp(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	current, err := readCurrentApp()

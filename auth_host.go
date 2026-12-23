@@ -109,9 +109,7 @@ func (a *authManager) handleHostToken(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != http.MethodPost {
-		w.Header().Set("Allow", http.MethodPost)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
@@ -234,9 +232,7 @@ func (a *authManager) handleHostOpen(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
@@ -399,9 +395,7 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 }
 
 func (a *authManager) serveHostAuth(w http.ResponseWriter, r *http.Request, label string) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, ok := a.redeemHostToken(r.URL.Query().Get("token"), label)
