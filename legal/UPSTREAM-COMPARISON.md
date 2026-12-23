@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (58 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (60 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 31.
+Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 44.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -198,6 +198,19 @@ Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, porte
 | `09dfc8ab` | 2026-12-22 | start.sh -c: say to stop and restart the VM (#341) | untriaged |  |
 | `e49698c9` | 2026-12-23 | AGENTS.md: never close a reply by offering more help | untriaged |  |
 | `acafe643` | 2026-12-23 | keep in data | untriaged |  |
+| `8d8ee56e` | 2026-12-23 | spec: AI_* in main/.env are defaults for the Private AI form (#347) | untriaged |  |
+| `c307a77c` | 2026-12-23 | AI_* in main/.env are defaults of the Private AI form (#347) | untriaged |  |
+| `2e29d13b` | 2026-12-23 | menu and deluser | untriaged |  |
+| `333a78e6` | 2026-12-23 | Splash: the MCP card shows the Enable MCP menu (#347) | untriaged |  |
+| `137f0197` | 2026-12-23 | Splash: shrink menu.png to 600px, 34 KB (#347) | untriaged |  |
+| `3d62858a` | 2026-12-23 | Splash: the MCP card names Claude and Claude Code only (#347) | untriaged |  |
+| `a478ef6b` | 2026-12-23 | Splash: MCP card says Build apps with Claude or Claude Code (#347) | untriaged |  |
+| `f4fc59e1` | 2026-12-23 | Splash: MCP card and modal for Claude and Claude Code only (#347) | untriaged |  |
+| `2ce045f8` | 2026-12-23 | DEPS: realign the simple-icons row (#347) | untriaged |  |
+| `e7087d92` | 2026-12-23 | Splash: MCP is enabled only from the Trustant menu (#347) | untriaged |  |
+| `38736cf3` | 2026-12-23 | Configure: MCP Server card without Codex (#347) | untriaged |  |
+| `8f95b72d` | 2026-12-23 | Splash: MCP card text, no Linux in Configure MCP (#347) | untriaged |  |
+| `456d72ea` | 2026-12-23 | Add App: no close on outside click, TruReact first, GitHub icon (#349) | untriaged |  |
 
 ## `acp/`
 
@@ -3220,7 +3233,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 809 commits upstream lacks, upstream has 230 the fork lacks.
+- Merge base `b901510`; the fork has 814 commits upstream lacks, upstream has 245 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3258,7 +3271,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +751/-0 |  | 519e89a4 2026-12-23 Docs: changelog and launch spec for the four launch and creation fixes<br>35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>... and 105 more |
+| `CHANGELOG.md` | A | +754/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>... and 107 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3344,10 +3357,10 @@ No textual change besides line endings or deletion.
 | `devel_watcher_test.go` | A | +437/-0 |  | 20728f89 2026-12-23 Test: wait for the restarted watcher to replace the recorded pid<br>2a83bdb4 2026-12-20 Deploy files saved during an operation even when the clock steps back<br>... and 3 more |
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +42/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>... and 8 more |
-| `docs/ci-environments.md` | A | +49/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 23 more |
+| `docs/ci-environments.md` | A | +49/-0 |  | 68aa9f13 2026-12-23 Docs: the macOS Scripts job of the Environments workflow passed<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 24 more |
 | `docs/development-setup.md` | A | +154/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 4 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 4 more |
-| `docs/maintaining.md` | A | +108/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 3 more |
+| `docs/maintaining.md` | A | +111/-0 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 4 more |
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
@@ -3355,7 +3368,7 @@ No textual change besides line endings or deletion.
 | `docs/setup-macos.md` | A | +104/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 5 more |
 | `docs/setup-ubuntu.md` | A | +103/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `docs/setup-windows.md` | A | +129/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
-| `docs/use-cases.md` | A | +205/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>... and 13 more |
+| `docs/use-cases.md` | A | +205/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>... and 14 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +252/-28 | **yes** | 2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI<br>... and 1 more |
 | `envinject_test.go` | A | +128/-0 |  | b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3397,7 +3410,7 @@ No textual change besides line endings or deletion.
 | `invoker_pool.go` | A | +346/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `invoker_pool_test.go` | A | +232/-0 |  | 1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh |
 | `launch.go` | M | +281/-1891 | **yes** | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 33 more |
-| `launch_bootstrap_test.go` | A | +141/-0 |  | 52519071 2026-12-04 Close the minor findings of the audit<br>e587428a 2026-12-04 Deploy only to the app's development session and save existing commits<br>... and 1 more |
+| `launch_bootstrap_test.go` | A | +141/-0 |  | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 2 more |
 | `launch_lifecycle_test.go` | M | +286/-0 | **yes** | 558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>38c32f48 2026-12-09 CI: staticcheck and govulncheck job, proxies on ReverseProxy.Rewrite<br>... and 6 more |
 | `launch_ops.go` | A | +367/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
 | `launch_ops_test.go` | A | +123/-0 |  | 2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>de26849d 2026-12-16 Launch: pass MongoDB to mongodb-mcp-server 3 as MDB_MCP_CONNECTION_STRINGS<br>... and 1 more |
@@ -3470,6 +3483,7 @@ No textual change besides line endings or deletion.
 | `opsdevel_test.go` | A | +25/-0 |  | c06abb1d 2026-11-24 Avvia ops ide devel senza shell (#118) |
 | `package-lock.json` | M | +1346/-26 |  | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 2 more |
 | `package.json` | M | +21/-8 |  | 4084915b 2026-12-23 Tests: relative links, anchors and paths of the documentation<br>bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>... and 13 more |
+| `pi_config_cutover_test.go` | M | +12/-2 | **yes** | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js |
 | `playground.txt => docs/notes/playground.txt` | ? | +0/-0 |  |  |
 | `predefined_env_test.go` | M | +206/-46 | **yes** | 93a143fe 2026-12-23 Tests: keep the demo app's .env out of the checkout<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 3 more |
 | `preflight.go` | M | +50/-45 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 5 more |
@@ -3489,9 +3503,9 @@ No textual change besides line endings or deletion.
 | `publish_imports_test.go` | M | +135/-37 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>e89f1e06 2026-11-20 Serialize workspace updates and protect application runtimes |
 | `react-mcp/package-lock.json` | M | +254/-205 | **yes** | eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>0e9bf044 2026-12-02 Fix the open Dependabot alerts: cross-spawn 7.1.2 and glob 14.0.6<br>... and 4 more |
 | `react-mcp/package.json` | M | +6/-3 | **yes** | bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 2 more |
-| `repo.go` | M | +601/-214 | **yes** | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 22 more |
-| `repo_create_test.go` | A | +282/-0 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps |
-| `repo_user_test.go` | A | +188/-0 |  | 06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
+| `repo.go` | M | +615/-213 | **yes** | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>569f8536 2026-12-23 Launch and creation: fix four small defects<br>... and 23 more |
+| `repo_create_test.go` | A | +335/-0 |  | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>569f8536 2026-12-23 Launch and creation: fix four small defects<br>... and 1 more |
+| `repo_user_test.go` | A | +188/-0 |  | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>06b37d96 2026-12-18 Refuse an app name whose OpenServerless user already exists (upstream #270)<br>... and 2 more |
 | `run.sh` | M | +357/-67 |  | c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>bac7d09c 2026-12-08 Dev loop: kill a kubefwd that ignores SIGINT and restore /etc/hosts (upstream b1c2772c)<br>... and 13 more |
 | `run_invoker_pool_test.go` | A | +157/-0 |  | 83a742c1 2026-12-08 Platform: fit the OpenWhisk invoker pool to the node and retry a pending login |
 | `run_k3s_ready_test.go` | A | +95/-0 |  | 5cf23167 2026-11-28 Tolerate a transient k3s restart in run.sh namespace check |
@@ -3524,7 +3538,7 @@ No textual change besides line endings or deletion.
 | `skills_test.go` | A | +298/-0 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 2 more |
 | `spec/0-preflight.md` | M | +42/-19 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 5 more |
 | `spec/1-applist.md` | M | +192/-74 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>... and 21 more |
-| `spec/1-index.md` | M | +47/-18 |  | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 8 more |
+| `spec/1-index.md` | M | +48/-19 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 9 more |
 | `spec/11-files.md` | M | +8/-3 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
 | `spec/12-terminal.md` | M | +67/-51 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 5 more |
 | `spec/13-gitignore.md` | M | +22/-4 |  | b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
@@ -3535,10 +3549,10 @@ No textual change besides line endings or deletion.
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `spec/18-shared.md` | M | +105/-12 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 14 more |
 | `spec/19-import.md` | M | +23/-4 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 1 more |
-| `spec/2-repo.md` | M | +92/-30 |  | 569f8536 2026-12-23 Launch and creation: fix four small defects<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 12 more |
+| `spec/2-repo.md` | M | +100/-31 |  | 80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>569f8536 2026-12-23 Launch and creation: fix four small defects<br>... and 13 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +353/-0 |  | 35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>... and 9 more |
+| `spec/22-mcpserver.md` | A | +360/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>... and 10 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 736f687d 2026-12-22 Milvus browser: send large ids as text<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 1 more |
 | `spec/2a-config.md` | M | +340/-86 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 30 more |
 | `spec/3-app.md` | M | +107/-24 |  | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 13 more |
@@ -3549,7 +3563,7 @@ No textual change besides line endings or deletion.
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +48/-445 |  | f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 12 more |
 | `spec/9-util.md` | D | +0/-15 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
-| `spec/README.md` | A | +77/-0 |  | 31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 10 more |
+| `spec/README.md` | A | +77/-0 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>31646260 2026-12-23 Launch and creation: the two long handlers are named steps<br>... and 11 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -3632,7 +3646,7 @@ No textual change besides line endings or deletion.
 | `tests/tailwind-css.test.mjs` | A | +25/-0 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
-| `tests/web-modules.test.mjs` | A | +374/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 4 more |
+| `tests/web-modules.test.mjs` | A | +384/-0 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 5 more |
 | `tests/web-ui-robustness.spec.mjs` | A | +854/-0 |  | 00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 6 more |
 | `timeouts.go` | A | +57/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
 | `timeouts_test.go` | A | +46/-0 |  | 58758c73 2026-12-04 Stop terminal jobs with their session and keep streams alive<br>7287dd04 2026-11-25 Più tempo per i PC lenti e guida su Ollama |
@@ -3650,10 +3664,11 @@ No textual change besides line endings or deletion.
 | `web/configure.html` | M | +553/-283 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 25 more |
 | `web/debug.html` | M | +10/-2 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/favicon.ico` | M | +-/-- | **yes** | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos |
-| `web/index.html` | M | +153/-119 | **yes** | 1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 13 more |
+| `web/index.html` | M | +39/-726 | **yes** | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 14 more |
 | `web/js/bind.js` | M | +253/-39 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 7 more |
 | `web/js/envtable.js` | M | +165/-19 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 8 more |
 | `web/js/github-account.js` | M | +9/-4 | **yes** | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
+| `web/js/index-page.js` | A | +742/-0 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js |
 | `web/js/load-resource.js` | A | +49/-0 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours |
 | `web/js/modal-a11y.js` | A | +134/-0 |  | baa0daf7 2026-11-20 Fix catalog failures and modal accessibility<br>5ea565ab 2026-11-18 fix(setup,web): confine OpenServerless prompt to trudev VMs and close UX residuals |
 | `web/js/model-limits.js` | A | +197/-0 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 1 more |
