@@ -38,15 +38,15 @@ func TestPostRepoRecordsWhoCreatedTheUser(t *testing.T) {
 		name, existing, want string
 	}{
 		{name: "new user", want: userCreated},
-		{name: "existing user", existing: "kept-password"},
+		{name: "existing user", existing: "whiskuser.openserverless.org/demoapp1"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root := isolateSharedWorkspace(t)
 			t.Setenv("HOME", filepath.Join(root, "home"))
-			t.Setenv("EXISTING_PASSWORD", test.existing)
+			t.Setenv("EXISTING_USER", test.existing)
 			ops := `#!/bin/sh
 case "$1 $2" in
-  "util kubeget") [ -n "$EXISTING_PASSWORD" ] && printf '%s\n' "$EXISTING_PASSWORD" && exit 0; exit 1 ;;
+  "util kubectl") [ -z "$EXISTING_USER" ] || echo "$EXISTING_USER" ;;
   "admin adduser") : > "$(dirname "$0")/adduser.called"; exit 0 ;;
   *) exit 0 ;;
 esac

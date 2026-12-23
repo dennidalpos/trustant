@@ -99,7 +99,7 @@ func TestPostRepoRefusesAConcurrentCreateOfTheSameName(t *testing.T) {
 	t.Setenv("PROCEED", proceed)
 	// The first create waits in the user lookup, then fails to create the user.
 	for name, script := range map[string]string{
-		"ops": "#!/bin/sh\n[ \"$1\" = util ] || exit 1\n: > \"$STARTED\"\nn=0\nwhile [ ! -e \"$PROCEED\" ] && [ $n -lt 200 ]; do sleep 0.05; n=$((n+1)); done\nexit 1\n",
+		"ops": "#!/bin/sh\n[ \"$1\" = util ] || exit 1\n: > \"$STARTED\"\nn=0\nwhile [ ! -e \"$PROCEED\" ] && [ $n -lt 200 ]; do sleep 0.05; n=$((n+1)); done\n",
 		"gh":  "#!/bin/sh\nexit 1\n",
 	} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte(script), 0755); err != nil {

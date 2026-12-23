@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // installCreateFixture isolates a creation: fake ops and gh, and local
@@ -46,6 +47,13 @@ func installCreateFixture(t *testing.T, gh string, remotes map[string]string) (o
 		"ops": `#!/bin/sh
 printf '%s\n' "$*" >> "$CREATE_OPS_LOG"
 case "$1 $2" in
+  "util kubectl")
+    # The check of the name: free unless CREATE_CLUSTER says otherwise.
+    case "$CREATE_CLUSTER" in
+      down) echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1 ;;
+      hangs) exec sleep 60 ;;
+      taken) echo "whiskuser.openserverless.org/${5#wsku/}" ;;
+    esac ;;
   "util kubeget")
     # Once adduser ran, the cluster holds its password or the given one.
     [ -n "$CREATE_USER_LEFT" ] && [ -e "$CREATE_OPS_LOG.password" ] || exit 1
@@ -95,6 +103,9 @@ esac
 `
 )
 
+// nameCheck is the ops call that asks the cluster whether demoapp1 is taken.
+const nameCheck = "util kubectl -- get wsku/demoapp1 --ignore-not-found -o name\n"
+
 func postRepo(body string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	handlePostRepo(rec, httptest.NewRequest(http.MethodPost, "/api/repo", strings.NewReader(body)))
@@ -130,11 +141,53 @@ func TestPostRepoValidatesBeforeDoingAnything(t *testing.T) {
 	}
 }
 
+// A name is created only when the cluster says it is free. A taken one, or a
+// cluster that cannot be asked, is refused before anything is created.
+func TestPostRepoAsksTheClusterForTheName(t *testing.T) {
+	const unchecked = "Could not check whether the app name \"demoapp1\" is free, because the cluster did not answer. Nothing was created. Try again when the cluster is reachable.\n"
+	for _, test := range []struct {
+		name, cluster string
+		wantCode      int
+		wantBody      string // of a refusal
+	}{
+		{"free", "", http.StatusCreated, ""},
+		{"taken", "taken", http.StatusConflict, "App name \"demoapp1\" is already in use on this cluster. Choose another name.\n"},
+		{"cluster down", "down", http.StatusServiceUnavailable, unchecked},
+		{"cluster hangs", "hangs", http.StatusServiceUnavailable, unchecked},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opsLog, _ := installCreateFixture(t, ghDisconnected, nil)
+			t.Setenv("CREATE_CLUSTER", test.cluster)
+			if test.cluster == "hangs" {
+				previous := userCheckTimeout
+				userCheckTimeout = 500 * time.Millisecond
+				t.Cleanup(func() { userCheckTimeout = previous })
+			}
+			rec := postRepo(`{"name":"demoapp1","repo":"owner/repo"}`)
+			if rec.Code != test.wantCode || test.wantBody != "" && rec.Body.String() != test.wantBody {
+				t.Errorf("answer = %d %q, want %d %q", rec.Code, rec.Body, test.wantCode, test.wantBody)
+			}
+			created := test.wantCode == http.StatusCreated
+			calls := readOpsLog(t, opsLog)
+			if !strings.HasPrefix(calls, nameCheck) || !created && calls != nameCheck {
+				t.Errorf("ops calls:\n%swant first, and alone in a refusal:\n%s", calls, nameCheck)
+			}
+			if _, err := os.Stat(filepath.Join(WorkspaceDir, "workspace", "demoapp1")); (err == nil) != created {
+				t.Errorf("app folder: %v, want it only for a created app", err)
+			}
+			cfg, err := loadWorkspaceConfig()
+			if registered := err == nil && cfg.Apps["demoapp1"] != nil; registered != created {
+				t.Errorf("in trustant.json = %v (%v), want %v", registered, err, created)
+			}
+		})
+	}
+}
+
 // Every failure after the user was created removes that user and the clone, and
 // one before it does not touch the cluster user.
 func TestPostRepoRollsBackAFailedCreation(t *testing.T) {
 	const lookup = "util kubeget whiskuser/demoapp1 .spec.password\n"
-	const added = lookup + "admin adduser demoapp1 demoapp1@n7s.co --all\n" // sb-check: ignore (synthetic test address)
+	const added = nameCheck + "admin adduser demoapp1 demoapp1@n7s.co --all\n" // sb-check: ignore (synthetic test address)
 	const undone = added + "admin deleteuser demoapp1\n"
 	const plain = `{"name":"demoapp1","repo":"owner/repo"}`
 	missing := map[string]string{"https://github.com/owner/repo": "/nonexistent/repo"}

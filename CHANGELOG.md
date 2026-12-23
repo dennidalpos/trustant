@@ -221,6 +221,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   that user behind, with the name taken: it is deleted when its password is the one
   just generated. Otherwise, or when the cluster does not answer, it stays and the
   log says so.
+- Creating an app while the cluster does not answer is refused with 503, and
+  nothing is created. Before, a name that could not be checked counted as free, so
+  the new app could overwrite the user of another app, password included.
 - An assistant service that ends as soon as it starts no longer leaves running the
   processes it had started.
 - The launch progress shows "Preparing agent tools..." at every launch, instead of

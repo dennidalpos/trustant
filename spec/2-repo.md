@@ -63,10 +63,16 @@ cluster: reusing it would let both overwrite each other's actions and data. So
 check first, before creating anything (no user, no clone, no config):
 
 ```
-ops util kubeget whiskuser/<name> .spec.password
+ops util kubectl -- get wsku/<name> --ignore-not-found -o name
 ```
 
-If it succeeds, the user exists: return 409 `App name "<name>" is already in
+It prints the user when it exists and nothing when it does not; both exit with 0.
+An error, or no answer within 30 seconds (times `TRUSTANT_TIMEOUT_FACTOR`), means
+that the cluster cannot be asked, not that the name is free: return 503 at once,
+without retrying, with a message that says that the name could not be checked and
+that nothing was created. The detail goes only to the server log.
+
+If it prints the user, return 409 `App name "<name>" is already in
 use on this cluster. Choose another name.` (upstream #270; until 2026-12-18 the
 fork adopted the existing user instead).
 
@@ -80,7 +86,8 @@ Otherwise:
 `ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
 
 Return error if fails. `adduser` can fail after it wrote the user, so read the
-password of the user again with the command above and delete the user only when it
+password of the user again with
+`ops util kubeget whiskuser/<name> .spec.password` and delete the user only when it
 is the `<local-password>` just generated: any other user belongs to someone else,
 and deleting it would empty its namespace. When the user cannot be read it stays,
 and the log says so. Every later failure of the creation deletes the user it

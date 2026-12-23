@@ -440,7 +440,7 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		failed.write(w)
 		return
 	}
-	if failed := creation.checkNameIsFree(); failed != nil {
+	if failed := creation.checkNameIsFree(r.Context()); failed != nil {
 		failed.write(w)
 		return
 	}
@@ -597,9 +597,14 @@ func (c *appCreation) lookupGitHub(ctx context.Context) *createFailure {
 	return nil
 }
 
+// userCheckTimeout bounds the question to the cluster in checkNameIsFree: the
+// user is waiting, and a cluster that does not answer must not hold the request.
+// A variable so tests can shorten it.
+var userCheckTimeout = 30 * time.Second
+
 // checkNameIsFree refuses a name used by an app of this Trustant or by a user of
-// the cluster.
-func (c *appCreation) checkNameIsFree() *createFailure {
+// the cluster, and any name while the cluster cannot say.
+func (c *appCreation) checkNameIsFree(ctx context.Context) *createFailure {
 	// Check if workspace folder already exists
 	if _, err := os.Stat(c.workspacePath); err == nil {
 		return &createFailure{http.StatusConflict, "Workspace folder already exists"}
@@ -609,7 +614,20 @@ func (c *appCreation) checkNameIsFree() *createFailure {
 	// belongs to another app, possibly of another Trustant on the same
 	// cluster: reusing it would let both overwrite each other's actions and
 	// data, so the name is refused before anything is created (upstream #270).
-	if whiskUserExists(c.name) {
+	// Without an answer the name may be taken, so that refuses it too.
+	checkCtx, cancel := context.WithTimeout(ctx, scaledTimeout(userCheckTimeout))
+	defer cancel()
+	exists, err := openServerlessUserExists(checkCtx, c.name)
+	if err != nil {
+		detail := ""
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			detail = strings.TrimSpace(string(exit.Stderr))
+		}
+		log.Printf("Not creating app %s: %s (%v), output: %s", c.name, err, checkCtx.Err(), detail)
+		return &createFailure{http.StatusServiceUnavailable, fmt.Sprintf("Could not check whether the app name %q is free, because the cluster did not answer. Nothing was created. Try again when the cluster is reachable.", c.name)}
+	}
+	if exists {
 		return &createFailure{http.StatusConflict, fmt.Sprintf("App name %q is already in use on this cluster. Choose another name.", c.name)}
 	}
 	return nil
@@ -634,8 +652,8 @@ func (c *appCreation) createUser() *createFailure {
 
 // undoPartialUser removes what a failed adduser left of the user.
 // WHY: deleting a user empties its namespace for good, and the name can belong
-// to another Trustant: the check before the creation also passes when the
-// cluster does not answer. Only a user with the password just generated is ours.
+// to another Trustant that took it after the check before the creation. Only a
+// user with the password just generated is ours.
 func (c *appCreation) undoPartialUser(password string) {
 	output, err := opsCommand("util", "kubeget", "whiskuser/"+c.name, ".spec.password").Output()
 	if err != nil {
@@ -835,12 +853,6 @@ func (c *appCreation) result(missingEnv []string) map[string]interface{} {
 		}
 	}
 	return result
-}
-
-// whiskUserExists reports whether the OpenServerless user name exists. A
-// variable so tests can stub it.
-var whiskUserExists = func(name string) bool {
-	return opsCommand("util", "kubeget", "whiskuser/"+name, ".spec.password").Run() == nil
 }
 
 // Values of AppConfig.OpenServerlessUser. New apps are always userCreated
@@ -1051,8 +1063,11 @@ func deleteOpenServerlessUser(ctx context.Context, app string) error {
 	return errors.Join(lastErr, err)
 }
 
+// openServerlessUserExists tells a user that is not there (false, nil) from a
+// cluster that cannot be asked (an error).
 func openServerlessUserExists(ctx context.Context, app string) (bool, error) {
 	probe := exec.CommandContext(ctx, "ops", "util", "kubectl", "--", "get", "wsku/"+app, "--ignore-not-found", "-o", "name")
+	probe.WaitDelay = opsWaitDelay // a kubectl that outlives ops keeps the pipe open
 	output, err := probe.Output()
 	if err != nil {
 		return false, fmt.Errorf("check OpenServerless user: %w", err)
