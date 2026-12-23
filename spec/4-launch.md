@@ -980,7 +980,8 @@ Get its process group. (Killing this group tears down truacp **and** the
 `pi-acp`/`pi` children it spawned.)
 
 Ensure it does not terminate within .5 seconds
-If it terminates return error
+If it terminates, kill the whole process group, because what truacp had started
+outlives it there, and return error
 
 Write the process group and the boot marker in `<workbenchdir>/pgid`
 
@@ -1220,7 +1221,8 @@ the same lifecycle request and under the same shared lifecycle lock:
 
 The eight monotonic phases are workspace preparation, application-account
 validation, OpenServerless login, clean, deploy, agent-tool preparation, coding
-service startup, and service readiness. A healthy reusable runtime may report
+service startup, and service readiness. A full launch reports each of them when it
+starts, so a failure follows the phase it belongs to. A healthy reusable runtime may report
 the readiness phase immediately. Phase numbers identify lifecycle boundaries,
 not elapsed-time estimates; the server must not manufacture timer-based
 progress. Disconnecting the stream does not create a second lifecycle owner or

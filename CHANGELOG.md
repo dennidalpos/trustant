@@ -217,6 +217,16 @@ All notable changes to Trustant are listed here. The latest release tag is
 - A call to the MCP server that arrives just as the current app becomes ready no
   longer prepares it a second time, with another login, dependency check and
   deploy.
+- Creating an app whose OpenServerless user is only partly created no longer leaves
+  that user behind, with the name taken: it is deleted when its password is the one
+  just generated. Otherwise, or when the cluster does not answer, it stays and the
+  log says so.
+- An assistant service that ends as soon as it starts no longer leaves running the
+  processes it had started.
+- The launch progress shows "Preparing agent tools..." at every launch, instead of
+  going from step 5 to step 7.
+- `POST /api/repo` answers `github_account` only with a connected GitHub account.
+  Before, it could be empty for a Lovable project with a branch.
 - The view of `app_show` no longer stops reloading for good when the host loses
   the answer to one `app_version` call: the call is given up after 10 seconds and
   a later one tries again. Whether this is why an open view did not reload in
