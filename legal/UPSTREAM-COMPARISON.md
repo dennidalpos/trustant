@@ -3237,7 +3237,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 820 commits upstream lacks, upstream has 250 the fork lacks.
+- Merge base `b901510`; the fork has 822 commits upstream lacks, upstream has 250 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3545,8 +3545,8 @@ No textual change besides line endings or deletion.
 | `spec/0-preflight.md` | M | +42/-19 |  | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>1797bacb 2026-12-08 Platform: fit the invoker pool at server start, also without run.sh<br>... and 5 more |
 | `spec/1-applist.md` | M | +193/-75 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 22 more |
 | `spec/1-index.md` | M | +48/-19 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 9 more |
-| `spec/11-files.md` | M | +8/-3 |  | 85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves<br>... and 1 more |
-| `spec/12-terminal.md` | M | +67/-51 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 5 more |
+| `spec/11-files.md` | M | +9/-4 |  | 99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>85551466 2026-12-16 Files viewer: Refresh reloads the open file, stale answers discarded (upstream 07115da9)<br>... and 2 more |
+| `spec/12-terminal.md` | M | +69/-53 |  | 99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>... and 6 more |
 | `spec/13-gitignore.md` | M | +22/-4 |  | b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
 | `spec/14-license.md` | M | +10/-7 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
