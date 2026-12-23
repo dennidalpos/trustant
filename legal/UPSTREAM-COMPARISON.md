@@ -3218,7 +3218,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 788 commits upstream lacks, upstream has 228 the fork lacks.
+- Merge base `b901510`; the fork has 790 commits upstream lacks, upstream has 228 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3256,7 +3256,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +128/-0 |  | 70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>d4da12fa 2026-12-21 sb check: the public sales contact of the publish view is reviewed<br>... and 6 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +724/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>74a6b0a6 2026-12-22 MCP: a lost answer no longer stops the live reload of app_show<br>... and 101 more |
+| `CHANGELOG.md` | A | +728/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 102 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +84/-9 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 19 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3264,7 +3264,7 @@ No textual change besides line endings or deletion.
 | `GEMINI.md` | A | +1/-0 |  | 48ef9fdf 2026-12-03 Add GEMINI.md pointing agents at AGENTS.md<br>75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>... and 1 more |
 | `LICENSE` | M | +103/-20 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 20 more |
 | `NOTICE` | M | +23209/-1511 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers<br>... and 29 more |
-| `README.md` | M | +81/-301 |  | fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>2be2b6f6 2026-12-17 Trustant never uses MongoDB; use PostgreSQL JSONB or Redis (upstream #230)<br>... and 53 more |
+| `README.md` | M | +81/-301 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>fe1b82f4 2026-12-22 CI: run the deploy and watcher tests of oplugins with Bun<br>... and 54 more |
 | `SECURITY.md` | A | +20/-0 |  | 6ea54813 2026-12-02 Bring the documentation in line with the current code<br>d5a36a3c 2026-11-28 Standardize security policy and code owners<br>... and 1 more |
 | `aaa.code-workspace` | M | +20/-26 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `adduser_test.go` | A | +50/-0 |  | afc45037 2026-12-05 Never pass the password of a new user on a command line<br>d29f1bb0 2026-11-26 sb check: esempi neutri e eccezioni motivate per le segnalazioni preesistenti (#42)<br>... and 1 more |
@@ -3349,8 +3349,8 @@ No textual change besides line endings or deletion.
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
-| `docs/reference.md` | A | +303/-0 |  | 16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>... and 3 more |
-| `docs/setup-macos.md` | A | +104/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ccb07a13 2026-12-07 Docs: point to scripts/macos-check.sh from the CI and macOS setup pages<br>... and 4 more |
+| `docs/reference.md` | A | +304/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>16c9e555 2026-12-21 Docs: refused functions, and going back after a failed deploy<br>... and 4 more |
+| `docs/setup-macos.md` | A | +104/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 5 more |
 | `docs/setup-ubuntu.md` | A | +103/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `docs/setup-windows.md` | A | +129/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `docs/use-cases.md` | A | +205/-0 |  | 0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>80f33bca 2026-12-22 trumcp: register in the Claude Desktop profiles too<br>... and 13 more |
