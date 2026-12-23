@@ -52,9 +52,14 @@ All notable changes to Trustant are listed here. The latest release tag is
 - The image workflow logs in to GHCR only after the npm builds of the full
   image (`build.sh --buildx --stage`, then `--push-staged`), so dependency
   install scripts never run next to the registry write token.
+- hono 4.13.28 in `mcp/` (GHSA-fchq-xxfc-3c5m). It comes with the MCP SDK; the
+  advisory is about its AWS Lambda adapters, which Trustant does not use.
 
 ### Added
 
+- `npm run test:docs-links` checks the relative links and anchors of the
+  documentation and the paths named in `docs/maintaining.md`. CI and the check
+  scripts run it.
 - `docs/maintaining.md`, a guide for maintainers: from the thing to change to
   its files, its spec and its quickest test. The procedure for an external
   Ollama is now only in `docs/ollama.md`; the setup guides keep what is
@@ -128,6 +133,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   An existing app gets this only when its own code is updated.
 - When the model test gets an empty reply, the warning says so, with the
   `finish_reason` and whether the model returned only reasoning text.
+- `build.sh` and `hotfix.sh` take their common functions from
+  `scripts/build-common.sh`. The versions of staticcheck and govulncheck are in
+  `scripts/tool-versions.env`, read by CI and by the check scripts.
 - Dependencies updated: Pi 1.10.0 (from 1.8.0), Codex CLI 0.178.0, codex-acp
   2.16.1, Go 1.27.5, `coder/websocket` 1.8.16, Ollama 0.40.22, GitHub CLI
   2.107.0, uv 0.13.16, mcp-s3 1.5.1, ACP SDK 2.15.0,
@@ -280,6 +288,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 - `ops ide undeploy` keeps the deployment record and fails when a delete
   fails, `--dry-run` deploys nothing, and a failed package deploy no longer
   strands queued artifacts.
+- Ctrl-C during the Go tests of `scripts/check.ps1` also ends the processes the
+  tests started in WSL and removes their temporary folders.
 - `start.sh` rejects unknown options and has `--help`; `build.sh` refuses a
   dirty tree and commits only `opsroot.json` before tagging; `hotfix.sh`
   numbers hotfixes from the remote tags; `run.sh` removes only the kubefwd

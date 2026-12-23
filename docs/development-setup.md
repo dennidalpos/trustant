@@ -102,6 +102,10 @@ The script runs the server tests in three parallel processes. When one fails, it
 whole output is printed, followed by the names of the failed tests, also when
 the script is redirected to a file: `./scripts/check.ps1 *> check.log`.
 
+Ctrl-C also ends what the tests started in WSL and removes the temporary folder
+of the run. Do not end the PowerShell process from the Task Manager instead: the
+tests in WSL would go on until they end, for up to 10 minutes.
+
 ## What setup.sh installs in the environment
 
 `./start.ps1` or `./start.sh` runs [setup.sh](../setup.sh) inside the

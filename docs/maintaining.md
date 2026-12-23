@@ -101,7 +101,8 @@ to a page, check that the rule it guards still holds before you edit the test.
 | When you changed | Also do |
 |---|---|
 | Classes in a page or in `web/js/` | `npm run build:css`, then commit `web/tailwind.css` |
-| A dependency or a pinned version | The steps in [CONTRIBUTING.md](../CONTRIBUTING.md#third-party-licenses) and [CREDITS.md](../CREDITS.md) |
+| A dependency or a pinned version | The steps in [CONTRIBUTING.md](../CONTRIBUTING.md#third-party-licenses) and [CREDITS.md](../CREDITS.md). A Dependabot pull request changes only the lockfile, so these steps are still to do |
 | Files in `acp/`, `mcp/`, `oplugins/`, `oplugins-truinst/`, `skills/` | `python legal/vendored_changes.py`, and a reason for each newly modified file in `legal/upstream_compare.py` ([AGENTS.md](../AGENTS.md)) |
+| A file moved or removed, or a heading renamed | `npm run test:docs-links`, which lists the links and paths to correct |
 | Anything, just before a push | `python legal/upstream_compare.py`, committed alone |
 | The files that implement or test a spec | Its row in the [index](../spec/README.md), and here |

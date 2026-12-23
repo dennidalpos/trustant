@@ -6,7 +6,7 @@ Every push to `main` and every pull request runs [`.github/workflows/tests.yml`]
 |---|---|---|
 | Go | `ubuntu-24.04`, `ubuntu-24.04-arm` | `gofmt`, `go vet ./...`, `go test -race ./...`, and `go vet .` for the Windows and macOS targets |
 | Go analysis | `ubuntu-24.04` | Staticcheck on the root package for Linux, Windows and macOS (exceptions in `staticcheck.conf`) and govulncheck; versions in [tool-versions.env](../scripts/tool-versions.env) |
-| Node ([`node.yml`](../.github/workflows/node.yml)) | `ubuntu-24.04`; on `macos-15` only on demand, in the Environments workflow below | UI helper tests (tutorial, Ollama), TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
+| Node ([`node.yml`](../.github/workflows/node.yml)) | `ubuntu-24.04`; on `macos-15` only on demand, in the Environments workflow below | UI helper tests (tutorial, Ollama), documentation links, TruACP tests and build, Pi ACP, React MCP typecheck and tests, MCP tests |
 | Bun | `ubuntu-24.04` | The deploy, development watcher and shell script (`scripts.test.js`) tests in `oplugins/ide/deploy`, with Bun 1.3.14 (the version in `oplugins/prereq.yml`; checksum verified) and the packages of its frozen `bun.lock` |
 | Lint | `ubuntu-24.04` | Biome, Ruff 0.14.14 (through `pipx`), legal tooling unit tests, Hadolint 2.15.1 and PSScriptAnalyzer 1.25.0 (both fail on errors only) |
 

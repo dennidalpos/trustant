@@ -202,6 +202,10 @@ installed here could never be launched.
 Confirming posts the answers, writes them into the app config, regenerates the
 env files, and resumes the launch that was blocked.
 
+An app that is already running is reused without a new launch
+([4-launch.md](4-launch.md)), so it opens without this check: a variable declared
+in the meantime is asked for at the next real launch.
+
 ## Re-opening
 
 - the **Import tab** of the Share dialog, at any time;
@@ -227,7 +231,8 @@ Both validate the app name with `namePattern`.
 
 `POST` with `bindings` writes the **whole** declaration, like the Export picker: a
 row the user removed must disappear, which a merge could not express. The Import
-tab therefore pre-loads the existing set.
+tab therefore pre-loads the existing set. The app needs a workbench: before its
+first launch, saving declarations is refused with the request to launch it once.
 
 `.env.dist` is committed by `commitEnvDist` — unchanged, and for the reason it
 always had: the manifest is the contract a clone reads. Scoped pathspec, no-op
