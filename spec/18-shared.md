@@ -417,6 +417,14 @@ nothing is staged, never pushes. An Export saved empty removes the file: if the
 repository tracked it, the deletion is committed; if it never did, there is
 nothing to stage and no `git add` is run.
 
+Known defect, seen in a live trial on 2026-12-24 and not fixed: an app whose own
+`.gitignore` has `.env.*`, as the starters' does, never gets this commit. The
+managed block of [13-gitignore.md](13-gitignore.md) adds back only `!.env.dist`,
+so `git add` refuses `.env.shared`; only the server log says so, and the Share
+answer reports success. The pool is filled, but the declaration stays in the
+checkout and does not travel with a clone. Until it is fixed, add `!.env.shared`
+to the app's `.gitignore` below that line.
+
 ### The tree is not redacted
 
 `opsConfigTree` returns values as they are, minus the `auth` block. The picker

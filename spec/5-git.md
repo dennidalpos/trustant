@@ -188,6 +188,16 @@ workspace repository's symbolic default branch instead of assuming `main`:
     `workbench_updated: true`. Git Pull MUST NOT run `ops ide clean` or
     `ops ide deploy`; deployment is a separate, explicit user choice.
 
+Known limits, seen in a live trial on 2026-12-24 and not fixed:
+
+- An app with local commits its remote lacks, and nothing to receive, is refused
+  with 409 "remote history diverged", although it is only ahead. This includes a
+  new app whose starter got the commit "Bind the Vite preview to loopback" at
+  creation ([starter_vite.go](../starter_vite.go)), until it reaches the remote.
+- The deploy offered after a pull runs `bun install`, which can rewrite a tracked
+  `bun.lockb`. The next pull then stops at step 3 on a change the user did not
+  make; Commit or Revert clears it.
+
 ## Optional deployment after Git Pull
 
 `POST /api/git/deploy` accepts `{ "name": "<app>" }`, validates the app name
