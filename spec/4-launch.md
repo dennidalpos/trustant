@@ -1,6 +1,8 @@
 This file describes the api for launching.
 Put the code in `launch.go` (the launch handlers) and its feature files in the
-same package: `launch_ops.go` (ops config, MCP wiring, ops ide login),
+same package: `launch_steps.go` (steps shared with the MCP server),
+`launch_runtime.go` (starting truacp and the devel watcher),
+`launch_ops.go` (ops config, MCP wiring, ops ide login),
 `launch_pi.go` (Pi runtime manifest), `launch_services.go` (service tooling
 wrappers), `launch_process.go` (current app, process groups, ports),
 `launch_workbench.go` (workbench folders and checkouts), `launch_watcher.go`

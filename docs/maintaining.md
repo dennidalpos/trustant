@@ -44,7 +44,7 @@ except those of the sign-in, which `auth.go` registers.
 |---|---|---|---|
 | Add an API route | `main.go`, then the file of the feature | the spec of the feature | the test of the feature |
 | JSON answers, refused methods | `http_response.go` | — | `http_response_test.go` |
-| Creating and deleting apps | `repo.go` | [2-repo](../spec/2-repo.md) | `repo_link_test.go`, `repo_user_test.go` |
+| Creating and deleting apps | `repo.go` | [2-repo](../spec/2-repo.md) | `repo_create_test.go`, `repo_link_test.go`, `repo_user_test.go` |
 | Launching an app | `launch.go`, `launch_*.go` | [4-launch](../spec/4-launch.md) | `launch_test.go`, `launch_*_test.go` |
 | Save, Pull, Deploy | `git.go` | [5-git](../spec/5-git.md) | `git_save_test.go`, `git_pull_test.go` |
 | Publishing | `publish.go`, `provision.go` | [6-publish](../spec/6-publish.md) | `publish_progress_test.go`, `provision_test.go` |

@@ -19,13 +19,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -83,323 +80,76 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	if _, streaming := w.(*progressSSEResponseWriter); !streaming {
 		w.Header().Set("Content-Type", "application/json")
 	}
+	progress := func(stage int, message string) { reportLaunchProgress(w, stage, message) }
+	fail := func(err error) { json.NewEncoder(w).Encode(launchErrorPayload(err)) }
 
-	reportLaunchProgress(w, 1, "Preparing workspace...")
-
-	// Validate app name format
-	if !namePattern.MatchString(app) {
-		json.NewEncoder(w).Encode(map[string]string{"error": "Invalid app name format"})
+	progress(1, "Preparing workspace...")
+	if err := checkLaunchableApp(app); err != nil {
+		fail(err)
 		return
 	}
 
-	// Check if workspace folder exists
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", app)
-	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("App folder not found: %s/workspace/%s", WorkspaceDir, app)})
-		return
-	}
+	leftPort := truacpPort
+	rightPort := opsdevelPort
 
 	// A second tab can reach this point only after the first launch releases the
 	// lifecycle lock. Reuse its healthy process group instead of redeploying the
 	// same app and treating the legitimate :4096 listener as a port collision.
-	if managedRuntimeHealthyForApp(app, truacpPort, opsdevelPort) {
-		log.Printf("Runtime for %s is already healthy; reusing ports %d and %d", app, truacpPort, opsdevelPort)
-		warning := viteExposure(opsdevelPort)
-		// Reusing skips the login below, and another login may have replaced the
-		// session since. Failing would lock the user out of a running editor;
-		// Commit and Redeploy log in again before they deploy.
-		if err := ensureDevelopmentLogin(app); err != nil {
-			warning = strings.TrimSpace(warning + "\n\nThe app is open, but it cannot be deployed yet: " + err.Error())
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"left":         truacpPort,
-			"right":        opsdevelPort,
-			"skills_added": false,
-			"warning":      warning,
-		})
+	if managedRuntimeHealthyForApp(app, leftPort, rightPort) {
+		json.NewEncoder(w).Encode(reuseHealthyRuntime(app, leftPort, rightPort))
 		return
 	}
 
 	// Terminate leftover processes
 	releaseActivity, err := saveBeforeAppSwitch(app)
 	if err != nil {
-		json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		fail(err)
 		return
 	}
+	// Held until the launch has answered, not only while the old runtime stops.
 	defer releaseActivity()
 	terminateLeftoverProcesses()
 
 	workbenchPath, skillsAdded, err := prepareWorkbench(app, func() {
 		// Skills remain project-local rather than being baked into Pi's global state,
 		// so each generated app carries the capabilities appropriate to its repo.
-		reportLaunchProgress(w, 1, "Setting up agent skills...")
+		progress(1, "Setting up agent skills...")
 	})
 	if err != nil {
-		json.NewEncoder(w).Encode(launchErrorPayload(err))
+		fail(err)
 		return
 	}
-
-	reportLaunchProgress(w, 2, "Checking application account...")
-	// Ensure the OpenWhisk user exists and password is in sync
-	log.Printf("Checking OpenWhisk user for %s...", app)
-	cfg, err := loadTrustantConfig()
+	if err := connectLaunchAccount(app, workbenchPath, progress); err != nil {
+		fail(err)
+		return
+	}
+	deployWarning, err := cleanAndDeployLaunch(app, workbenchPath, progress)
 	if err != nil {
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to load config: %s", err)})
+		fail(err)
 		return
 	}
-	// Configure owns Pi's global provider/model state. Edit intentionally avoids
-	// repairing it here. Keep an API-side guard as well as the applist redirect
-	// so a stale/direct browser tab cannot launch an unconfigured Pi runtime.
-	if piDefaultModel(cfg) == "" {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error":          "Pi model is not configured",
-			"setup_required": true,
-		})
+	if err := ensureLaunchPortsFree(leftPort, rightPort); err != nil {
+		fail(err)
 		return
 	}
-	if err := ensureAppAccount(app, workbenchPath, cfg); err != nil {
-		json.NewEncoder(w).Encode(launchErrorPayload(err))
+	if err := prepareLaunchTools(workbenchPath, progress); err != nil {
+		fail(err)
 		return
 	}
-
-	reportLaunchProgress(w, 3, "Connecting to Trustant Serverless...")
-	waiting := func(pending bool) {
-		if pending {
-			reportLaunchProgress(w, 3, "Waiting for Trustant Serverless to answer (up to 5 minutes)...")
-			return
-		}
-		reportLaunchProgress(w, 3, "Waiting for the application account to be ready (up to 5 minutes)...")
-	}
-	if err := loginLaunchedApp(app, workbenchPath, waiting); err != nil {
-		json.NewEncoder(w).Encode(launchErrorPayload(err))
-		return
-	}
-
-	reportLaunchProgress(w, 4, "Cleaning previous build...")
-	// Run ops ide clean
-	log.Printf("Running ops ide clean for %s...", app)
-	cleanCmd := opsIDECommand(workbenchPath, "clean")
-	if output, err := cleanCmd.CombinedOutput(); err != nil {
-		log.Printf("ops ide clean for %s failed: %s, output: %s", app, err, string(output))
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide clean failed: %s", string(output))})
-		return
-	}
-	log.Printf("ops ide clean for %s completed successfully", app)
-
-	reportLaunchProgress(w, 5, "Deploying application...")
-	deployWarning, err := deployLaunchedApp(app, workbenchPath)
+	runtime, err := prepareLaunchRuntime(app, workbenchPath, r)
 	if err != nil {
-		json.NewEncoder(w).Encode(launchErrorPayload(err))
+		fail(err)
 		return
 	}
 
-	// Detect ports
-	leftPort := truacpPort
-	rightPort := opsdevelPort
-
-	// Check if ports are free. If a port is held — typically by an orphaned
-	// truacp/devel from a prior launch whose pgid file is gone, so
-	// terminateLeftoverProcesses couldn't clean it up — reclaim it by killing
-	// the listener directly before giving up.
-	if !isPortFree(leftPort) && !reclaimPort(leftPort) {
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Port %d (truacp) is not available", leftPort)})
+	progress(7, "Starting coding services...")
+	if err := runtime.startTruACP(leftPort); err != nil {
+		fail(err)
 		return
 	}
-	if !isPortFree(rightPort) && !reclaimPort(rightPort) {
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Port %d (opsdevel) is not available", rightPort)})
+	if err := runtime.record(); err != nil {
+		fail(err)
 		return
-	}
-
-	serviceConfig, err := generateLaunchProjectFiles(workbenchPath)
-	if err != nil {
-		if errors.Is(err, errServiceConfig) {
-			reportLaunchProgress(w, 6, "Preparing agent tools...")
-		}
-		json.NewEncoder(w).Encode(launchErrorPayload(err))
-		return
-	}
-	// Configure the CLI tooling (rclone, psql, redis-cli) that accompanies the
-	// MCP servers generated above from ~/.ops/config.json. WHY: these wrappers
-	// are one launch contract with the MCP entries; continuing after a required
-	// wrapper fails would expose tooling Pi cannot actually use.
-	if err := setupServiceToolingFromConfig(serviceConfig); err != nil {
-		log.Printf("Service tooling configuration failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("service tooling configuration failed: %s", err),
-		})
-		return
-	}
-	browserURL, err := browserVisibleDevelopmentURL(r)
-	if err != nil {
-		log.Printf("Trustant Pi development URL resolution failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to resolve browser-visible development URL: %s", err),
-		})
-		return
-	}
-	extensionPath, err := trustantPiExtensionPath()
-	if err != nil {
-		log.Printf("Trustant Pi extension validation failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to validate Trustant Pi extension: %s", err),
-		})
-		return
-	}
-	watcherLogPath, err := opsDevelLogPath(app)
-	if err != nil {
-		log.Printf("Trustant watcher log path resolution failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to resolve ops ide devel log: %s", err),
-		})
-		return
-	}
-	initialWatcherLog, err := openRotatingRuntimeLog(watcherLogPath)
-	if err != nil {
-		log.Printf("Trustant watcher log initialization failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to initialize ops ide devel log: %s", err),
-		})
-		return
-	}
-	// WHY: create and protect the host-owned log before Pi validates the
-	// manifest, so managed mode never starts with a declared but absent source.
-	fmt.Fprintf(initialWatcherLog, "\n[trustant] preparing ops ide devel for %s at %s\n", app, time.Now().Format(time.RFC3339))
-	initialWatcherLog.Close()
-	runtimeManifestPath, err := writeTrustantPiRuntimeManifest(app, workbenchPath, browserURL, watcherLogPath)
-	if err != nil {
-		log.Printf("Trustant Pi runtime manifest generation failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to generate Trustant Pi runtime manifest: %s", err),
-		})
-		return
-	}
-	notebookEnv, err := notebookRuntimeEnvironment(app)
-	if err != nil {
-		log.Printf("Trustant notebook configuration failed: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": fmt.Sprintf("failed to prepare notebook configuration: %s", err),
-		})
-		return
-	}
-
-	reportLaunchProgress(w, 7, "Starting coding services...")
-	// Start truacp. It serves its React UI on :4096 and owns the ACP session,
-	// spawning pi-acp (and therefore Pi) in the selected workbench directory.
-	// Trustant does not bootstrap or rewrite an agent session URL.
-	log.Printf("Starting truacp for %s on port %d...", app, leftPort)
-	truacpCmd := exec.Command("truacp", "--port", strconv.Itoa(leftPort), "--dir", workbenchPath)
-	truacpCmd.Dir = workbenchPath
-	truacpCmd.Stdout = os.Stdout
-	truacpCmd.Stderr = os.Stderr
-	truacpCmd.Env = appServiceRuntimeEnv(os.Environ())
-	// Not parsed back from .env: that would trim blanks around a value.
-	appEnv, _, err := appEnvValues(app)
-	if err != nil {
-		log.Printf("Reading the variables of %s failed: %s", app, err)
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("failed to read the app variables: %s", err)})
-		return
-	}
-	for key, value := range appEnv {
-		// Legacy service bindings (MONGODB_URI, upstream trustant/trustant#230)
-		// are never passed to the agent, even when a stale .env still carries
-		// them.
-		if isServiceRuntimeEnvKey(key) {
-			continue
-		}
-		truacpCmd.Env = append(truacpCmd.Env, key+"="+value)
-	}
-	// TruACP also supports standalone use, where its local endpoint form and Pi
-	// update notice are appropriate. Append these managed-runtime controls last
-	// so neither the inherited environment nor an application .env can override
-	// Trustant's ownership of configuration and dependency updates.
-	managedEnv := []string{
-		"TRUSTANT_MANAGED_RUNTIME=1",
-		"TRUSTANT_RUNTIME_CONFIG=" + runtimeManifestPath,
-		"TRUSTANT_PI_EXTENSION_PATH=" + extensionPath,
-		// Lets the assistant's redeploy tool authenticate to this server
-		// without a browser session (see internal_token.go).
-		"TRUSTANT_INTERNAL_TOKEN=" + internalToken(),
-		"PI_SKIP_VERSION_CHECK=1",
-		// Claude Code is not shipped in the image; TruACP installs it on demand
-		// once the user accepts Anthropic's terms. Put that install on the
-		// persistent workspace volume so it survives a pod restart.
-		"TRUACP_CLAUDE_PREFIX=" + stateDir("agents", "claude"),
-	}
-	managedEnv = append(managedEnv, notebookEnv...)
-	// One-shot bootstrap (spec/4-launch.md): an app created with a notebook to
-	// run on first launch (the Lovable conversion) asks TruACP to auto-run
-	// template.md. Cleared below once the launch has succeeded.
-	bootstrap := appBootstrapNotebook(app)
-	if bootstrap != "" {
-		managedEnv = append(managedEnv, "TRUSTANT_BOOTSTRAP_NOTEBOOK=1")
-	}
-	truacpCmd.Env = appendEnvironmentOverrides(truacpCmd.Env, managedEnv...)
-	// Keep truacp, pi-acp, Pi and ops ide devel in one process group.
-	truacpCmd.SysProcAttr = procGroupAttr()
-
-	// Log exactly what we are about to run so failures are visible in the air console.
-	if bin, lookErr := exec.LookPath("truacp"); lookErr != nil {
-		log.Printf("truacp: WARNING `truacp` not found in PATH: %s", lookErr)
-	} else {
-		log.Printf("truacp: binary=%s", bin)
-	}
-	log.Printf("truacp: cmd=`%s`", strings.Join(truacpCmd.Args, " "))
-	log.Printf(
-		"truacp: dir=%s mcp=%s runtime=%s development=%s appEnvCount=%d",
-		workbenchPath,
-		filepath.Join(workbenchPath, ".mcp.json"),
-		runtimeManifestPath,
-		browserURL,
-		len(appEnv),
-	)
-
-	if err := truacpCmd.Start(); err != nil {
-		log.Printf("truacp: FAILED to start: %s", err)
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to start truacp: %s", err)})
-		return
-	}
-
-	log.Printf("truacp: started pid=%d in directory: %s", truacpCmd.Process.Pid, workbenchPath)
-
-	// Get the process group ID
-	pgid, err := getpgid(truacpCmd.Process.Pid)
-	if err != nil {
-		truacpCmd.Process.Kill()
-		// Reaped here: nothing else waits for it, and it would stay a zombie.
-		_ = truacpCmd.Wait()
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to get process group: %s", err)})
-		return
-	}
-
-	// Check truacp doesn't terminate within 0.5 seconds.
-	truacpExited := make(chan error, 1)
-	go func() {
-		truacpExited <- truacpCmd.Wait()
-	}()
-
-	select {
-	case err := <-truacpExited:
-		// Process exited within 0.5 seconds - this is an error
-		errMsg := "truacp exited unexpectedly"
-		if err != nil {
-			errMsg = fmt.Sprintf("truacp exited with error: %s", err)
-		}
-		log.Printf("truacp: %s (see truacp stdout/stderr above for the cause)", errMsg)
-		json.NewEncoder(w).Encode(map[string]string{"error": errMsg})
-		return
-	case <-time.After(500 * time.Millisecond):
-		// Process is still running - continue
-		log.Printf("truacp: pid=%d still alive after 500ms, serving on port %d", truacpCmd.Process.Pid, leftPort)
-	}
-
-	// Write pgid and current app name to files
-	if err := writePgid(pgid); err != nil {
-		killPgid(pgid)
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to write pgid file: %s", err)})
-		return
-	}
-	if err := writeCurrentApp(app); err != nil {
-		log.Printf("Warning: failed to write current app file: %s", err)
 	}
 	// Every failure below kills the runtime, so the current marker must go with
 	// it: left behind, it names an app that is not running, and the next launch
@@ -410,76 +160,20 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 			removeCurrentFile()
 		}
 	}()
-
-	// Start ops ide devel in the same process group
-	log.Printf("Starting ops ide devel for %s on port %d...", app, rightPort)
-	develLog, err := openRotatingRuntimeLog(watcherLogPath)
-	if err != nil {
-		killPgid(pgid)
-		removePgidFile()
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to open ops ide devel log: %s", err)})
-		return
-	}
-	fmt.Fprintf(develLog, "[trustant] starting managed watcher at %s\n", time.Now().Format(time.RFC3339))
-	develCmd := opsDevelCommand(workbenchPath, false)
-	develOutput := io.MultiWriter(os.Stdout, develLog)
-	develCmd.Stdout = develOutput
-	develCmd.Stderr = develOutput
-	// Join the same process group as truacp.
-	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
-
-	if err := develCmd.Start(); err != nil {
-		fmt.Fprintf(develLog, "[trustant] watcher failed to start: %s\n", err)
-		develLog.Close()
-		killPgid(pgid)
-		removePgidFile()
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("Failed to start ops ide devel: %s", err)})
+	if err := runtime.startWatcher(rightPort); err != nil {
+		fail(err)
 		return
 	}
 
-	// Check ops ide devel doesn't terminate within 0.5 seconds
-	develExited := make(chan error, 1)
-	go func() {
-		waitErr := develCmd.Wait()
-		fmt.Fprintf(develLog, "[trustant] watcher exited at %s: %v\n", time.Now().Format(time.RFC3339), waitErr)
-		develLog.Close()
-		develExited <- waitErr
-	}()
-
-	select {
-	case err := <-develExited:
-		// Process exited within 0.5 seconds - this is an error
-		errMsg := "ops ide devel exited unexpectedly"
-		if err != nil {
-			errMsg = fmt.Sprintf("ops ide devel exited with error: %s", err)
-		}
-		killPgid(pgid)
-		removePgidFile()
-		json.NewEncoder(w).Encode(map[string]string{"error": errMsg})
-		return
-	case <-time.After(500 * time.Millisecond):
-		// Process is still running - continue
-	}
-
-	reportLaunchProgress(w, 8, "Waiting for services to become ready...")
-	// Wait for both ports to be listening
-	log.Printf("Waiting for ports %d and %d to be listening...", leftPort, rightPort)
-	if err := waitForPort(leftPort, scaledTimeout(120*time.Second)); err != nil {
-		killPgid(pgid)
-		removePgidFile()
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("truacp failed to start listening: %s", err)})
-		return
-	}
-	if err := waitForPort(rightPort, scaledTimeout(120*time.Second)); err != nil {
-		killPgid(pgid)
-		removePgidFile()
-		json.NewEncoder(w).Encode(map[string]string{"error": fmt.Sprintf("ops ide devel failed to start listening: %s", err)})
+	progress(8, "Waiting for services to become ready...")
+	if err := runtime.waitReady(leftPort, rightPort, scaledTimeout(120*time.Second)); err != nil {
+		fail(err)
 		return
 	}
 
 	// Not earlier: the browser runs the notebook only after a successful launch,
 	// so a launch that fails after TruACP started must leave it for the retry.
-	if bootstrap != "" {
+	if runtime.bootstrap {
 		clearAppBootstrapNotebook(app)
 	}
 
@@ -491,6 +185,124 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"skills_added": skillsAdded,
 		"warning":      strings.TrimSpace(withWarning(deployWarning, viteExposure(rightPort))),
 	})
+}
+
+// checkLaunchableApp refuses an invalid app name and an app without a repository.
+func checkLaunchableApp(app string) error {
+	// Validate app name format
+	if !namePattern.MatchString(app) {
+		return launchFailure("Invalid app name format")
+	}
+
+	// Check if workspace folder exists
+	workspacePath := filepath.Join(WorkspaceDir, "workspace", app)
+	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
+		return launchFailuref("App folder not found: %s/workspace/%s", WorkspaceDir, app)
+	}
+	return nil
+}
+
+// reuseHealthyRuntime is the launch answer for an app that already runs.
+func reuseHealthyRuntime(app string, leftPort, rightPort int) map[string]interface{} {
+	log.Printf("Runtime for %s is already healthy; reusing ports %d and %d", app, leftPort, rightPort)
+	warning := viteExposure(rightPort)
+	// Reusing skips the login of a full launch, and another login may have
+	// replaced the session since. Failing would lock the user out of a running
+	// editor; Commit and Redeploy log in again before they deploy.
+	if err := ensureDevelopmentLogin(app); err != nil {
+		warning = strings.TrimSpace(warning + "\n\nThe app is open, but it cannot be deployed yet: " + err.Error())
+	}
+	return map[string]interface{}{
+		"left":         leftPort,
+		"right":        rightPort,
+		"skills_added": false,
+		"warning":      warning,
+	}
+}
+
+// connectLaunchAccount checks the OpenServerless account of app and logs ops in
+// as it (stages 2 and 3).
+func connectLaunchAccount(app, workbenchPath string, progress func(stage int, message string)) error {
+	progress(2, "Checking application account...")
+	// Ensure the OpenWhisk user exists and password is in sync
+	log.Printf("Checking OpenWhisk user for %s...", app)
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return launchFailuref("Failed to load config: %s", err)
+	}
+	// Configure owns Pi's global provider/model state. Edit intentionally avoids
+	// repairing it here. Keep an API-side guard as well as the applist redirect
+	// so a stale/direct browser tab cannot launch an unconfigured Pi runtime.
+	if piDefaultModel(cfg) == "" {
+		return &launchError{payload: map[string]interface{}{
+			"error":          "Pi model is not configured",
+			"setup_required": true,
+		}}
+	}
+	if err := ensureAppAccount(app, workbenchPath, cfg); err != nil {
+		return err
+	}
+
+	progress(3, "Connecting to Trustant Serverless...")
+	return loginLaunchedApp(app, workbenchPath, func(pending bool) {
+		if pending {
+			progress(3, "Waiting for Trustant Serverless to answer (up to 5 minutes)...")
+			return
+		}
+		progress(3, "Waiting for the application account to be ready (up to 5 minutes)...")
+	})
+}
+
+// cleanAndDeployLaunch removes the previous build and deploys the workbench
+// (stages 4 and 5). It returns the warning of deployLaunchedApp.
+func cleanAndDeployLaunch(app, workbenchPath string, progress func(stage int, message string)) (warning string, err error) {
+	progress(4, "Cleaning previous build...")
+	// Run ops ide clean
+	log.Printf("Running ops ide clean for %s...", app)
+	cleanCmd := opsIDECommand(workbenchPath, "clean")
+	if output, err := cleanCmd.CombinedOutput(); err != nil {
+		log.Printf("ops ide clean for %s failed: %s, output: %s", app, err, string(output))
+		return "", launchFailuref("ops ide clean failed: %s", string(output))
+	}
+	log.Printf("ops ide clean for %s completed successfully", app)
+
+	progress(5, "Deploying application...")
+	return deployLaunchedApp(app, workbenchPath)
+}
+
+// ensureLaunchPortsFree checks if ports are free. If a port is held — typically
+// by an orphaned truacp/devel from a prior launch whose pgid file is gone, so
+// terminateLeftoverProcesses couldn't clean it up — reclaim it by killing
+// the listener directly before giving up.
+func ensureLaunchPortsFree(leftPort, rightPort int) error {
+	if !isPortFree(leftPort) && !reclaimPort(leftPort) {
+		return launchFailuref("Port %d (truacp) is not available", leftPort)
+	}
+	if !isPortFree(rightPort) && !reclaimPort(rightPort) {
+		return launchFailuref("Port %d (opsdevel) is not available", rightPort)
+	}
+	return nil
+}
+
+// prepareLaunchTools generates the project files and the CLI tooling of the
+// assistant from the services of the login.
+func prepareLaunchTools(workbenchPath string, progress func(stage int, message string)) error {
+	serviceConfig, err := generateLaunchProjectFiles(workbenchPath)
+	if err != nil {
+		if errors.Is(err, errServiceConfig) {
+			progress(6, "Preparing agent tools...")
+		}
+		return err
+	}
+	// Configure the CLI tooling (rclone, psql, redis-cli) that accompanies the
+	// MCP servers generated above from ~/.ops/config.json. WHY: these wrappers
+	// are one launch contract with the MCP entries; continuing after a required
+	// wrapper fails would expose tooling Pi cannot actually use.
+	if err := setupServiceToolingFromConfig(serviceConfig); err != nil {
+		log.Printf("Service tooling configuration failed: %s", err)
+		return launchFailuref("service tooling configuration failed: %s", err)
+	}
+	return nil
 }
 
 // workbenchSwitchWait bounds how long an app switch waits for in-flight shells

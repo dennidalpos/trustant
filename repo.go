@@ -424,6 +424,87 @@ func extractRepoFromURL(url string) string {
 }
 
 func handlePostRepo(w http.ResponseWriter, r *http.Request) {
+	creation, failed := readAppCreation(r)
+	if failed != nil {
+		failed.write(w)
+		return
+	}
+
+	if _, running := appCreations.LoadOrStore(creation.name, true); running {
+		http.Error(w, "An application with this name is already being created", http.StatusConflict)
+		return
+	}
+	defer appCreations.Delete(creation.name)
+
+	if failed := creation.lookupGitHub(r.Context()); failed != nil {
+		failed.write(w)
+		return
+	}
+	if failed := creation.checkNameIsFree(); failed != nil {
+		failed.write(w)
+		return
+	}
+
+	// Once the user exists, a step that fails removes it and the clone before it
+	// returns (rollback).
+	if failed := creation.createUser(); failed != nil {
+		failed.write(w)
+		return
+	}
+	if failed := creation.cloneRepository(); failed != nil {
+		failed.write(w)
+		return
+	}
+	if failed := creation.selectDefaultBranch(); failed != nil {
+		failed.write(w)
+		return
+	}
+	if failed := creation.convertLovable(); failed != nil {
+		failed.write(w)
+		return
+	}
+	creation.bindStarterPreview()
+	if failed := creation.saveConfig(); failed != nil {
+		failed.write(w)
+		return
+	}
+
+	creation.refreshShared()
+	result := creation.result(creation.missingEnv())
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(result)
+}
+
+// createFailure is the answer to a POST /api/repo that failed.
+type createFailure struct {
+	status  int
+	message string
+}
+
+func (f *createFailure) write(w http.ResponseWriter) {
+	http.Error(w, f.message, f.status)
+}
+
+// appCreation is one POST /api/repo: the validated request, then what its steps
+// found out and created.
+type appCreation struct {
+	name          string
+	repo          string
+	templates     string // normalized; empty for the global default
+	lovable       bool
+	lovableBranch string
+	workspacePath string
+
+	githubLogin       string            // set by lookupGitHub
+	managedRepository *githubRepository // set by lookupGitHub, nil without a managed account
+	password          string            // set by createUser
+	defaultBranch     string            // set by cloneRepository and selectDefaultBranch
+	lovableSummary    *lovableReport    // set by convertLovable
+}
+
+// readAppCreation decodes and validates the request. It creates nothing.
+func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 	var req struct {
 		Name string `json:"name"`
 		Repo string `json:"repo"`
@@ -438,20 +519,17 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 		Source string `json:"source"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
+		return nil, &createFailure{http.StatusBadRequest, "Invalid JSON"}
 	}
 	lovable := req.Source == "lovable"
 	lovableBranch := ""
 	if req.Source != "" && !lovable {
-		http.Error(w, "Unknown source", http.StatusBadRequest)
-		return
+		return nil, &createFailure{http.StatusBadRequest, "Unknown source"}
 	}
 	if lovable {
 		repo, branch, err := parseLovableRepo(req.Repo)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
+			return nil, &createFailure{http.StatusBadRequest, err.Error()}
 		}
 		req.Repo, lovableBranch = repo, branch
 		// A Lovable app gets the conversion notebook, not a starter catalog.
@@ -460,21 +538,18 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 
 	// Validate name: alphanumeric, starts with letter, 6-20 characters
 	if !namePattern.MatchString(req.Name) {
-		http.Error(w, "Name must be alphanumeric, start with a letter, and be 6-20 characters long", http.StatusBadRequest)
-		return
+		return nil, &createFailure{http.StatusBadRequest, "Name must be alphanumeric, start with a letter, and be 6-20 characters long"}
 	}
 	// The app is served on <name>.<domain>, where the fixed hosts come first.
 	// Only creation refuses them, so an app that already has such a name can
 	// still be opened and deleted.
 	if routingLabels[strings.ToLower(req.Name)] {
-		http.Error(w, fmt.Sprintf("The name %q is reserved by Trustant. Please choose a different name.", req.Name), http.StatusBadRequest)
-		return
+		return nil, &createFailure{http.StatusBadRequest, fmt.Sprintf("The name %q is reserved by Trustant. Please choose a different name.", req.Name)}
 	}
 
 	// Validate repo format: user/path
 	if !repoPattern.MatchString(req.Repo) {
-		http.Error(w, "Repo must be in format user/path", http.StatusBadRequest)
-		return
+		return nil, &createFailure{http.StatusBadRequest, "Repo must be in format user/path"}
 	}
 
 	// Validate the optional starter templates repository up front, so a bad
@@ -483,235 +558,261 @@ func handlePostRepo(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(req.Templates) != "" {
 		normalized, err := normalizeNotebookRepository(req.Templates)
 		if err != nil {
-			http.Error(w, "Invalid templates repository: "+err.Error(), http.StatusBadRequest)
-			return
+			return nil, &createFailure{http.StatusBadRequest, "Invalid templates repository: " + err.Error()}
 		}
 		appTemplates = normalized
 	}
 
-	if _, running := appCreations.LoadOrStore(req.Name, true); running {
-		http.Error(w, "An application with this name is already being created", http.StatusConflict)
-		return
-	}
-	defer appCreations.Delete(req.Name)
+	return &appCreation{
+		name:          req.Name,
+		repo:          req.Repo,
+		templates:     appTemplates,
+		lovable:       lovable,
+		lovableBranch: lovableBranch,
+		workspacePath: filepath.Join(WorkspaceDir, "workspace", req.Name),
+	}, nil
+}
 
-	// Resolve managed GitHub metadata before creating an OpenServerless user.
-	// WHY: an inaccessible private repository must not leave partially-created
-	// local users, and the browser must never receive a token to perform this
-	// validation itself.
-	var managedRepository *githubRepository
-	githubCtx, githubCancel := context.WithTimeout(r.Context(), managedGitHubCommandTimeout)
+// lookupGitHub resolves managed GitHub metadata before creating an
+// OpenServerless user.
+// WHY: an inaccessible private repository must not leave partially-created
+// local users, and the browser must never receive a token to perform this
+// validation itself.
+func (c *appCreation) lookupGitHub(ctx context.Context) *createFailure {
+	githubCtx, githubCancel := context.WithTimeout(ctx, managedGitHubCommandTimeout)
+	defer githubCancel()
 	githubStatus := getManagedGitHubStatus(githubCtx)
-	if githubStatus.Authenticated {
-		if err := ensureManagedGitHubCredentials(); err != nil {
-			githubCancel()
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
-		}
-		details, err := lookupManagedGitHubRepository(githubCtx, req.Repo)
-		if err != nil {
-			githubCancel()
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
-		}
-		managedRepository = &details
+	c.githubLogin = githubStatus.Login
+	if !githubStatus.Authenticated {
+		return nil
 	}
-	githubCancel()
+	if err := ensureManagedGitHubCredentials(); err != nil {
+		return &createFailure{http.StatusBadGateway, err.Error()}
+	}
+	details, err := lookupManagedGitHubRepository(githubCtx, c.repo)
+	if err != nil {
+		return &createFailure{http.StatusBadGateway, err.Error()}
+	}
+	c.managedRepository = &details
+	return nil
+}
 
+// checkNameIsFree refuses a name used by an app of this Trustant or by a user of
+// the cluster.
+func (c *appCreation) checkNameIsFree() *createFailure {
 	// Check if workspace folder already exists
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
-	if _, err := os.Stat(workspacePath); err == nil {
-		http.Error(w, "Workspace folder already exists", http.StatusConflict)
-		return
+	if _, err := os.Stat(c.workspacePath); err == nil {
+		return &createFailure{http.StatusConflict, "Workspace folder already exists"}
 	}
 
 	// The app's OpenServerless user is named after the app. An existing one
 	// belongs to another app, possibly of another Trustant on the same
 	// cluster: reusing it would let both overwrite each other's actions and
 	// data, so the name is refused before anything is created (upstream #270).
-	if whiskUserExists(req.Name) {
-		http.Error(w, fmt.Sprintf("App name %q is already in use on this cluster. Choose another name.", req.Name), http.StatusConflict)
-		return
+	if whiskUserExists(c.name) {
+		return &createFailure{http.StatusConflict, fmt.Sprintf("App name %q is already in use on this cluster. Choose another name.", c.name)}
 	}
+	return nil
+}
 
-	// Create the user with a server-generated password; the browser never
-	// supplies one.
+// createUser creates the user with a server-generated password; the browser
+// never supplies one.
+func (c *appCreation) createUser() *createFailure {
 	localPassword, err := generateAppPassword()
 	if err != nil {
-		http.Error(w, "Failed to generate password", http.StatusInternalServerError)
-		return
+		return &createFailure{http.StatusInternalServerError, "Failed to generate password"}
 	}
-	email := req.Name + "@n7s.co"
-	if output, err := addOpsUser(req.Name, email, localPassword); err != nil {
+	email := c.name + "@n7s.co"
+	if output, err := addOpsUser(c.name, email, localPassword); err != nil {
 		log.Printf("Failed to add user: %s, output: %s", err, string(output))
-		http.Error(w, fmt.Sprintf("Failed to create user: %s", string(output)), http.StatusInternalServerError)
-		return
+		return &createFailure{http.StatusInternalServerError, fmt.Sprintf("Failed to create user: %s", string(output))}
 	}
+	c.password = localPassword
+	return nil
+}
 
-	// Clone the repo as bare. Managed accounts use only their isolated HTTPS
-	// credential helper; disconnected installations preserve SSH/public HTTPS.
+// rollback removes the user and the clone of a creation that failed.
+func (c *appCreation) rollback() {
+	opsCommand("admin", "deleteuser", c.name).Run()
+	os.RemoveAll(c.workspacePath)
+}
+
+// cloneRepository clones the repo as bare. Managed accounts use only their
+// isolated HTTPS credential helper; disconnected installations preserve
+// SSH/public HTTPS.
+func (c *appCreation) cloneRepository() *createFailure {
 	homeDir, _ := os.UserHomeDir()
 	sshKeyPath := filepath.Join(homeDir, ".ssh", "id_ed25519")
 	cloned := false
 	cloneOutput := ""
-	defaultBranch := ""
-	if managedRepository != nil {
-		output, err := cloneBare(managedRepository.CloneURL, workspacePath)
+	if c.managedRepository != nil {
+		output, err := cloneBare(c.managedRepository.CloneURL, c.workspacePath)
 		cloneOutput = string(output)
 		if err == nil {
 			cloned = true
-			defaultBranch = managedRepository.DefaultBranch
+			c.defaultBranch = c.managedRepository.DefaultBranch
 		}
 	} else if _, err := os.Stat(sshKeyPath); err == nil {
-		repoURL := fmt.Sprintf("git@github.com:%s", req.Repo)
-		if output, err := cloneBare(repoURL, workspacePath); err != nil {
+		repoURL := fmt.Sprintf("git@github.com:%s", c.repo)
+		if output, err := cloneBare(repoURL, c.workspacePath); err != nil {
 			log.Printf("SSH clone failed, falling back to HTTPS: %s, output: %s", err, string(output))
 			cloneOutput = string(output)
-			os.RemoveAll(workspacePath)
+			os.RemoveAll(c.workspacePath)
 		} else {
 			cloned = true
 		}
 	}
-	if !cloned && managedRepository == nil {
-		repoURL := fmt.Sprintf("https://github.com/%s", req.Repo)
-		if output, err := cloneBare(repoURL, workspacePath); err != nil {
+	if !cloned && c.managedRepository == nil {
+		repoURL := fmt.Sprintf("https://github.com/%s", c.repo)
+		if output, err := cloneBare(repoURL, c.workspacePath); err != nil {
 			cloneOutput = string(output)
 		} else {
 			cloned = true
 		}
 	}
 	if !cloned {
-		opsCommand("admin", "deleteuser", req.Name).Run()
-		os.RemoveAll(workspacePath)
+		c.rollback()
 		log.Printf("Failed to clone repo: %s", strings.TrimSpace(cloneOutput))
-		http.Error(w, "Failed to clone repository: "+strings.TrimSpace(cloneOutput), http.StatusInternalServerError)
-		return
+		return &createFailure{http.StatusInternalServerError, "Failed to clone repository: " + strings.TrimSpace(cloneOutput)}
 	}
-	rollbackCreate := func() {
-		opsCommand("admin", "deleteuser", req.Name).Run()
-		os.RemoveAll(workspacePath)
-	}
-	if lovableBranch != "" {
-		if !bareHasBranch(workspacePath, lovableBranch) {
-			rollbackCreate()
-			http.Error(w, fmt.Sprintf("Branch %q not found in %s", lovableBranch, req.Repo), http.StatusBadRequest)
-			return
+	return nil
+}
+
+// selectDefaultBranch points HEAD of the clone at the branch asked for with a
+// Lovable project, else at the default branch GitHub reported. Without either
+// the clone keeps its own.
+func (c *appCreation) selectDefaultBranch() *createFailure {
+	if c.lovableBranch != "" {
+		if !bareHasBranch(c.workspacePath, c.lovableBranch) {
+			c.rollback()
+			return &createFailure{http.StatusBadRequest, fmt.Sprintf("Branch %q not found in %s", c.lovableBranch, c.repo)}
 		}
-		defaultBranch = lovableBranch
+		c.defaultBranch = c.lovableBranch
 	}
-	if defaultBranch != "" {
-		headCmd := gitCommand(workspacePath, "symbolic-ref", "HEAD", "refs/heads/"+defaultBranch)
+	if c.defaultBranch != "" {
+		headCmd := gitCommand(c.workspacePath, "symbolic-ref", "HEAD", "refs/heads/"+c.defaultBranch)
 		if output, err := headCmd.CombinedOutput(); err != nil {
-			opsCommand("admin", "deleteuser", req.Name).Run()
-			os.RemoveAll(workspacePath)
+			c.rollback()
 			log.Printf("Failed to preserve repository default branch: %s", string(output))
-			http.Error(w, "Failed to preserve repository default branch", http.StatusInternalServerError)
-			return
+			return &createFailure{http.StatusInternalServerError, "Failed to preserve repository default branch"}
 		}
 	}
+	return nil
+}
 
-	// Lovable: convert the deterministic phases and commit them into the bare
-	// repository before the app is registered. A repository without Lovable
-	// markers is rejected and leaves nothing behind.
-	var lovableSummary *lovableReport
-	if lovable {
-		branch := defaultBranch
-		if branch == "" {
-			branch = bareDefaultBranch(workspacePath)
-		}
-		report, err := importLovableIntoWorkspace(workspacePath, branch, req.Name)
-		if err != nil {
-			rollbackCreate()
-			status := http.StatusInternalServerError
-			msg := "Lovable conversion failed: " + err.Error()
-			if errors.Is(err, errNotLovable) {
-				status = http.StatusUnprocessableEntity
-				msg = err.Error()
-			}
-			log.Printf("Lovable import of %s failed: %s", req.Repo, err)
-			http.Error(w, msg, status)
-			return
-		}
-		lovableSummary = report
+// convertLovable converts the deterministic phases of a Lovable project and
+// commits them into the bare repository before the app is registered. A
+// repository without Lovable markers is rejected and leaves nothing behind.
+// Does nothing for other sources.
+func (c *appCreation) convertLovable() *createFailure {
+	if !c.lovable {
+		return nil
 	}
+	branch := c.defaultBranch
+	if branch == "" {
+		branch = bareDefaultBranch(c.workspacePath)
+	}
+	report, err := importLovableIntoWorkspace(c.workspacePath, branch, c.name)
+	if err != nil {
+		c.rollback()
+		status := http.StatusInternalServerError
+		msg := "Lovable conversion failed: " + err.Error()
+		if errors.Is(err, errNotLovable) {
+			status = http.StatusUnprocessableEntity
+			msg = err.Error()
+		}
+		log.Printf("Lovable import of %s failed: %s", c.repo, err)
+		return &createFailure{status, msg}
+	}
+	c.lovableSummary = report
+	return nil
+}
 
-	// A published starter exposes its preview: bind it to loopback before the
-	// first launch. Best effort, launch still warns if the port is exposed.
-	if !lovable && isStarterRepo(req.Repo) {
-		if err := bindStarterViteToLoopback(workspacePath, req.Name); err != nil {
-			log.Printf("Warning: failed to bind the starter preview of %s to loopback: %s", req.Name, err)
+// bindStarterPreview binds the preview of a published starter, which exposes it,
+// to loopback before the first launch. Best effort, launch still warns if the
+// port is exposed.
+func (c *appCreation) bindStarterPreview() {
+	if !c.lovable && isStarterRepo(c.repo) {
+		if err := bindStarterViteToLoopback(c.workspacePath, c.name); err != nil {
+			log.Printf("Warning: failed to bind the starter preview of %s to loopback: %s", c.name, err)
 		}
 	}
+}
 
-	// Store the password and initial config in workspace trustant.json
+// saveConfig stores the password and initial config in workspace trustant.json.
+func (c *appCreation) saveConfig() *createFailure {
 	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
 		if wsCfg.Apps == nil {
 			wsCfg.Apps = make(map[string]*AppConfig)
 		}
-		wsCfg.Apps[req.Name] = &AppConfig{Password: localPassword, Templates: appTemplates, OpenServerlessUser: userCreated}
-		if lovable {
-			wsCfg.Apps[req.Name].Source = "lovable"
-			wsCfg.Apps[req.Name].Bootstrap = lovableBootstrapNotebook
+		wsCfg.Apps[c.name] = &AppConfig{Password: c.password, Templates: c.templates, OpenServerlessUser: userCreated}
+		if c.lovable {
+			wsCfg.Apps[c.name].Source = "lovable"
+			wsCfg.Apps[c.name].Bootstrap = lovableBootstrapNotebook
 		}
 		return nil
 	}); err != nil {
 		// Without its config entry the app has no stored password and no record
 		// of the OpenServerless user it owns: a 201 would leave an app that
 		// fails at launch and whose delete keeps the user. Undo it instead.
-		log.Printf("Failed to save the config of %s: %s", req.Name, err)
-		rollbackCreate()
-		http.Error(w, "Failed to save the app configuration: "+err.Error(), http.StatusInternalServerError)
-		return
+		log.Printf("Failed to save the config of %s: %s", c.name, err)
+		c.rollback()
+		return &createFailure{http.StatusInternalServerError, "Failed to save the app configuration: " + err.Error()}
 	}
+	return nil
+}
 
-	// A newly installed app may itself declare shared variables. Resolve them now
-	// so they are in the pool before the missing-variable check below, and so
-	// another app can consume them without waiting for this one to be launched.
-	// A no-op when the app has no workbench yet, which is the common case.
-	func() {
-		unlock := lockRuntimeLifecycle("import shared variables " + req.Name)
-		defer unlock()
-		if _, err := refreshSharedWhileEditing("create", req.Name); err != nil {
-			log.Printf("Warning: failed to resolve shared variables for %s: %s", req.Name, err)
-		}
-	}()
+// refreshShared resolves the shared variables a newly installed app may itself
+// declare, so they are in the pool before the missing-variable check, and so
+// another app can consume them without waiting for this one to be launched.
+// A no-op when the app has no workbench yet, which is the common case.
+func (c *appCreation) refreshShared() {
+	unlock := lockRuntimeLifecycle("import shared variables " + c.name)
+	defer unlock()
+	if _, err := refreshSharedWhileEditing("create", c.name); err != nil {
+		log.Printf("Warning: failed to resolve shared variables for %s: %s", c.name, err)
+	}
+}
 
-	// A cloned repo declares what it imports in .env.dist. Report the ones the pool
-	// cannot resolve, so the UI can open the Import tab immediately rather than
-	// letting the user discover them at launch. Nothing is seeded into the app
-	// config: an unresolved import belongs to .env.dist, and the env editor holds
-	// only variables that have a value (spec/19-import.md).
+// missingEnv returns the variables the pool cannot resolve. A cloned repo
+// declares what it imports in .env.dist. Report the ones the pool cannot
+// resolve, so the UI can open the Import tab immediately rather than letting the
+// user discover them at launch. Nothing is seeded into the app config: an
+// unresolved import belongs to .env.dist, and the env editor holds only
+// variables that have a value (spec/19-import.md).
+func (c *appCreation) missingEnv() []string {
 	var missingEnv []string
-	if pending, err := pendingImports(req.Name); err != nil {
+	if pending, err := pendingImports(c.name); err != nil {
 		log.Printf("Warning: failed to resolve imports: %s", err)
 	} else {
 		for _, r := range pending {
 			missingEnv = append(missingEnv, r.Name)
 		}
 	}
+	return missingEnv
+}
 
-	// Return the created application with optional warning
+// result is the created application with optional warning.
+func (c *appCreation) result(missingEnv []string) map[string]interface{} {
 	result := map[string]interface{}{
-		"name": req.Name,
-		"repo": req.Repo,
+		"name": c.name,
+		"repo": c.repo,
 	}
 	if len(missingEnv) > 0 {
 		result["missing_env"] = missingEnv
 	}
-	if defaultBranch != "" {
-		result["default_branch"] = defaultBranch
-		result["github_account"] = githubStatus.Login
+	if c.defaultBranch != "" {
+		result["default_branch"] = c.defaultBranch
+		result["github_account"] = c.githubLogin
 	}
-	if lovableSummary != nil {
+	if c.lovableSummary != nil {
 		result["source"] = "lovable"
 		result["report_summary"] = map[string]interface{}{
-			"applied": lovableSummary.Applied,
-			"flagged": lovableSummary.Flagged,
+			"applied": c.lovableSummary.Applied,
+			"flagged": c.lovableSummary.Flagged,
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(result)
+	return result
 }
 
 // whiskUserExists reports whether the OpenServerless user name exists. A
