@@ -3,7 +3,7 @@
 Read-only browser for the files of the currently-launched application, so the
 user can inspect what the assistant generated without leaving Trustant.
 
-Backend code lives in `files.go`, frontend in the Files modal of `app.html`.
+Backend code lives in `files.go`, frontend in the Files modal of `app.html` and its script `web/js/app-page.js`.
 
 The viewer never writes. There is no create, edit, rename, or delete path, and
 that is what makes it safe to expose over the whole workbench.

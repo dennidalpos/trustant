@@ -259,7 +259,7 @@ assumed to protect this route.
 
 ## `web/app.html` — the per-app pane
 
-Wired in the same inline script as the rest of the page.
+Wired in `web/js/app-page.js`, with the rest of the page.
 
 - A **Terminal** button in the top bar's left group, immediately before the
   Config button, using the existing `nu-btn` primitives. It toggles the pane and
@@ -281,7 +281,7 @@ Wired in the same inline script as the rest of the page.
 ## `web/applist.html` — the global modal
 
 The app list has no split layout to shrink, so the global terminal is a
-**modal** rather than a resizable pane:
+**modal** rather than a resizable pane, wired in `web/js/applist-page.js`:
 
 - A **Terminal** button in the top bar, before Configure, using the same
   `nu-btn` primitives and terminal icon as `app.html`. It goes
