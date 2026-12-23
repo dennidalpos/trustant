@@ -50,6 +50,11 @@ downloaded binary, an ops prerequisite or a package in the image — update
 `legal/deps.manual.txt` if the component is not read automatically, rerun
 `./scripts/deps.sh` and commit the three regenerated files, and update [CREDITS.md](CREDITS.md) if a main component changed.
 
+## Find the code to change
+
+[docs/maintaining.md](docs/maintaining.md) goes from the thing to change to its
+files, its spec and its quickest test.
+
 ## Before you open a pull request
 
 Run `./scripts/check.sh` (Linux, WSL, macOS) or `./scripts/check.ps1`

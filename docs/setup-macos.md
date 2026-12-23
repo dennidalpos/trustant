@@ -76,30 +76,18 @@ When the loop is ready it prints a URL like `http://trustant.<ip>.nip.io:8910/`.
 
 ## Ollama on your computer
 
-The start script installs a CPU-only Ollama **inside the VM** at `localhost:11434`; the Cloud AI card uses it. If you prefer the Ollama app on your Mac, which can use Apple silicon acceleration and your existing models, point the **Private AI** card at it. This path is not covered by the repository's automated checks, so verify each step on your machine.
+The start script installs a CPU-only Ollama **inside the VM** at `localhost:11434`; the Cloud AI card uses it. To use the Ollama app on your Mac instead (Apple silicon acceleration and your existing models), follow [Use an Ollama outside the environment](ollama.md#use-an-ollama-outside-the-environment). On macOS:
 
-1. Make the Mac's Ollama listen on all interfaces and give it a larger context, then restart it:
+- **Settings of Ollama**: run these, then quit and reopen the Ollama app.
 
-   ```bash
-   launchctl setenv OLLAMA_HOST "0.0.0.0:11434"
-   launchctl setenv OLLAMA_CONTEXT_LENGTH "32768"
-   ```
+  ```bash
+  launchctl setenv OLLAMA_HOST "0.0.0.0:11434"
+  launchctl setenv OLLAMA_CONTEXT_LENGTH "32768"
+  ```
 
-   Quit and reopen the Ollama app. A small default context makes the assistant fail with `the prompt is longer than the context length`.
+- **Address**: Lima exposes the Mac to the VM as `host.lima.internal`. Open a shell in the VM with `./scripts/ssh.sh -d` for the check.
 
-> These Ollama steps (`launchctl setenv`, `host.lima.internal`) have not been verified on a Mac yet.
-
-2. Lima exposes the Mac to the VM as `host.lima.internal`. Check from the VM (`./scripts/ssh.sh -d`):
-
-   ```bash
-   curl http://host.lima.internal:11434/api/tags
-   ```
-
-3. In the UI choose **Private AI** and enter `http://host.lima.internal:11434/v1` (the `/v1` suffix is required); leave the key empty. With **Cloud AI**, the **Ollama Instance** card also offers the host Ollama when `host.lima.internal` resolves and answers `/api/tags` (not verified on a Mac, tracker #34).
-
-4. Optional: run `OLLAMA_EXTERNAL=1 ./start.sh` to skip installing and enabling the VM's own CPU Ollama. The default is unchanged.
-
-Do not use `localhost:11434` for this: inside the VM it is the VM's own Ollama.
+> These steps (`launchctl setenv`, `host.lima.internal`, the detection by the **Ollama Instance** card) have not been verified on a Mac yet (tracker #34), and no automated check covers them.
 
 ## Troubleshooting
 

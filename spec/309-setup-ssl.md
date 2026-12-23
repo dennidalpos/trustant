@@ -2,10 +2,11 @@
 
 ## Context
 
-A Trustant server on a public host needs HTTPS for `try.trustant.ai` and for the
-names under it (`trustant.`, `truacp.`, `vite.`, one per app). The repo has
-nothing for this today. One command must create the DNS entries, get the
-certificate and keep it renewed. A wildcard requires the DNS-01 challenge.
+A Trustant server on a public host needs HTTPS for its name, for example
+`try.trustant.ai`, and for the names under it (`trustant.`, `truacp.`, `vite.`,
+one per app). [setup-ssl.sh](../setup-ssl.sh) creates the DNS entries, gets the
+certificate and keeps it renewed with one command. A wildcard requires the
+DNS-01 challenge.
 
 ```
 CLOUDFLARE_API_TOKEN=<cloudflare-token> ./setup-ssl.sh <ip> <host> <email>
@@ -21,13 +22,6 @@ still works, and an explicit token argument wins over the variable. A third
 argument containing `@` is the email (tokens never contain `@`); otherwise it
 is the token. Upstream later moved the script to `util/` (a84031aa); the fork
 has no `util/` and keeps it in the repository root next to `setup.sh`.
-
-## Files
-
-- `setup-ssl.sh` (new, repo root, next to `setup.sh`; executable, AGPL header)
-- `setup_ssl_script_test.go` (new; the fork keeps Go tests in the root package)
-- `spec/309-setup-ssl.md` (this plan) and its row in [README.md](README.md);
-  the fork's `AGENTS.md` has no "Common commands" list, so no line there
 
 ## Script steps
 
@@ -68,8 +62,7 @@ reloaded by whatever uses it. That can be a later `--deploy-hook`.
 
 ## Verification
 
-- `bash -n setup-ssl.sh` (and `shellcheck` if available).
-- Go tests run the script with stub `sudo`, `curl`, `certbot` and `crontab` on `PATH`:
+- `setup_ssl_script_test.go` runs the script with stub `sudo`, `curl`, `certbot` and `crontab` on `PATH`:
   - 0 to 3 parameters, and malformed ones: error, synopsis, exit 1, no stub called;
   - token from `CLOUDFLARE_API_TOKEN` with three arguments: same result, the
     token reaches curl through stdin and the credentials file; an explicit
@@ -79,15 +72,12 @@ reloaded by whatever uses it. That can be a later `--deploy-hook`.
   - unknown zone or API error: exit 1 before certbot;
   - second run: one crontab line, unrelated lines kept; token absent from the output.
 - `go test -run TestSetupSSL .` (Linux; on Windows `scripts/check.ps1` runs it in WSL)
-- Real run by the user, with a real token: `dig +short x.try.trustant.ai`,
+- Still to do: a real run with a real token. Check it with `dig +short x.try.trustant.ai`,
   `sudo certbot certificates`, `sudo certbot renew --dry-run`, `sudo crontab -l`.
 
-## Implementation notes
-
-Done as planned, with these details:
+## Details
 
 - `apt-get` is skipped when every package is already installed.
 - If root's crontab cannot be read for any reason other than not existing, the
   script stops instead of overwriting it.
 - A token with characters other than letters, digits, `_` and `-` is refused.
-- Tested with stubbed commands only; the run with a real token is still to do.

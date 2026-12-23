@@ -79,13 +79,15 @@ Press Ctrl+C to stop the loop. `run.sh` frees ports 8910, 5173 and 4096 before i
 
 `start.sh` installs a CPU-only Ollama at `localhost:11434`, pinned to the version in `image/Dockerfile`, and the Cloud AI card uses it. The `OLLAMA_ENDPOINT` in `.env` points there, and `run.sh` starts `ollama serve` only when `OLLAMA_ENDPOINT` is a local address and nothing listens on the port.
 
-This local copy is kept for provisioning: if you point `OLLAMA_ENDPOINT` at another machine (below) it stays installed but unused. Run `OLLAMA_EXTERNAL=1 ./start.sh` to skip installing and enabling it altogether.
+This local copy is kept for provisioning: if you point `OLLAMA_ENDPOINT` at another machine it stays installed but unused.
 
-To use a different Ollama, for example one with a GPU on another machine:
+To use a different Ollama, for example one with a GPU on another machine, follow [Use an Ollama outside the environment](ollama.md#use-an-ollama-outside-the-environment). When Ollama runs there as a systemd service, set its variables with `sudo systemctl edit ollama`, then restart it:
 
-1. On that machine, make Ollama listen on the network and give it a larger context (for a systemd service, add `Environment="OLLAMA_HOST=0.0.0.0:11434"` and `Environment="OLLAMA_CONTEXT_LENGTH=32768"` with `sudo systemctl edit ollama`, then restart it). A small default context makes the assistant fail with `the prompt is longer than the context length`.
-2. Check from the Trustant host: `curl http://<host>:11434/api/tags`.
-3. In the UI choose **Private AI** and enter `http://<host>:11434/v1` (the `/v1` suffix is required); leave the key empty.
+```ini
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0:11434"
+Environment="OLLAMA_CONTEXT_LENGTH=32768"
+```
 
 ## Troubleshooting
 

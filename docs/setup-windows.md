@@ -97,32 +97,22 @@ To restart only the dev loop inside the distribution, run `./run.sh` from the ch
 
 ## Ollama on your computer
 
-The start script installs a CPU-only Ollama **inside the distribution** at `localhost:11434`; the Cloud AI card uses it. If you prefer the Ollama you installed on Windows (it can use your GPU and your existing models), point the **Private AI** card at it:
+The start script installs a CPU-only Ollama **inside the distribution** at `localhost:11434`; the Cloud AI card uses it. To use the Ollama you installed on Windows instead (it can use your GPU and your existing models), follow [Use an Ollama outside the environment](ollama.md#use-an-ollama-outside-the-environment). On Windows:
 
-1. On Windows, make Ollama listen on all interfaces and give it a context window large enough for the agent. Set user environment variables, then quit and restart Ollama:
+- **Settings of Ollama**: set user environment variables, then quit and restart Ollama. Raise the context as far as your memory allows.
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable('OLLAMA_HOST', '0.0.0.0:11434', 'User')
-   [Environment]::SetEnvironmentVariable('OLLAMA_CONTEXT_LENGTH', '32768', 'User')
-   ```
+  ```powershell
+  [Environment]::SetEnvironmentVariable('OLLAMA_HOST', '0.0.0.0:11434', 'User')
+  [Environment]::SetEnvironmentVariable('OLLAMA_CONTEXT_LENGTH', '32768', 'User')
+  ```
 
-   Without a larger context, Ollama may default to 4096 tokens on a small GPU, and the assistant fails with `the prompt is longer than the context length`. Raise it as far as your memory allows.
+- **Address**: the Windows host as seen from the distribution (WSL2 NAT mode). It can change after a reboot.
 
-2. Find the address of the Windows host as seen from the distribution (WSL2 NAT mode):
+  ```bash
+  ip route show default | awk '{print $3}'
+  ```
 
-   ```bash
-   ip route show default | awk '{print $3}'
-   ```
-
-   Check that it answers: `curl http://<that-ip>:11434/api/tags`. If it times out, allow inbound TCP 11434 for the WSL network in Windows Firewall.
-
-3. In the UI choose **Private AI** and enter `http://<that-ip>:11434/v1` (the `/v1` suffix is required); leave the key empty.
-
-   With the **Cloud AI** provider you can instead use the **Ollama Instance** card on the Configure page: it detects the Windows host's Ollama by itself (the WSL default gateway, only when it answers `/api/tags`) and offers it with an **Add** button. Adding it saves a preset; you still turn on **Use an external Ollama** yourself.
-
-4. Optional: to stop `start.sh` from installing and enabling the distribution's own Ollama (which would then answer on `localhost:11434`), run it with `OLLAMA_EXTERNAL=1` in its environment, for example `wsl -d <distro> -- env OLLAMA_EXTERNAL=1 bash ./start.sh`. The default is unchanged. If you start through `start.ps1`, check that the variable reaches `start.sh`: that path has not been verified.
-
-Do not use `localhost:11434` for this: inside the distribution it is the distribution's own Ollama, and WSL's localhost forwarding can also map Windows `127.0.0.1:11434` to it. The host address can change after a reboot; repeat step 2 if the assistant stops responding.
+- **Firewall**: if the check times out, allow inbound TCP 11434 for the WSL network in Windows Firewall.
 
 ## Troubleshooting
 
