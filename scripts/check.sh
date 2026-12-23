@@ -56,6 +56,12 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     exit 2
 fi
 
+# The pinned analyzer versions, named in the SKIP messages.
+STATICCHECK_VERSION='' GOVULNCHECK_VERSION=''
+# shellcheck source=scripts/tool-versions.env
+. scripts/tool-versions.env
+unknown='<version in scripts/tool-versions.env>'
+
 names=()
 results=()
 times=()
@@ -171,7 +177,7 @@ if have go && have git; then
     if [ -n "$staticcheck" ]; then
         step "staticcheck" go_staticcheck "$staticcheck"
     else
-        skip "staticcheck" "not installed (go install honnef.co/go/tools/cmd/staticcheck@v0.8.2)"
+        skip "staticcheck" "not installed (go install honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION:-$unknown})"
     fi
     govulncheck=$(tool govulncheck)
     if [ "$quick" -eq 1 ]; then
@@ -179,7 +185,7 @@ if have go && have git; then
     elif [ -n "$govulncheck" ]; then
         step "govulncheck" go_vulncheck "$govulncheck"
     else
-        skip "govulncheck" "not installed (go install golang.org/x/vuln/cmd/govulncheck@v1.10.0)"
+        skip "govulncheck" "not installed (go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION:-$unknown})"
     fi
     if [ "$quick" -eq 0 ] && ! have gcc && ! have cc; then
         skip "go test" "-race needs a C compiler (install gcc, or use --quick)"

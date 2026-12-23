@@ -65,10 +65,15 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Install analyzers
-        # Pinned; update both together with the Go toolchain.
+        # Pinned in scripts/tool-versions.env; update both together with the
+        # Go toolchain. A missing or empty key stops the step before any install.
         run: |
-          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          unset STATICCHECK_VERSION GOVULNCHECK_VERSION
+          . scripts/tool-versions.env
+          : "${STATICCHECK_VERSION:?is missing in scripts/tool-versions.env}"
+          : "${GOVULNCHECK_VERSION:?is missing in scripts/tool-versions.env}"
+          go install "honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}"
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
       - name: Staticcheck
         # The root package only: acp/pi-acp/node_modules holds a Go package.
         # Exceptions are in staticcheck.conf.

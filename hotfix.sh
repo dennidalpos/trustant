@@ -27,6 +27,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# host_arch and write_build_txt, shared with build.sh.
+# shellcheck source=scripts/build-common.sh
+. ./scripts/build-common.sh
+
 IMAGE="${TRUSTANT_IMAGE:-ghcr.io/trustant/trustant}"
 KEY=trustant
 OPSROOT="./oplugins-truinst/opsroot.json"
@@ -127,30 +131,6 @@ resolve_tag() {
 }
 
 # ------------------------------------------------------------------ build bits
-
-# Go embeds _build.txt at compile time (main.go), so this MUST run before
-# `go build` -- otherwise the hotfix binary reports the BASE build string and
-# there is no way to tell from the running UI whether the hotfix is live.
-# _build.txt is gitignored, so writing it cannot dirty the tree.
-write_build_txt() {
-    local tag="$1" version branch stream
-    version="$(cat version.txt)"
-    branch="${TRUSTANT_BUILD_BRANCH:-$(git branch --show-current 2>/dev/null || true)}"
-    branch="${branch:-detached}"
-    stream="${TRUSTANT_BUILD_STREAM:-$branch}"
-    # Four lines, matching build.sh: parseVersion reads Branch and Stream, and
-    # without them the UI falls back to the mounted repo's branch.
-    printf "Version: %s\nBuild: %s\nBranch: %s\nStream: %s\n" \
-        "$version" "$tag" "$branch" "$stream" >_build.txt
-}
-
-host_arch() {
-    case "$(uname -m)" in
-    x86_64) echo amd64 ;;
-    aarch64 | arm64) echo arm64 ;;
-    *) uname -m ;;
-    esac
-}
 
 # The layer itself. Only files that can change without rebuilding the expensive
 # MCP/TruACP stages.

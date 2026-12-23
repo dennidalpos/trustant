@@ -24,6 +24,12 @@ error on `--tag` (which builds nothing) and `--buildx` (which never deploys)
 rather than silently ignored. `TRUSTANT_BUILD_SKIP_DEPLOY=1` remains honoured
 for compatibility but is no longer the documented form.
 
+`host_arch` and `write_build_txt` are shared: both scripts source
+`scripts/build-common.sh`, which only defines them. `write_build_txt` takes the
+tag and writes the `Version`, `Build`, `Branch` and `Stream` lines of
+`_build.txt`; the version is `version.txt` unless the caller passes one, as
+`build.sh` does with the value it read at start.
+
 `build.sh --build`, on every host:
 
 1. refuses a working tree with uncommitted changes (the tag must describe a

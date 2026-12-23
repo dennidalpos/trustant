@@ -82,6 +82,14 @@ function Find-GoTool([string]$Name) {
     return $null
 }
 
+# Get-ToolVersion returns the pinned version of KEY from tool-versions.env.
+function Get-ToolVersion([string]$Key) {
+    foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'tool-versions.env')) {
+        if ($line -match "^$Key=(\S+)") { return $Matches[1] }
+    }
+    return '<version in scripts/tool-versions.env>'
+}
+
 # Invoke-Native runs a program and returns $true when it exits with 0.
 function Invoke-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments | Out-Host
@@ -267,7 +275,7 @@ try {
         if ($staticcheck) {
             Invoke-Step 'staticcheck' { Invoke-ForEachGoos 'staticcheck .' $staticcheck @('.') }
         } else {
-            Skip-Step 'staticcheck' 'not installed (go install honnef.co/go/tools/cmd/staticcheck@v0.8.2)'
+            Skip-Step 'staticcheck' "not installed (go install honnef.co/go/tools/cmd/staticcheck@$(Get-ToolVersion 'STATICCHECK_VERSION'))"
         }
         $govulncheck = Find-GoTool 'govulncheck'
         if ($Quick) {
@@ -275,7 +283,7 @@ try {
         } elseif ($govulncheck) {
             Invoke-Step 'govulncheck' { Invoke-InGoModules $govulncheck @('.') }
         } else {
-            Skip-Step 'govulncheck' 'not installed (go install golang.org/x/vuln/cmd/govulncheck@v1.10.0)'
+            Skip-Step 'govulncheck' "not installed (go install golang.org/x/vuln/cmd/govulncheck@$(Get-ToolVersion 'GOVULNCHECK_VERSION'))"
         }
     } else {
         Skip-Step 'Go' 'go or git not found'

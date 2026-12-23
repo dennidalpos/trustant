@@ -187,8 +187,18 @@ func TestHotfixScriptWritesBuildTxtBeforeCompiling(t *testing.T) {
 	}
 	hotfix := string(content)
 
-	if !strings.Contains(hotfix, ">_build.txt") {
-		t.Fatal("hotfix.sh must write _build.txt with the hotfix tag")
+	// write_build_txt lives in the shared file, which hotfix.sh must source
+	// before it runs any mode.
+	common, err := os.ReadFile(buildCommon)
+	if err != nil {
+		t.Fatalf("read %s: %s", buildCommon, err)
+	}
+	if !strings.Contains(string(common), ">_build.txt") {
+		t.Fatalf("%s must write _build.txt with the given tag", buildCommon)
+	}
+	source := strings.Index(hotfix, "\n. ./"+buildCommon+"\n")
+	if source < 0 || source > strings.Index(hotfix, "\ncase \"$MODE\"") {
+		t.Fatalf("hotfix.sh must source %s before it runs a mode", buildCommon)
 	}
 
 	// Both build modes must call write_build_txt before their first go build.
@@ -214,6 +224,67 @@ func TestHotfixScriptWritesBuildTxtBeforeCompiling(t *testing.T) {
 		if write > build {
 			t.Errorf("%s branch compiles before writing _build.txt, so the binary "+
 				"would report the base build string", mode)
+		}
+	}
+}
+
+const buildCommon = "scripts/build-common.sh"
+
+// build.sh and hotfix.sh take host_arch and write_build_txt from one sourced
+// file. A second definition in a script would silently replace the shared one.
+func TestBuildScriptsShareBuildFunctions(t *testing.T) {
+	for _, name := range []string{"build.sh", "hotfix.sh"} {
+		content, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		script := string(content)
+		if !strings.Contains(script, "\n. ./"+buildCommon+"\n") {
+			t.Errorf("%s must source %s", name, buildCommon)
+		}
+		for _, code := range shellCode(script) {
+			for _, fn := range []string{"host_arch", "write_build_txt"} {
+				if strings.HasPrefix(code, fn+"()") || strings.HasPrefix(code, fn+" ()") ||
+					strings.HasPrefix(code, "function "+fn) {
+					t.Errorf("%s must not define %s again", name, fn)
+				}
+			}
+		}
+	}
+}
+
+// The four lines of _build.txt, written by the shared function.
+func TestBuildCommonWritesBuildTxt(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
+	}
+	common, err := filepath.Abs(buildCommon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const tag = "trustant_v1.2.3_26.001.0101"
+	for _, c := range []struct{ name, setup, args, want string }{
+		{"branch", "", "", "v1.2.3 " + tag + " work work"},
+		{"overrides", "export TRUSTANT_BUILD_BRANCH=rel TRUSTANT_BUILD_STREAM=beta", "", "v1.2.3 " + tag + " rel beta"},
+		{"stream follows branch", "export TRUSTANT_BUILD_BRANCH=rel", "", "v1.2.3 " + tag + " rel rel"},
+		{"stream only", "export TRUSTANT_BUILD_STREAM=beta", "", "v1.2.3 " + tag + " work beta"},
+		{"detached", "git checkout -q --detach", "", "v1.2.3 " + tag + " detached detached"},
+		{"given version", "", " v9.9.9", "v9.9.9 " + tag + " work work"},
+	} {
+		script := "git init -q . && git checkout -q -b work\n" +
+			"git -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m x\n" +
+			"echo v1.2.3 >version.txt\nunset TRUSTANT_BUILD_BRANCH TRUSTANT_BUILD_STREAM\n" + c.setup + "\n" +
+			". \"$1\"\nwrite_build_txt " + tag + c.args + "\ncat _build.txt\n"
+		cmd := exec.Command("bash", "-euo", "pipefail", "-c", script, "bash", common)
+		cmd.Dir = t.TempDir()
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", c.name, err, out)
+		}
+		f := strings.Fields(c.want)
+		want := "Version: " + f[0] + "\nBuild: " + f[1] + "\nBranch: " + f[2] + "\nStream: " + f[3] + "\n"
+		if string(out) != want {
+			t.Errorf("%s: got %q, want %q", c.name, out, want)
 		}
 	}
 }

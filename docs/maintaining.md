@@ -78,9 +78,10 @@ are launched again or their skills are updated.
 | Tools installed in it | `setup.sh` | [setup](../spec/setup.md) | `setup_test.go` |
 | The development loop | `run.sh` | [run](../spec/run.md) | `run_k3s_ready_test.go`, `run_invoker_pool_test.go` |
 | Settings in `.env` | `.env.dist`, `preflight.go` | [0-preflight](../spec/0-preflight.md) | `envdist_test.go`, `preflight_test.go` |
-| Image, release, hotfix | `build.sh`, `hotfix.sh`, `image/` | [build](../spec/build.md) | `build_script_test.go`, `dockerfile_test.go` |
+| Image, release, hotfix | `build.sh`, `hotfix.sh`, `scripts/build-common.sh`, `image/` | [build](../spec/build.md) | `build_script_test.go`, `dockerfile_test.go` |
 | HTTPS certificate of a public host | `setup-ssl.sh` | [309-setup-ssl](../spec/309-setup-ssl.md) | `setup_ssl_script_test.go` |
 | Links and paths in the documentation | `docs/`, `spec/`, the root Markdown files | [8-e2e](../spec/8-e2e.md) | `tests/docs-links.test.mjs` |
+| Versions of staticcheck and govulncheck | `scripts/tool-versions.env` | [CI environments](ci-environments.md) | `./scripts/check.ps1` or `./scripts/check.sh` |
 | CI | `.github/workflows/` | [CI environments](ci-environments.md) | a push, or the workflow run by hand |
 
 ## Run one test

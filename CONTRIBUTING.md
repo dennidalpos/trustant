@@ -114,7 +114,8 @@ it in development).
   go_root="$(go env GOROOT)"
   export GOROOT="$go_root" PATH="$go_root/bin:$PATH" GOTOOLCHAIN=local
   go version
-  go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+  . ./scripts/tool-versions.env
+  go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION:?}"
   scanner_bin="$(go env GOBIN)"
   scanner_bin="${scanner_bin:-$(go env GOPATH)/bin}"
   "$scanner_bin/govulncheck" -show=version ./...

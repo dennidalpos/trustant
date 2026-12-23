@@ -18,6 +18,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# host_arch and write_build_txt, shared with hotfix.sh.
+# shellcheck source=scripts/build-common.sh
+. ./scripts/build-common.sh
+
 # One build path for both hosts. The only difference is how the built image
 # reaches the cluster: on a Mac the cluster lives in the Trustant VM, so the
 # image is shipped over ssh; on the k3s server the build already wrote it into
@@ -39,14 +43,6 @@ KEY=trustant
 VERSION="$(cat version.txt)"
 IMAGE="${TRUSTANT_IMAGE:-ghcr.io/trustant/trustant}"
 OPSROOT="./oplugins-truinst/opsroot.json"
-
-host_arch() {
-    case "$(uname -m)" in
-    x86_64) echo amd64 ;;
-    aarch64 | arm64) echo arm64 ;;
-    *) uname -m ;;
-    esac
-}
 
 # Compute the tag, replace every existing build tag, and write _build.txt.
 #
@@ -108,19 +104,7 @@ make_tag() {
     # Tag the build commit (created above), never its parent.
     git tag -l "${KEY}_*" | xargs -r git tag -d
     git tag -f "$newtag"
-    write_build_txt "$newtag"
-}
-
-# Go embeds _build.txt at compile time (main.go), so this must run before
-# `go build`. parseVersion reads Branch and Stream; without them the UI falls
-# back to the mounted repo's branch.
-write_build_txt() {
-    local tag="$1" branch stream
-    branch="${TRUSTANT_BUILD_BRANCH:-$(git branch --show-current 2>/dev/null || true)}"
-    branch="${branch:-detached}"
-    stream="${TRUSTANT_BUILD_STREAM:-$branch}"
-    printf "Version: %s\nBuild: %s\nBranch: %s\nStream: %s\n" \
-        "$VERSION" "$tag" "$branch" "$stream" >_build.txt
+    write_build_txt "$newtag" "$VERSION"
 }
 
 usage() {
@@ -209,7 +193,7 @@ case "$MODE" in
     # --push-staged reuses what --stage compiled and staged: it runs no npm
     # and no go build, so the registry login can sit between the two.
     if [ "$SECOND" != "--push-staged" ]; then
-        write_build_txt "$TAG"
+        write_build_txt "$TAG" "$VERSION"
         mkdir -p image/bin
         env GOOS=linux GOARCH=amd64 go build -o image/bin/trustant-amd64
         env GOOS=linux GOARCH=arm64 go build -o image/bin/trustant-arm64

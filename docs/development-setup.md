@@ -59,8 +59,8 @@ Install these on the computer you develop on.
 | ShellCheck | [DEPS](../DEPS) | Shell lint | Release binary or the package manager |
 | Hadolint | [DEPS](../DEPS) | Dockerfile lint | Release binary or the package manager |
 | PSScriptAnalyzer | [CONTRIBUTING.md](../CONTRIBUTING.md#lint) | PowerShell lint | `Install-PSResource -Name PSScriptAnalyzer -Version <version> -Scope CurrentUser` |
-| staticcheck | [tests.yml](../.github/workflows/tests.yml) | Go analysis | `go install honnef.co/go/tools/cmd/staticcheck@<version>` |
-| govulncheck | [tests.yml](../.github/workflows/tests.yml) | Go vulnerability scan | `go install golang.org/x/vuln/cmd/govulncheck@<version>` |
+| staticcheck | [tool-versions.env](../scripts/tool-versions.env) | Go analysis | `go install honnef.co/go/tools/cmd/staticcheck@<version>` |
+| govulncheck | [tool-versions.env](../scripts/tool-versions.env) | Go vulnerability scan | `go install golang.org/x/vuln/cmd/govulncheck@<version>` |
 | Playwright Chromium | `@playwright/test` in the root [package.json](../package.json) | `npm run test:e2e` | `npx playwright install chromium` after each Playwright update |
 
 The linters must be on `PATH`. `npm run lint` fails, rather than skips, when
