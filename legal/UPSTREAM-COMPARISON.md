@@ -22,7 +22,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 Non-merge commits of `upstream/main` after the merge base `b901510` (61 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, ported 49, untriaged 48.
+Summary: equivalent 6, not applicable 44, not ported 68, partly ported 19, ported 52.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -148,8 +148,8 @@ Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, porte
 | `a90e9ac7` | 2026-12-17 | MCP: one tabbed, dockable workbench view for app, publish, data browsers and code (#322) | partly ported | One MCP view with tabs for the data browsers, the functions and the files (#322), rewritten as one page (ported 2026-12-22, spec/22-mcpserver.md). App and publishing stay two views, and there is no docking. |
 | `8cb6a294` | 2026-12-17 | start: -m replaces -n (provision + keep MCP registered), -v never registers MCP (#322) | ported | -m provisions and keeps the registration, -v never registers (#322); the fork keeps -n (ported 2026-12-20, spec/22-mcpserver.md). |
 | `b7bb9d1c` | 2026-12-17 | start: fix "\/" in the MCP restart hint on bash 3.2 (#322) | not ported | Fixes the MCP restart hint of 8cb6a294 on bash 3.2 (#322); the fork's start.sh has its own hints. |
-| `ff17fad1` | 2026-12-17 | Add action_add_tika tool (mcp submodule) and document it (#324) | untriaged |  |
-| `0f5d31ac` | 2026-12-17 | Update skills submodule: use-tika skill (#324) | untriaged |  |
+| `ff17fad1` | 2026-12-17 | Add action_add_tika tool (mcp submodule) and document it (#324) | ported | The action_add_tika tool and its line in the app instructions (#324): mcp/src/tools/add-tika.ts and assets/prompts/openserverless-instructions.md (6aa919eb, d3b9c9c2); upstream's issue note spec/324-add-tika.md is not copied. |
+| `0f5d31ac` | 2026-12-17 | Update skills submodule: use-tika skill (#324) | ported | The use-tika skill (#324), in skills/use-tika/SKILL.md at the later upstream d28d64e9 plus Trustant additions (see 79f7f84e). |
 | `6e3f7107` | 2026-12-17 | start: -c hint points to -m to register the MCP server again (#322) | not ported | start -c hint points to -m (#322); the fork's start.sh has its own hints. |
 | `58522647` | 2026-12-17 | trumcp: register the MCP server as "trustant-desktop", removing the legacy "trustant" entry (#322) | ported | Registered as "trustant-desktop" (#322); the fork does not remove other entries (ported 2026-12-20, spec/22-mcpserver.md). |
 | `4198593a` | 2026-12-17 | MCP workbench view: flat-mode fallback when the host blocks nested iframes (#322) | not applicable | MCP workbench view: flat-mode fallback when the host blocks nested iframes (#322); the fork's view is one page without nested iframes or docking (2026-12-22). |
@@ -169,52 +169,52 @@ Summary: equivalent 4, not applicable 22, not ported 48, partly ported 18, porte
 | `e388b549` | 2026-12-18 | MCP view: lighter app page, piece retries, loading indicator; tabs reordered; trumcp icon (#322) | partly ported | Only the trumcp icon (#322) (ported 2026-12-20, spec/22-mcpserver.md). |
 | `9a99910e` | 2026-12-18 | sync | not applicable | acp gitlink bump to b51a7be (pi-acp to f4af654, already equivalent in the fork's acp/pi-acp, see 86e04672); the fork vendors acp/ (see the acp section). |
 | `a8d9c17c` | 2026-12-19 | Configure publishes AI_BASE_URL, AI_API_KEY, AI_CHAT_MODEL as shared variables (#329) | ported | Configure publishes AI_BASE_URL, AI_API_KEY and AI_CHAT_MODEL as shared variables after a successful model probe (#329; ported 2026-12-20 into configure_pi.go). Differences: it runs inside writeProbedPiConfig, so a superseded probe publishes nothing, it uses the key of the selected Ollama instance, a full pool only logs, and there is no separate stream line; spec in spec/2a-config.md only. |
-| `bac34ace` | 2026-12-19 | Replace Codex and Claude Code with Hermes: ACP agent, services, admin in Configure (#331) | untriaged |  |
-| `0b387fcd` | 2026-12-19 | Hermes admin opens in a new window, not an iframe (#331) | untriaged |  |
-| `250d1b2a` | 2026-12-19 | Write the Hermes model at every server start (#331) | untriaged |  |
-| `66d2ec34` | 2026-12-19 | spec: what was checked for Hermes in the dev VM (#331) | untriaged |  |
-| `8de7a1a2` | 2026-12-19 | Install Hermes on demand instead of in the image and setup.sh (#331) | untriaged |  |
-| `a59c5b46` | 2026-12-19 | versions | untriaged |  |
-| `8963899a` | 2026-12-19 | Clean start order, and mcpapp recreated over a leftover user (#331) | untriaged |  |
-| `436dc42b` | 2026-12-19 | start.sh: restart pods stuck on the preloaded cluster's previous CA (#331) | untriaged |  |
-| `a11b6abb` | 2026-12-19 | Revert "start.sh: restart pods stuck on the preloaded cluster's previous CA (#331)" | untriaged |  |
-| `79f7f84e` | 2026-12-20 | Update mcp and skills submodules: UTF-8 text from Tika, clearer use-tika skill (#324) | untriaged |  |
-| `9857931b` | 2026-12-21 | Update skills submodule: use-tika key check and examples (#324) | untriaged |  |
-| `81d4e946` | 2026-12-21 | Chat dropdown menus follow the light and dark theme (#334) | untriaged |  |
-| `4434cd7b` | 2026-12-21 | Log start.sh to start.log, bump truserverless, ignore easylife (#331) | untriaged |  |
-| `70b36f4c` | 2026-12-21 | Configure the AI provider from main/.env and skip the splash (#336) | untriaged |  |
-| `3734def8` | 2026-12-21 | TruACP diagnostic log in the workspace: truacp.err (#338) | untriaged |  |
-| `5c36a7f5` | 2026-12-21 | Fix "Agent is already processing" after the first prompt (#338) | untriaged |  |
-| `c0fc8e33` | 2026-12-21 | Update pi from 0.82.0 to 1.10.0 (#338) | untriaged |  |
-| `4f41adc2` | 2026-12-21 | Notebook sidecar saved in chunks (#340) | untriaged |  |
-| `6caebfd3` | 2026-12-21 | Notebook sidecar: append only what changed (#340) | untriaged |  |
-| `557dfa66` | 2026-12-21 | acp_processing: pi defaults for compaction, retries and tool output (#340) | untriaged |  |
-| `0e82ea74` | 2026-12-22 | trumcp: registering trustant-desktop removes trustant-cloud (#341) | untriaged |  |
-| `1e4c3a5c` | 2026-12-22 | start.sh: -M deregisters, -c<mem>[:<cpu>] sizes the VM, no Codex (#341) | untriaged |  |
-| `31e47ae0` | 2026-12-22 | start.sh -h prints the VM size and the MCP registrations (#341) | untriaged |  |
-| `25c2c8bf` | 2026-12-22 | start.sh -h lists the MCP registrations only when the VM answers a ping (#341) | untriaged |  |
-| `0161c894` | 2026-12-22 | start.sh -h: no error when current.ip is missing (#341) | untriaged |  |
-| `d8e05b44` | 2026-12-22 | start.sh: size.vm resizes an existing stopped VM at start (#341) | untriaged |  |
-| `09dfc8ab` | 2026-12-22 | start.sh -c: say to stop and restart the VM (#341) | untriaged |  |
-| `e49698c9` | 2026-12-23 | AGENTS.md: never close a reply by offering more help | untriaged |  |
-| `acafe643` | 2026-12-23 | keep in data | untriaged |  |
-| `8d8ee56e` | 2026-12-23 | spec: AI_* in main/.env are defaults for the Private AI form (#347) | untriaged |  |
-| `c307a77c` | 2026-12-23 | AI_* in main/.env are defaults of the Private AI form (#347) | untriaged |  |
-| `2e29d13b` | 2026-12-23 | menu and deluser | untriaged |  |
-| `333a78e6` | 2026-12-23 | Splash: the MCP card shows the Enable MCP menu (#347) | untriaged |  |
-| `137f0197` | 2026-12-23 | Splash: shrink menu.png to 600px, 34 KB (#347) | untriaged |  |
-| `3d62858a` | 2026-12-23 | Splash: the MCP card names Claude and Claude Code only (#347) | untriaged |  |
-| `a478ef6b` | 2026-12-23 | Splash: MCP card says Build apps with Claude or Claude Code (#347) | untriaged |  |
-| `f4fc59e1` | 2026-12-23 | Splash: MCP card and modal for Claude and Claude Code only (#347) | untriaged |  |
-| `2ce045f8` | 2026-12-23 | DEPS: realign the simple-icons row (#347) | untriaged |  |
-| `e7087d92` | 2026-12-23 | Splash: MCP is enabled only from the Trustant menu (#347) | untriaged |  |
-| `38736cf3` | 2026-12-23 | Configure: MCP Server card without Codex (#347) | untriaged |  |
-| `8f95b72d` | 2026-12-23 | Splash: MCP card text, no Linux in Configure MCP (#347) | untriaged |  |
-| `456d72ea` | 2026-12-23 | Add App: no close on outside click, TruReact first, GitHub icon (#349) | untriaged |  |
-| `b7d95592` | 2026-12-23 | GitHub: absolute path for the isolated git config | untriaged |  |
-| `349decf1` | 2026-12-23 | air: do not watch main/data | untriaged |  |
-| `d3c400ed` | 2026-12-23 | start.sh stops a leftover run.sh, air and kubefwd in the VM (#352) | untriaged |  |
-| `543a1260` | 2026-12-23 | WORKSPACE_DIR and WORKBENCH_DIR are made absolute at load | untriaged |  |
+| `bac34ace` | 2026-12-19 | Replace Codex and Claude Code with Hermes: ACP agent, services, admin in Configure (#331) | not ported | Hermes replaces Codex and Claude Code as ACP agent, with its services, a /hermes/ proxy and a Configure card (#331); the fork has no Hermes and keeps Codex and Claude Code. |
+| `0b387fcd` | 2026-12-19 | Hermes admin opens in a new window, not an iframe (#331) | not applicable | Hermes admin opens in a new window (#331); the fork has no Hermes (see bac34ace). |
+| `250d1b2a` | 2026-12-19 | Write the Hermes model at every server start (#331) | not applicable | Writes the Hermes model at every server start (#331); the fork has no Hermes (see bac34ace). |
+| `66d2ec34` | 2026-12-19 | spec: what was checked for Hermes in the dev VM (#331) | not applicable | Upstream spec note on the Hermes checks (#331); the fork has no Hermes (see bac34ace). |
+| `8de7a1a2` | 2026-12-19 | Install Hermes on demand instead of in the image and setup.sh (#331) | not applicable | Installs Hermes on demand instead of in the image and setup.sh (#331); the fork has no Hermes (see bac34ace). |
+| `a59c5b46` | 2026-12-19 | versions | not applicable | Upstream version bump (version.txt v1.1.0, truserverless.txt 0.9.0+26l19m48); the fork versions itself and keeps its own truserverless pin. |
+| `8963899a` | 2026-12-19 | Clean start order, and mcpapp recreated over a leftover user (#331) | not applicable | Moves run.sh's URL banner into the closing block of trumcp --up and deletes a leftover mcpapp user before recreating mcpapp (#331); the fork's run.sh prints no URL banner and has no default mcpapp (see 1c8c04fc). |
+| `436dc42b` | 2026-12-19 | start.sh: restart pods stuck on the preloaded cluster's previous CA (#331) | not ported | start.sh restarts pods left on the preloaded cluster's previous CA (#331); upstream reverted it in a11b6abb. |
+| `a11b6abb` | 2026-12-19 | Revert "start.sh: restart pods stuck on the preloaded cluster's previous CA (#331)" | not applicable | Reverts 436dc42b, which the fork never had (#331). |
+| `79f7f84e` | 2026-12-20 | Update mcp and skills submodules: UTF-8 text from Tika, clearer use-tika skill (#324) | ported | Tika text decoded as UTF-8 (mcp ec13cd2, in mcp/src/tools/add-tika.ts) and the use-tika titles, document list and "ok" responses (skills d28d64e9, in skills/use-tika/SKILL.md) (#324; d3b9c9c2). |
+| `9857931b` | 2026-12-21 | Update skills submodule: use-tika key check and examples (#324) | not ported | skills 44ad588: use-tika accepts only keys of uploaded documents (document_key), returns "ok" from the extraction examples and asks for add-milvus on setup/collection too (#324); the fork's skills/use-tika/SKILL.md still reads any key of the bucket. |
+| `81d4e946` | 2026-12-21 | Chat dropdown menus follow the light and dark theme (#334) | not ported | Themed dropdowns for the chat's agent, model and thinking pickers (acp d169177, HeaderSelect.tsx) (#334); the fork's acp/web/ChatApp.tsx keeps native selects. |
+| `4434cd7b` | 2026-12-21 | Log start.sh to start.log, bump truserverless, ignore easylife (#331) | not ported | start.sh copies its output to start.log, bumps truserverless.txt and ignores easylife (#331); the fork's start.sh writes no log and keeps its own truserverless pin. |
+| `70b36f4c` | 2026-12-21 | Configure the AI provider from main/.env and skip the splash (#336) | not ported | AI_* variables in .env configure the provider at startup and skip the splash (#336); the fork has no such variables. Upstream replaced the behaviour in c307a77c. |
+| `3734def8` | 2026-12-21 | TruACP diagnostic log in the workspace: truacp.err (#338) | not ported | TruACP diagnostic log truacp.err in the workspace, with agent and prompt stop reasons (#338); the fork's launch_runtime.go sends truacp output to the server's stdout and stderr only. |
+| `5c36a7f5` | 2026-12-21 | Fix "Agent is already processing" after the first prompt (#338) | equivalent | The first prompt stays open while pi retries or compacts after agent_end (#338): acp/pi-acp/src/acp/session.ts ends the turn on agent_settled or once get_state reports pi idle (finishIfIdle). |
+| `c0fc8e33` | 2026-12-21 | Update pi from 0.82.0 to 1.10.0 (#338) | partly ported | The fork moved to pi 1.10.0 and pi-mcp-adapter 7.0.1 on its own (eb3f4684, 6d3b7350) and approves the app's MCP servers with mcpProjectServers (acp/server/acp-host.ts). Not ported (#338): pi's built-in mcp and codemode turned off, namespaceProxyTools false, the refusal of mcp__* calls outside an approved mcp call, the streamed tool call without "partial" in pi-acp, the extra pi package pins and pi-web-access 0.49.0 (the fork pins 0.48.0). |
+| `4f41adc2` | 2026-12-21 | Notebook sidecar saved in chunks (#340) | not ported | Notebook sidecar saved in chunks, written to a temporary file and renamed, with assistant outputs up to 20,000,000 characters (#340); the fork's acp/server/session-store.ts writes it in place and acp/src/services/notebook.ts rejects the save over 200,000. |
+| `6caebfd3` | 2026-12-21 | Notebook sidecar: append only what changed (#340) | not applicable | Appends only the changes to the chunked notebook sidecar (#340); the fork has no chunked save (see 4f41adc2). |
+| `557dfa66` | 2026-12-21 | acp_processing: pi defaults for compaction, retries and tool output (#340) | not ported | truserverless.txt bump to 0.9.0+26l21w10 and pi's default values in spec/acp_processing.md (#340); the fork keeps its own pin and has no such spec. |
+| `0e82ea74` | 2026-12-22 | trumcp: registering trustant-desktop removes trustant-cloud (#341) | not ported | Registering trustant-desktop also removes the trustant-cloud entry (#341); the fork's cmd/trumcp/register.go leaves other entries alone. |
+| `1e4c3a5c` | 2026-12-22 | start.sh: -M deregisters, -c<mem>[:<cpu>] sizes the VM, no Codex (#341) | not ported | start.sh -M deregisters, -c<mem>[:<cpu>] sizes the VM and Codex is no longer registered (#341); in the fork -c removes the MCP server, the VM size is fixed in start.sh and Codex is still registered. |
+| `31e47ae0` | 2026-12-22 | start.sh -h prints the VM size and the MCP registrations (#341) | not ported | start.sh -h prints the VM size and the MCP registrations (#341); the fork's -h prints the usage only. |
+| `25c2c8bf` | 2026-12-22 | start.sh -h lists the MCP registrations only when the VM answers a ping (#341) | not applicable | start.sh -h lists the registrations only when the VM answers a ping (#341); the fork's -h lists none (see 31e47ae0). |
+| `0161c894` | 2026-12-22 | start.sh -h: no error when current.ip is missing (#341) | not applicable | Fixes an error of start.sh -h without current.ip (#341); the fork's -h does not read it (see 31e47ae0). |
+| `d8e05b44` | 2026-12-22 | start.sh: size.vm resizes an existing stopped VM at start (#341) | not applicable | size.vm also resizes an existing stopped VM (#341); the fork has no size.vm (see 1e4c3a5c). |
+| `09dfc8ab` | 2026-12-22 | start.sh -c: say to stop and restart the VM (#341) | not applicable | Wording of the message of start.sh -c<mem> (#341); the fork has no VM size option (see 1e4c3a5c). |
+| `e49698c9` | 2026-12-23 | AGENTS.md: never close a reply by offering more help | not ported | Upstream AGENTS.md style rule on how replies end; the fork's AGENTS.md is written separately. |
+| `acafe643` | 2026-12-23 | keep in data | equivalent | Moves the workspace and workbench of .env.dist out of /tmp (to data/); the fork's .env.dist keeps them under $HOME for the same reason. |
+| `8d8ee56e` | 2026-12-23 | spec: AI_* in main/.env are defaults for the Private AI form (#347) | not ported | Upstream spec for AI_* as defaults of the Private AI form (#347); goes with c307a77c. |
+| `c307a77c` | 2026-12-23 | AI_* in main/.env are defaults of the Private AI form (#347) | not ported | AI_* variables in .env only pre-fill the Private AI dialog (#347); the fork reads no such variables. |
+| `2e29d13b` | 2026-12-23 | menu and deluser | not ported | web/menu.png (the picture of the splash MCP card, see 333a78e6) and util/deluser.sh, which lists or deletes OpenServerless users in the VM; the fork has neither. |
+| `333a78e6` | 2026-12-23 | Splash: the MCP card shows the Enable MCP menu (#347) | not applicable | Splash MCP card shows the Enable MCP menu (#347); the fork has no splash MCP card (see e24e136a). |
+| `137f0197` | 2026-12-23 | Splash: shrink menu.png to 600px, 34 KB (#347) | not applicable | Shrinks the splash card's menu.png (#347); the fork has no splash MCP card (see e24e136a). |
+| `3d62858a` | 2026-12-23 | Splash: the MCP card names Claude and Claude Code only (#347) | not applicable | Splash MCP card names Claude and Claude Code only (#347); the fork has no splash MCP card (see e24e136a). |
+| `a478ef6b` | 2026-12-23 | Splash: MCP card says Build apps with Claude or Claude Code (#347) | not applicable | Splash MCP card wording (#347); the fork has no splash MCP card (see e24e136a). |
+| `f4fc59e1` | 2026-12-23 | Splash: MCP card and modal for Claude and Claude Code only (#347) | not applicable | Splash MCP card and Configure MCP modal without Codex (#347); the fork has neither (see e24e136a). |
+| `2ce045f8` | 2026-12-23 | DEPS: realign the simple-icons row (#347) | not applicable | Realigns one row of upstream's DEPS (#347); the fork generates its own DEPS. |
+| `e7087d92` | 2026-12-23 | Splash: MCP is enabled only from the Trustant menu (#347) | not applicable | Splash MCP card and modal point to the Trustant menu only (#347); the fork has neither (see e24e136a). |
+| `38736cf3` | 2026-12-23 | Configure: MCP Server card without Codex (#347) | not applicable | Configure's MCP Server card without Codex (#347); the fork's web/configure.html has no MCP Server card. |
+| `8f95b72d` | 2026-12-23 | Splash: MCP card text, no Linux in Configure MCP (#347) | not applicable | Splash MCP card and modal text (#347); the fork has neither (see e24e136a). |
+| `456d72ea` | 2026-12-23 | Add App: no close on outside click, TruReact first, GitHub icon (#349) | not ported | Add App no longer closes on an outside click, lists TruReact first and links each starter with a GitHub icon (#349); the fork's web/js/applist-page.js still closes it on a backdrop click and starters.go sorts by name only. |
+| `b7d95592` | 2026-12-23 | GitHub: absolute path for the isolated git config | not ported | Absolute path for gh's isolated git config when WORKSPACE_DIR is relative; the fork's github.go uses it as given (the .env.dist default is absolute). Upstream replaced it with 543a1260. |
+| `349decf1` | 2026-12-23 | air: do not watch main/data | not applicable | Air does not watch main/data, where upstream moved the workspace (acafe643); the fork keeps the workspace under $HOME. |
+| `d3c400ed` | 2026-12-23 | start.sh stops a leftover run.sh, air and kubefwd in the VM (#352) | not ported | start.sh stops a leftover run.sh, air and kubefwd in the VM, and trumcp --up says to stop the VM (#352). The fork's run.sh frees its ports and reaps a stale kubefwd itself; it has no start.log pipe (4434cd7b), which upstream's script names as the reason Control-C does not reach the VM. |
+| `543a1260` | 2026-12-23 | WORKSPACE_DIR and WORKBENCH_DIR are made absolute at load | not ported | WORKSPACE_DIR and WORKBENCH_DIR made absolute when .env is loaded; the fork's preflight.go keeps them as written (the .env.dist default is absolute). |
 
 ## `acp/`
 
@@ -3237,7 +3237,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 822 commits upstream lacks, upstream has 250 the fork lacks.
+- Merge base `b901510`; the fork has 824 commits upstream lacks, upstream has 250 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3441,7 +3441,7 @@ No textual change besides line endings or deletion.
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +599/-0 |  | 5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 71 more |
+| `legal/upstream_compare.py` | A | +647/-0 |  | 00290166 2026-12-24 Legal: classify the 48 untriaged upstream commits<br>5399c584 2026-12-23 Dependencies: hono 4.13.28 in mcp (GHSA-fchq-xxfc-3c5m)<br>... and 72 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +74/-48 | **yes** | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 3 more |
 | `license_test.go` | M | +80/-0 | **yes** | 0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>52519071 2026-12-04 Close the minor findings of the audit |
