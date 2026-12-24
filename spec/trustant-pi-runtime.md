@@ -130,6 +130,15 @@ Version 2 revalidates the host contract inside Pi and:
   discovered with either form. Shell, file edits, and other servers' calls are
   not held by it (issue #75: an up-front bootstrap of every server cost one
   model round-trip per server before any work);
+- blocks an `mcp` tool call that does not say which server it is for, by the
+  tool name's `<server>_` prefix or by `server`. The adapter would look a bare
+  name such as `execute_sql` up on every server, while the policies below could
+  not tell which server's rules apply;
+- blocks every `mcp__*` tool call unless Pi reports it as nested in an `mcp`
+  tool call that these policies approved and that is still running. The adapter
+  runs each `mcp` call as such a nested call; the same names called by the model
+  or from another tool would skip the MCP policies. `.mcp.json` also keeps the
+  adapter's `mcp__<server>` tools off, so this is a second barrier;
 - blocks `write` and `edit` calls outside the selected workbench;
 - blocks direct writes to generated `packages/**/__main__.py` wrappers and
   `packages/**/*.zip` artifacts, requiring OpenServerless MCP action/connectors
@@ -262,6 +271,10 @@ Tests must cover:
   retaining source-contract failures, plus deterministic rejection of direct
   `packages/**/*.zip` shell access, masked checker pipelines, and repeated
   checker calls without an intervening relevant mutation;
+- rejection of `mcp` tool calls without a recognizable server, with the
+  prefixed and explicit-`server` forms still judged by the per-server rules;
+- `namespaceProxyTools: false` in `.mcp.json`, and rejection of `mcp__*` calls
+  outside an approved `mcp` call while the adapter's nested ones pass;
 - extension installation and image staging, including the vendored Python
   runtime `requirements.txt`;
 - blocked virtualenv/package-install commands and dependency-metadata writes,

@@ -167,7 +167,11 @@ application writes belong in setup or public OpenServerless actions.
 
 `setup.sh` must register `pi-mcp-adapter` and `pi-web-access` with `pi install`.
 A global npm installation alone does not activate a Pi extension. The adapter
-exposes a single `mcp` proxy, but every generated server uses
+must expose a single `mcp` proxy: by default it also declares one
+`mcp__<server>` tool per server, which the managed policies do not read, so
+`.mcp.json` sets `settings.namespaceProxyTools: false` and the managed extension
+refuses `mcp__*` calls that are not part of an approved `mcp` call. Every
+generated server uses
 `lifecycle: "eager"` so connection is attempted when the Pi session starts.
 Instructions require discovering a server with `mcp({connect:"<name>"})` (or
 `mcp({server:"<name>"})`) before its first tool call, and only the servers about
@@ -304,7 +308,8 @@ The next issue #57 increment normalizes the real `pi-mcp-adapter` proxy shape
 (`openserverless_action_new`, JSON-string `args`, and the `server`/`connect`
 discovery forms) and enforces per-server discovery: a tool call on a manifest
 server is blocked until that server was successfully discovered with `connect`
-or `server`. Issue #75 dropped the earlier up-front bootstrap of every server,
+or `server`. A tool call that names no server, by prefix or by `server`, is
+blocked too. Issue #75 dropped the earlier up-front bootstrap of every server,
 which held file edits and shell commands for one model round-trip per server.
 It blocks
 raw action/service administration, manual wrapper/scaffold generation,

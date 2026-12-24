@@ -20,7 +20,7 @@ import { homedir, tmpdir } from "os";
 import { join } from "path";
 import { pathToFileURL } from "url";
 import { describe, expect, it, vi } from "vitest";
-import {
+import trustantRuntimeExtension, {
 	authRedisBindingBlockReason,
 	loadTrustantRuntimeManifest,
 	isManagedActionMutation,
@@ -58,6 +58,91 @@ vi.mock("node:fs", async (importOriginal) => {
 	);
 	return withPrivateRuntimeFileModes(await importOriginal());
 });
+
+type ManagedToolCall = (
+	toolCallId: string,
+	toolName: string,
+	input: Record<string, unknown>,
+	parentToolCallId?: string,
+) => Promise<{ block?: boolean; reason?: string } | undefined>;
+
+/** Run `body` against the extension's own hooks, for a workbench with postgres. */
+async function withManagedToolCalls(
+	body: (
+		call: ManagedToolCall,
+		finish: (toolCallId: string, toolName: string) => Promise<unknown>,
+	) => Promise<void>,
+): Promise<void> {
+	const root = await mkdtemp(join(tmpdir(), "runtime-namespaced-"));
+	const workspace = join(root, "workbench");
+	const watcherLog = join(root, "watcher.log");
+	const mcpConfig = join(root, "mcp.json");
+	const manifestPath = join(root, "runtime.json");
+	const servers = JSON.stringify({ mcpServers: { postgres: {} } });
+	await mkdir(workspace, { recursive: true });
+	await writeFile(join(workspace, ".mcp.json"), servers);
+	await writeFile(mcpConfig, servers, { mode: 0o600 });
+	await writeFile(watcherLog, "", { mode: 0o600 });
+	await registerPrivateRuntimeFiles(watcherLog, mcpConfig);
+	await writeFile(
+		manifestPath,
+		JSON.stringify({
+			version: 2,
+			workbenches: [
+				{
+					app: "example",
+					workspace,
+					developmentUrl: "http://localhost:5173",
+					browserUrl: "http://vite.example.test",
+					requiredMcpServers: ["postgres"],
+					mcpConfig,
+					watcherLog,
+				},
+			],
+		}),
+	);
+	vi.stubEnv("TRUSTANT_MANAGED_RUNTIME", "1");
+	vi.stubEnv("TRUSTANT_RUNTIME_CONFIG", manifestPath);
+	const cwd = vi.spyOn(process, "cwd").mockReturnValue(workspace);
+	try {
+		type Handler = (
+			event: Record<string, unknown>,
+			ctx: { cwd: string; abort(): void },
+		) => Promise<{ block?: boolean; reason?: string } | undefined>;
+		const handlers = new Map<string, Handler>();
+		trustantRuntimeExtension({
+			on: (name: string, handler: Handler) => handlers.set(name, handler),
+			registerTool: () => {},
+		} as unknown as Parameters<typeof trustantRuntimeExtension>[0]);
+		const ctx = { cwd: workspace, abort: () => {} };
+		const call: ManagedToolCall = (
+			toolCallId,
+			toolName,
+			input,
+			parentToolCallId,
+		) =>
+			handlers.get("tool_call")!(
+				{ toolCallId, toolName, input, parentToolCallId },
+				ctx,
+			);
+		const finish = (toolCallId: string, toolName: string) =>
+			handlers.get("tool_result")!(
+				{
+					toolCallId,
+					toolName,
+					input: {},
+					content: [{ type: "text", text: "ok" }],
+					isError: false,
+					details: {},
+				},
+				ctx,
+			);
+		await body(call, finish);
+	} finally {
+		cwd.mockRestore();
+		vi.unstubAllEnvs();
+	}
+}
 
 describe("Trustant Pi runtime extension", () => {
 	it("moves the provider repetition guard to upstream Pi's extension boundary", () => {
@@ -1159,5 +1244,93 @@ describe("Trustant Pi runtime extension", () => {
 				args: '{"endpoint":"v1/login","library":"PyJWT"}',
 			}),
 		).toContain("not shipped by the action runtime");
+	});
+
+	it("refuses mcp tool calls that do not say which server they are for", async () => {
+		await withManagedToolCalls(async (call, finish) => {
+			const refused = {
+				block: true,
+				reason: expect.stringContaining("does not name its server"),
+			};
+			expect(await call("1", "mcp", { connect: "postgres" })).toBeUndefined();
+			await finish("1", "mcp");
+			// The adapter would find each of these on postgres by itself.
+			for (const [index, tool] of [
+				"execute_sql",
+				"execute-sql",
+				"list_schemas",
+				"mcp__postgres__execute_sql",
+			].entries()) {
+				const id = `bare-${index}`;
+				expect(await call(id, "mcp", { tool, args: "{}" }), tool).toEqual(
+					refused,
+				);
+				// Its nested leg is not approved either.
+				expect(
+					await call(`${id}/1`, "mcp__postgres__execute_sql", {}, id),
+				).toMatchObject({ block: true });
+			}
+			// The two clear forms reach the policies: a read passes, a write not.
+			for (const [id, input] of [
+				["prefix", { tool: "postgres_list_schemas" }],
+				["server", { server: "postgres", tool: "list_schemas" }],
+			] as const) {
+				expect(await call(id, "mcp", input), id).toBeUndefined();
+				await finish(id, "mcp");
+			}
+			expect(
+				await call("write", "mcp", { server: "postgres", tool: "execute_sql" }),
+			).toMatchObject({
+				block: true,
+				reason: expect.stringContaining("mutating postgres"),
+			});
+			// Status, search and describe name no tool to run.
+			expect(await call("status", "mcp", {})).toBeUndefined();
+			expect(
+				await call("describe", "mcp", { describe: "execute_sql" }),
+			).toBeUndefined();
+		});
+	});
+
+	it("lets mcp__ tools run only inside an approved mcp call", async () => {
+		await withManagedToolCalls(async (call, finish) => {
+			const refused = {
+				block: true,
+				reason: expect.stringContaining("only through the mcp tool"),
+			};
+
+			// The model names the tools itself, before and after discovery.
+			const write = { tool: "execute_sql", args: {} };
+			expect(await call("1", "mcp__postgres", write)).toEqual(refused);
+			expect(await call("2", "mcp", { connect: "postgres" })).toBeUndefined();
+			// A discovery call approves no tool.
+			expect(
+				await call("2/1", "mcp__postgres__execute_sql", {}, "2"),
+			).toEqual(refused);
+			await finish("2", "mcp");
+			expect(await call("3", "mcp__postgres", write)).toEqual(refused);
+			expect(await call("4", "mcp__postgres__execute_sql", {})).toEqual(
+				refused,
+			);
+
+			// The adapter's nested leg of an approved call passes while it runs.
+			const read = { tool: "postgres_list_schemas", args: "{}" };
+			const nested = "mcp__postgres__list_schemas";
+			expect(await call("5", "mcp", read)).toBeUndefined();
+			expect(await call("5/1", nested, {}, "5")).toBeUndefined();
+			await finish("5/1", nested);
+			await finish("5", "mcp");
+			expect(await call("5/2", nested, {}, "5")).toEqual(refused);
+
+			// A refused mcp call and a parent that is not mcp approve nothing.
+			expect(
+				await call("6", "mcp", { tool: "postgres_execute_sql", args: "{}" }),
+			).toMatchObject({ block: true });
+			expect(
+				await call("6/1", "mcp__postgres__execute_sql", {}, "6"),
+			).toEqual(refused);
+			expect(await call("7", "codemode", {})).toBeUndefined();
+			expect(await call("7/1", nested, {}, "7")).toEqual(refused);
+		});
 	});
 });

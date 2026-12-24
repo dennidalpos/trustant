@@ -54,6 +54,11 @@ All notable changes to Trustant are listed here. The latest release tag is
   install scripts never run next to the registry write token.
 - hono 4.13.28 in `mcp/` (GHSA-fchq-xxfc-3c5m). It comes with the MCP SDK; the
   advisory is about its AWS Lambda adapters, which Trustant does not use.
+- The Pi assistant can no longer skip Trustant's MCP rules (such as no direct
+  database writes) by calling a server through the `mcp__<server>` tools of
+  pi-mcp-adapter 7. They are turned off in `.mcp.json`, from the next launch of
+  an app, and the Pi extension refuses them. It also refuses an `mcp` call that
+  does not say which server its tool belongs to, such as a bare `execute_sql`.
 
 ### Added
 

@@ -67,6 +67,8 @@ interface MessageUpdateEvent extends MessageEvent {
 
 interface ToolCallEvent {
 	toolCallId: string;
+	/** Set by Pi, never by the model, when another tool made this call. */
+	parentToolCallId?: string;
 	toolName: string;
 	input: Record<string, unknown>;
 }
@@ -557,6 +559,42 @@ export function managedMcpInvocation(
 		tool: normalizedTool,
 		args: jsonObject(input.args),
 	};
+}
+
+/**
+ * Refuse an `mcp` tool call that does not say which server it is for.
+ *
+ * WHY: without `server`, pi-mcp-adapter looks a bare tool name up on every
+ * server, so `mcp({tool:"execute_sql"})` ran on postgres while the per-server
+ * policies here, which know the server only from `server` or the name's prefix,
+ * let it pass. An unknown explicit `server` is rejected by the adapter itself.
+ */
+export function managedUnclearMcpServerBlockReason(
+	invocation: ManagedMcpInvocation | undefined,
+): string | undefined {
+	if (invocation?.mode !== "call" || invocation.server) {
+		return undefined;
+	}
+	return `Trustant blocked the MCP tool '${invocation.tool}' because the call does not name its server. Use the full name returned by discovery, mcp({tool:"<server>_<tool>", args:"{...}"}), or add server:"<name>".`;
+}
+
+/**
+ * Refuse MCP tools reached under their own `mcp__*` name.
+ *
+ * WHY: pi-mcp-adapter 7 can register `mcp__<server>` and
+ * `mcp__<server>__<tool>` tools, and the MCP policies here read only the `mcp`
+ * proxy shape, so such a call reached the server unchecked. The adapter also
+ * runs every `mcp` call as a nested `mcp__<server>__<tool>` call: that one
+ * passes, because its parent `mcp` call was already approved.
+ */
+export function managedNamespacedMcpBlockReason(
+	toolName: string,
+	parent: ManagedMcpInvocation | undefined,
+): string | undefined {
+	if (!toolName.startsWith("mcp__") || parent?.mode === "call") {
+		return undefined;
+	}
+	return `Trustant blocked the MCP tool '${toolName}'. Reach MCP servers only through the mcp tool: mcp({connect:"<name>"}), then mcp({tool:"<exact name>", args:"{...}"}).`;
 }
 
 export function trustantRuntimeSystemPrompt(
@@ -1835,6 +1873,16 @@ export default function trustantRuntimeExtension(
 
 	pi.on("tool_call", async (event, ctx) => {
 		const current = loadTrustantRuntimeManifest(ctx.cwd);
+		// Only approved calls that are still running are in pendingAttempts.
+		const namespacedBlockReason = managedNamespacedMcpBlockReason(
+			event.toolName,
+			event.parentToolCallId === undefined
+				? undefined
+				: pendingAttempts.get(event.parentToolCallId)?.invocation,
+		);
+		if (namespacedBlockReason) {
+			return { block: true, reason: namespacedBlockReason };
+		}
 		const invocation = managedMcpInvocation(
 			event.toolName,
 			event.input,
@@ -1849,6 +1897,11 @@ export default function trustantRuntimeExtension(
 		);
 		if (secretBlockReason) {
 			return { block: true, reason: secretBlockReason };
+		}
+		const unclearServerBlockReason =
+			managedUnclearMcpServerBlockReason(invocation);
+		if (unclearServerBlockReason) {
+			return { block: true, reason: unclearServerBlockReason };
 		}
 		const bootstrapBlockReason = managedBootstrapBlockReason(
 			event.toolName,

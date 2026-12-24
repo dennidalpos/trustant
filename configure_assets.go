@@ -678,7 +678,12 @@ func writeManagedMCPConfigs(projectDir string, mcp map[string]interface{}) (stri
 	}
 	if err := writeJSONAtomic(
 		filepath.Join(projectDir, ".mcp.json"),
-		map[string]interface{}{"mcpServers": publicServers},
+		map[string]interface{}{
+			"mcpServers": publicServers,
+			// WHY: by default pi-mcp-adapter also declares one mcp__<server> tool
+			// per server, beside the `mcp` proxy that the managed extension checks.
+			"settings": map[string]interface{}{"namespaceProxyTools": false},
+		},
 		0644,
 	); err != nil {
 		return "", fmt.Errorf("failed to write credential-free MCP config: %w", err)

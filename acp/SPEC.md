@@ -690,7 +690,10 @@ including full tool names such as `openserverless_action_new`, JSON-string
 manifest server is blocked until that server has been successfully discovered
 with `connect` or `server` (trustant#75). File edits, shell commands, and calls
 on other servers are not held by it, because an up-front discovery of every
-server cost one model round-trip per server before any work. It blocks raw
+server cost one model round-trip per server before any work. An `mcp` tool call that names no
+server, by prefix or by `server`, is refused. A tool called by
+its own `mcp__*` name is refused unless it is the adapter's nested leg of an
+approved `mcp` call. It blocks raw
 action/service administration, direct service clients,
 manual action scaffold/wrapper generation, ad-hoc dependency installation,
 service-MCP writes, shell-based `src/`/`packages/` writes, destructive Git
