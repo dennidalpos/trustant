@@ -316,8 +316,7 @@ VARIABLE, Development, Production, Actions.
 - Every cell renders as static text and the Actions column is empty. This is the
   table-level `readOnly` option on `EnvTable`, distinct from the per-row
   `readonly` flag the editable hosts use for the server-supplied `OPS_*` keys.
-  With it set, `add()`, `save()`, `importEnvText()` and `applyPredefined()` are
-  inert, so a stray caller cannot mutate a table the user cannot see is editable.
+  With it set, `add()`, `save()` and `importEnvText()` are inert, so a stray caller cannot mutate a table the user cannot see is editable.
 - The footer carries **Close** alone: no Add Variable, no Save.
 - There are no unsaved changes to confirm on close.
 
@@ -329,21 +328,19 @@ from the app list's Env action." (singular "1 required variable has no value").
 The banner is informational: the fix is made in the app list's editor, not here.
 
 The blocked-launch flow itself does **not** live here — it belongs to the page
-that owns the launch. [applist.html](../web/applist.html) renders the same
-editor in place of the launch modal and resumes the launch on Save, in one
-step (see [4-launch.md](4-launch.md)). This modal is the ordinary per-app
+that owns the launch. [applist.html](../web/applist.html) opens the
+resolution popup in place of the launch modal and resumes the launch on
+Continue, in one step (see [4-launch.md](4-launch.md)). This modal is the ordinary per-app
 editor, reachable any time from the Config pulldown.
 
 ## Shared implementation
 
 The render/edit/save logic lives in
 [web/js/envtable.js](../web/js/envtable.js) and is shared with
-[appconfig.html](../web/appconfig.html) and
-[applist.html](../web/applist.html), so the hosts cannot drift apart. The module
+[appconfig.html](../web/appconfig.html), so the hosts cannot drift apart. The module
 owns the table; each host page supplies its own element ids and buttons. This
-modal passes `readOnly: true`; the app-list editor adds **Add from shared**, and
-the blocked-launch flow adds the missing-variable banner and resumes the launch
-on Save.
+modal passes `readOnly: true`; the app list's editor (`appconfig.html`) adds
+**Add from shared**.
 
 The modal can be closed with the X button, Escape key, or clicking the backdrop.
 

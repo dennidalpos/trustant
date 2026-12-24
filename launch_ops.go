@@ -97,23 +97,9 @@ func loadOpsConfig() (*opsConfig, error) {
 	return &cfg, nil
 }
 
-// buildLaunchMCPConfig builds the OpenCode `mcp` section from ~/.ops/config.json
-// per spec/4-launch.md. Each server is added only when its backing config block
-// is present. Returns nil when no services are configured so the caller emits no
-// mcp section. Reading the config is best-effort: failures are logged and yield
-// an empty section rather than blocking a launch.
-func buildLaunchMCPConfig() map[string]interface{} {
-	cfg, err := loadOpsConfig()
-	if err != nil {
-		log.Printf("Warning: failed to load ~/.ops/config.json for MCP generation: %s", err)
-		return nil
-	}
-	return buildMCPFromOpsConfig(cfg)
-}
-
-// buildMCPFromOpsConfig is the pure builder behind buildLaunchMCPConfig: it maps
-// a parsed opsConfig to the OpenCode mcp section. Each server is added only when
-// its backing config block is present; returns nil when nothing is configured.
+// buildMCPFromOpsConfig maps a parsed opsConfig to the app's MCP servers, per
+// spec/4-launch.md. Each server is added only when its backing config block is
+// present; returns nil when nothing is configured.
 func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
 	mcp := make(map[string]interface{})
 

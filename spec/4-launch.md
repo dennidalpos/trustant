@@ -204,14 +204,15 @@ again:
 4. On Continue, the launch **resumes automatically** — the same launch, continuing
    from where it stopped. No second button, no navigation, no re-press.
 
-The env editor is therefore rendered on
-[applist.html](../web/applist.html) as well, using the shared table module (see
-[3-app.md](3-app.md)). It must not hand off to another page and must not offer a
-separate "Launch" button to restart the flow: a Save that resolves the last
-missing variable simply continues.
+The popup is rendered on [applist.html](../web/applist.html) itself
+(`web/js/bind.js`, see [19-import.md](19-import.md)). It must not hand off to
+another page and must not offer a separate "Launch" button to restart the flow.
 
-Cancelling the editor abandons the launch. Nothing was started on the cluster,
+Cancelling the popup abandons the launch. Nothing was started on the cluster,
 so there is nothing to undo.
+
+The same popup opens right after a clone or import whose variables are not all
+resolved, so a new app can be completed before its first launch.
 
 For pending development variables, the popup can fetch
 `GET /api/imports/<app>?suggestions=1`. This returns only suggested values.
@@ -222,31 +223,6 @@ entry. These fields and `AI_API_KEY` accept a manual value even when a shared
 reference is offered. The workspace provider key is never included in the
 suggestions response. The publish popup continues to use the target host's
 production pool.
-
-### Use shared values
-
-When the workspace has shared variables (`predefined_env`, see
-[2a-config.md](2a-config.md)), the editor shows a **Use shared values**
-button beside **Add Variable**. It is hidden when the palette is empty.
-
-Pressing it fills Development values in the table, and is deliberately
-conservative because the user did not choose these values for this app:
-
-- only variables the app **already declares** are touched, so the app's `.env`
-  stays what its template declared and nothing is injected into it;
-- only **empty** Development values are filled, so a value the user typed or the
-  template supplied is never replaced — the button is safe to press twice;
-- readonly rows (the fixed `OPS_*` keys) are skipped.
-
-It reports what it did inline ("Filled N variables from shared values.
-Review and press Save.", or "No empty variables matched your predefined
-values."), and **saves nothing**. The user reviews the filled table and presses
-the existing Save, which is the only way a predefined value reaches an
-application.
-
-The same editor opens right after a clone/import that seeded empty keys, so a
-freshly added app can be completed before its first launch rather than failing
-into the gate.
 
 Otherwise, clone the workspace into the workbench:
 

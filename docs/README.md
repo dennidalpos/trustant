@@ -33,8 +33,6 @@ flowchart TD
 - [Testing other operating systems in CI](ci-environments.md): the checks every push runs, the on-demand workflow that checks the scripts and the Ubuntu install, and what it cannot prove on macOS and Windows.
 - [Use cases](use-cases.md): first run, creating and building an application, a local model with Ollama, backend services, shared secrets, publishing, restricting access, updating, working from an external AI agent.
 
-Working notes (debug commands, UI tweaks, a runtime architecture draft) live in [notes/](notes/); they are not normative.
-
 ## Conventions
 
 - The diagrams are Mermaid and render on GitHub.

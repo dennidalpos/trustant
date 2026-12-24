@@ -85,7 +85,7 @@ func managedRuntimeHealthyForApp(app string, leftPort, rightPort int) bool {
 	return isPortListening(leftPort) && isPortListening(rightPort)
 }
 
-// canonicalWorkbenchPath returns the path OpenCode uses to store project and
+// canonicalWorkbenchPath returns the path TruACP uses to store project and
 // session state. In the pod /home/trustant/workbench may be a symlink into the
 // persistent workspace volume, so resolve the parent even before the app
 // checkout exists.
@@ -126,7 +126,7 @@ func isPortFree(port int) bool {
 }
 
 // reclaimPort forcefully frees a TCP port by killing whatever is listening on
-// it. This is the fallback for orphaned launches: when a prior opencode/devel
+// it. This is the fallback for orphaned launches: when a prior truacp/devel
 // process still holds 4096/5173 but its pgid file is gone (so
 // terminateLeftoverProcesses found nothing to kill), the port-free check would
 // otherwise wedge the launcher. Best-effort; returns true if the port ended up

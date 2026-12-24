@@ -729,7 +729,7 @@ MILVUS_MCP_RECEIPT="$(uv tool dir)/mcp-server-milvus/uv-receipt.toml"
 # declare an open upper bound on the MCP SDK (`mcp[cli]>=1.5.0` / `>=1.9.4`, or no
 # bound at all for the milvus fork), but all three still import
 # `mcp.server.fastmcp`, which mcp 2.x renamed to `mcp.server.mcpserver`.
-# Left unpinned, uv resolves mcp 2.x and each server dies at import; OpenCode
+# Left unpinned, uv resolves mcp 2.x and each server dies at import; the agent
 # only sees the stdio pipe close and reports `-32000: Connection closed`.
 # The interpreter is pinned for the same class of reason: postgres-mcp requires
 # pglast==7.2.0, which publishes no cp313 wheel, so a default interpreter that
@@ -841,7 +841,7 @@ install -m 0755 image/redis-mcp "$MCP_BIN/trustant-redis-mcp" \
 # Smoke-check the uv-installed Python MCP servers. WHY: a broken transitive pin
 # (see the mcp<2 note above) makes these die at *import*, long before any
 # connection is attempted. That failure is otherwise invisible here and only
-# surfaces later as a silent "7/9 servers connected" inside OpenCode. Importing
+# surfaces later as a silent "7/9 servers connected" in the agent. Importing
 # the module entrypoint exercises the whole import graph without needing live
 # service credentials, so this stays valid on a VM with no cluster access.
 echo "--- Verifying Python MCP servers can be imported ---"

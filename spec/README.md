@@ -63,15 +63,13 @@ point to them.
 | [run.md](run.md) | `run.sh` | `run.sh`, `invoker_pool.go` | `run_invoker_pool_test.go`, `run_k3s_ready_test.go`, `invoker_pool_test.go` |
 | [build.md](build.md) | Build, hotfix and publish scripts | `build.sh`, `hotfix.sh`, `scripts/build-common.sh`, `publish.sh`, `image/image.sh` | `build_script_test.go`, `dockerfile_test.go` |
 
-## External contracts, plans and evidence
+## External contracts and plans
 
 | Spec | Topic | Notes |
 |---|---|---|
 | [credit_check.md](credit_check.md) | Credit endpoints of the ai-proxy | Client contract of an external service; Trustant's side is `credits.go` |
 | [user_provisioning.md](user_provisioning.md) | User provisioning through the OPS Admin API | Implemented outside this repository; RBAC in `oplugins/setup/kubernetes/roles/user-provisioning-rbac.yaml` |
 | [backlog.md](backlog.md) | Approved improvements not implemented yet | Not current behavior |
-| [evidence/pi-core-customization-2026-07-24.md](evidence/pi-core-customization-2026-07-24.md) | Pi core long-run failures and customization plan | Evidence, not a spec |
 
 Diagrams: [git-pull-flow.svg](git-pull-flow.svg) (5-git),
-[trustant-auth-flow.svg](trustant-auth-flow.svg) (authentication),
-[trustant-code-integration.svg](trustant-code-integration.svg).
+[trustant-auth-flow.svg](trustant-auth-flow.svg) (authentication).

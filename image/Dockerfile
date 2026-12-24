@@ -147,7 +147,7 @@ RUN set -eu ;\
 # `>=1.9.4`), but all three still import `mcp.server.fastmcp`, which mcp 2.x
 # renamed to `mcp.server.mcpserver`. Left unpinned they resolve mcp 2.x and die
 # at import, which surfaces only as a silent "7/9 servers connected" in
-# OpenCode. Keep this in step with setup.sh.
+# the agent. Keep this in step with setup.sh.
 # WHY the pglast override: postgres-mcp 0.3.0 pins pglast==7.2.0, which was
 # deleted from PyPI (only 7.20+ remain); 7.21 keeps the same 7.x API (issue #24).
 # $extra is deliberately unquoted: it holds several uv arguments.

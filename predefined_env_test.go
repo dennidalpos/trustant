@@ -298,37 +298,6 @@ func TestPredefinedEnvIsNotAppliedToApplications(t *testing.T) {
 	}
 }
 
-// The fill rule lives in envtable.js. These assertions pin the three properties
-// that make the button safe to press, in the style of setup_test.go and
-// screenshot_script_test.go.
-func TestApplyPredefinedFillRuleIsConservative(t *testing.T) {
-	source, err := os.ReadFile("web/js/envtable.js")
-	if err != nil {
-		t.Fatalf("read envtable.js: %s", err)
-	}
-	code := string(source)
-	if !strings.Contains(code, "EnvTable.prototype.applyPredefined") {
-		t.Fatal("envtable.js does not define applyPredefined")
-	}
-	fragment := code[strings.Index(code, "EnvTable.prototype.applyPredefined"):]
-	if end := strings.Index(fragment, "EnvTable.prototype.save"); end > 0 {
-		fragment = fragment[:end]
-	}
-	for name, needle := range map[string]string{
-		"skips readonly rows":           "if (v.readonly) return;",
-		"only fills empty dev values":   "if ((v.dev_value || '').trim() !== '') return;",
-		"only fills declared variables": "hasOwnProperty.call(predefined, v.name)",
-	} {
-		if !strings.Contains(fragment, needle) {
-			t.Errorf("applyPredefined no longer %s (missing %q)", name, needle)
-		}
-	}
-	// The button must not save on the user's behalf.
-	if strings.Contains(fragment, "fetch(") {
-		t.Error("applyPredefined must not talk to the backend; the user presses Save")
-	}
-}
-
 // The "screen that appears when there are variables missing" is now the import
 // resolution popup (spec/19-import.md), and it offers the shared pool directly:
 // a variable that matches shared variables gets a pull-down of them, which is

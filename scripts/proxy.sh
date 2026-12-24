@@ -22,7 +22,7 @@
 # to the app on 127.0.0.1 with the Host header rewritten to <host>.miniops.me.
 #
 # Why the rewrite: middleware.go routes by the FIRST label of the hostname
-# (trustant./opencode./vite.) and rejects everything else with a 400. This lets
+# (trustant./truacp./vite.) and rejects everything else with a 400. This lets
 # the app be reached under any domain (a LAN IP's nip.io name, a public DNS
 # name, a tunnel) while the backend keeps seeing the canonical miniops.me form
 # it expects. Only the first label is preserved; the rest of the name is

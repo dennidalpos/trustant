@@ -448,5 +448,9 @@ func TestGenerateProjectAssetsForTruACP(t *testing.T) {
 
 // generateProjectAssetsForApp writes the project assets of one workbench app.
 func generateProjectAssetsForApp(appName string) error {
-	return generateProjectAssetsInDir(filepath.Join(WorkbenchDir, appName), buildLaunchMCPConfig())
+	cfg, err := loadOpsConfig()
+	if err != nil {
+		return err
+	}
+	return generateProjectAssetsInDir(filepath.Join(WorkbenchDir, appName), buildMCPFromOpsConfig(cfg))
 }

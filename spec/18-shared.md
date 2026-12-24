@@ -461,7 +461,7 @@ instead of offering another cluster's.
 
 **The app.html Env modal is read-only** (`EnvTable` gains a table-level
 `readOnly` option): every cell renders as text, no Actions button, and `add`,
-`save`, `importEnvText` and `applyPredefined` are inert. Editing belongs to the
+`save` and `importEnvText` are inert. Editing belongs to the
 app list's Env action.
 
 **Configure** renames the palette card to **Shared Variables** and adds an

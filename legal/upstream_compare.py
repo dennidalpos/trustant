@@ -197,7 +197,7 @@ UPSTREAM_COMMITS = {
     "ee37e83e": ("equivalent", "AGENTS.md as the single agent instruction file; the fork's CLAUDE.md only imports AGENTS.md."),
     "f4d89861": ("not applicable", "Moves build.sh to util/ (#250 restructure)."),
     "f8bd72bb": ("not applicable", "Moves truserverless.txt to main/ (#250 restructure); the fork keeps it at the root, read by install and start.sh."),
-    "d7159075": ("equivalent", "Removes scratch files; the fork moved playground.txt and tweaks.txt to docs/notes/ and does not track envcrypt.env. The splash image update is not ported."),
+    "d7159075": ("equivalent", "Removes scratch files; the fork removed playground.txt and tweaks.txt too (2026-12-24) and does not track envcrypt.env. The splash image update is not ported."),
     "2786836e": ("not applicable", "setup.sh reads the Go version from main/go.mod (#250 restructure)."),
     "d69711d3": ("ported", "Only the prep.sh temp-file cleanup (trap; 2026-12-02); the other review fixes belong to the main/ move."),
     "ebfce114": ("not applicable", "Moves the e2e package.json to tests/ (#250 restructure); the fork keeps it at the root."),

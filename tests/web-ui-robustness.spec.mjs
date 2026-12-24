@@ -321,24 +321,6 @@ test("Commit after a failed load does not erase the variables", async ({ page })
   expect(state.posts).toEqual([]);
 });
 
-test("the missing-variables dialog reports a row without a name", async ({ page }) => {
-  const posts = [];
-  await open(page, "/applist.html", (url, request) => {
-    if (url.pathname !== "/api/appconfig/suite") return null;
-    if (request.method() === "POST") posts.push(request.postDataJSON());
-    return { json: { vars: [{ name: "KEEP", dev_value: "k", prod_value: "" }] } };
-  });
-  await page.evaluate(() => showMissingEnvModal("suite", false));
-  const dialog = page.locator("#missingEnvModal");
-  await expect(dialog.getByLabel("Variable 1 name")).toHaveValue("KEEP");
-  await dialog.getByRole("button", { name: "Add Variable" }).click();
-  await dialog.getByLabel("Variable 2 production value").fill("s3cret-value");
-  await page.locator("#missingEnvSaveBtn").click();
-  await expect(page.locator("#missingEnvError")).toContainText("Variable 2 has a value but no name");
-  await expect(dialog.locator("[data-name-error]").nth(1)).toBeVisible();
-  expect(posts).toEqual([]);
-});
-
 // ---- Share and Add from shared
 
 test("Export cannot be saved until the current exports are known", async ({ page }) => {

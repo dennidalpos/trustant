@@ -29,8 +29,8 @@ import (
 )
 
 const (
-	// Preserve the historical public port split: TruACP replaces OpenCode on the
-	// left pane without changing ingress/proxy contracts; Vite remains on 5173.
+	// The ingress and proxy contracts name these ports: TruACP on the left pane,
+	// Vite on the right one.
 	truacpPort        = 4096
 	opsdevelPort      = 5173
 	localLoopbackHost = "127.0.0.1"
