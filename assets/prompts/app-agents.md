@@ -35,6 +35,9 @@ Pi exposes every configured server through one lazy `mcp` proxy tool. Before
 calling a server's tools for the first time, discover that server with
 `mcp({connect: "<name>"})` (or `mcp({server: "<name>"})`). Discover only the
 servers you are about to use; file edits and shell checks need no discovery.
+In a Pi call, `tool` is the full name returned by discovery
+(`<server>_<tool>`), or `server` is given beside it: a call that does not say
+which server it is for is refused.
 Codex and
 Claude receive the same host-selected servers as native MCP tools and must use
 those tools directly instead of starting server commands. Use the exact tool

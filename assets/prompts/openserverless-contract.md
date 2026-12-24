@@ -21,7 +21,7 @@ discover the actual capability surface for every server declared in
 `mcp({server: "<name>"})` per server, or use
 `mcp({connect: "<name>"})` per server. A successful `connect` proves both MCP
 proxy reachability and that server's tool discovery. Use the exact returned
-tool names and schemas. Do not guess a tool contract from memory or skip
+tool names, with their server prefix, and schemas. Do not guess a tool contract from memory or skip
 discovery because a server is lazy.
 
 ## Environment

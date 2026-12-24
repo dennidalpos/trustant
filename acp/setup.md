@@ -97,6 +97,12 @@ therefore answers Pi's `project_trust` event with `yes` (`remember: false`, so
 nothing is written to Pi's trust store) only for a folder inside the workbench
 declared by the host manifest. Any other folder stays `undecided`, follows Pi's
 normal policy and keeps blocking project MCP servers.
+Version 7 also declares one `mcp__<server>` tool per server and finds a bare tool
+name on any server. Both would skip the MCP rules of the managed extension, so
+the host writes `settings.namespaceProxyTools: false` in `.mcp.json` and the
+extension refuses `mcp__*` calls outside an approved `mcp` call and `mcp` calls
+that name no server. Repeat this check, with calls that must be refused, for a
+new adapter pin.
 
 Upstream Pi AI (1.8.0 through 1.10.0) treats any failed turn mentioning 429 as transient, and
 Pi restarts it up to `settings.retry.maxRetries` times. Ollama Cloud uses HTTP

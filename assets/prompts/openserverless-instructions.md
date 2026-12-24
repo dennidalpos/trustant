@@ -444,7 +444,9 @@ simulate routes. They are not valid Trustant/OpenServerless endpoints.
 
 `.mcp.json` is regenerated at launch with an `mcpServers` object. Pi exposes
 those servers through one lazy `mcp` proxy tool; use `mcp({})` to inspect server
-status and `mcp({ server: "postgres" })` to list one server's tools. A missing
+status and `mcp({ server: "postgres" })` to list one server's tools. Call a tool
+by the full name that the list returns, such as `postgres_list_schemas`, or add
+`server`: a call that does not say which server it is for is refused. A missing
 direct tool name or an MCP process that has not started does not mean the server
 is absent. Use the generated configuration and wrappers instead of inventing
 connection details.
