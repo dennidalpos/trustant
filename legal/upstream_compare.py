@@ -48,6 +48,8 @@ UPSTREAM = "upstream/main"
 UPSTREAM_URL = "https://github.com/trustant/trustant"
 MAX_DIFF_LINES = 120          # longer diffs get a pointer only
 LOCKFILES = ("package-lock.json", "bun.lock")
+# git's default, 50%, pairs unrelated files that only share a license header.
+RENAMES = "-M55%"
 
 # path, remote, baseline (the gitlink commit the fork vendored), commit before vendoring, note
 COMPONENTS = [
@@ -459,8 +461,35 @@ def tree_of(path, sha):
     return LOCAL_TAG.get(path, sha) + "^{tree}"
 
 
-def subjects(rev_range, path, limit=4):
-    out = git("log", "--no-merges", "--format=%h %ad %s", "--date=short", rev_range, "--", path, check=False)
+def diff_files(*args):
+    """(status letter, additions, deletions, path, old path or None) for each file of `git diff <args>`.
+    old path is set for renames and copies. -z keeps paths unquoted and both names whole."""
+    def fields(flag):
+        return iter(git("diff", RENAMES, "-z", flag, *args).split("\0")[:-1])
+
+    status = {}
+    names = fields("--name-status")
+    for st in names:
+        old = next(names) if st[0] in "RC" else None
+        status[next(names)] = (st[0], old)
+    files = []
+    counts = fields("--numstat")
+    for entry in counts:
+        a, d, f = entry.split("\t", 2)
+        if not f:  # rename or copy: the old and the new path follow
+            next(counts)
+            f = next(counts)
+        st, old = status[f]
+        files.append((st, a, d, f, old))
+    return files
+
+
+def shown(path, old):
+    return "`%s` (was `%s`)" % (path, old) if old else "`%s`" % path
+
+
+def subjects(rev_range, *paths, limit=4):
+    out = git("log", "--no-merges", "--format=%h %ad %s", "--date=short", rev_range, "--", *paths, check=False)
     lines = out.strip().splitlines()
     more = len(lines) - limit
     lines = lines[:limit]
@@ -480,51 +509,56 @@ def component_section(c, upstream_links, offline):
     else:
         out.append("- Gitlink in the original repository: none (nested inside the `acp` gitlink)")
     tree = tree_of(path, baseline)
-    status = {}
-    for line in git("diff", "--name-status", tree, "HEAD:" + path).splitlines():
-        st, f = line.split("\t", 1)
-        status[f] = {"M": "modified", "A": "added", "D": "removed"}.get(st[0], st)
-    rows = []
-    for line in git("diff", "--numstat", tree, "HEAD:" + path).splitlines():
-        a, d, f = line.split("\t", 2)
-        if path == "acp" and f.startswith("pi-acp/"):
-            continue
-        rows.append((a, d, f))
-    rows.sort(key=lambda r: r[2])
+    rows = [r for r in diff_files(tree, "HEAD:" + path) if not (path == "acp" and r[3].startswith("pi-acp/"))]
+    rows.sort(key=lambda r: r[3])
     out.append("- Files changed since the baseline: %d; every other file is identical to the baseline.\n" % len(rows))
     if not rows:
         out.append("No file differs from the baseline: the directory is identical to the original gitlink commit.\n")
         return "\n".join(out)
     out.append("| File | Status | +/- | Why |\n|---|---|---|---|")
-    for a, d, f in rows:
-        key = "%s/%s" % (path, f)
-        why = REASONS.get(key)
+    words = {"M": "modified", "A": "added", "D": "removed", "R": "renamed", "C": "copied"}
+    for st, a, d, f, old in rows:
+        keys = ["%s/%s" % (path, p) for p in (f, old) if p]
+        why = REASONS.get(keys[0])
         if not why:
-            subj = subjects(since + "..HEAD", key)
+            subj = subjects(since + "..HEAD", *keys)
             if subj:
                 why = "(auto) " + "; ".join(s.replace("|", "/") for s in subj)
             else:
                 why = "(auto) changed by the vendoring commit itself (%s): standalone-repository file dropped or replaced by the root equivalent" % note
-        out.append("| `%s` | %s | +%s/-%s | %s |" % (f, status.get(f, "?"), a, d, why))
+            # Written for the old path: it may not describe the new one.
+            if old and keys[1] in REASONS:
+                why += "; recorded for `%s`: %s" % (old, REASONS[keys[1]])
+        out.append("| %s | %s | +%s/-%s | %s |" % (shown(f, old), words.get(st, st), a, d, why))
     out.append("")
     if path == "acp":
         out.append("The `acp/` delta is too large to reproduce line by line. Per-file diff: "
                    "`git diff %s HEAD:acp -- <file>`.\n" % tree)
         return "\n".join(out)
     out.append("### Line diffs\n")
-    for a, d, f in rows:
+    for st, a, d, f, old in rows:
+        if st == "D" and os.path.basename(f).startswith(".env"):
+            # The removed lines would copy the file's credentials into the report.
+            out.append("`%s`: removed environment file, -%s lines, not reproduced.\n" % (f, d))
+            continue
         if f.endswith(LOCKFILES):
-            out.append("`%s`: lockfile, +%s/-%s lines, not reproduced.\n" % (f, a, d))
+            out.append("%s: lockfile, +%s/-%s lines, not reproduced.\n" % (shown(f, old), a, d))
             continue
         extra = ["--ignore-cr-at-eol"] if f.endswith("DEBUG.txt") else []
-        diff = git("diff", "--no-color", "-U1", *extra, tree, "HEAD:" + path, "--", f, check=False)
-        body = ["" if line == " " else line for line in diff.splitlines()[4:]]
+        files = [old, f] if old else [f]
+        diff = git("diff", "--no-color", "-U1", RENAMES, *extra, tree, "HEAD:" + path, "--", *files, check=False)
+        lines = diff.splitlines()
+        # A rename has more header lines than the four of a plain change.
+        start = next((i for i, line in enumerate(lines) if line.startswith(("@@", "Binary files"))), len(lines)) if old else 4
+        body = ["" if line == " " else line for line in lines[start:]]
         if not body:
-            out.append("#### `%s`\n\nNo textual change besides line endings or deletion.\n" % f)
+            same = "Renamed, no textual change besides line endings." if old else "No textual change besides line endings or deletion."
+            out.append("#### %s\n\n%s\n" % (shown(f, old), same))
         elif len(body) > MAX_DIFF_LINES:
-            out.append("`%s`: %d diff lines, not reproduced (`git diff %s HEAD:%s -- %s`).\n" % (f, len(body), tree, path, f))
+            out.append("%s: %d diff lines, not reproduced (`git diff %s%s HEAD:%s -- %s`).\n" % (
+                shown(f, old), len(body), RENAMES + " " if old else "", tree, path, " ".join(files)))
         else:
-            out.append("#### `%s`\n\n```diff\n%s\n```\n" % (f, "\n".join(body)))
+            out.append("#### %s\n\n```diff\n%s\n```\n" % (shown(f, old), "\n".join(body)))
     return "\n".join(out)
 
 
@@ -535,21 +569,16 @@ def root_section():
     base = git("merge-base", revision, UPSTREAM).strip()
     ahead, behind = git("rev-list", "--left-right", "--count", revision + "..." + UPSTREAM).split()
     excl = [":!" + c[0] for c in COMPONENTS if "/" not in c[0]] + reports
-    numstat = git("diff", "--numstat", base, revision, "--", ".", *excl).splitlines()
-    status = {}
-    for line in git("diff", "--name-status", base, revision, "--", ".", *excl).splitlines():
-        st, f = line.split("\t", 1)
-        status[f] = st[0]
-    up = strip_prefix(git("diff", "--name-only", base, UPSTREAM).splitlines())
+    files = diff_files(base, revision, "--", ".", *excl)
+    up = strip_prefix(git("diff", "-z", "--name-only", base, UPSTREAM).split("\0"))
     out = ["## Root repository against `%s`\n" % UPSTREAM,
            "- Merge base `%s`; the fork has %s commits upstream lacks, upstream has %s the fork lacks." % (short(base), ahead, behind),
            "- Files also changed upstream since the merge base are marked **conflict risk**.\n",
            "| File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |\n|---|---|---|---|---|"]
-    for line in sorted(numstat, key=lambda row: row.split("\t", 2)[2]):
-        a, d, f = line.split("\t", 2)
-        subj = subjects(base + ".." + revision, f, 2)
-        out.append("| `%s` | %s | +%s/-%s | %s | %s |" % (f, status.get(f, "?"), a, d, "**yes**" if f in up else "",
-                                                       "<br>".join(s.replace("|", "/") for s in subj)))
+    for st, a, d, f, old in sorted(files, key=lambda row: row[3]):
+        subj = subjects(base + ".." + revision, *[p for p in (f, old) if p], limit=2)
+        out.append("| %s | %s | +%s/-%s | %s | %s |" % (shown(f, old), st, a, d, "**yes**" if f in up or old in up else "",
+                                                     "<br>".join(s.replace("|", "/") for s in subj)))
     out.append("")
     return "\n".join(out)
 

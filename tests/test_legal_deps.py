@@ -105,6 +105,14 @@ class UpstreamCompareCheckTests(unittest.TestCase):
                     patch.object(compare.sys, "argv", ["upstream_compare.py", "--check"]):
                 compare.main()
 
+    def test_renames_keep_both_names(self):
+        output = {"--name-status": "M\0a.txt\0R095\0old name\0src/new\u00e8\0",
+                  "--numstat": "1\t2\ta.txt\0-\t-\t\0old name\0src/new\u00e8\0"}
+        with patch.object(compare, "git", side_effect=lambda *args: output[args[3]]):
+            files = compare.diff_files("base", "HEAD")
+        self.assertEqual(files, [("M", "1", "2", "a.txt", None),
+                                 ("R", "-", "-", "src/new\u00e8", "old name")])
+
     def test_distance_cells_do_not_make_the_report_stale(self):
         offline = self.report(None, True)
         self.assertIn("n/a (offline)", offline)
