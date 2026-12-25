@@ -126,3 +126,7 @@ b9d0e0ebc20da703 upstream local-development MinIO default in a file the original
 5e75887eb28c0a94 made-up login for the fake PostgreSQL server of the test, on 127.0.0.1
 4ab63354dd2fdb16 made-up login in the settings a test writes
 51f0de25ce3ca6d4 example key of the AWS documentation (EXAMPLE suffix), for the published signature test
+
+# Reviewed on 2026-12-25 (the same tests, moved to internal/databrowse)
+eb9a7dacc691e030 made-up login for the fake PostgreSQL server of the test, on 127.0.0.1
+ae9c3f15b4547998 example key of the AWS documentation (EXAMPLE suffix), for the published signature test
