@@ -740,7 +740,11 @@ function addQueryPairRow(key, value) {
 
 // Submit on Enter key in route input
 document.getElementById('routeInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') confirmRoute();
+    if (e.key !== 'Enter') return;
+    // Closing gives the focus back to the Route button, which the same key
+    // press would then activate, opening the dialog again.
+    e.preventDefault();
+    confirmRoute();
 });
 
 // Close modal on escape key
@@ -1730,7 +1734,7 @@ function escapeStatusHTML(value) {
 // The status page Redeploy and Clean write into the preview frame. It
 // loads the UI stylesheets (srcdoc resolves relative URLs against this
 // page), so it uses the same colour tokens and buttons as the rest of the
-// UI. While a run streams, #spinner and #msg are updated in place.
+// UI. While a run streams, #msg is updated in place.
 // tone: 'busy' (spinner), 'ok' or 'error'. actionHTML is trusted markup
 // built by the caller; every other value is escaped here.
 function statusPage({ tone = 'busy', title = '', note = '', output = '', actionHTML = '' }) {
@@ -1751,7 +1755,7 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;mar
 .status-note{color:var(--nu-muted);margin:0 0 12px}
 .status-output{text-align:left;padding:12px;overflow:auto;font-size:.85rem;max-height:300px;margin:0 0 16px;white-space:pre-wrap}
 </style></head><body><div class="status-box">
-${tone === 'busy' ? '<div id="spinner" class="status-spinner" aria-hidden="true"></div>' : ''}
+${tone === 'busy' ? '<div class="status-spinner" aria-hidden="true"></div>' : ''}
 <p id="msg" class="${titleClass}" role="status">${escapeStatusHTML(title)}</p>
 ${output ? `<pre class="nu-code nu-output status-output">${escapeStatusHTML(output)}</pre>` : ''}
 ${note ? `<p class="status-note">${escapeStatusHTML(note)}</p>` : ''}
@@ -1773,13 +1777,9 @@ async function redeploy() {
     // would spin forever. A refusal must be shown, never left silent.
     const showError = (message) => {
         setBusy(false);
-        try {
-            const doc = rf.contentDocument;
-            doc.getElementById('spinner').style.display = 'none';
-            const msg = doc.getElementById('msg');
-            msg.textContent = message;
-            msg.className = 'status-title status-error';
-        } catch(ex) {}
+        // A new page, not a change to the current one: an answer that comes
+        // before that page has loaded would be lost, and it would keep spinning.
+        rf.srcdoc = statusPage({ tone: 'error', title: message });
     };
 
     const showDone = (data) => {

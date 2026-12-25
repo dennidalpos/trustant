@@ -415,7 +415,7 @@ When clicked, show a single combined popup titled "Route & Query" that lets the 
 - A list of **Query Parameters** as key/value pairs, pre-populated from the current QUERY cookie. The user can add new pairs (an "Add parameter" button) and remove existing ones (a × button on each row).
 - Buttons "OK" and "Cancel".
 
-If the user confirms (OK):
+If the user confirms (OK, or Enter in the Route field), close the popup and:
 - Set the cookie `ROUTE` to the new route value.
 - Set the cookie `QUERY` as the URL-encoded query string of the key/value pairs (skip rows whose key is empty).
 - Update the toolbar button label to show the new route.
@@ -560,7 +560,7 @@ When triggered:
 - On `event: error`, stop the spinner and show the error in red, keeping its line
   breaks. When it names functions OpenServerless refused, the dev server runs
   again and Reload brings the preview back
-- On a non-success HTTP status, show "Redeploy refused (HTTP <status>)" with the response text; if the stream ends without `done` or `error`, show "Redeploy ended without a result". The status page never keeps spinning after the request has ended, and both buttons are restored in every case
+- On a non-success HTTP status, show "Redeploy refused (HTTP <status>)" with the response text; if the stream ends without `done` or `error`, show "Redeploy ended without a result". An error replaces the status page instead of changing it, so an answer that comes before the page has loaded is not lost. The status page never keeps spinning after the request has ended, and both buttons are restored in every case
 
 # Clean
 

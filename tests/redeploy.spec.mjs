@@ -45,9 +45,6 @@ async function openApp(page, redeploy) {
     }
     if (url.pathname === "/api/redeploy") {
       seen.push(route.request().headers());
-      // Like a real server, answer once the status page is up: the page writes
-      // an error into it, and one that arrives earlier is lost.
-      await page.frameLocator("#rightFrame").locator("#msg").waitFor();
       return redeploy(route, route.request().headers());
     }
     // A configured provider keeps app.html from sending the user to index.html.
@@ -103,6 +100,20 @@ test("a refused redeploy is reported instead of spinning forever", async ({ page
   await expect(frame.getByText("Redeploy refused (HTTP 403)")).toBeVisible();
   await expect(frame.getByText("invalid CSRF token")).toBeVisible();
   await expect(page.locator("#utilsBtn")).toBeEnabled();
+});
+
+test("a refusal that comes before the status page has loaded is not lost", async ({ page }) => {
+  await openApp(page, (route) => route.abort());
+  // Answered inside the page, with no network: always ahead of the frame.
+  await page.evaluate(() => {
+    const realFetch = window.fetch;
+    window.fetch = (input, init) => String(input).startsWith("/api/redeploy")
+      ? Promise.resolve(new Response("busy", { status: 409 }))
+      : realFetch(input, init);
+  });
+  const frame = await startRedeploy(page);
+  await expect(frame.getByText("Redeploy refused (HTTP 409): busy")).toBeVisible();
+  await expect(frame.locator(".status-spinner")).toHaveCount(0);
 });
 
 test("a stream that ends without a result is reported", async ({ page }) => {

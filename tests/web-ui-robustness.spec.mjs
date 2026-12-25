@@ -716,6 +716,17 @@ test("query values with quotes survive the Route & Query dialog", async ({ page 
   await expect(page.locator(".query-value")).toHaveValue('{"a":1}');
 });
 
+test("Enter in the Route field applies the route and closes the dialog", async ({ page }) => {
+  await open(page, "/app.html", () => null);
+  await page.locator('button[onclick="showRouteModal()"]').click();
+  await page.locator("#routeInput").fill("/users");
+  await page.locator("#routeInput").press("Enter");
+  await expect(page.locator("#routeLabel")).toHaveText("/users");
+  // The dialog must not come back when the focus returns to the Route button.
+  await page.waitForTimeout(200);
+  await expect(page.locator("#routeModal")).toBeHidden();
+});
+
 test("only the status page of the preview can ask for a redeploy", async ({ page }) => {
   let redeploys = 0;
   await open(page, "/app.html", (url) => {
