@@ -335,6 +335,14 @@ session. Load/resume reads the same sidecar. Fork copies it to the new
 session so subsequent changes diverge independently. Starting a new session
 does not inherit notebook state.
 
+The text and the thoughts of one assistant output are each kept up to 2,000,000
+characters; a longer one is cut and ends with `[Cut here: too long to be saved.]`
+instead of failing the save. The other fields keep their bounds and are refused
+beyond them. The server writes the sidecar to a temporary file beside it and
+renames it over the previous one, so an interrupted or failed write leaves the
+previous sidecar intact. Deleting a session also removes a leftover temporary
+file. The whole save request is limited to 32 MiB.
+
 ACP tool titles and statuses are adapter-owned display metadata. The browser
 and persistence boundary normalize missing, empty, structured, or oversized
 values to bounded strings (`(tool)` and `unknown` fallbacks) instead of

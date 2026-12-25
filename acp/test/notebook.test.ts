@@ -435,3 +435,52 @@ describe("shouldContinueRunAll", () => {
 		expect(shouldContinueRunAll("ok", false)).toBe(false);
 	});
 });
+
+describe("notebook output bound", () => {
+	function saved(text: unknown, prompt = "p") {
+		return normalizeNotebookSessionState({
+			version: 1,
+			source: { repository: "o/r", ref: "main" },
+			notebookName: "Flow",
+			path: "flow.md",
+			fileSha: "",
+			readmeSha: "",
+			nodes: [
+				{
+					id: "node",
+					kind: "notebook",
+					prompt,
+					outputs: [{ kind: "assistant", id: "o", text, thoughts: text }],
+				},
+			],
+		});
+	}
+	function output(state: ReturnType<typeof saved>) {
+		return state.nodes[0].outputs[0] as { text: string; thoughts: string };
+	}
+
+	it("keeps a long output whole", () => {
+		const long = "a".repeat(200_001);
+		expect(output(saved(long))).toMatchObject({ text: long, thoughts: long });
+	});
+
+	it("cuts past the bound once, with a mark and whole characters", () => {
+		// Both offsets, so one of them puts a surrogate pair across the cut.
+		for (const lead of ["", "a"]) {
+			const state = saved(lead + "\u{1F600}".repeat(1_100_000));
+			const { text, thoughts } = output(state);
+			expect(text).toBe(thoughts);
+			expect(text.length).toBeLessThanOrEqual(2_000_000);
+			expect(text.endsWith("[Cut here: too long to be saved.]")).toBe(true);
+			expect(text).not.toMatch(/\p{Surrogate}/u);
+			expect(normalizeNotebookSessionState(state)).toEqual(state);
+		}
+	});
+
+	it("still refuses an oversized prompt and a non-string output", () => {
+		expect(() => saved("", "a".repeat(200_001))).toThrow(
+			"invalid notebook prompt",
+		);
+		expect(() => saved(1)).toThrow("invalid notebook output text");
+	});
+});

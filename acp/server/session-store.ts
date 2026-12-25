@@ -28,8 +28,15 @@
  * Date on read, matching the plugin's on-disk format (version: 1).
  */
 import { randomUUID } from "crypto";
-import { readFile, writeFile, mkdir, rename, rm } from "fs/promises";
-import { join, isAbsolute, resolve } from "path";
+import {
+	readFile,
+	writeFile,
+	mkdir,
+	readdir,
+	rename,
+	rm,
+} from "fs/promises";
+import { basename, join, isAbsolute, resolve } from "path";
 import type { ChatMessage, MessageContent } from "../src/types/chat";
 import type { SavedSessionInfo } from "../src/types/session";
 import type { NotebookSessionState } from "../src/types/notebook";
@@ -49,6 +56,19 @@ interface SessionMessagesFile {
 		timestamp: string;
 	}>;
 	savedAt: string;
+}
+
+/** Replace a file in one step, so a kill or a full disk cannot truncate it. */
+async function writeAtomic(path: string, data: string): Promise<void> {
+	// A name of its own, so another process writing the file cannot mix its own in.
+	const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
+	try {
+		await writeFile(temporary, data);
+		await rename(temporary, path);
+	} catch (error) {
+		await rm(temporary, { force: true });
+		throw error;
+	}
 }
 
 export class SessionStore {
@@ -96,16 +116,7 @@ export class SessionStore {
 
 	private async writeIndex(sessions: SavedSessionInfo[]): Promise<void> {
 		await mkdir(this.dataDir, { recursive: true });
-		// Replace the file in one step, so a kill or a full disk cannot truncate it.
-		// A name of its own, so another process writing the index cannot mix its file in.
-		const temporary = `${this.indexPath}.${process.pid}.${randomUUID()}.tmp`;
-		try {
-			await writeFile(temporary, JSON.stringify(sessions, null, 2));
-			await rename(temporary, this.indexPath);
-		} catch (error) {
-			await rm(temporary, { force: true });
-			throw error;
-		}
+		await writeAtomic(this.indexPath, JSON.stringify(sessions, null, 2));
 	}
 
 	/** Run a read-modify-write of the index under the lock. */
@@ -238,7 +249,7 @@ export class SessionStore {
 			this.notebookWriteLocks.get(sessionId) ?? Promise.resolve();
 		const write = previous.catch(() => {}).then(async () => {
 			await mkdir(this.notebooksDir, { recursive: true });
-			await writeFile(
+			await writeAtomic(
 				this.notebookFilePath(sessionId),
 				JSON.stringify(normalized, null, 2),
 			);
@@ -277,6 +288,22 @@ export class SessionStore {
 	}
 
 	async deleteNotebookState(sessionId: string): Promise<void> {
-		await rm(this.notebookFilePath(sessionId), { force: true });
+		// A save still running would otherwise put the sidecar back.
+		await this.notebookWriteLocks.get(sessionId)?.catch(() => {});
+		const path = this.notebookFilePath(sessionId);
+		await rm(path, { force: true });
+		// A kill during a save leaves a temporary copy of the session behind.
+		const names = await readdir(this.notebooksDir).catch(
+			(error: NodeJS.ErrnoException) => {
+				if (error.code === "ENOENT") return [];
+				throw error;
+			},
+		);
+		const prefix = `${basename(path)}.`;
+		for (const name of names) {
+			if (name.startsWith(prefix) && name.endsWith(".tmp")) {
+				await rm(join(this.notebooksDir, name), { force: true });
+			}
+		}
 	}
 }

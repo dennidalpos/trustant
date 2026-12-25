@@ -197,6 +197,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- TruACP templates: a step with a very long answer no longer makes every later
+  save of the session fail, which lost the work on resume. An answer over
+  2,000,000 characters is saved cut, with a note at its end. A crash or a full
+  disk during a save no longer damages the earlier one.
 - Git Pull no longer says the remote history diverged when the app only has
   commits the remote lacks: it says there is nothing to pull, with their number.
 - The Deploy offered after a Git Pull no longer leaves a changed lock file

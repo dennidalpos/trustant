@@ -450,6 +450,14 @@ export function notebookPromptsForSave(nodes: NotebookNode[]): string[] {
 		.map((node) => node.prompt);
 }
 
+/**
+ * A long step must not make every later save fail, so output text is cut, not
+ * refused. At 6 bytes per escaped character, the text plus the thoughts of one
+ * output stay under the server's 32 MiB request limit.
+ */
+const OUTPUT_TEXT_MAX = 2_000_000;
+const OUTPUT_CUT_MARK = "\n\n[Cut here: too long to be saved.]";
+
 function record(value: unknown): Record<string, unknown> {
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
 		throw new Error("Bad request: invalid notebook session state");
@@ -462,6 +470,16 @@ function text(value: unknown, field: string, max = 200_000): string {
 		throw new Error(`Bad request: invalid notebook ${field}`);
 	}
 	return value;
+}
+
+/** The mark counts within the bound, so a cut text is never cut again. */
+function outputText(value: unknown, field: string): string {
+	const full = text(value, field, Infinity);
+	if (full.length <= OUTPUT_TEXT_MAX) return full;
+	let end = OUTPUT_TEXT_MAX - OUTPUT_CUT_MARK.length;
+	// Do not leave the first half of a surrogate pair behind.
+	if (/[\uD800-\uDBFF]/.test(full.charAt(end - 1))) end--;
+	return full.slice(0, end) + OUTPUT_CUT_MARK;
 }
 
 /**
@@ -485,8 +503,8 @@ function normalizeOutput(value: unknown): NotebookOutput {
 		return {
 			kind,
 			id: text(output.id, "output id", 200),
-			text: text(output.text, "output text"),
-			thoughts: text(output.thoughts, "output thoughts"),
+			text: outputText(output.text, "output text"),
+			thoughts: outputText(output.thoughts, "output thoughts"),
 		};
 	}
 	if (kind === "tool") {
