@@ -3259,7 +3259,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 838 commits upstream lacks, upstream has 276 the fork lacks.
+- Merge base `b901510`; the fork has 840 commits upstream lacks, upstream has 276 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3376,9 +3376,9 @@ No textual change besides line endings or deletion.
 | `dockerfile_test.go` | M | +35/-1 | **yes** | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>570fc805 2026-12-04 Fix masked failures in scripts, image builds and CI |
 | `docs/README.md` | A | +40/-0 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 9 more |
 | `docs/ci-environments.md` | A | +49/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>68aa9f13 2026-12-23 Docs: the macOS Scripts job of the Environments workflow passed<br>... and 25 more |
-| `docs/development-setup.md` | A | +154/-0 |  | 744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>... and 4 more |
+| `docs/development-setup.md` | A | +156/-0 |  | 671c2b9a 2026-12-25 Docs: where the frame addresses come from, tests of the preview, check.ps1 and Git Bash<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 5 more |
 | `docs/how-it-works.md` | A | +142/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>bba7f87f 2026-12-21 Docs: work on Trustant apps from an external AI agent<br>... and 5 more |
-| `docs/maintaining.md` | A | +114/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>850a18c2 2026-12-24 Docs: MCP calls of the assistant name their server<br>... and 9 more |
+| `docs/maintaining.md` | A | +116/-0 |  | 671c2b9a 2026-12-25 Docs: where the frame addresses come from, tests of the preview, check.ps1 and Git Bash<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 10 more |
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +78/-0 |  | 843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>2a863657 2026-11-27 Document AI provider setup and production publishing |
@@ -3607,11 +3607,11 @@ No textual change besides line endings or deletion.
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +49/-445 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>... and 13 more |
 | `spec/9-util.md` | D | +0/-15 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
-| `spec/README.md` | A | +75/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 16 more |
+| `spec/README.md` | A | +75/-0 |  | 671c2b9a 2026-12-25 Docs: where the frame addresses come from, tests of the preview, check.ps1 and Git Bash<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 17 more |
 | `spec/action-deploy-guard-flow.svg` | D | +0/-52 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/application-test-completion-gate.md` | M | +58/-154 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
 | `spec/application-test-completion-gate.svg` | D | +0/-63 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
-| `spec/authentication.md` | M | +298/-7 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 22 more |
+| `spec/authentication.md` | M | +302/-7 |  | 671c2b9a 2026-12-25 Docs: where the frame addresses come from, tests of the preview, check.ps1 and Git Bash<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 23 more |
 | `spec/backlog.md` | M | +2/-32 |  | 9da677c0 2026-11-29 Refer to the assistant instead of Trustant Code in the backlog<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/build.md` | M | +163/-85 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>... and 17 more |
 | `spec/credit_check.md` | M | +3/-3 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
