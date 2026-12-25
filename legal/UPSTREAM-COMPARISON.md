@@ -3259,7 +3259,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 836 commits upstream lacks, upstream has 276 the fork lacks.
+- Merge base `b901510`; the fork has 838 commits upstream lacks, upstream has 276 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3297,7 +3297,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +764/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>0c395102 2026-12-24 MCP: the assistant cannot skip the MCP rules with another tool name<br>... and 109 more |
+| `CHANGELOG.md` | A | +768/-0 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 110 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3599,7 +3599,7 @@ No textual change besides line endings or deletion.
 | `spec/22-mcpserver.md` | A | +360/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>... and 10 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 2 more |
 | `spec/2a-config.md` | M | +342/-86 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 31 more |
-| `spec/3-app.md` | M | +122/-37 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 16 more |
+| `spec/3-app.md` | M | +123/-38 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 17 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +237/-155 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 37 more |
 | `spec/5-git.md` | M | +70/-14 |  | 4b370116 2026-12-24 Docs: known limits of Git Pull and of the .env.shared commit<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 7 more |
@@ -3688,13 +3688,13 @@ No textual change besides line endings or deletion.
 | `tests/ollama-instances.test.mjs` | A | +280/-0 |  | 1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 4 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `tests/private-default-model.spec.mjs` | A | +135/-0 |  | e6da59c6 2026-12-06 Test the Add Model dialog error and the page notice over a dialog in a browser (#235)<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 1 more |
-| `tests/redeploy.spec.mjs` | A | +165/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 2 more |
+| `tests/redeploy.spec.mjs` | A | +176/-0 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 3 more |
 | `tests/tailwind-css.test.mjs` | A | +27/-0 |  | caa78d25 2026-12-23 Tests: the stylesheet test removes its temporary folder<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `tests/tutorial-spotlight.test.mjs` | M | +5/-3 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
 | `tests/web-modules.test.mjs` | A | +407/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 9 more |
-| `tests/web-ui-robustness.spec.mjs` | A | +836/-0 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 7 more |
+| `tests/web-ui-robustness.spec.mjs` | A | +847/-0 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 8 more |
 | `tools/lint.mjs` | A | +104/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `truacp_runtime_test.go` | M | +19/-7 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 3 more |
 | `trustant_pi_runtime_test.go` | M | +3/-1 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/ |
@@ -3711,7 +3711,7 @@ No textual change besides line endings or deletion.
 | `web/debug.html` | M | +10/-2 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/favicon.ico` | M | +-/-- | **yes** | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos |
 | `web/index.html` | M | +39/-726 | **yes** | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 14 more |
-| `web/js/app-page.js` | A | +2008/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js |
+| `web/js/app-page.js` | A | +2008/-0 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 1 more |
 | `web/js/applist-page.js` | A | +2863/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 1 more |
 | `web/js/bind.js` | M | +253/-39 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 7 more |
 | `web/js/configure-page.js` | A | +1573/-0 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js |
