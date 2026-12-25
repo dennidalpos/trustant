@@ -197,6 +197,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Git Pull no longer says the remote history diverged when the app only has
+  commits the remote lacks: it says there is nothing to pull, with their number.
+- The Deploy offered after a Git Pull no longer leaves a changed lock file
+  behind, which made the next pull refuse "unsaved changes" that nobody made.
+  A lock file you had changed, or whose `package.json` differs, is left alone.
 - Share: `.env.shared` is committed also when the app's `.gitignore` has
   `.env.*`, as the starters' does. Before, the Export looked saved but the file
   stayed out of Git and was lost when the checkout was recreated. If the commit

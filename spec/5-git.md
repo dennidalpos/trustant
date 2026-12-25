@@ -178,25 +178,20 @@ workspace repository's symbolic default branch instead of assuming `main`:
    present, choosing managed HTTPS when authenticated and SSH otherwise, then
    run `git fetch <remote> <default-branch>`;
 8. if `refs/heads/<default-branch>` already equals `FETCH_HEAD`, report that the app is
-   already up to date;
+   already up to date. If `FETCH_HEAD` is instead an ancestor of it, the app is
+   only ahead: change no ref of the bare repository, skip steps 9 and 10 and
+   answer 200 with `updated: false` and a message counting the local commits, as
+   in "nothing to pull, 1 local commit not on the remote";
 9. otherwise fail unless `refs/heads/<default-branch>` is an ancestor of
    `FETCH_HEAD`;
 10. update `refs/heads/<default-branch>` to `FETCH_HEAD`;
 11. if the workbench checkout exists, fetch from its local `origin` and run
    `git merge --ff-only origin/<default-branch>`;
 12. If the workbench moved to a new commit, return
-    `workbench_updated: true`. Git Pull MUST NOT run `ops ide clean` or
-    `ops ide deploy`; deployment is a separate, explicit user choice.
-
-Known limits, seen in a live trial on 2026-12-24 and not fixed:
-
-- An app with local commits its remote lacks, and nothing to receive, is refused
-  with 409 "remote history diverged", although it is only ahead. This includes a
-  new app whose starter got the commit "Bind the Vite preview to loopback" at
-  creation ([starter_vite.go](../starter_vite.go)), until it reaches the remote.
-- The deploy offered after a pull runs `bun install`, which can rewrite a tracked
-  `bun.lockb`. The next pull then stops at step 3 on a change the user did not
-  make; Commit or Revert clears it.
+    `workbench_updated: true`, also when the app is only ahead and the workbench
+    was behind the bare repository; the message then says both. Git Pull MUST NOT
+    run `ops ide clean` or `ops ide deploy`; deployment is a separate, explicit
+    user choice.
 
 ## Optional deployment after Git Pull
 
@@ -206,6 +201,17 @@ and requires an existing workbench. Under the lifecycle lock it makes the global
 `ops ide clean` followed by `ops ide deploy` in that workbench and returns their
 output. Refused functions are an error that names them, as for Commit. The app open in Edit is logged back in when it is a different one, and its
 watcher restarts ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).
+
+The deploy runs `bun install`, which can rewrite a tracked `bun.lock`,
+`bun.lockb` or `package-lock.json` and so block the next pull. It installs in the
+app root and in the actions (`packages/<package>/<action>`), so those lock files
+are considered. Before the deploy the endpoint records the tracked ones whose
+index and working tree equal `HEAD`; after it, also when it failed, it restores
+from `HEAD` the recorded ones that changed, unless the `package.json` beside them
+differs from `HEAD`. It does this before restarting the watcher. Any other file,
+and a lock file that was modified, staged, untracked or ignored before, is left
+as it is. A lock file that cannot be restored is logged and named in a warning
+added to the answer.
 
 The applications UI offers this endpoint only after a successful pull with
 `workbench_updated: true`. Declining the prompt performs no `ops` command;

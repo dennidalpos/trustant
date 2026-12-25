@@ -294,6 +294,204 @@ func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
 	}
 }
 
+// testAheadApp clones an app and saves commits local commits in its repository,
+// which the remote never gets.
+func testAheadApp(t *testing.T, app string, commits int) (remote, bare, workbenchPath string) {
+	t.Helper()
+	workspace, workbench := testSetWorkspaceDirs(t)
+	remote = testRemoteRepo(t)
+	bare = testCloneBareWorkspace(t, remote, workspace, app)
+	workbenchPath = filepath.Join(workbench, app)
+	testGit(t, "", "clone", bare, workbenchPath)
+	testGit(t, workbenchPath, "config", "user.email", "test@example.com")
+	testGit(t, workbenchPath, "config", "user.name", "Test User")
+	for i := 0; i < commits; i++ {
+		testCommitFile(t, workbenchPath, "local.txt", strings.Repeat("local\n", i+1), "local")
+	}
+	testGit(t, workbenchPath, "push", "origin", "main")
+	return remote, bare, workbenchPath
+}
+
+func TestGitPullOnlyAheadChangesNothing(t *testing.T) {
+	for commits, message := range map[int]string{
+		1: "nothing to pull, 1 local commit not on the remote",
+		2: "nothing to pull, 2 local commits not on the remote",
+	} {
+		_, bare, workbenchPath := testAheadApp(t, "aheadapp", commits)
+		head := testGit(t, workbenchPath, "rev-parse", "HEAD")
+
+		rec, payload := testGitPullRequest(t, "aheadapp")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %#v", rec.Code, payload)
+		}
+		if payload["message"] != message || payload["updated"] != false || payload["workbench_updated"] != false {
+			t.Fatalf("unexpected answer: %#v", payload)
+		}
+		if got := testGit(t, bare, "rev-parse", "refs/heads/main"); got != head {
+			t.Fatalf("workspace main = %s, want %s", got, head)
+		}
+		if got := testGit(t, workbenchPath, "rev-parse", "HEAD"); got != head {
+			t.Fatalf("workbench HEAD = %s, want %s", got, head)
+		}
+	}
+}
+
+func TestGitPullOnlyAheadUpdatesWorkbench(t *testing.T) {
+	_, bare, workbenchPath := testAheadApp(t, "aheadbehind", 1)
+	head := testGit(t, workbenchPath, "rev-parse", "HEAD")
+	testGit(t, workbenchPath, "reset", "--hard", "HEAD~1")
+
+	rec, payload := testGitPullRequest(t, "aheadbehind")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %#v", rec.Code, payload)
+	}
+	want := "workbench updated from the local repository; nothing to pull, 1 local commit not on the remote"
+	if payload["message"] != want || payload["updated"] != false || payload["workbench_updated"] != true {
+		t.Fatalf("unexpected answer: %#v", payload)
+	}
+	for _, dir := range []string{bare, workbenchPath} {
+		if got := testGit(t, dir, "rev-parse", "HEAD"); got != head {
+			t.Fatalf("HEAD of %s = %s, want %s", dir, got, head)
+		}
+	}
+}
+
+func TestGitPullRejectsDivergedHistory(t *testing.T) {
+	remote, bare, workbenchPath := testAheadApp(t, "diverged", 1)
+	head := testGit(t, workbenchPath, "rev-parse", "HEAD")
+	testCommitFile(t, remote, "README.md", "remote update\n", "remote update")
+
+	rec, payload := testGitPullRequest(t, "diverged")
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d: %#v", rec.Code, payload)
+	}
+	if payload["error"] != "remote history diverged from the local workspace; pull requires fast-forward" {
+		t.Fatalf("unexpected error: %#v", payload)
+	}
+	if got := testGit(t, bare, "rev-parse", "refs/heads/main"); got != head {
+		t.Fatalf("workspace main = %s, want %s", got, head)
+	}
+}
+
+// testDeployApp is an app open for development whose `ops ide deploy` runs the
+// shell commands in deploy, with the given files committed.
+func testDeployApp(t *testing.T, app, deploy string, files ...string) (remote, workbenchPath string) {
+	t.Helper()
+	isolateSharedWorkspace(t)
+	setDevelopmentSession(t, app)
+	remote = testRemoteRepo(t)
+	for _, file := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(remote, file)), 0755); err != nil {
+			t.Fatal(err)
+		}
+		testCommitFile(t, remote, file, "committed\n", file)
+	}
+	bare := testCloneBareWorkspace(t, remote, settings.WorkspaceDir, app)
+	workbenchPath = filepath.Join(settings.WorkbenchDir, app)
+	testGit(t, "", "clone", bare, workbenchPath)
+
+	binDir := t.TempDir()
+	script := "#!/bin/sh\nif [ \"$*\" = \"ide deploy\" ]; then\n" + deploy + "\nfi\n"
+	if err := os.WriteFile(filepath.Join(binDir, "ops"), []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return remote, workbenchPath
+}
+
+func testAppend(t *testing.T, path, text string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(data, text...), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func testContent(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestGitDeployRestoresRewrittenLockfiles(t *testing.T) {
+	remote, workbenchPath := testDeployApp(t, "lockapp",
+		"echo deployed >> bun.lockb\necho deployed >> packages/p/a/bun.lock",
+		"package.json", "bun.lockb", "packages/p/a/package.json", "packages/p/a/bun.lock")
+
+	rec, payload := testGitDeployRequest(t, "lockapp")
+	if rec.Code != http.StatusOK || payload["message"] != "deployment completed" {
+		t.Fatalf("unexpected answer %d: %#v", rec.Code, payload)
+	}
+	if status := testGit(t, workbenchPath, "status", "--porcelain"); status != "" {
+		t.Fatalf("the deploy left the workbench dirty: %q", status)
+	}
+	testCommitFile(t, remote, "README.md", "remote update\n", "remote update")
+	rec, payload = testGitPullRequest(t, "lockapp")
+	if rec.Code != http.StatusOK || payload["workbench_updated"] != true {
+		t.Fatalf("pull after deploy %d: %#v", rec.Code, payload)
+	}
+}
+
+func TestGitDeployKeepsUserLockfileChanges(t *testing.T) {
+	// modified, staged, untracked and ignored lock files, and one whose
+	// package.json changed: each keeps what the user and the deploy wrote.
+	lockfiles := []string{"bun.lockb", "bun.lock", "package-lock.json", "packages/p/a/bun.lock", "packages/p/b/bun.lock"}
+	_, workbenchPath := testDeployApp(t, "userlock",
+		"for f in "+strings.Join(lockfiles, " ")+"; do echo deployed >> $f; done",
+		"bun.lockb", "bun.lock", "packages/p/a/package.json", "packages/p/a/bun.lock", "packages/p/b/package.json")
+	testAppend(t, filepath.Join(workbenchPath, "bun.lockb"), "user\n")
+	testAppend(t, filepath.Join(workbenchPath, "bun.lock"), "user\n")
+	testGit(t, workbenchPath, "add", "bun.lock")
+	testAppend(t, filepath.Join(workbenchPath, "package-lock.json"), "user\n")
+	testAppend(t, filepath.Join(workbenchPath, "packages/p/a/package.json"), "user\n")
+	testAppend(t, filepath.Join(workbenchPath, ".git/info/exclude"), "/packages/p/b/bun.lock\n")
+	testAppend(t, filepath.Join(workbenchPath, "packages/p/b/bun.lock"), "user\n")
+
+	rec, payload := testGitDeployRequest(t, "userlock")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %#v", rec.Code, payload)
+	}
+	for file, want := range map[string]string{
+		"bun.lockb":             "committed\nuser\ndeployed\n",
+		"bun.lock":              "committed\nuser\ndeployed\n",
+		"package-lock.json":     "user\ndeployed\n",
+		"packages/p/a/bun.lock": "committed\ndeployed\n",
+		"packages/p/b/bun.lock": "user\ndeployed\n",
+	} {
+		if got := testContent(t, filepath.Join(workbenchPath, file)); got != want {
+			t.Errorf("%s = %q, want %q", file, got, want)
+		}
+	}
+}
+
+func TestGitDeployRestoresLockfileAfterFailure(t *testing.T) {
+	_, workbenchPath := testDeployApp(t, "faillock", "echo deployed >> bun.lockb\nexit 1", "bun.lockb")
+
+	rec, payload := testGitDeployRequest(t, "faillock")
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d: %#v", rec.Code, payload)
+	}
+	if status := testGit(t, workbenchPath, "status", "--porcelain"); status != "" {
+		t.Fatalf("the failed deploy left the workbench dirty: %q", status)
+	}
+}
+
+func TestGitDeployReportsLockfileNotRestored(t *testing.T) {
+	testDeployApp(t, "stucklock", "echo deployed >> bun.lockb\ntouch .git/index.lock", "bun.lockb")
+
+	rec, payload := testGitDeployRequest(t, "stucklock")
+	message, _ := payload["message"].(string)
+	if rec.Code != http.StatusOK || !strings.Contains(message, "bun.lockb, which could not be restored") {
+		t.Fatalf("unexpected answer %d: %#v", rec.Code, payload)
+	}
+}
+
 func TestGitPullUIOffersOptionalDeploy(t *testing.T) {
 	page := readWebPage(t, "web/applist.html")
 	for _, expected := range []string{

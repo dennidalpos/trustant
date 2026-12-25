@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -536,6 +537,79 @@ func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
 	return nil
 }
 
+// gitDeployLockfiles are the lock files `bun install` may rewrite during a
+// deploy: the app's own and those of the actions, the only places it installs.
+func gitDeployLockfiles() []string {
+	var specs []string
+	for _, name := range []string{"bun.lock", "bun.lockb", "package-lock.json"} {
+		specs = append(specs, ":(glob)"+name, ":(glob)packages/*/*/"+name)
+	}
+	return specs
+}
+
+// gitPathUnchanged reports whether index and working tree hold path as HEAD does.
+// A path neither of them has is unchanged too.
+func gitPathUnchanged(dir, file string) (bool, error) {
+	status, err := gitOutputRaw(dir, "status", "--porcelain", "--untracked-files=all", "--", ":(literal)"+file)
+	return err == nil && status == "", err
+}
+
+// cleanTrackedLockfiles lists, before a deploy, the lock files it may restore
+// afterwards: a change already there belongs to the user.
+func cleanTrackedLockfiles(workbenchPath string) []string {
+	args := append([]string{"ls-files", "-z", "--"}, gitDeployLockfiles()...)
+	tracked, err := gitOutputRaw(workbenchPath, args...)
+	if err != nil {
+		log.Printf("git deploy: cannot list the lock files of %s: %s", workbenchPath, err)
+		return nil
+	}
+	var clean []string
+	for _, file := range strings.Split(tracked, "\x00") {
+		if file == "" {
+			continue
+		}
+		if unchanged, _ := gitPathUnchanged(workbenchPath, file); unchanged {
+			clean = append(clean, file)
+		}
+	}
+	return clean
+}
+
+// restoreDeployedLockfiles undoes what the deploy wrote in lockfiles, which would
+// otherwise make the next pull refuse changes the user did not make. A changed
+// package.json keeps its lock file. It returns a message for the user when a
+// file cannot be restored.
+func restoreDeployedLockfiles(workbenchPath string, lockfiles []string) string {
+	var failed []string
+	for _, file := range lockfiles {
+		unchanged, err := gitPathUnchanged(workbenchPath, file)
+		if unchanged {
+			continue
+		}
+		if err == nil {
+			var samePackage bool
+			samePackage, err = gitPathUnchanged(workbenchPath, path.Join(path.Dir(file), "package.json"))
+			if err == nil && !samePackage {
+				continue
+			}
+		}
+		if err == nil {
+			var output bytes.Buffer
+			if err = runGitCommand(workbenchPath, &output, "checkout", "HEAD", "--", ":(literal)"+file); err != nil {
+				err = fmt.Errorf("%w: %s", err, strings.TrimSpace(output.String()))
+			}
+		}
+		if err != nil {
+			log.Printf("git deploy: cannot restore %s in %s: %s", file, workbenchPath, err)
+			failed = append(failed, file)
+		}
+	}
+	if len(failed) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("The deploy changed %s, which could not be restored. Commit or Revert before the next pull.", strings.Join(failed, ", "))
+}
+
 // handleGitDeploy handles POST /api/git/deploy
 func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 	if !httpjson.RequireMethod(w, r, http.MethodPost) {
@@ -579,8 +653,14 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var output bytes.Buffer
+	lockfiles := cleanTrackedLockfiles(workbenchPath)
 	deployErr := runOpsIdeRefresh(workbenchPath, &output)
+	// Before resume: nothing watches the files yet.
+	restoreWarning := restoreDeployedLockfiles(workbenchPath, lockfiles)
 	warning := watcher.resume()
+	if restoreWarning != "" {
+		warning = withWarning(restoreWarning, warning)
+	}
 	if deployErr != nil {
 		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  withWarning(deployErr.Error(), warning),
@@ -712,6 +792,7 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated := false
+	ahead := "" // set when there is nothing to receive but commits the remote lacks
 	branchRef := "refs/heads/" + branch
 	// Resolved once, so the ancestry check and the update talk about the same
 	// commits, and the update names the old value: if the branch moved after
@@ -726,7 +807,21 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	if oldSha != newSha {
+	if oldSha != newSha && gitIsAncestor(workspacePath, newSha, oldSha) {
+		count, err := gitOutput(workspacePath, "rev-list", "--count", newSha+".."+oldSha)
+		if err != nil {
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
+				"error":  "git rev-list failed: " + err.Error(),
+				"output": output.String(),
+			})
+			return
+		}
+		noun := "commits"
+		if count == "1" {
+			noun = "commit"
+		}
+		ahead = fmt.Sprintf("nothing to pull, %s local %s not on the remote", count, noun)
+	} else if oldSha != newSha {
 		if !gitIsAncestor(workspacePath, oldSha, newSha) {
 			httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 				"error":  "remote history diverged from the local workspace; pull requires fast-forward",
@@ -769,6 +864,12 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	message := "already up to date"
 	if updated || workbenchUpdated {
 		message = "pulled updates successfully"
+	}
+	if ahead != "" {
+		message = ahead
+		if workbenchUpdated {
+			message = "workbench updated from the local repository; " + ahead
+		}
 	}
 	httpjson.WriteStatus(w, http.StatusOK, gitPullResponse{
 		Message:          message,
