@@ -92,12 +92,10 @@ export interface ManagedMcpInvocation {
 interface PendingToolAttempt {
 	signature: string;
 	mutation: boolean;
-	frontendMutation: boolean;
 	invocation?: ManagedMcpInvocation;
 	actionCreation: boolean;
 	redeploy: boolean;
 	checker: boolean;
-	reactValidation: boolean;
 }
 
 export interface TrustantRedeployResult {
@@ -1723,7 +1721,6 @@ export default function trustantRuntimeExtension(
 	const manifest = loadTrustantRuntimeManifest();
 	pythonRuntimeLibraries();
 	let checkerRanSinceMutation = false;
-	let reactValidationRequired = false;
 	let redeployRequired = false;
 	const listedMcpServers = new Set<string>();
 	const pendingAttempts = new Map<string, PendingToolAttempt>();
@@ -1985,7 +1982,6 @@ export default function trustantRuntimeExtension(
 				reason: circuitBlockReason,
 			};
 		}
-		let frontendMutation = false;
 		if (event.toolName === "write" || event.toolName === "edit") {
 			const requestedPath = event.input.path;
 			if (typeof requestedPath !== "string" || !requestedPath.trim()) {
@@ -2005,10 +2001,6 @@ export default function trustantRuntimeExtension(
 					reason: `Trustant runtime blocked a write outside the workbench: ${absoluteTarget}`,
 				};
 			}
-			frontendMutation = pathIsWithin(
-				join(current.workspace, "src"),
-				absoluteTarget,
-			);
 		}
 		pendingAttempts.set(event.toolCallId, {
 			signature,
@@ -2017,7 +2009,6 @@ export default function trustantRuntimeExtension(
 				event.input,
 				current.requiredMcpServers,
 			),
-			frontendMutation,
 			invocation,
 			actionCreation:
 				invocation?.mode === "call" &&
@@ -2030,10 +2021,6 @@ export default function trustantRuntimeExtension(
 				/\bcheck_openserverless_actions\.sh\b/.test(
 					event.input.command,
 				),
-			reactValidation:
-				invocation?.mode === "call" &&
-				invocation.server === "react" &&
-				invocation.tool === "react_validate",
 		});
 		return undefined;
 	});
@@ -2067,16 +2054,10 @@ export default function trustantRuntimeExtension(
 		if (attempt.checker) {
 			checkerRanSinceMutation = true;
 		}
-		if (attempt.reactValidation) {
-			reactValidationRequired = false;
-		}
 		if (attempt.mutation) {
 			// WHY: only a successful source/wiring mutation is progress. A failed
 			// call cannot reset the no-progress circuit or checker requirement.
 			checkerRanSinceMutation = false;
-			if (attempt.frontendMutation) {
-				reactValidationRequired = true;
-			}
 		}
 		return undefined;
 	});

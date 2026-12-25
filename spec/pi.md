@@ -153,8 +153,10 @@ conditional on their blocks in `~/.ops/config.json`.
 
 The `react` server is separate from Agentic React. It resolves only the
 manifest-selected workbench and exposes bounded project inspection,
-route/auth-flow checks, and aggregate TypeScript/React validation. The managed
-extension requires aggregate `react_validate` after frontend mutations.
+route/auth-flow checks, and aggregate TypeScript/React validation. The prompts
+and the extension's guidance ask for aggregate `react_validate` after frontend
+mutations; the extension does not enforce it: it neither blocks a call nor
+reminds the model when the validation is missing.
 
 The managed extension also enforces reproducible OpenServerless ownership. It
 allows the corrected Redis-only `auth_setup` tool, blocks the obsolete

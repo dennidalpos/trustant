@@ -1246,6 +1246,18 @@ describe("Trustant Pi runtime extension", () => {
 		).toContain("not shipped by the action runtime");
 	});
 
+	it("leaves react_validate after a frontend edit to the prompts", async () => {
+		await withManagedToolCalls(async (call, finish) => {
+			expect(
+				await call("1", "write", { path: "src/App.tsx", content: "" }),
+			).toBeUndefined();
+			await finish("1", "write");
+			expect(await call("2", "trustant_runtime_redeploy", {})).toBeUndefined();
+			await finish("2", "trustant_runtime_redeploy");
+			expect(await call("3", "bash", { command: "npm run build" })).toBeUndefined();
+		});
+	});
+
 	it("refuses mcp tool calls that do not say which server they are for", async () => {
 		await withManagedToolCalls(async (call, finish) => {
 			const refused = {
