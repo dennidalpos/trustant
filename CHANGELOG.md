@@ -7,6 +7,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- The `use-tika` examples read, store and delete only uploaded documents, under
+  `docs/`: a key or file name from the request is checked first. Before, an app
+  built from them let anyone who could call the action read every file of its
+  private S3 bucket. This covers new apps; check existing apps built from the
+  recipe.
 - The editor derives the addresses of the assistant and preview frames from its
   own address instead of the `LEFT` and `RIGHT` cookies, which are gone. An app
   on a sibling host could replace them and, with local authentication on,

@@ -19,6 +19,32 @@ Rules:
 - Do not install a Tika library. The client is already in the endpoint.
 - Tika can take a while on big files. Process one document per request.
 
+## Document keys
+
+Uploaded documents live in S3 under `docs/`. Never use a key or a file name from the request as it is: without a check, anyone who can call the action can read or delete every file of the app's private bucket.
+Copy these two functions into the endpoint. Pass every key from the request through `document_key` and every uploaded file name through `upload_key`:
+
+```python
+import unicodedata
+
+def document_key(key):
+    # Only a file under docs/ can be named: no "..", empty part, backslash or control character.
+    if (not isinstance(key, str) or not key.startswith("docs/") or "\\" in key
+            or any(unicodedata.category(c) == "Cc" for c in key)
+            or any(part in ("", ".", "..") for part in key.split("/"))):
+        raise ValueError("invalid document key")
+    return key
+
+def upload_key(name):
+    # Keep only the file name, whichever slash the browser sends.
+    base = name.replace("\\", "/").split("/")[-1] if isinstance(name, str) else ""
+    if not base or base.startswith("."):
+        raise ValueError("invalid file name")
+    return document_key("docs/" + base)
+```
+
+An invalid key or name raises `ValueError`: the `try` of `main` below turns it into `{"ok": False, "error": "<message>"}`.
+
 ## Writing the endpoint
 
 One action serves every HTTP method. The method is in `args["__ow_method"]`, in lower case: `"get"`, `"post"`, `"delete"`.
@@ -29,9 +55,12 @@ def main(args, ctx=None):
     method = args.get("__ow_method", "get").lower()
     try:
         if method == "get":
-            return {"ok": True, "key": args.get("key", "")}
-        if method == "delete":
+            if args.get("key"):
+                return {"ok": True, "key": document_key(args["key"])}
             return {"ok": True}
+        if method == "delete":
+            key = document_key(args.get("key"))
+            return {"ok": True, "key": key}
         if method == "post":
             return {"ok": True}
         return {"ok": False, "error": "method not supported"}
@@ -65,7 +94,7 @@ def content_type(key, stored=None):
     return stored
 
 def extract_from_s3(args, ctx=None):
-    key = args.get("key", "")
+    key = document_key(args.get("key"))
     obj = ctx.S3_CLIENT.get_object(Bucket=ctx.S3_DATA, Key=key)
     data = obj["Body"].read()
     text = ctx.TIKA.extract(data, content_type(key, obj.get("ContentType")))
@@ -79,15 +108,19 @@ If the extracted text is empty, do not index the document. Return the error `no 
 
 ## Extracting text from an uploaded file
 
-The browser sends the file as base64 in a JSON field:
+The browser sends the file as base64 in a JSON field. Store it in S3 (tool `add-s3`) under the key of `upload_key`:
 
 ```python
 import base64
 
 def extract_upload(args, ctx=None):
+    key = upload_key(args.get("name"))
     data = base64.b64decode(args.get("file", ""))
-    text = ctx.TIKA.extract(data)
-    return {"name": args.get("name", ""), "text": text}
+    mime = content_type(key)
+    extra = {"ContentType": mime} if mime else {}
+    ctx.S3_CLIENT.put_object(Bucket=ctx.S3_DATA, Key=key, Body=data, **extra)
+    text = ctx.TIKA.extract(data, mime)
+    return {"key": key, "name": key.rsplit("/", 1)[-1], "text": text}
 ```
 
 ## Reading metadata
@@ -117,7 +150,7 @@ def document_title(meta, key):
 ```
 
 Store the title with every chunk, and return that stored title everywhere. To list the documents, read Milvus: do not read S3 or call Tika.
-Keep the original file name in the S3 key, so uploading the same file again replaces the document.
+Keep the original file name in the S3 key, so uploading the same file again replaces the document: `upload_key` does this.
 
 ## Splitting text into chunks
 
@@ -208,6 +241,19 @@ def list_documents(ctx, name="docs"):
     rows = m.query(name, filter="chunk == 0", output_fields=["doc", "title"], limit=16384,
                    consistency_level="Strong")
     return [{"doc": r["doc"], "title": r["title"]} for r in rows]
+```
+
+Delete an uploaded document from the search and from S3:
+
+```python
+def delete_document(args, ctx, name="docs"):
+    key = document_key(args.get("key"))
+    m = ctx.MILVUS
+    create_collection(m, name)
+    m.load_collection(name)
+    m.delete(name, filter=f"doc == {json.dumps(key, ensure_ascii=False)}")
+    ctx.S3_CLIENT.delete_object(Bucket=ctx.S3_DATA, Key=key)
+    return {"ok": True, "key": key}
 ```
 
 Search with the plain question text:
