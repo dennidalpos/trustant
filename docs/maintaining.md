@@ -28,6 +28,8 @@ development server reads `web/` from the disk, so reload the browser to see a ch
 | Splash page, first provider choice | `web/index.html`, `web/js/index-page.js` | [1-index](../spec/1-index.md) | `tests/web-ui-robustness.spec.mjs` |
 | Application list and its dialogs | `web/applist.html`, `web/js/applist-page.js` | [1-applist](../spec/1-applist.md) | `tests/applist-labels.test.mjs`, `tests/active-app.spec.mjs` |
 | Workbench of an app | `web/app.html`, `web/js/app-page.js` | [3-app](../spec/3-app.md) | `tests/files-viewer.test.mjs`, `tests/auto-commit-back.spec.mjs` |
+| Preview frame: route, Reload, Redeploy, Clean | `web/js/app-page.js` | [3-app](../spec/3-app.md) | `tests/redeploy.spec.mjs`, `tests/web-ui-robustness.spec.mjs` |
+| Addresses of the assistant and preview frames | `web/js/sibling-origin.js` | [authentication](../spec/authentication.md) | `tests/gated-frames.spec.mjs`, `tests/web-modules.test.mjs` |
 | Configure page | `web/configure.html`, `web/js/configure-page.js`, `configure*.go` | [2a-config](../spec/2a-config.md) | `tests/uix02.spec.mjs`, `configure_test.go` |
 | Table of an app's variables | `web/js/envtable.js` | [3-app](../spec/3-app.md) | `tests/envtable.test.mjs` |
 | Importing and sharing variables | `web/js/bind.js`, `web/js/shared.js`, `bind.go`, `shared.go` | [19-import](../spec/19-import.md), [18-shared](../spec/18-shared.md) | `tests/import-suggestions.spec.mjs`, `bind_test.go`, `shared_test.go` |

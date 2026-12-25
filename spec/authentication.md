@@ -162,7 +162,10 @@ Flow:
    256 pending tokens).
 2. The UI loads the frame at
    `<host>/__trustant/auth?token=<token>&next=<path>` (the preview keeps its
-   route and query in `next` and its fragment after it).
+   route and query in `next` and its fragment after it). `<host>` comes from the
+   address of the page (`web/js/sibling-origin.js`), never from a cookie: an
+   application host can set cookies for the whole domain, and a frame pointed
+   elsewhere would hand the token to another site.
 
 A gated host opened in its own tab (an application host typed in the address
 bar, a preview link) has no frame to hand it a token. Its 401 page links to
@@ -231,7 +234,8 @@ cookie name only resists over HTTPS.
 Tests: `auth_host_test.go` covers the disabled pass-through, the full token and
 cookie flow, single use, expiry, host binding, open-redirect handling,
 WebSocket origin, cookie stripping, logout, and the routing in
-`hostnameMiddleware`.
+`hostnameMiddleware`. `tests/gated-frames.spec.mjs` covers the UI side: one token
+per frame, and cookies of a sibling host that cannot move the frames.
 
 ## Configuration
 
