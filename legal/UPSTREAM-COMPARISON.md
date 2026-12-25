@@ -3259,7 +3259,7 @@ No textual change besides line endings or deletion.
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 834 commits upstream lacks, upstream has 276 the fork lacks.
+- Merge base `b901510`; the fork has 836 commits upstream lacks, upstream has 276 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3297,7 +3297,7 @@ No textual change besides line endings or deletion.
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +759/-0 |  | 0c395102 2026-12-24 MCP: the assistant cannot skip the MCP rules with another tool name<br>acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>... and 108 more |
+| `CHANGELOG.md` | A | +764/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>0c395102 2026-12-24 MCP: the assistant cannot skip the MCP rules with another tool name<br>... and 109 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3581,7 +3581,7 @@ No textual change besides line endings or deletion.
 | `skills.go` | M | +201/-46 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 8 more |
 | `skills_test.go` | A | +300/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 3 more |
 | `spec/0-preflight.md` | M | +43/-20 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 6 more |
-| `spec/1-applist.md` | M | +193/-75 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 22 more |
+| `spec/1-applist.md` | M | +194/-80 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 23 more |
 | `spec/1-index.md` | M | +48/-19 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 9 more |
 | `spec/11-files.md` | M | +10/-5 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>... and 3 more |
 | `spec/12-terminal.md` | M | +72/-56 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>... and 7 more |
@@ -3589,7 +3589,7 @@ No textual change besides line endings or deletion.
 | `spec/14-license.md` | M | +10/-7 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `spec/16-tutorial.md` | M | +2/-2 |  | 8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
+| `spec/16-tutorial.md` | M | +6/-5 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
 | `spec/18-shared.md` | M | +115/-14 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 17 more |
 | `spec/19-import.md` | M | +24/-5 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 2 more |
@@ -3599,7 +3599,7 @@ No textual change besides line endings or deletion.
 | `spec/22-mcpserver.md` | A | +360/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>... and 10 more |
 | `spec/23-browsers.md` | A | +108/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 2 more |
 | `spec/2a-config.md` | M | +342/-86 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 31 more |
-| `spec/3-app.md` | M | +115/-35 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>... and 15 more |
+| `spec/3-app.md` | M | +122/-37 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 16 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +237/-155 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 37 more |
 | `spec/5-git.md` | M | +70/-14 |  | 4b370116 2026-12-24 Docs: known limits of Git Pull and of the .env.shared commit<br>558c66cb 2026-12-21 Report refused functions in every deploy, and a failed deploy as saved<br>... and 7 more |
@@ -3672,7 +3672,7 @@ No textual change besides line endings or deletion.
 | `tests/fixtures/hostile-skill.md` | A | +37/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `tests/fresh-install-hostports.md` | A | +25/-0 |  | 42678d86 2026-12-09 Start: prune stale host-port rules between OpenWhisk probe rounds |
 | `tests/frontend-benchmark.md` | A | +50/-0 |  | c905a7c7 2026-12-18 Prompts: frontend design and quality guidance (upstream #307) |
-| `tests/gated-frames.spec.mjs` | A | +116/-0 |  | 401288dd 2026-12-17 Add persistent dark theme to workbench<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 2 more |
+| `tests/gated-frames.spec.mjs` | A | +151/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>401288dd 2026-12-17 Add persistent dark theme to workbench<br>... and 3 more |
 | `tests/import-suggestions.spec.mjs` | A | +93/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 1 more |
 | `tests/inventory-terminal.spec.mjs` | A | +87/-0 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
 | `tests/issue98-e2e.md` | D | +0/-175 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
@@ -3688,11 +3688,12 @@ No textual change besides line endings or deletion.
 | `tests/ollama-instances.test.mjs` | A | +280/-0 |  | 1898e6b5 2026-12-07 Configure: show the provider's model limits and offer context presets<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 4 more |
 | `tests/ollama-local.test.mjs` | A | +149/-0 |  | 58b42099 2026-11-25 Aggiunge preset di istanze Ollama con interruttore locale/esterno e Refresh models per il Private AI<br>bf80f86d 2026-11-25 Aggiunge Start/Stop e stato dell'Ollama locale nella UI Private AI |
 | `tests/private-default-model.spec.mjs` | A | +135/-0 |  | e6da59c6 2026-12-06 Test the Add Model dialog error and the page notice over a dialog in a browser (#235)<br>c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235)<br>... and 1 more |
-| `tests/redeploy.spec.mjs` | A | +162/-0 |  | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>0d9ae59f 2026-12-06 Cover the editor when no app is running, and lift it when the app runs (#239)<br>... and 1 more |
+| `tests/redeploy.spec.mjs` | A | +165/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 2 more |
 | `tests/tailwind-css.test.mjs` | A | +27/-0 |  | caa78d25 2026-12-23 Tests: the stylesheet test removes its temporary folder<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `tests/test_legal_deps.py` | A | +126/-0 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
+| `tests/tutorial-spotlight.test.mjs` | M | +5/-3 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
-| `tests/web-modules.test.mjs` | A | +392/-0 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>... and 8 more |
+| `tests/web-modules.test.mjs` | A | +407/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 9 more |
 | `tests/web-ui-robustness.spec.mjs` | A | +836/-0 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 7 more |
 | `tools/lint.mjs` | A | +104/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `truacp_runtime_test.go` | M | +19/-7 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 3 more |
@@ -3703,15 +3704,15 @@ No textual change besides line endings or deletion.
 | `vite_exposure.go` | A | +58/-0 |  | 31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews |
 | `vite_exposure_test.go` | A | +72/-0 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>... and 2 more |
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `web/app.html` | M | +182/-1585 | **yes** | b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 33 more |
+| `web/app.html` | M | +183/-1585 | **yes** | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>... and 34 more |
 | `web/appconfig.html` | M | +8/-4 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 5 more |
-| `web/applist.html` | M | +121/-2753 | **yes** | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 31 more |
+| `web/applist.html` | M | +122/-2753 | **yes** | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 32 more |
 | `web/configure.html` | M | +106/-1388 | **yes** | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 26 more |
 | `web/debug.html` | M | +10/-2 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/favicon.ico` | M | +-/-- | **yes** | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos |
 | `web/index.html` | M | +39/-726 | **yes** | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 14 more |
-| `web/js/app-page.js` | A | +2008/-0 |  | b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js |
-| `web/js/applist-page.js` | A | +2872/-0 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js |
+| `web/js/app-page.js` | A | +2008/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js |
+| `web/js/applist-page.js` | A | +2863/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 1 more |
 | `web/js/bind.js` | M | +253/-39 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 7 more |
 | `web/js/configure-page.js` | A | +1573/-0 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js |
 | `web/js/envtable.js` | M | +170/-59 | **yes** | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 9 more |
@@ -3725,8 +3726,10 @@ No textual change besides line endings or deletion.
 | `web/js/page-notice.js` | A | +114/-0 |  | c5a25c07 2026-12-06 Report outcomes in the page instead of alert() across the UI (#235) |
 | `web/js/sanitize-html.js` | A | +111/-0 |  | 8ec505ab 2026-12-04 Harden the web pages against hostile text, stale answers and lost saves |
 | `web/js/shared.js` | M | +107/-56 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 3 more |
+| `web/js/sibling-origin.js` | A | +29/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies |
 | `web/js/text.js` | A | +52/-0 |  | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API |
 | `web/js/toolbar-collapse.js` | M | +1/-1 |  | 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
+| `web/js/tutorial.js` | M | +2/-13 | **yes** | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies |
 | `web/js/viewhost.js` | A | +102/-0 | **yes** | aca2ecce 2026-12-22 MCP: workbench and apps views, data browsers in the web workbench |
 | `web/js/xterm.css` | M | +0/-17 | **yes** | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour |
 | `web/login.html` | M | +3/-2 | **yes** | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings |
