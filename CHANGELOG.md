@@ -197,6 +197,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Share: `.env.shared` is committed also when the app's `.gitignore` has
+  `.env.*`, as the starters' does. Before, the Export looked saved but the file
+  stayed out of Git and was lost when the checkout was recreated. If the commit
+  fails, Share now says so. For an app affected before, save its Export once
+  more.
 - Enter in the Route field of the Route & Query dialog closes it: the route was
   applied, but the dialog opened again at once.
 - A Redeploy refused at once always shows the reason. The message was sometimes

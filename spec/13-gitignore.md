@@ -28,6 +28,7 @@ never shows up in a commit.
 .env
 .env.production
 !.env.dist
+!.env.shared
 node_modules/
 .mcp.json
 CLAUDE.md
@@ -47,6 +48,8 @@ Rules:
 - When the block already matches, the function reports `changed == false` and
   launch makes no commit. Launch must not produce a commit on every run.
 - `!.env.dist` must follow `.env`, or Git keeps ignoring the template file.
+- `!.env.shared` keeps the Export declaration of [18-shared.md](18-shared.md) in
+  Git when the app's own lines ignore `.env.*`, as the starters' do.
 
 `packages/**/*.zip.tmp` keeps packaging temporaries out of app commits: action
 packaging leaves `<name>.zip.tmp` while it writes a zip (the deploy watcher in

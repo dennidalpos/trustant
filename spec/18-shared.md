@@ -417,13 +417,16 @@ nothing is staged, never pushes. An Export saved empty removes the file: if the
 repository tracked it, the deletion is committed; if it never did, there is
 nothing to stage and no `git add` is run.
 
-Known defect, seen in a live trial on 2026-12-24 and not fixed: an app whose own
-`.gitignore` has `.env.*`, as the starters' does, never gets this commit. The
-managed block of [13-gitignore.md](13-gitignore.md) adds back only `!.env.dist`,
-so `git add` refuses `.env.shared`; only the server log says so, and the Share
-answer reports success. The pool is filled, but the declaration stays in the
-checkout and does not travel with a clone. Until it is fixed, add `!.env.shared`
-to the app's `.gitignore` below that line.
+The starters' `.gitignore` has `.env.*`, so the managed block of
+[13-gitignore.md](13-gitignore.md) adds `!.env.shared` back. An app not launched
+since that entry was added still has the older block: the file is therefore
+staged with `git add -f`, scoped to it.
+
+A failed commit is not success. The file stays written and the pool is still
+resolved, and the answer carries a `warning`, together with the resolution one
+when both fail. It names the Git step only; Git's output goes to the server log.
+Saving again retries. A workbench without `.git` has nothing to commit and is not
+an error.
 
 ### The tree is not redacted
 
@@ -449,9 +452,9 @@ stacked rows — path above, editable name below.
 **An Export save closes the dialog and reports on the app list**, in a
 dismissible line above the Applications panel (`showPageNotice`): "<app>: N
 variables shared, M resolved into Shared Variables." on success, the response's
-`warning` (saved, but not resolved) in the warning colour. A save that fails
-after the dialog has moved on to another app reports there too, in the error
-colour, naming the app it was for. None of these is a native `alert()`: it held
+`warning` (saved, but not committed or not resolved) in the warning colour. A
+save that fails after the dialog has moved on to another app reports there too,
+in the error colour, naming the app it was for. None of these is a native `alert()`: it held
 the page until answered and blocked automated browsers.
 
 **Add from shared**, with Production selected, lists only the pool of the app's

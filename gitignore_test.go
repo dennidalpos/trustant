@@ -84,6 +84,9 @@ func TestEnsureManagedGitignoreCreatesBlock(t *testing.T) {
 	if strings.Index(content, "!.env.dist") < strings.Index(content, "\n.env\n") {
 		t.Fatalf("!.env.dist must come after .env: %s", content)
 	}
+	if !strings.Contains(content, "\n!.env.shared\n") {
+		t.Fatalf("!.env.shared is missing: %s", content)
+	}
 
 	changed, err = ensureManagedGitignore(dir)
 	if err != nil {

@@ -44,6 +44,8 @@ var trustantGitignoreEntries = []string{
 	".env",
 	".env.production",
 	"!.env.dist",
+	// The starters ignore .env.*, which would keep the declaration out of Git.
+	"!.env.shared",
 	"node_modules/",
 	".mcp.json",
 	"CLAUDE.md",

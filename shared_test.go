@@ -827,8 +827,10 @@ func TestCommitSharedEnvHandlesAMissingFile(t *testing.T) {
 	gitRun(t, dir, "add", "README.md")
 	gitRun(t, dir, "commit", "-q", "-m", "init")
 
-	commitSharedEnv(dir)
-	if strings.Contains(logs.String(), "failed to stage") {
+	if err := commitSharedEnv(dir); err != nil {
+		t.Fatalf("absent file: %s", err)
+	}
+	if strings.Contains(logs.String(), "failed to add") {
 		t.Errorf("an absent, untracked .env.shared is still staged: %s", logs.String())
 	}
 	if got := strings.TrimSpace(gitRun(t, dir, "rev-list", "--count", "HEAD")); got != "1" {
@@ -850,5 +852,144 @@ func TestCommitSharedEnvHandlesAMissingFile(t *testing.T) {
 	}
 	if strings.Contains(logs.String(), "Warning:") {
 		t.Errorf("unexpected warnings: %s", logs.String())
+	}
+}
+
+// sharedIgnoringRepo is a repository whose own .gitignore ignores .env.*, as the
+// starters' do, with no managed block: an app not launched since the update.
+func sharedIgnoringRepo(t *testing.T, dir string) {
+	t.Helper()
+	writeTestFile(t, filepath.Join(dir, ".gitignore"), ".env.*\n")
+	writeTestFile(t, filepath.Join(dir, "README.md"), "app\n")
+	gitRun(t, dir, "add", ".gitignore", "README.md")
+	gitRun(t, dir, "commit", "-q", "-m", "init")
+}
+
+func failingPreCommit(t *testing.T, dir string) string {
+	t.Helper()
+	hook := filepath.Join(dir, ".git", "hooks", "pre-commit")
+	writeTestFile(t, hook, "#!/bin/sh\necho hook-output-marker\nexit 1\n")
+	if err := os.Chmod(hook, 0755); err != nil {
+		t.Fatalf("chmod hook: %s", err)
+	}
+	return hook
+}
+
+func TestCommitSharedEnvCommitsAnIgnoredFile(t *testing.T) {
+	for _, managed := range []bool{false, true} {
+		dir := gitignoreTestRepo(t)
+		sharedIgnoringRepo(t, dir)
+		if managed {
+			if _, err := ensureManagedGitignore(dir); err != nil {
+				t.Fatalf("ensureManagedGitignore: %s", err)
+			}
+		}
+		writeTestFile(t, filepath.Join(dir, sharedEnvFileName), "<app>__URL=<.postgres.url>\n")
+		writeTestFile(t, filepath.Join(dir, "README.md"), "changed\n")
+		writeTestFile(t, filepath.Join(dir, "new.txt"), "new\n")
+		gitRun(t, dir, "add", "new.txt")
+		// With the block, Git itself must see the file, for Save and clean.
+		if managed {
+			status := gitRun(t, dir, "status", "--porcelain", "--", sharedEnvFileName)
+			if !strings.HasPrefix(status, "??") {
+				t.Errorf("status = %q, want the file not ignored", status)
+			}
+		}
+
+		if err := commitSharedEnv(dir); err != nil {
+			t.Fatalf("managed=%t: %s", managed, err)
+		}
+		if got := strings.TrimSpace(gitRun(t, dir, "show", "--name-only", "--format=", "HEAD")); got != sharedEnvFileName {
+			t.Errorf("managed=%t: the commit holds %q, want only %s", managed, got, sharedEnvFileName)
+		}
+	}
+}
+
+func TestCommitSharedEnvReportsAFailedCommit(t *testing.T) {
+	dir := gitignoreTestRepo(t)
+	sharedIgnoringRepo(t, dir)
+	path := filepath.Join(dir, sharedEnvFileName)
+	writeTestFile(t, path, "<app>__URL=<.postgres.url>\n")
+
+	lock := filepath.Join(dir, ".git", "index.lock")
+	writeTestFile(t, lock, "")
+	if err := commitSharedEnv(dir); err == nil {
+		t.Error("an index.lock was not reported")
+	}
+	if err := os.Remove(lock); err != nil {
+		t.Fatalf("remove index.lock: %s", err)
+	}
+	if err := commitSharedEnv(dir); err != nil {
+		t.Fatalf("retry: %s", err)
+	}
+
+	// A removal whose commit failed stays staged and is committed by a retry.
+	if err := os.Remove(path); err != nil {
+		t.Fatalf("remove .env.shared: %s", err)
+	}
+	hook := failingPreCommit(t, dir)
+	err := commitSharedEnv(dir)
+	if err == nil || strings.Contains(err.Error(), "hook-output-marker") {
+		t.Errorf("err = %v, want an error without git's output", err)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatalf("remove hook: %s", err)
+	}
+	if err := commitSharedEnv(dir); err != nil {
+		t.Fatalf("retry of the removal: %s", err)
+	}
+	if got := gitRun(t, dir, "ls-tree", "--name-only", "HEAD", "--", sharedEnvFileName); got != "" {
+		t.Errorf("the removal was not committed: %q", got)
+	}
+}
+
+func TestSharedSaveReportsAFailedCommit(t *testing.T) {
+	for _, tc := range []struct {
+		name, ops string
+		want      []string
+	}{
+		{"commit", `mkdir -p "$HOME/.ops"
+printf '{"postgres":{"url":"db-value"}}' > "$HOME/.ops/config.json"
+`, []string{"could not be committed"}},
+		{"commit and resolution", "exit 1\n", []string{"could not be committed", "could not be resolved"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			isolateSharedWorkspace(t)
+			installFakeOps(t, tc.ops)
+			dir := makeWorkbench(t, "appsuite")
+			gitRun(t, dir, "init", "-q")
+			gitRun(t, dir, "config", "user.name", "Trustant Test")
+			gitRun(t, dir, "config", "user.email", "trustant@example.test")
+			sharedIgnoringRepo(t, dir)
+			failingPreCommit(t, dir)
+
+			body := `{"vars":[{"name":"APPSUITE__DB","path":"postgres.url"}]}`
+			rec := httptest.NewRecorder()
+			handleShared(rec, httptest.NewRequest(http.MethodPost, "/api/shared/appsuite", strings.NewReader(body)))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d: %s", rec.Code, rec.Body)
+			}
+			var answer struct {
+				Resolved int    `json:"resolved"`
+				Warning  string `json:"warning"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
+				t.Fatalf("decode: %s", err)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(answer.Warning, want) {
+					t.Errorf("warning = %q, want %q", answer.Warning, want)
+				}
+			}
+			if strings.Contains(rec.Body.String(), "hook-output-marker") || strings.Contains(rec.Body.String(), "db-value") {
+				t.Errorf("the answer leaks output or values: %s", rec.Body)
+			}
+			if resolved := len(tc.want) == 1; (answer.Resolved == 1) != resolved {
+				t.Errorf("resolved = %d", answer.Resolved)
+			}
+			if len(loadSharedEnv("appsuite")) != 1 {
+				t.Error("the saved file was lost")
+			}
+		})
 	}
 }

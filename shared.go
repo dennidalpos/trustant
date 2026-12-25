@@ -37,6 +37,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -835,43 +836,49 @@ func resolveProductionShared(app, host string) ([]string, error) {
 // commitSharedEnv commits .env.shared, mirroring commitEnvDist: the declaration
 // is part of the repo's contract, so it must travel with a clone. Scoped
 // pathspec so the user's other dirty files are untouched; never pushes.
-func commitSharedEnv(workbenchPath string) {
+// The error reaches the browser, so git's output only goes to the log: it can
+// be long, and a hook may print anything.
+func commitSharedEnv(workbenchPath string) error {
 	if _, err := os.Stat(filepath.Join(workbenchPath, ".git")); err != nil {
-		return
+		return nil
 	}
-	ensureGitIdentity(workbenchPath)
+	git := func(args ...string) ([]byte, error) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = workbenchPath
+		return cmd.CombinedOutput()
+	}
+	fail := func(step string, err error, output []byte) error {
+		log.Printf("Warning: failed to %s %s: %s (%s)", step, sharedEnvFileName, err, strings.TrimSpace(string(output)))
+		return fmt.Errorf("git %s failed", step)
+	}
+	if err := ensureGitIdentity(workbenchPath); err != nil {
+		log.Printf("Warning: failed to commit %s: %s", sharedEnvFileName, err)
+		return errors.New("the Git identity could not be set")
+	}
 
 	// An app that shares nothing has no file (saveSharedEnv removes it). If the
-	// repository never tracked one either, there is nothing to record, and
-	// `git add` on the missing path would only fail. A tracked file that was
-	// removed falls through: `git add` stages its deletion.
-	if _, err := os.Stat(filepath.Join(workbenchPath, sharedEnvFileName)); os.IsNotExist(err) {
-		lsCmd := exec.Command("git", "ls-files", "--", sharedEnvFileName)
-		lsCmd.Dir = workbenchPath
-		if output, err := lsCmd.Output(); err == nil && strings.TrimSpace(string(output)) == "" {
-			return
+	// index does not have it either, `git add` on the missing path would only
+	// fail. A tracked file that was removed is added: that stages its deletion.
+	_, statErr := os.Stat(filepath.Join(workbenchPath, sharedEnvFileName))
+	listed, lsErr := git("ls-files", "--", sharedEnvFileName)
+	if !os.IsNotExist(statErr) || lsErr != nil || len(listed) > 0 {
+		// -f: an app scaffolded before the managed block had !.env.shared still
+		// ignores it until its next launch.
+		if output, err := git("add", "-f", "--", sharedEnvFileName); err != nil {
+			return fail("add", err, output)
 		}
 	}
 
-	addCmd := exec.Command("git", "add", "--", sharedEnvFileName)
-	addCmd.Dir = workbenchPath
-	if output, err := addCmd.CombinedOutput(); err != nil {
-		log.Printf("Warning: failed to stage %s: %s (%s)", sharedEnvFileName, err, strings.TrimSpace(string(output)))
-		return
+	// Nothing staged is a no-op, not an error. A deletion left staged by a commit
+	// that failed is still committed here.
+	if _, err := git("diff", "--cached", "--quiet", "--", sharedEnvFileName); err == nil {
+		return nil
 	}
 
-	// Nothing staged is a no-op, not an error.
-	diffCmd := exec.Command("git", "diff", "--cached", "--quiet", "--", sharedEnvFileName)
-	diffCmd.Dir = workbenchPath
-	if err := diffCmd.Run(); err == nil {
-		return
+	if output, err := git("commit", "-m", "trustant: update "+sharedEnvFileName, "--", sharedEnvFileName); err != nil {
+		return fail("commit", err, output)
 	}
-
-	commitCmd := exec.Command("git", "commit", "-m", "trustant: update "+sharedEnvFileName, "--", sharedEnvFileName)
-	commitCmd.Dir = workbenchPath
-	if output, err := commitCmd.CombinedOutput(); err != nil {
-		log.Printf("Warning: failed to commit %s: %s (%s)", sharedEnvFileName, err, strings.TrimSpace(string(output)))
-	}
+	return nil
 }
 
 // --- HTTP ---------------------------------------------------------------
@@ -1034,30 +1041,33 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 		http.Error(w, "Failed to write "+sharedEnvFileName+": "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	commitSharedEnv(workbenchPath)
-
-	stored, err := refreshSharedWhileEditing("share", app)
-	if err != nil {
-		// The declaration is written and committed; only the resolution failed.
-		// Report it without losing the edit — the next launch resolves it.
-		log.Printf("Warning: failed to resolve shared variables for %s: %s", app, err)
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"app":      app,
-			"declared": len(declared),
-			"resolved": 0,
-			"warning":  "Saved, but the values could not be resolved: " + err.Error(),
-		})
-		return
+	// A failed commit or resolution keeps what was saved; both are reported.
+	var warnings []string
+	if err := commitSharedEnv(workbenchPath); err != nil {
+		warnings = append(warnings, "Saved, but "+sharedEnvFileName+" could not be committed ("+err.Error()+"), so it will not travel with a clone. Save again to retry.")
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	stored, err := refreshSharedWhileEditing("share", app)
+	response := map[string]interface{}{
 		"app":      app,
 		"declared": len(declared),
 		"resolved": len(stored),
 		"vars":     stored,
-	})
+	}
+	if err != nil {
+		// The declaration is written; only the resolution failed. Report it
+		// without losing the edit — the next launch resolves it.
+		log.Printf("Warning: failed to resolve shared variables for %s: %s", app, err)
+		warnings = append(warnings, "Saved, but the values could not be resolved: "+err.Error())
+		response["resolved"] = 0
+		delete(response, "vars")
+	}
+	if len(warnings) > 0 {
+		response["warning"] = strings.Join(warnings, "\n")
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
 }
 
 // sharedListEntry describes one app-produced variable for the Configure page
