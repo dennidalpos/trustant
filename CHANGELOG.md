@@ -202,6 +202,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- A click outside the Add App window no longer closes it and loses what was
+  typed: only Cancel and Escape close it.
 - TruACP templates: a step with a very long answer no longer makes every later
   save of the session fail, which lost the work on resume. An answer over
   2,000,000 characters is saved cut, with a note at its end. A crash or a full

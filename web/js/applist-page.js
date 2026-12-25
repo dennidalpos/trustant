@@ -2646,10 +2646,8 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Close modals on backdrop click
-document.getElementById('addModal').addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) hideAddModal();
-});
+// Close modals on backdrop click. Not Add App: it holds typed data, and releasing
+// a text selection outside it counts as a click there. Cancel and Escape close it.
 document.getElementById('deleteModal').addEventListener('click', (e) => {
     if (e.target === e.currentTarget && (
         !document.getElementById('deleteResult').classList.contains('hidden') ||

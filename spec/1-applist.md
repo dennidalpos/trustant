@@ -315,7 +315,8 @@ name and repository. A late starter load or a GitHub connect never clears a
 typed repository. Reopening the modal always resets to
 **New application**, with the catalog back at its first group and carousel.
 The modal focuses the application name when opened. Escape closes either mode
-and returns focus to **Add App**.
+and returns focus to **Add App**. A click on the scrim does not close it, so that
+a stray click, or a text selection released outside, does not lose what was typed.
 
 ### Template mode
 

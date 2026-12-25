@@ -455,6 +455,30 @@ test("the Share and missing-variables dialogs take focus and close with Escape",
 
 // ---- Application list
 
+test("Add App keeps its data on a backdrop click and closes with Escape and Cancel", async ({ page }) => {
+  await open(page, "/applist.html", () => null);
+  const modal = page.locator("#addModal");
+  await page.evaluate(() => showAddModal());
+  await page.locator("#appName").fill("typed");
+  await modal.click({ position: { x: 5, y: 5 } });
+  // A text selection released outside the panel is a click on the backdrop too.
+  const name = await page.locator("#appName").boundingBox();
+  await page.mouse.move(name.x + 10, name.y + name.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(modal).toBeVisible();
+  await expect(page.locator("#appName")).toHaveValue("typed");
+
+  // The focus may have left the window with the click.
+  await modal.click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await page.evaluate(() => showAddModal());
+  await modal.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await expect(modal).toBeHidden();
+});
+
 test("git and publish output is shown as text", async ({ page }) => {
   await open(page, "/applist.html", () => null);
   const output = 'error: <Button> <img src=x onerror="window.__xss=1">';
