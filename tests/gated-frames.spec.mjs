@@ -41,8 +41,6 @@ async function openApp(page, hostToken, enabled = true) {
   const requested = [];
   await page.context().addCookies([
     { name: "NAME", value: "demo", url: origin },
-    { name: "LEFT", value: truacp, url: origin },
-    { name: "RIGHT", value: vite, url: origin },
   ]);
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -113,4 +111,41 @@ test("the saved workbench theme reaches the assistant's first URL", async ({ pag
   await page.addInitScript(() => localStorage.setItem("trustant-theme", "dark"));
   await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }), false);
   await expect(page.locator("#leftFrame")).toHaveAttribute("src", `${truacp}/?theme=dark`);
+});
+
+test("cookies set by a sibling app cannot move the frames or their tokens", async ({ page }) => {
+  // An app on a sibling host can set cookies for the whole domain.
+  const hostile = (name, value) => ({
+    name, value: encodeURIComponent(value), domain: ".example.test", path: "/",
+  });
+  await page.context().addCookies([
+    hostile("LEFT", "http://evil.test"),
+    hostile("RIGHT", "http://evil.test"),
+    hostile("ROUTE", "@evil.test/"),
+  ]);
+  const outside = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname === "evil.test") outside.push(request.url());
+  });
+  await openApp(page, (route, host) =>
+    route.fulfill({ json: { path: "/auth/host", token: `token-${host}` } }),
+  );
+  await expect(page.locator("#leftFrame")).toHaveAttribute("src", /token=token-truacp/);
+  await expect(page.locator("#rightFrame")).toHaveAttribute("src", /token=token-vite/);
+  const left = new URL(await page.locator("#leftFrame").getAttribute("src"));
+  const right = new URL(await page.locator("#rightFrame").getAttribute("src"));
+  expect(left.origin).toBe(truacp);
+  expect(right.origin).toBe(vite);
+  expect(right.searchParams.get("next")).toBe("/@evil.test/");
+  expect(outside).toEqual([]);
+});
+
+test("a route cookie cannot send the plain preview URL to another site", async ({ page }) => {
+  await page.context().addCookies([
+    { name: "ROUTE", value: encodeURIComponent("@evil.test/"), domain: ".example.test", path: "/" },
+  ]);
+  await openApp(page, (route) => route.fulfill({ status: 404, body: "not found" }), false);
+  await expect(page.locator("#rightFrame")).toHaveAttribute("src", /^http:\/\/vite\.example\.test\/@evil/);
+  await page.evaluate(() => window.reloadRightIframe());
+  await expect(page.locator("#rightFrame")).toHaveAttribute("src", /^http:\/\/vite\.example\.test\/@evil.*_t=/);
 });

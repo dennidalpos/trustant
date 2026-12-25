@@ -80,19 +80,19 @@ document.addEventListener('click', (event) => {
     });
 });
 
-// Preview URLs come from cookies: only plain http(s) origins are framed.
-function httpOnly(value) {
-    try {
-        const u = new URL(value, window.location.href);
-        return (u.protocol === 'http:' || u.protocol === 'https:') ? value : '';
-    } catch (e) {
-        return '';
-    }
+// A route always starts with '/'. Appended to an origin, "@host" or ":80@host"
+// would otherwise name another site.
+function withLeadingSlash(route) {
+    return (route || '/').replace(/^(?!\/)/, '/');
 }
-const leftURL = httpOnly(getCookie('LEFT'));
-const rightURL = httpOnly(getCookie('RIGHT'));
+// ROUTE is a cookie a sibling app host can also set.
+function routeCookie() {
+    return withLeadingSlash(getCookie('ROUTE'));
+}
+const leftURL = window.siblingOrigin('truacp');
+const rightURL = window.siblingOrigin('vite');
 const appName = getCookie('NAME');
-const currentRoute = getCookie('ROUTE') || '/';
+const currentRoute = routeCookie();
 
 // Set app name in title bar
 document.getElementById('appName').textContent = appName || 'Unknown App';
@@ -674,7 +674,7 @@ async function copyFilePath() {
 
 // Route & Query modal (combined)
 function showRouteModal() {
-    document.getElementById('routeInput').value = getCookie('ROUTE') || '/';
+    document.getElementById('routeInput').value = routeCookie();
 
     const queryPairs = document.getElementById('queryPairs');
     queryPairs.innerHTML = '';
@@ -699,7 +699,7 @@ function hideRouteModal() {
 }
 
 function confirmRoute() {
-    const newRoute = (document.getElementById('routeInput').value || '/').replace(/^(?!\/)/, '/');
+    const newRoute = withLeadingSlash(document.getElementById('routeInput').value);
     document.cookie = `ROUTE=${encodeURIComponent(newRoute)};path=/`;
     document.getElementById('routeLabel').textContent = newRoute;
 
@@ -1673,7 +1673,7 @@ window.addEventListener('message', (e) => {
 
 function reloadRightIframe() {
     if (!rightURL) return;
-    const route = getCookie('ROUTE') || '/';
+    const route = routeCookie();
     const queryStr = getCookie('QUERY') || '';
     const q = queryStr ? '?' + queryStr + '&_t=' + Date.now() : '?_t=' + Date.now();
     const rf = document.getElementById('rightFrame');
@@ -1784,7 +1784,7 @@ async function redeploy() {
 
     const showDone = (data) => {
         setBusy(false);
-        const route = getCookie('ROUTE') || '/';
+        const route = routeCookie();
         const queryStr = getCookie('QUERY') || '';
         const q = queryStr ? '?' + queryStr + '&_t=' + Date.now() : '?_t=' + Date.now();
         const iframeUrl = rightURL + route + q + '#' + route;

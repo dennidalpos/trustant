@@ -3,7 +3,12 @@ This file describe the code for the application page, put the markup in `app.htm
 # Application
 
 This page shows the current application
-reading it the cookie LEFT, RIGHT, NAME and DEVICE
+reading it the cookie NAME and DEVICE
+
+`<LEFT>` and `<RIGHT>` below are the origins `<protocol>://truacp.<domain>[:<port>]`
+and `<protocol>://vite.<domain>[:<port>]`. `js/sibling-origin.js` derives them from
+the address of the page, never from a cookie: an app on a sibling host can set
+cookies for the whole domain, and the frames receive a one-time login token.
 
 It shows a full page, with a top bar with 10% high.
 
@@ -215,7 +220,7 @@ always loads the runtime root — no directory or session segment is appended.
 
 They will show:
 - to the left: `<LEFT>/`
-- to the right: `<RIGHT><ROUTE>#<ROUTE>` where `<ROUTE>` is the value of the ROUTE cookie (defaults to "/")
+- to the right: `<RIGHT><ROUTE>#<ROUTE>` where `<ROUTE>` is the value of the ROUTE cookie (defaults to "/"; a value that does not start with "/" gets one, so it cannot name another host)
 
 # Git Status
 

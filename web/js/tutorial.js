@@ -74,11 +74,6 @@
         return document.getElementById(id);
     }
 
-    function cookie(name) {
-        const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-        return match ? decodeURIComponent(match[2]) : '';
-    }
-
     function now() {
         return Date.now();
     }
@@ -90,13 +85,7 @@
     const frame = { targets: {}, state: null, at: 0, version: 0 };
 
     function frameOrigin() {
-        const left = cookie('LEFT');
-        if (!left) return '';
-        try {
-            return new URL(left).origin;
-        } catch (e) {
-            return '';
-        }
+        return window.siblingOrigin('truacp');
     }
 
     function frameWindow() {
@@ -114,7 +103,7 @@
     window.addEventListener('message', (event) => {
         const data = event.data;
         if (!data || data.source !== 'trustant-tour-frame' || data.type !== 'frame') return;
-        // Fail closed. With no parsable LEFT cookie there is no origin to trust,
+        // Fail closed. On an unexpected host name there is no origin to trust,
         // and the right-hand preview iframe runs user application code that
         // could otherwise steer the spotlight onto arbitrary coordinates.
         const origin = frameOrigin();

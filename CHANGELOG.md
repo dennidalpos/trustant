@@ -7,6 +7,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- The editor derives the addresses of the assistant and preview frames from its
+  own address instead of the `LEFT` and `RIGHT` cookies, which are gone. An app
+  on a sibling host could replace them and, with local authentication on,
+  receive the one-time token that opens the assistant. The `ROUTE` cookie can
+  no longer point the preview at another host either.
 - Until the Python action runtime ships without an `orjson` affected by
   GHSA-x24x-6cph-g679, GHSA-gxwc-9pfr-x84p and GHSA-8w9h-qcf8-jg86, the
   assistant instructions keep new app code away from it: Milvus collections

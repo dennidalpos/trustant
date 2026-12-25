@@ -39,6 +39,21 @@ const PAGE_SCRIPTS = {
 // A page followed by its own script, for the rules that hold for both.
 const readPage = (page) => read(page) + (PAGE_SCRIPTS[page] ? read(PAGE_SCRIPTS[page]) : '');
 
+// ---- sibling-origin.js: the assistant and preview hosts, from the page address
+
+test('the sibling hosts come from the address of the page', () => {
+    const originOf = (href) => {
+        const window = { location: new URL(href) };
+        vm.runInNewContext(read('js/sibling-origin.js'), { window });
+        return window.siblingOrigin('truacp');
+    };
+    assert.equal(originOf('http://trustant.example.test/app.html'), 'http://truacp.example.test');
+    assert.equal(originOf('https://trustant.10.0.0.1.nip.io:8910/app.html'), 'https://truacp.10.0.0.1.nip.io:8910');
+    for (const other of ['http://localhost:8910/', 'http://trustant/', 'http://demo.example.test/']) {
+        assert.equal(originOf(other), '', other);
+    }
+});
+
 // ---- sanitize-html.js, with a hand-built tree in place of the HTML parser
 
 const HTML = 'http://www.w3.org/1999/xhtml';

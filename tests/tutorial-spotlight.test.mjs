@@ -36,6 +36,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const ORIGIN_SOURCE = readFileSync(path.join(ROOT, 'web/js/sibling-origin.js'), 'utf8');
 const SOURCE = readFileSync(path.join(ROOT, 'web/js/tutorial.js'), 'utf8');
 
 const VIEWPORT = { width: 1000, height: 800 };
@@ -133,7 +134,7 @@ class El {
     }
 }
 
-function makeEnv({ pathname = '/app.html', cookie = 'LEFT=http://opencode.test; NAME=demo' } = {}) {
+function makeEnv({ pathname = '/app.html', cookie = 'NAME=demo' } = {}) {
     const body = new El('body');
     const store = new Map();
     const timers = [];
@@ -158,7 +159,7 @@ function makeEnv({ pathname = '/app.html', cookie = 'LEFT=http://opencode.test; 
     const window = {
         innerWidth: VIEWPORT.width,
         innerHeight: VIEWPORT.height,
-        location: { pathname },
+        location: { pathname, protocol: 'http:', hostname: 'trustant.example.test', port: '' },
         listeners: {},
         addEventListener(type, fn) {
             (this.listeners[type] ||= []).push(fn);
@@ -198,6 +199,7 @@ function makeEnv({ pathname = '/app.html', cookie = 'LEFT=http://opencode.test; 
     };
     sandbox.globalThis = sandbox;
     vm.createContext(sandbox);
+    vm.runInContext(ORIGIN_SOURCE, sandbox);
     vm.runInContext(SOURCE, sandbox);
     // The engine publishes itself on `window`, which is not the sandbox global.
     sandbox.Tutorial = window.Tutorial;
@@ -205,7 +207,7 @@ function makeEnv({ pathname = '/app.html', cookie = 'LEFT=http://opencode.test; 
 }
 
 /** Post a bridge report the way the real frame would. */
-function report(window, { targets = {}, state = null, version = 2, origin = 'http://opencode.test' } = {}) {
+function report(window, { targets = {}, state = null, version = 2, origin = 'http://truacp.example.test' } = {}) {
     (window.listeners.message || []).forEach((fn) =>
         fn({ origin, data: { source: 'trustant-tour-frame', type: 'frame', version, targets, state } })
     );

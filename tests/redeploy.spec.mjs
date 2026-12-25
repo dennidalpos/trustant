@@ -45,6 +45,9 @@ async function openApp(page, redeploy) {
     }
     if (url.pathname === "/api/redeploy") {
       seen.push(route.request().headers());
+      // Like a real server, answer once the status page is up: the page writes
+      // an error into it, and one that arrives earlier is lost.
+      await page.frameLocator("#rightFrame").locator("#msg").waitFor();
       return redeploy(route, route.request().headers());
     }
     // A configured provider keeps app.html from sending the user to index.html.

@@ -563,11 +563,9 @@ the result holds a conversion report or a warning: it then opens after the user 
 
 # Edit application
 
-Calculate LEFT and RIGHT url from the location.
 Expect a domain in format `<protocol>://trustant.<domain>[:<port>]`,
-show an error if it is not in this format. Let:
-- LEFT is `<protocol>://truacp.<domain>:<port>`
-- RIGHT is `<protocol>://vite.<domain>:<port>`
+show an error if it is not in this format. The editor derives the assistant and
+preview hosts from the same address (see [3-app.md](3-app.md)).
 
 You can click the button `edit` to open an app
 - show a launching dialog with the message `Launching `<name`
@@ -576,9 +574,7 @@ You can click the button `edit` to open an app
   server serializes the shared runtime lifecycle and reuses an already healthy
   runtime for the same application instead of returning a false 4096 conflict
 - if there is an error, show the error and a button "continue"
-- if it is ok, save in cookies:
-  - the LEFT and RIGHT urls
-  - the NAME of the application
+- if it is ok, save in a cookie the NAME of the application
 
   then navigate to the page app.html
 

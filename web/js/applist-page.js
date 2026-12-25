@@ -2412,18 +2412,11 @@ const LAUNCH_WARNING_KEY = 'trustant.launchWarning';
 async function launchApp(name) {
     showLaunchModal(name);
 
-    const currentHostname = window.location.hostname;
-    const currentPort = window.location.port;
-    const protocol = window.location.protocol;
-    const dotIdx = currentHostname.indexOf('.');
-    if (dotIdx === -1 || !currentHostname.startsWith('trustant.')) {
+    // The editor derives the assistant and preview hosts from this same address.
+    if (!window.siblingOrigin('truacp')) {
         showLaunchError('Invalid domain format. Expected: trustant.<domain>');
         return;
     }
-    const domain = currentHostname.substring(dotIdx + 1);
-    const portSuffix = currentPort ? `:${currentPort}` : '';
-    const leftURL = `${protocol}//truacp.${domain}${portSuffix}`;
-    const rightURL = `${protocol}//vite.${domain}${portSuffix}`;
 
     try {
         const response = await fetchLaunchResponse(name);
@@ -2464,8 +2457,6 @@ async function launchApp(name) {
             // Storage refused (private mode, quota): open the editor anyway.
         }
 
-        document.cookie = `LEFT=${encodeURIComponent(leftURL)};path=/`;
-        document.cookie = `RIGHT=${encodeURIComponent(rightURL)};path=/`;
         document.cookie = `NAME=${encodeURIComponent(name)};path=/`;
         // TruACP owns ACP session creation and cwd selection. Do not recreate
         // the removed OpenCode directory/session cookies in the outer shell.

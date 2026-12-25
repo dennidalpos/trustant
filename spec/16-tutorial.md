@@ -144,9 +144,10 @@ read that DOM. The TruACP UI ships a tour bridge (`web/tour-bridge.ts` in the
 - Reports older than 1.5 s are ignored. **Missing state is unknown, never
   false** — treating it as false made `panelOpen === true` and
   `panelOpen === false` both permanently untrue and hung the tour.
-- Reports are dropped unless the origin matches the `LEFT` cookie's. With no
-  parsable cookie **every** report is dropped: the right-hand preview iframe
-  runs user application code and must never be able to steer the spotlight.
+- Reports are dropped unless the origin is the assistant's, derived from the page
+  address (`js/sibling-origin.js`). On an unexpected host name **every** report is
+  dropped: the right-hand preview iframe runs user application code and must never
+  be able to steer the spotlight.
 - `version` is the protocol revision, currently 2. A bridge reporting an older
   revision is named in the card ("running an older version… rebuild TruACP and
   relaunch"), because an out-of-date TruACP is otherwise indistinguishable from
