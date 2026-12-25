@@ -32,6 +32,9 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // startFakeEditRuntime opens app in Edit: a TruACP group leader and the watcher
@@ -93,13 +96,13 @@ setInterval(record, 10);
 	}
 	leader := exec.Command(node, leaderScript)
 	leader.Dir = path
-	leader.SysProcAttr = procGroupAttr()
+	leader.SysProcAttr = proc.GroupAttr()
 	if err := leader.Start(); err != nil {
 		t.Fatal(err)
 	}
 	pgid = leader.Process.Pid
 	t.Cleanup(func() {
-		_ = killProcess(-pgid, syscall.SIGKILL)
+		_ = proc.Kill(-pgid, syscall.SIGKILL)
 		_ = leader.Wait()
 	})
 	if err := writePgid(pgid); err != nil {
@@ -120,9 +123,9 @@ setInterval(record, 10);
 // A file saved during a publish must not be deployed to production by the
 // watcher of the app open in Edit, whichever app is being published.
 func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
-	originalLicense := EnableLicense
-	EnableLicense = false
-	t.Cleanup(func() { EnableLicense = originalLicense })
+	originalLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = originalLicense })
 	const restarted = "login editapp@http://dev.example.test\nstart ide devel"
 	const deployed = "prod@https://prod.example.test ide deploy --mode=production\n"
 	for _, test := range []struct {
@@ -180,7 +183,7 @@ func TestPublishPausesTheWatcherOfTheAppInEdit(t *testing.T) {
 			if seen, err := os.ReadFile(sessions); err != nil || !strings.Contains(string(seen), "editapp") || strings.Contains(string(seen), "prod.example.test") {
 				t.Errorf("the watcher ran with the production session (read error %v)", err)
 			}
-			if group, err := getpgid(pgid); err != nil || group != pgid {
+			if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
 				t.Error("the publish stopped TruACP")
 			}
 			if up := isPortListening(port); up != (test.failLogin != "editapp") {
@@ -288,7 +291,7 @@ func TestOperationsKeepTheWatcherOfTheAppInEdit(t *testing.T) {
 			if seen, err := os.ReadFile(sessions); err != nil || strings.Contains(string(seen), "demoapp") {
 				t.Errorf("the watcher ran with the session of another app (read error %v)", err)
 			}
-			if group, err := getpgid(pgid); err != nil || group != pgid {
+			if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
 				t.Error("TruACP was stopped")
 			}
 			if test.down {
@@ -365,7 +368,7 @@ func TestSavingVariablesRedeploysTheWatcherOfTheAppInEdit(t *testing.T) {
 			if log := readOpsLog(t, opsLog); log != test.wantLog {
 				t.Errorf("ops commands:\n%swant:\n%s", log, test.wantLog)
 			}
-			if group, err := getpgid(pgid); err != nil || group != pgid {
+			if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
 				t.Error("TruACP was stopped")
 			}
 			previous := before

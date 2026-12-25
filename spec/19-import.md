@@ -222,7 +222,7 @@ in the meantime is asked for at the next real launch.
 
 ## Endpoints
 
-Both validate the app name with `namePattern`.
+Both validate the app name with `apprepo.NamePattern`.
 
 | Route | Method | Purpose |
 |---|---|---|

@@ -27,6 +27,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // Predefined environment variables are a palette the user maintains on the
@@ -39,18 +41,18 @@ import (
 
 func withPredefinedEnvWorkspace(t *testing.T, workspaceJSON string) string {
 	t.Helper()
-	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
-	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = origWorkspace, origWorkbench })
+	origWorkspace, origWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	t.Cleanup(func() { settings.WorkspaceDir, settings.WorkbenchDir = origWorkspace, origWorkbench })
 
 	root := t.TempDir()
-	WorkspaceDir = filepath.Join(root, "workspace")
-	// An empty WorkbenchDir would write the apps' .env files into the module.
-	WorkbenchDir = filepath.Join(root, "workbench")
-	if err := os.MkdirAll(WorkspaceDir, 0755); err != nil {
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	// An empty settings.WorkbenchDir would write the apps' .env files into the module.
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
+	if err := os.MkdirAll(settings.WorkspaceDir, 0755); err != nil {
 		t.Fatalf("mkdir workspace: %s", err)
 	}
 	if workspaceJSON != "" {
-		path := filepath.Join(WorkspaceDir, "trustant.json")
+		path := filepath.Join(settings.WorkspaceDir, "trustant.json")
 		if err := os.WriteFile(path, []byte(workspaceJSON), 0644); err != nil {
 			t.Fatalf("write workspace config: %s", err)
 		}
@@ -60,7 +62,7 @@ func withPredefinedEnvWorkspace(t *testing.T, workspaceJSON string) string {
 
 func readPredefinedEnvFromDisk(t *testing.T) map[string]string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(WorkspaceDir, "trustant.json"))
+	data, err := os.ReadFile(filepath.Join(settings.WorkspaceDir, "trustant.json"))
 	if err != nil {
 		t.Fatalf("read workspace config: %s", err)
 	}
@@ -357,7 +359,7 @@ func withPredefinedEnvImportDir(t *testing.T, baseJSON, workspaceJSON, defaultEn
 
 func workspaceConfigBytes(t *testing.T) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(WorkspaceDir, "trustant.json"))
+	data, err := os.ReadFile(filepath.Join(settings.WorkspaceDir, "trustant.json"))
 	if err != nil {
 		t.Fatalf("read workspace config: %s", err)
 	}

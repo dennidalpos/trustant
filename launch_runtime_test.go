@@ -28,6 +28,9 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestTruACPEnvironmentPrecedence(t *testing.T) {
@@ -54,7 +57,7 @@ func TestTruACPEnvironmentPrecedence(t *testing.T) {
 		"TRUSTANT_PI_EXTENSION_PATH": "/extension.ts",
 		"TRUSTANT_INTERNAL_TOKEN":    internalToken(),
 		"PI_SKIP_VERSION_CHECK":      "1",
-		"TRUACP_CLAUDE_PREFIX":       filepath.Join(WorkspaceDir, ".trustant", "agents", "claude"),
+		"TRUACP_CLAUDE_PREFIX":       filepath.Join(settings.WorkspaceDir, ".trustant", "agents", "claude"),
 		"NOTEBOOK_GITHUB_REF":        "main",
 	} {
 		if got[name] != want {
@@ -229,7 +232,7 @@ func TestStartTruACPPassesTheBootstrapAndLeavesItSet(t *testing.T) {
 func TestRecordStopsTheRuntimeItCannotRecord(t *testing.T) {
 	rt := launchFixture(t, serveForever, "")
 	startFixtureTruACP(t, rt)
-	WorkbenchDir = filepath.Join(WorkbenchDir, "missing")
+	settings.WorkbenchDir = filepath.Join(settings.WorkbenchDir, "missing")
 	wantLaunchError(t, rt.record(), "Failed to write pgid file: ")
 	assertRuntimeStopped(t, rt)
 }
@@ -308,7 +311,7 @@ func TestWaitReady(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if pgid, err := readPgid(); err != nil || pgid != rt.pgid || killProcess(-pgid, syscall.Signal(0)) != nil {
+			if pgid, err := readPgid(); err != nil || pgid != rt.pgid || proc.Kill(-pgid, syscall.Signal(0)) != nil {
 				t.Errorf("a ready runtime must stay up and recorded: %d, %v", pgid, err)
 			}
 		})
@@ -320,7 +323,7 @@ func TestLaunchRefusesAnUnknownApp(t *testing.T) {
 	isolateSharedWorkspace(t)
 	for app, message := range map[string]string{
 		"bad":      "Invalid app name format",
-		"demoapp1": "App folder not found: " + WorkspaceDir + "/workspace/demoapp1",
+		"demoapp1": "App folder not found: " + settings.WorkspaceDir + "/workspace/demoapp1",
 	} {
 		plain := httptest.NewRecorder()
 		handleLaunchGet(plain, httptest.NewRequest("GET", "/api/launch/"+app, nil), app)

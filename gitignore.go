@@ -22,6 +22,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // The managed .gitignore block uses its own markers rather than the AGENTS.md
@@ -117,7 +119,7 @@ func ensureManagedGitignore(workbenchPath string) (bool, error) {
 	if updated == existing {
 		return false, nil
 	}
-	if err := writeFileNoFollow(path, []byte(updated), 0644); err != nil {
+	if err := workfiles.WriteFileNoFollow(path, []byte(updated), 0644); err != nil {
 		return false, fmt.Errorf("failed to write %s: %w", path, err)
 	}
 	return true, nil
@@ -312,7 +314,7 @@ func rescueClaudeAppLocalNotes(workbenchPath string) {
 		merged += "\n## App-local notes\n"
 	}
 	merged += "\n" + notes + "\n"
-	if err := writeWorkbenchFile(workbenchPath, "AGENTS.md", []byte(merged), 0644); err != nil {
+	if err := workfiles.WriteWorkbenchFile(workbenchPath, "AGENTS.md", []byte(merged), 0644); err != nil {
 		log.Printf("rescueClaudeAppLocalNotes: failed to write AGENTS.md: %s", err)
 		return
 	}

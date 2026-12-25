@@ -45,6 +45,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
 )
 
 //go:embed assets/prompts/lovable-conversion.md
@@ -95,7 +97,7 @@ func parseLovableRepo(input string) (repo, branch string, err error) {
 		return "", "", fmt.Errorf("Repository must be owner/repo or a GitHub URL, optionally with @branch")
 	}
 	repo = parts[0] + "/" + strings.TrimSuffix(parts[1], ".git")
-	if !repoPattern.MatchString(repo) {
+	if !apprepo.RepoPattern.MatchString(repo) {
 		return "", "", fmt.Errorf("Repository must be owner/repo or a GitHub URL, optionally with @branch")
 	}
 	if branch != "" && !validLovableBranch(branch) {
@@ -963,7 +965,7 @@ func importLovableIntoWorkspace(bareRepo, branch, appName string) (*lovableRepor
 	if !validLovableBranch(branch) {
 		return nil, fmt.Errorf("Invalid branch name %q", branch)
 	}
-	if !namePattern.MatchString(appName) {
+	if !apprepo.NamePattern.MatchString(appName) {
 		return nil, fmt.Errorf("Invalid app name %q", appName)
 	}
 	tmp, err := os.MkdirTemp("", "lovable-import-")

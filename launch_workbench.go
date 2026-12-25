@@ -20,6 +20,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // ensureRequiredWorkbenchFolders scaffolds the folders every app must have
@@ -62,7 +66,7 @@ func ensureRequiredWorkbenchFolders(workbenchPath string) {
 					log.Printf("ensureRequiredWorkbenchFolders: failed to read embedded %s: %s", src, err)
 					continue
 				}
-				if err := writeWorkbenchFile(workbenchPath, "web/"+dest, data, 0644); err != nil {
+				if err := workfiles.WriteWorkbenchFile(workbenchPath, "web/"+dest, data, 0644); err != nil {
 					log.Printf("ensureRequiredWorkbenchFolders: failed to write web/%s: %s", dest, err)
 					continue
 				}
@@ -140,7 +144,7 @@ func ensureNodeDependencies(workbenchPath, app string) {
 }
 
 func restoreMissingWorkbenchCheckouts() {
-	workspaceRoot := filepath.Join(WorkspaceDir, "workspace")
+	workspaceRoot := filepath.Join(settings.WorkspaceDir, "workspace")
 	entries, err := os.ReadDir(workspaceRoot)
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -148,7 +152,7 @@ func restoreMissingWorkbenchCheckouts() {
 		}
 		return
 	}
-	if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 		log.Printf("Warning: failed to create workbench dir for restore: %s", err)
 		return
 	}
@@ -157,14 +161,14 @@ func restoreMissingWorkbenchCheckouts() {
 			continue
 		}
 		app := entry.Name()
-		if !namePattern.MatchString(app) {
+		if !apprepo.NamePattern.MatchString(app) {
 			continue
 		}
 		workspacePath := filepath.Join(workspaceRoot, app)
 		if !workspaceRepoExists(workspacePath) {
 			continue
 		}
-		workbenchPath, _ := filepath.Abs(filepath.Join(WorkbenchDir, app))
+		workbenchPath, _ := filepath.Abs(filepath.Join(settings.WorkbenchDir, app))
 		if _, err := os.Stat(workbenchPath); err == nil {
 			continue
 		} else if !os.IsNotExist(err) {

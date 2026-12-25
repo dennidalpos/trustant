@@ -16,91 +16,21 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/opsconfig"
 )
 
-// opsConfig mirrors the service blocks of ~/.ops/config.json that drive MCP
-// server generation and CLI tooling at launch time (see spec/4-launch.md).
-type opsConfig struct {
-	S3 struct {
-		Host   string `json:"host"`
-		Port   int    `json:"port"`
-		Bucket struct {
-			Data   string `json:"data"`
-			Static string `json:"static"`
-		} `json:"bucket"`
-		Access struct {
-			Key string `json:"key"`
-		} `json:"access"`
-		Secret struct {
-			Key string `json:"key"`
-		} `json:"secret"`
-	} `json:"s3"`
-	Postgres struct {
-		Database string `json:"database"`
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Host     string `json:"host"`
-		Port     int    `json:"port"`
-		URL      string `json:"url"`
-	} `json:"postgres"`
-	Redis struct {
-		Port     int    `json:"port"`
-		Password string `json:"password"`
-		URL      string `json:"url"`
-		Service  string `json:"service"`
-		Prefix   string `json:"prefix"`
-	} `json:"redis"`
-	Milvus struct {
-		Host  string `json:"host"`
-		Port  int    `json:"port"`
-		Token string `json:"token"`
-		DB    struct {
-			Name string `json:"name"`
-		} `json:"db"`
-	} `json:"milvus"`
-}
-
-// opsConfigPath returns the path to ~/.ops/config.json.
-func opsConfigPath() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(home, ".ops", "config.json")
-}
-
-// loadOpsConfig reads and parses ~/.ops/config.json. A missing file is not an
-// error — it returns a zero-value config so the caller emits no MCP servers.
-func loadOpsConfig() (*opsConfig, error) {
-	path := opsConfigPath()
-	if path == "" {
-		return &opsConfig{}, nil
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return &opsConfig{}, nil
-		}
-		return nil, err
-	}
-	var cfg opsConfig
-	if err := json.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
-	}
-	return &cfg, nil
-}
-
-// buildMCPFromOpsConfig maps a parsed opsConfig to the app's MCP servers, per
+// buildMCPFromOpsConfig maps a parsed opsconfig.Config to the app's MCP servers, per
 // spec/4-launch.md. Each server is added only when its backing config block is
 // present; returns nil when nothing is configured.
-func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
+func buildMCPFromOpsConfig(cfg *opsconfig.Config) map[string]interface{} {
 	mcp := make(map[string]interface{})
 
 	if cfg.S3.Host != "" {
@@ -138,11 +68,11 @@ func buildMCPFromOpsConfig(cfg *opsConfig) map[string]interface{} {
 				"trustant-redis-mcp",
 				"--host", cfg.Redis.Service,
 				"--port", fmt.Sprintf("%d", cfg.Redis.Port),
-				"--username", redisUsername(cfg),
+				"--username", opsconfig.RedisUsername(cfg),
 				"--password", cfg.Redis.Password,
 			},
 			"environment": map[string]string{
-				"REDIS_USERNAME":        redisUsername(cfg),
+				"REDIS_USERNAME":        opsconfig.RedisUsername(cfg),
 				"REDIS_HOST":            cfg.Redis.Service,
 				"REDIS_PORT":            fmt.Sprintf("%d", cfg.Redis.Port),
 				"REDIS_PWD":             cfg.Redis.Password,
@@ -296,7 +226,7 @@ func runOpsIDELogin(dir, user string, onWait func(pending bool)) ([]byte, error)
 // generated only for present blocks (see buildMCPFromOpsConfig), so a missing
 // block here is the root cause of a skipped/empty MCP server. Purely diagnostic.
 func logOpsServiceBlocks(app string) {
-	cfg, err := loadOpsConfig()
+	cfg, err := opsconfig.Load()
 	if err != nil {
 		log.Printf("Warning: could not read ~/.ops/config.json for %s after login: %s", app, err)
 		return
@@ -325,7 +255,7 @@ func logOpsServiceBlocks(app string) {
 // more; the service credentials reach the agent only through the generated MCP
 // servers.
 func appServiceRuntimeEnv(base []string) []string {
-	return withoutAuthEnvironment(base)
+	return envsafe.WithoutAuthEnvironment(base)
 }
 
 // appendEnvironmentOverrides removes inherited/application values for the

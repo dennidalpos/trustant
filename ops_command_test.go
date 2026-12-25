@@ -123,7 +123,7 @@ func TestOpsIDECommandKeepsWhatOpsOwns(t *testing.T) {
 // Every `ops ide` of the server goes through opsIDECommand, and the tasks it
 // runs are the ones of this repository, in development and in the image.
 func TestOpsRunsTheVendoredTasks(t *testing.T) {
-	files, err := filepath.Glob("*.go")
+	files, err := goSourceFiles()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,4 +191,15 @@ func TestOpsCommandsAreBoundedExceptTheWatcher(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > 15*time.Second {
 		t.Fatalf("the stuck command ran %v", elapsed)
 	}
+}
+
+// goSourceFiles lists the Go files of the server: the root package and the
+// packages under internal/. Tests that check the sources read them all.
+func goSourceFiles() ([]string, error) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		return nil, err
+	}
+	inner, err := filepath.Glob("internal/*/*.go")
+	return append(files, inner...), err
 }

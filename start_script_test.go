@@ -23,6 +23,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestWindowsStartProvisionsBeforeLaunchingServer(t *testing.T) {
@@ -435,13 +437,13 @@ func TestEnvDistKeepsApplicationsInHome(t *testing.T) {
 		}
 	}
 	t.Setenv("OPS_SKILLS", "")
-	workspace, workbench, ollama := WorkspaceDir, WorkbenchDir, OllamaEndpoint
-	register, base, skills := AIPRegisterURL, AIPBaseURL, OpsSkills
-	status, license, regolo := StatusURL, EnableLicense, EnableRegolo
+	workspace, workbench, ollama := settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint
+	register, base, skills := settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills
+	status, license, regolo := settings.StatusURL, settings.EnableLicense, settings.EnableRegolo
 	t.Cleanup(func() {
-		WorkspaceDir, WorkbenchDir, OllamaEndpoint = workspace, workbench, ollama
-		AIPRegisterURL, AIPBaseURL, OpsSkills = register, base, skills
-		StatusURL, EnableLicense, EnableRegolo = status, license, regolo
+		settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint = workspace, workbench, ollama
+		settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills = register, base, skills
+		settings.StatusURL, settings.EnableLicense, settings.EnableRegolo = status, license, regolo
 	})
 	t.Chdir(dir)
 	if err := loadEnv(); err != nil {
@@ -455,7 +457,7 @@ func TestEnvDistKeepsApplicationsInHome(t *testing.T) {
 	if got := strings.TrimSpace(string(out)); got != want {
 		t.Errorf("bash reads %q, want %q", got, want)
 	}
-	if got := WorkspaceDir + " " + WorkbenchDir; got != want {
+	if got := settings.WorkspaceDir + " " + settings.WorkbenchDir; got != want {
 		t.Errorf("the server reads %q, want %q", got, want)
 	}
 }

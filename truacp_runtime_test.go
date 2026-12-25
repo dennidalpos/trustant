@@ -42,7 +42,7 @@ func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
 	// post-login config snapshot; the old helper re-read config independently.
 	for _, required := range []string{
 		`exec.Command("truacp", "--port", strconv.Itoa(leftPort), "--dir", workbenchPath)`,
-		`serviceConfig, err := loadOpsConfig()`,
+		`serviceConfig, err := opsconfig.Load()`,
 		`generateProjectAssetsInDir(workbenchPath, buildMCPFromOpsConfig(serviceConfig))`,
 		`setupServiceToolingFromConfig(serviceConfig)`,
 		`writeTrustantPiRuntimeManifest(app, workbenchPath, browserURL, watcherLogPath)`,

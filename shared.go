@@ -46,6 +46,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // sharedEnvFileName is the committed declaration at the root of a producing
@@ -65,7 +72,7 @@ const sharedNameSeparator = "__"
 // sharedEnvPath returns the .env.shared of an app's workbench checkout.
 // Resolution needs a checkout anyway — ops ide login runs with Dir set to it.
 func sharedEnvPath(app string) string {
-	return filepath.Join(WorkbenchDir, app, sharedEnvFileName)
+	return filepath.Join(settings.WorkbenchDir, app, sharedEnvFileName)
 }
 
 // loadSharedEnv reads an app's .env.shared in its stored template form,
@@ -89,10 +96,10 @@ func saveSharedEnv(app string, vars map[string]string) error {
 	}
 	names := make([]string, 0, len(vars))
 	for name, value := range vars {
-		if err := checkEnvField("shared variable name", name); err != nil {
+		if err := envsafe.CheckEnvField("shared variable name", name); err != nil {
 			return err
 		}
-		if err := checkEnvField("shared variable path", value); err != nil {
+		if err := envsafe.CheckEnvField("shared variable path", value); err != nil {
 			return err
 		}
 		names = append(names, name)
@@ -105,7 +112,7 @@ func saveSharedEnv(app string, vars map[string]string) error {
 		b.WriteString(vars[name])
 		b.WriteString("\n")
 	}
-	return writeFileNoFollow(path, []byte(b.String()), 0644)
+	return workfiles.WriteFileNoFollow(path, []byte(b.String()), 0644)
 }
 
 // sharedVarPrefix is the prefix every variable an app shares must carry once
@@ -209,7 +216,7 @@ func sharedHostKey(host string) string {
 // That is the safer failure — nothing reads a wrong binding — but it means a
 // failed restore leaves the file absent until the next login.
 func removeOpsConfig() {
-	path := opsConfigPath()
+	path := opsconfig.Path()
 	if path == "" {
 		return
 	}
@@ -225,7 +232,7 @@ func removeOpsConfig() {
 // screen instead. The auth block is excluded — it is credentials for the CLI
 // itself, never something an app shares.
 func opsConfigTree() (map[string]interface{}, error) {
-	path := opsConfigPath()
+	path := opsconfig.Path()
 	if path == "" {
 		return map[string]interface{}{}, nil
 	}
@@ -288,7 +295,7 @@ func opsLoginForApp(app string, production bool) error {
 	if app == "" {
 		return nil
 	}
-	workbenchPath := filepath.Join(WorkbenchDir, app)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, app)
 	if _, err := os.Stat(workbenchPath); err != nil {
 		return fmt.Errorf("no workbench for %s", app)
 	}
@@ -376,7 +383,7 @@ func ensureDevelopmentLogin(app string) error {
 // Callers must hold the runtime lifecycle lock.
 func restoreCurrentDevelopmentLogin() error {
 	current, err := readCurrentApp()
-	if err != nil || !namePattern.MatchString(current) {
+	if err != nil || !apprepo.NamePattern.MatchString(current) {
 		return nil
 	}
 	if err := ensureDevelopmentLogin(current); err != nil {
@@ -430,7 +437,7 @@ func refreshSharedFrom(app string, production bool) (map[string]string, error) {
 	resolved := make(map[string]string)
 	for rawName, rawValue := range declared {
 		name := expandSharedName(rawName, app)
-		if !predefinedEnvNamePattern.MatchString(name) {
+		if !envsafe.NamePattern.MatchString(name) {
 			log.Printf("Shared: skipping invalid variable name %q declared by %s", rawName, app)
 			continue
 		}
@@ -794,7 +801,7 @@ func resolveProductionShared(app, host string) ([]string, error) {
 	resolved := make(map[string]string)
 	for rawName, rawValue := range declared {
 		name := expandSharedName(rawName, app)
-		if !strings.HasPrefix(name, sharedVarPrefix(app)) || !predefinedEnvNamePattern.MatchString(name) {
+		if !strings.HasPrefix(name, sharedVarPrefix(app)) || !envsafe.NamePattern.MatchString(name) {
 			continue
 		}
 		path, ok := sharedPathOf(rawValue)
@@ -881,7 +888,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/shared"), "/")
 
 	if rest == "" {
-		if !requireMethod(w, r, http.MethodGet) {
+		if !httpjson.RequireMethod(w, r, http.MethodGet) {
 			return
 		}
 		handleSharedList(w, r)
@@ -890,11 +897,11 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(rest, "tree/") {
 		app := strings.TrimPrefix(rest, "tree/")
-		if !namePattern.MatchString(app) {
+		if !apprepo.NamePattern.MatchString(app) {
 			http.Error(w, "Invalid app name", http.StatusBadRequest)
 			return
 		}
-		if !requireMethod(w, r, http.MethodGet) {
+		if !httpjson.RequireMethod(w, r, http.MethodGet) {
 			return
 		}
 		handleSharedTree(w, app)
@@ -902,7 +909,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 	}
 
 	app := rest
-	if !namePattern.MatchString(app) {
+	if !apprepo.NamePattern.MatchString(app) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
@@ -912,7 +919,7 @@ func handleShared(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handleSharedSave(w, r, app)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 
@@ -990,11 +997,11 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 		if name == "" || path == "" {
 			continue
 		}
-		if !predefinedEnvNamePattern.MatchString(name) {
+		if !envsafe.NamePattern.MatchString(name) {
 			http.Error(w, "Invalid variable name: "+name, http.StatusBadRequest)
 			return
 		}
-		if err := checkEnvField("path of "+name, path); err != nil {
+		if err := envsafe.CheckEnvField("path of "+name, path); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -1014,7 +1021,7 @@ func handleSharedSave(w http.ResponseWriter, r *http.Request, app string) {
 		declared[stored] = wrapSharedPath(path)
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, app)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, app)
 	if _, err := os.Stat(workbenchPath); err != nil {
 		http.Error(w, "App "+app+" has no workbench; launch it once before sharing", http.StatusBadRequest)
 		return

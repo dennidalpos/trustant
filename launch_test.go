@@ -20,6 +20,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func initBareRepo(t *testing.T, path string) {
@@ -34,21 +36,21 @@ func initBareRepo(t *testing.T, path string) {
 }
 
 func TestRestoreMissingWorkbenchCheckoutsClonesWithoutOverwritingExisting(t *testing.T) {
-	origWorkspace := WorkspaceDir
-	origWorkbench := WorkbenchDir
+	origWorkspace := settings.WorkspaceDir
+	origWorkbench := settings.WorkbenchDir
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 
 	root := t.TempDir()
-	WorkspaceDir = filepath.Join(root, "workspace-root")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	settings.WorkspaceDir = filepath.Join(root, "workspace-root")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 
-	initBareRepo(t, filepath.Join(WorkspaceDir, "workspace", "truk8s"))
-	initBareRepo(t, filepath.Join(WorkspaceDir, "workspace", "truold"))
+	initBareRepo(t, filepath.Join(settings.WorkspaceDir, "workspace", "truk8s"))
+	initBareRepo(t, filepath.Join(settings.WorkspaceDir, "workspace", "truold"))
 
-	existing := filepath.Join(WorkbenchDir, "truold")
+	existing := filepath.Join(settings.WorkbenchDir, "truold")
 	if err := os.MkdirAll(existing, 0755); err != nil {
 		t.Fatalf("mkdir existing workbench: %s", err)
 	}
@@ -58,7 +60,7 @@ func TestRestoreMissingWorkbenchCheckoutsClonesWithoutOverwritingExisting(t *tes
 
 	restoreMissingWorkbenchCheckouts()
 
-	if _, err := os.Stat(filepath.Join(WorkbenchDir, "truk8s", ".git")); err != nil {
+	if _, err := os.Stat(filepath.Join(settings.WorkbenchDir, "truk8s", ".git")); err != nil {
 		t.Fatalf("expected missing workbench to be cloned: %s", err)
 	}
 	data, err := os.ReadFile(filepath.Join(existing, "dirty.txt"))

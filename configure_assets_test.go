@@ -21,6 +21,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func isolateOpenServerlessCheckerInstall(t *testing.T) string {
@@ -45,22 +48,22 @@ func isolateOpenServerlessCheckerInstall(t *testing.T) string {
 // is a symlink: standard instructions, MCP config, contract, and checkers are
 // generated without creating or rewriting an OpenCode configuration.
 func TestGenerateProjectAssetsInProjectDir(t *testing.T) {
-	origWorkbench := WorkbenchDir
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
+	origWorkbench := settings.WorkbenchDir
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
 	durableWorkbench := t.TempDir()
 	canonicalDurableWorkbench, err := filepath.EvalSymlinks(durableWorkbench)
 	if err != nil {
 		t.Fatalf("resolve durable workbench: %v", err)
 	}
 	workbenchAliasParent := t.TempDir()
-	WorkbenchDir = filepath.Join(workbenchAliasParent, "workbench")
-	if err := os.Symlink(durableWorkbench, WorkbenchDir); err != nil {
+	settings.WorkbenchDir = filepath.Join(workbenchAliasParent, "workbench")
+	if err := os.Symlink(durableWorkbench, settings.WorkbenchDir); err != nil {
 		t.Fatalf("symlink workbench: %s", err)
 	}
 	checkerInstallPath := isolateOpenServerlessCheckerInstall(t)
 
 	app := "demo"
-	appDir := filepath.Join(WorkbenchDir, app)
+	appDir := filepath.Join(settings.WorkbenchDir, app)
 	if err := os.MkdirAll(appDir, 0755); err != nil {
 		t.Fatalf("mkdir app dir: %s", err)
 	}
@@ -194,13 +197,13 @@ func TestManagedAppAgentsKeepsTextAboveTheBlock(t *testing.T) {
 // When a supported Vite config imports and invokes Agentic React, the standard
 // project MCP config includes the Vite-served endpoint as eager HTTP for Pi.
 func TestGenerateProjectAssetsAddsAgenticReactWhenViteConfigOptsIn(t *testing.T) {
-	origWorkbench := WorkbenchDir
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
-	WorkbenchDir = t.TempDir()
+	origWorkbench := settings.WorkbenchDir
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
+	settings.WorkbenchDir = t.TempDir()
 	isolateOpenServerlessCheckerInstall(t)
 
 	app := "demo"
-	appDir := filepath.Join(WorkbenchDir, app)
+	appDir := filepath.Join(settings.WorkbenchDir, app)
 	if err := os.MkdirAll(appDir, 0755); err != nil {
 		t.Fatalf("mkdir app dir: %s", err)
 	}
@@ -322,13 +325,13 @@ func TestAppUsesAgenticReactRequiresRealImportAndInvocation(t *testing.T) {
 // Without an AgenticReact() opt-in, the standard MCP config stays limited to
 // the managed service and browser servers.
 func TestGenerateProjectAssetsSkipsAgenticReactWithoutOptIn(t *testing.T) {
-	origWorkbench := WorkbenchDir
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
-	WorkbenchDir = t.TempDir()
+	origWorkbench := settings.WorkbenchDir
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
+	settings.WorkbenchDir = t.TempDir()
 	isolateOpenServerlessCheckerInstall(t)
 
 	app := "demo"
-	appDir := filepath.Join(WorkbenchDir, app)
+	appDir := filepath.Join(settings.WorkbenchDir, app)
 	if err := os.MkdirAll(appDir, 0755); err != nil {
 		t.Fatalf("mkdir app dir: %s", err)
 	}
@@ -448,9 +451,9 @@ func TestGenerateProjectAssetsForTruACP(t *testing.T) {
 
 // generateProjectAssetsForApp writes the project assets of one workbench app.
 func generateProjectAssetsForApp(appName string) error {
-	cfg, err := loadOpsConfig()
+	cfg, err := opsconfig.Load()
 	if err != nil {
 		return err
 	}
-	return generateProjectAssetsInDir(filepath.Join(WorkbenchDir, appName), buildMCPFromOpsConfig(cfg))
+	return generateProjectAssetsInDir(filepath.Join(settings.WorkbenchDir, appName), buildMCPFromOpsConfig(cfg))
 }

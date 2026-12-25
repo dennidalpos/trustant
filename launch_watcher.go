@@ -32,6 +32,11 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/runtimelog"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // groupProcess is one running member of a process group.
@@ -132,7 +137,7 @@ func stopDevelWatcher(pgid int) (bool, error) {
 func signalDevelPids(pids []int, pgid int, sig syscall.Signal) {
 	for _, pid := range pids {
 		if processInGroup(pid, pgid) {
-			_ = killProcess(pid, sig)
+			_ = proc.Kill(pid, sig)
 		}
 	}
 }
@@ -160,11 +165,11 @@ func waitDevelPids(pids []int, pgid int, timeout time.Duration) bool {
 // running TruACP. Without fast it first deploys every action. It fails when the
 // command cannot start or exits within half a second.
 func restartDevelWatcher(app, workbenchPath string, pgid int, fast bool) error {
-	watcherLogPath, err := opsDevelLogPath(app)
+	watcherLogPath, err := runtimelog.OpsDevelPath(app)
 	if err != nil {
 		return fmt.Errorf("failed to resolve ops ide devel log: %w", err)
 	}
-	develLog, err := openRotatingRuntimeLog(watcherLogPath)
+	develLog, err := runtimelog.OpenRotating(watcherLogPath)
 	if err != nil {
 		return fmt.Errorf("failed to open ops ide devel log: %w", err)
 	}
@@ -173,7 +178,7 @@ func restartDevelWatcher(app, workbenchPath string, pgid int, fast bool) error {
 	develOutput := io.MultiWriter(os.Stdout, develLog)
 	develCmd.Stdout = develOutput
 	develCmd.Stderr = develOutput
-	develCmd.SysProcAttr = procJoinGroupAttr(pgid)
+	develCmd.SysProcAttr = proc.JoinGroupAttr(pgid)
 
 	if err := develCmd.Start(); err != nil {
 		fmt.Fprintf(develLog, "[trustant] watcher failed to restart: %s\n", err)
@@ -226,7 +231,7 @@ func editWatcher(operation string) (*pausedWatcher, error) {
 	watcher := &pausedWatcher{operation: operation}
 	current, currentErr := readCurrentApp()
 	pgid, pgidErr := readPgid()
-	if currentErr != nil || pgidErr != nil || !namePattern.MatchString(current) {
+	if currentErr != nil || pgidErr != nil || !apprepo.NamePattern.MatchString(current) {
 		return watcher, nil
 	}
 	workbenchPath, err := canonicalWorkbenchPath(current)
@@ -321,7 +326,7 @@ func (p *pausedWatcher) restart() error {
 			return err
 		}
 	}
-	if err := waitForPortFree(develPreviewPort, scaledTimeout(30*time.Second)); err != nil {
+	if err := waitForPortFree(develPreviewPort, timeouts.Scaled(30*time.Second)); err != nil {
 		return err
 	}
 	// --fast skips the initial deploy, which would lose what was saved while
@@ -331,7 +336,7 @@ func (p *pausedWatcher) restart() error {
 		return err
 	}
 	if p.waitReady {
-		if err := waitForPort(develPreviewPort, scaledTimeout(120*time.Second)); err != nil {
+		if err := waitForPort(develPreviewPort, timeouts.Scaled(120*time.Second)); err != nil {
 			return err
 		}
 	}
@@ -504,7 +509,7 @@ func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
 	if err != nil || current != app || pgid <= 0 {
 		return false
 	}
-	if group, err := getpgid(pgid); err != nil || group != pgid {
+	if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
 		return false
 	}
 	procDir := filepath.Join("/proc", strconv.Itoa(pgid))
@@ -522,6 +527,6 @@ func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
 }
 
 func processInGroup(pid, pgid int) bool {
-	group, err := getpgid(pid)
+	group, err := proc.Getpgid(pid)
 	return err == nil && group == pgid
 }

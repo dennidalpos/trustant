@@ -26,6 +26,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestParseEnvDistBindings(t *testing.T) {
@@ -126,15 +128,15 @@ func bindTestApp(t *testing.T, dev map[string]string, pool map[string]string, di
 	t.Helper()
 
 	root := t.TempDir()
-	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	origWorkspace, origWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 
-	workbenchPath := filepath.Join(WorkbenchDir, "demo")
+	workbenchPath := filepath.Join(settings.WorkbenchDir, "demo")
 	if err := os.MkdirAll(workbenchPath, 0755); err != nil {
 		t.Fatalf("create workbench: %s", err)
 	}
@@ -155,7 +157,7 @@ func bindTestApp(t *testing.T, dev map[string]string, pool map[string]string, di
 func TestImportOllamaSuggestions(t *testing.T) {
 	workbench := bindTestApp(t, nil, map[string]string{"AI_API_KEY": "shared-test-secret"},
 		"AI_BASE_URL=\nAI_CHAT_MODEL=\nAI_API_KEY=\n")
-	if err := os.Rename(workbench, filepath.Join(WorkbenchDir, "demoapp")); err != nil {
+	if err := os.Rename(workbench, filepath.Join(settings.WorkbenchDir, "demoapp")); err != nil {
 		t.Fatal(err)
 	}
 	var requests atomic.Int32
@@ -169,9 +171,9 @@ func TestImportOllamaSuggestions(t *testing.T) {
 		_, _ = io.WriteString(w, `{"models":[{"name":"z:custom"},{"name":"a"},{"name":"a:latest"}]}`)
 	}))
 	t.Cleanup(ollama.Close)
-	originalEndpoint := OllamaEndpoint
-	OllamaEndpoint = ollama.URL
-	t.Cleanup(func() { OllamaEndpoint = originalEndpoint })
+	originalEndpoint := settings.OllamaEndpoint
+	settings.OllamaEndpoint = ollama.URL
+	t.Cleanup(func() { settings.OllamaEndpoint = originalEndpoint })
 
 	cfg, err := loadWorkspaceConfig()
 	if err != nil {
@@ -213,7 +215,7 @@ func TestImportOllamaSuggestions(t *testing.T) {
 
 func TestImportProviderSuggestions(t *testing.T) {
 	workbench := bindTestApp(t, nil, nil, "AI_BASE_URL=\nAI_CHAT_MODEL=\nAI_API_KEY=\n")
-	if err := os.Rename(workbench, filepath.Join(WorkbenchDir, "demoapp")); err != nil {
+	if err := os.Rename(workbench, filepath.Join(settings.WorkbenchDir, "demoapp")); err != nil {
 		t.Fatal(err)
 	}
 	var auth atomic.Value
@@ -561,12 +563,12 @@ func TestGenerateAppEnvFilesWritesImportsNotBookkeeping(t *testing.T) {
 // End-to-end through the HTTP handler: declare imports, resolve, choose.
 func TestImportsEndpointRoundTrip(t *testing.T) {
 	root := t.TempDir()
-	ow, ob := WorkspaceDir, WorkbenchDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
-	defer func() { WorkspaceDir, WorkbenchDir = ow, ob }()
+	ow, ob := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
+	defer func() { settings.WorkspaceDir, settings.WorkbenchDir = ow, ob }()
 
-	wb := filepath.Join(WorkbenchDir, "demoapp")
+	wb := filepath.Join(settings.WorkbenchDir, "demoapp")
 	os.MkdirAll(wb, 0755)
 	saveWorkspaceConfig(&trustantConfig{
 		Apps: map[string]*AppConfig{"demoapp": {Password: "p", Development: map[string]string{}}},
@@ -676,7 +678,7 @@ func TestReferenceSurvivesEnvEditorSave(t *testing.T) {
 	// What the editor renders is the resolved value, not the reference.
 	rec := httptest.NewRecorder()
 	handleGetAppConfig(rec, httptest.NewRequest("GET", "/api/appconfig/demo", nil),
-		"demo", filepath.Join(WorkspaceDir, "workspace", "demo"))
+		"demo", filepath.Join(settings.WorkspaceDir, "workspace", "demo"))
 	var shown AppEnvConfig
 	if err := json.Unmarshal(rec.Body.Bytes(), &shown); err != nil {
 		t.Fatalf("decode: %s", err)

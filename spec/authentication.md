@@ -65,7 +65,7 @@ disabled or the path is public) to the API handlers and static UI. `truacp`
 goes through the host session check to the reverse proxy on port `4096` (a
 pass-through when authentication is disabled); `vite` goes through the same
 check to the proxy on `5173`. Any other label is proxied, through the same
-check, to that application when it is a registered repository (`getAppRepo`);
+check, to that application when it is a registered repository (`apprepo.GetAppRepo`);
 otherwise the server shows an "Invalid Hostname" page.
 
 ## Startup warning

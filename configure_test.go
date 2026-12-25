@@ -27,16 +27,18 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestWorkspaceConfigPermissions(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("requires POSIX file permissions")
 	}
-	originalWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = originalWorkspace })
-	path := filepath.Join(WorkspaceDir, "trustant.json")
+	originalWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = originalWorkspace })
+	path := filepath.Join(settings.WorkspaceDir, "trustant.json")
 
 	assertPrivate := func() {
 		t.Helper()
@@ -84,13 +86,13 @@ func TestWorkspaceConfigPermissions(t *testing.T) {
 
 func TestWorkspaceConfigConcurrentUpdates(t *testing.T) {
 	isolateSharedWorkspace(t)
-	if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := saveWorkspaceConfig(&trustantConfig{Provider: "private", License: "fixture-license"}); err != nil {
 		t.Fatal(err)
 	}
-	snapshot, err := os.Open(filepath.Join(WorkspaceDir, "trustant.json"))
+	snapshot, err := os.Open(filepath.Join(settings.WorkspaceDir, "trustant.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +110,7 @@ func TestWorkspaceConfigConcurrentUpdates(t *testing.T) {
 	appName := func(i int) string { return fmt.Sprintf("fixtureapp%02d", i) }
 	for i := range appCount {
 		name := appName(i)
-		if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", name), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", name), 0755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -201,10 +203,10 @@ func TestConfigureStreamsOllamaAuthenticationBeforeWritingPiConfig(t *testing.T)
 	}))
 	defer ollama.Close()
 
-	originalWorkspace, originalEndpoint := WorkspaceDir, OllamaEndpoint
-	WorkspaceDir, OllamaEndpoint = t.TempDir(), ollama.URL
+	originalWorkspace, originalEndpoint := settings.WorkspaceDir, settings.OllamaEndpoint
+	settings.WorkspaceDir, settings.OllamaEndpoint = t.TempDir(), ollama.URL
 	t.Cleanup(func() {
-		WorkspaceDir, OllamaEndpoint = originalWorkspace, originalEndpoint
+		settings.WorkspaceDir, settings.OllamaEndpoint = originalWorkspace, originalEndpoint
 	})
 	if err := saveWorkspaceConfig(&trustantConfig{
 		Provider: "ollama",
@@ -233,9 +235,9 @@ func TestConfigureStreamsOllamaAuthenticationBeforeWritingPiConfig(t *testing.T)
 func TestPostConfigurationWritesPiConfigOnlyAfterSuccessfulProbe(t *testing.T) {
 	piDir := t.TempDir()
 	t.Setenv("PI_CODING_AGENT_DIR", piDir)
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
 
 	answerOK := false
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -362,7 +364,7 @@ func TestConfigureStopsOnPullError(t *testing.T) {
 		"file does not exist":                 "ERROR: Failed to pull missing: file does not exist",
 		"you must be signed in: unauthorized": configureAuthRequiredPrefix + "you must be signed in: unauthorized",
 	} {
-		originalWorkspace, originalEndpoint := WorkspaceDir, OllamaEndpoint
+		originalWorkspace, originalEndpoint := settings.WorkspaceDir, settings.OllamaEndpoint
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.URL.Path {
 			case "/api/tags":
@@ -373,7 +375,7 @@ func TestConfigureStopsOnPullError(t *testing.T) {
 				fmt.Fprint(w, `{"data":[]}`)
 			}
 		}))
-		WorkspaceDir, OllamaEndpoint = t.TempDir(), server.URL
+		settings.WorkspaceDir, settings.OllamaEndpoint = t.TempDir(), server.URL
 		if err := saveWorkspaceConfig(&trustantConfig{Provider: "ollama", BaseURL: "http://localhost:11434/v1", APIKey: "dummy",
 			Models: map[string]*ModelLimits{"missing": {}}, Git: &GitConfig{}}); err != nil {
 			t.Fatal(err)
@@ -381,7 +383,7 @@ func TestConfigureStopsOnPullError(t *testing.T) {
 		rec := httptest.NewRecorder()
 		handleConfigure(rec, httptest.NewRequest(http.MethodGet, "/api/configure", nil))
 		server.Close()
-		WorkspaceDir, OllamaEndpoint = originalWorkspace, originalEndpoint
+		settings.WorkspaceDir, settings.OllamaEndpoint = originalWorkspace, originalEndpoint
 		if body := rec.Body.String(); !strings.Contains(body, want) || strings.Contains(body, "missing pulled") {
 			t.Errorf("stream = %s\nwant %q and no success", body, want)
 		}
@@ -391,9 +393,9 @@ func TestConfigureStopsOnPullError(t *testing.T) {
 // Two saves in a row: the first selection answers its probe last, and must not
 // replace what the second save wrote for Pi.
 func TestLateProbeDoesNotOverwriteNewerConfiguration(t *testing.T) {
-	originalWorkspace, originalWorkbench := WorkspaceDir, WorkbenchDir
-	WorkspaceDir, WorkbenchDir = t.TempDir(), t.TempDir()
-	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = originalWorkspace, originalWorkbench })
+	originalWorkspace, originalWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir, settings.WorkbenchDir = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir, settings.WorkbenchDir = originalWorkspace, originalWorkbench })
 	agentDir := t.TempDir()
 	t.Setenv("PI_CODING_AGENT_DIR", agentDir)
 

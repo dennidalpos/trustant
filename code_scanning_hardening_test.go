@@ -19,7 +19,11 @@
 
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/trustant/trustant/internal/apprepo"
+)
 
 func TestOllamaTagsURLAcceptsOnlyPlainHTTPEndpoints(t *testing.T) {
 	good := map[string]string{
@@ -55,12 +59,12 @@ func TestLovableBranchAndRepoCannotBeReadAsGitOptions(t *testing.T) {
 		}
 	}
 	for _, r := range []string{"-oProxyCommand=x/repo", "--help/x", "a/b/c", "owner/", "/repo"} {
-		if repoPattern.MatchString(r) {
+		if apprepo.RepoPattern.MatchString(r) {
 			t.Errorf("repoPattern accepted %q", r)
 		}
 	}
 	for _, r := range []string{"owner/repo", "_o/r.js", "Own-er/.github"} {
-		if !repoPattern.MatchString(r) {
+		if !apprepo.RepoPattern.MatchString(r) {
 			t.Errorf("repoPattern rejected %q", r)
 		}
 	}

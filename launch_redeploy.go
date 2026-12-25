@@ -25,6 +25,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // handleRedeploy handles GET /api/redeploy?name=<app> - restarts ops ide devel, streaming progress via SSE
@@ -81,12 +85,12 @@ func (s *sseWriter) keepalive(interval time.Duration) (stop func()) {
 }
 
 func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
 	name := r.URL.Query().Get("name")
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
@@ -144,7 +148,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 2: Wait for port free
 	send("status", fmt.Sprintf("Waiting for port %d to be free...", previewPort))
-	if err := waitForPortFree(previewPort, scaledTimeout(30*time.Second)); err != nil {
+	if err := waitForPortFree(previewPort, timeouts.Scaled(30*time.Second)); err != nil {
 		send("error", fmt.Sprintf("Port %d did not free up: %s", previewPort, err))
 		return
 	}
@@ -186,7 +190,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 	// Step 6: Wait for dev server to respond
 	send("status", "Waiting for dev server to be ready...")
 	log.Printf("Redeploy: waiting for HTTP response on port %d...", previewPort)
-	if err := waitForHTTP(previewPort, scaledTimeout(120*time.Second)); err != nil {
+	if err := waitForHTTP(previewPort, timeouts.Scaled(120*time.Second)); err != nil {
 		send("error", withWarning(fmt.Sprintf("Dev server not responding: %s", err), refused))
 		return
 	}
@@ -205,7 +209,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 // checkout of app and writes the JSON result. The workbench must already exist —
 // both Undeploy and Clean operate on a launched app and never provision one.
 func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, doneMessage string) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -216,25 +220,25 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if req.Name == "" || !namePattern.MatchString(req.Name) {
+	if req.Name == "" || !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
 	workbenchPath, err := canonicalWorkbenchPath(req.Name)
 	if err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	info, statErr := os.Stat(workbenchPath)
 	if os.IsNotExist(statErr) || (statErr == nil && !info.IsDir()) {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]string{
+		httpjson.WriteStatus(w, http.StatusBadRequest, map[string]string{
 			"error": "workbench not found - launch the app first",
 		})
 		return
 	}
 	if statErr != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": statErr.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": statErr.Error()})
 		return
 	}
 
@@ -250,7 +254,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 		watcher, err = pauseForDeploy(subcommand, req.Name)
 	}
 	if err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	if watcher.app == req.Name {
@@ -267,7 +271,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	// `ops ide clean` only touches local files and needs no session.
 	if subcommand != "clean" {
 		if err := ensureDevelopmentLogin(req.Name); err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 			return
 		}
 	}
@@ -279,14 +283,14 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	warning := watcher.resume()
 	if runErr != nil {
 		log.Printf("ops ide %s for %s failed: %s, output: %s", subcommand, req.Name, runErr, output)
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  withWarning(fmt.Sprintf("ops ide %s failed: %s", subcommand, runErr), warning),
 			"output": output,
 		})
 		return
 	}
 	log.Printf("ops ide %s for %s completed successfully", subcommand, req.Name)
-	writeJSONStatus(w, http.StatusOK, map[string]string{
+	httpjson.WriteStatus(w, http.StatusOK, map[string]string{
 		"message": withWarning(doneMessage, warning),
 		"output":  output,
 	})

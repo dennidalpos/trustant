@@ -24,14 +24,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestAppSwitchSave(t *testing.T) {
 	isolateSharedWorkspace(t)
 	const current = "sourceapp"
 	const next = "targetapp"
-	bare := filepath.Join(WorkspaceDir, "workspace", current)
-	workbench := filepath.Join(WorkbenchDir, current)
+	bare := filepath.Join(settings.WorkspaceDir, "workspace", current)
+	workbench := filepath.Join(settings.WorkbenchDir, current)
 	git := func(dir string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command("git", args...)
@@ -51,8 +53,8 @@ func TestAppSwitchSave(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(bare), 0755); err != nil {
 		t.Fatal(err)
 	}
-	git(WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
-	git(WorkbenchDir, "clone", bare, workbench)
+	git(settings.WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
+	git(settings.WorkbenchDir, "clone", bare, workbench)
 	git(workbench, "config", "user.name", "Trustant Test")
 	git(workbench, "config", "user.email", "trustant@example.test")
 	readme := filepath.Join(workbench, "README.md")

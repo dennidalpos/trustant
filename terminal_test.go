@@ -34,9 +34,12 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/creack/pty"
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
-// newTerminalTestServer points WorkbenchDir at a temp dir holding one app and
+// newTerminalTestServer points settings.WorkbenchDir at a temp dir holding one app and
 // returns a live server for /api/terminal/.
 func newTerminalTestServer(t *testing.T, appName string) *httptest.Server {
 	t.Helper()
@@ -48,9 +51,9 @@ func newTerminalTestServer(t *testing.T, appName string) *httptest.Server {
 		}
 	}
 
-	previous := WorkbenchDir
-	WorkbenchDir = root
-	t.Cleanup(func() { WorkbenchDir = previous })
+	previous := settings.WorkbenchDir
+	settings.WorkbenchDir = root
+	t.Cleanup(func() { settings.WorkbenchDir = previous })
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/terminal/", handleTerminal)
@@ -123,7 +126,7 @@ func readUntil(ctx context.Context, conn *websocket.Conn, substring string, dead
 func TestTerminalRejectsInvalidName(t *testing.T) {
 	server := newTerminalTestServer(t, "goodapp")
 
-	// "bad" fails namePattern (needs 6-20 chars starting with a letter).
+	// "bad" fails apprepo.NamePattern (needs 6-20 chars starting with a letter).
 	response, err := http.Get(server.URL + "/api/terminal/bad")
 	if err != nil {
 		t.Fatalf("get: %v", err)
@@ -458,13 +461,13 @@ func startJob(t *testing.T, ctx context.Context, conn *websocket.Conn, line stri
 }
 
 func processRuns(pid int) bool {
-	state, _, ok := processSession(pid)
+	state, _, ok := proc.ProcessSession(pid)
 	return ok && state != "Z"
 }
 
 func requireProc(t *testing.T) {
 	t.Helper()
-	if _, _, ok := processSession(os.Getpid()); !ok {
+	if _, _, ok := proc.ProcessSession(os.Getpid()); !ok {
 		t.Skip("needs /proc")
 	}
 }
@@ -562,7 +565,7 @@ func TestTerminalAcceptsLargePaste(t *testing.T) {
 	server := newTerminalTestServer(t, "goodapp")
 	conn, ctx := dialTerminal(t, server, "goodapp")
 	conn.SetReadLimit(-1)
-	target := filepath.Join(WorkbenchDir, "goodapp", "paste.txt")
+	target := filepath.Join(settings.WorkbenchDir, "goodapp", "paste.txt")
 	if err := conn.Write(ctx, websocket.MessageBinary, []byte("stty -echo; echo \"READY\"\"!\"; cat > paste.txt\n")); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -711,12 +714,12 @@ func TestGlobalTerminalRunsInWorkbenchRoot(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	// The temp root is what newTerminalTestServer set WorkbenchDir to. macOS
+	// The temp root is what newTerminalTestServer set settings.WorkbenchDir to. macOS
 	// resolves /var through a symlink, so compare on the base name.
-	want := filepath.Base(WorkbenchDir)
+	want := filepath.Base(settings.WorkbenchDir)
 	output, found := readUntil(ctx, conn, want, 15*time.Second)
 	if !found {
-		t.Fatalf("global shell did not start in the workbench root %q; output: %q", WorkbenchDir, output)
+		t.Fatalf("global shell did not start in the workbench root %q; output: %q", settings.WorkbenchDir, output)
 	}
 }
 
@@ -725,9 +728,9 @@ func TestGlobalTerminalRunsInWorkbenchRoot(t *testing.T) {
 func TestGlobalTerminalMissingWorkbenchDirReturns404(t *testing.T) {
 	server := newTerminalTestServer(t, "goodapp")
 
-	previous := WorkbenchDir
-	WorkbenchDir = filepath.Join(previous, "does-not-exist")
-	t.Cleanup(func() { WorkbenchDir = previous })
+	previous := settings.WorkbenchDir
+	settings.WorkbenchDir = filepath.Join(previous, "does-not-exist")
+	t.Cleanup(func() { settings.WorkbenchDir = previous })
 
 	response, err := http.Get(server.URL + "/api/terminal/")
 	if err != nil {
@@ -743,7 +746,7 @@ func TestGlobalTerminalMissingWorkbenchDirReturns404(t *testing.T) {
 // The global session key must not be reachable as an application name, or a
 // crafted request could evict the app-list shell (or vice versa).
 func TestGlobalTerminalSessionKeyIsUnreachable(t *testing.T) {
-	if namePattern.MatchString(globalTerminalSessionKey) {
+	if apprepo.NamePattern.MatchString(globalTerminalSessionKey) {
 		t.Fatalf("%q matches namePattern and could collide with an app name", globalTerminalSessionKey)
 	}
 }

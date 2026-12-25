@@ -23,14 +23,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // The Lovable conversion asks the first launch to run template.md once:
 // launch reads apps.<app>.bootstrap and clears it once the launch has succeeded.
 func TestBootstrapNotebookIsOneShot(t *testing.T) {
-	original := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = original })
+	original := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = original })
 
 	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
 		cfg.Apps = map[string]*AppConfig{

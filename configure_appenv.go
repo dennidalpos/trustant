@@ -25,6 +25,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // EnvVar represents a single environment variable with dev and prod values
@@ -88,10 +94,10 @@ func parseEnvFile(path string) map[string]string {
 // writeEnvFile writes a map of key-value pairs to a .env file
 func writeEnvFile(path string, vars map[string]string, order []string) error {
 	for k, v := range vars {
-		if err := checkEnvField("variable name", k); err != nil {
+		if err := envsafe.CheckEnvField("variable name", k); err != nil {
 			return err
 		}
-		if err := checkEnvField("value of "+k, v); err != nil {
+		if err := envsafe.CheckEnvField("value of "+k, v); err != nil {
 			return err
 		}
 	}
@@ -108,7 +114,7 @@ func writeEnvFile(path string, vars map[string]string, order []string) error {
 			lines = append(lines, fmt.Sprintf("%s=%s", k, v))
 		}
 	}
-	return writeFileNoFollow(path, []byte(strings.Join(lines, "\n")+"\n"), 0600)
+	return workfiles.WriteFileNoFollow(path, []byte(strings.Join(lines, "\n")+"\n"), 0600)
 }
 
 // isServiceRuntimeEnvKey: MONGODB_URI is legacy (upstream trustant/trustant#230
@@ -139,9 +145,9 @@ func isEnvDistFixedKey(name string) bool {
 func generateAppEnvFiles(appName string) error {
 	// appEnvValues refuses such a name too; checked here as well so the path
 	// below is visibly built from a single, safe path segment. filepath.IsLocal
-	// adds nothing to isSafePathSegment, but CodeQL only recognizes it inline as
+	// adds nothing to apprepo.IsSafePathSegment, but CodeQL only recognizes it inline as
 	// a path-injection guard (alert 40).
-	if !isSafePathSegment(appName) || !filepath.IsLocal(appName) {
+	if !apprepo.IsSafePathSegment(appName) || !filepath.IsLocal(appName) {
 		return fmt.Errorf("invalid app name %q", appName)
 	}
 	devVars, prodVars, err := appEnvValues(appName)
@@ -149,7 +155,7 @@ func generateAppEnvFiles(appName string) error {
 		return err
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, appName)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 
 	// An app can be configured before it has ever been launched: a fresh clone
 	// exists in the workspace with no workbench checkout, and the missing-variable
@@ -187,7 +193,7 @@ func generateAppEnvFiles(appName string) error {
 // appEnvValues returns the development and production variables of an app,
 // filling any declared-but-empty one from the shared pool (see shared.go).
 func appEnvValues(appName string) (devVars, prodVars map[string]string, err error) {
-	if !isSafePathSegment(appName) {
+	if !apprepo.IsSafePathSegment(appName) {
 		return nil, nil, fmt.Errorf("invalid app name %q", appName)
 	}
 	cfg, err := loadTrustantConfig()
@@ -207,8 +213,8 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 	devVars["OPS_USER"] = appName
 	devVars["OPS_PASSWORD"] = appCfg.Password
 	devVars["OPS_APIHOST"] = developmentAPIHost()
-	devVars["OPS_REPO"] = getAppRepo(appName)
-	devVars["OPS_SKILLS"] = OpsSkills
+	devVars["OPS_REPO"] = apprepo.GetAppRepo(appName)
+	devVars["OPS_SKILLS"] = settings.OpsSkills
 
 	// Per-app development overrides (no global env section; predefined_env only
 	// fills a name declared here whose value is empty or an import, it never adds
@@ -306,7 +312,7 @@ func regenerateAllAppEnvFiles() {
 		return
 	}
 	for appName := range cfg.Apps {
-		workbenchPath := filepath.Join(WorkbenchDir, appName)
+		workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 		if _, err := os.Stat(workbenchPath); err == nil {
 			if err := generateAppEnvFiles(appName); err != nil {
 				log.Printf("Warning: failed to regenerate .env for %s: %s", appName, err)
@@ -320,12 +326,12 @@ func handleAppConfig(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimPrefix(r.URL.Path, "/api/appconfig/")
 	name = strings.TrimPrefix(name, "/api/appconfig")
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
 
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", name)
 	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
 		// Logged because this branch returns before anything else runs: a save
 		// that 404s here is otherwise invisible in the server log, which is what
@@ -341,7 +347,7 @@ func handleAppConfig(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handlePostAppConfig(w, r, name, workspacePath)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 
@@ -373,8 +379,8 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 	vars = append(vars, EnvVar{Name: "OPS_USER", DevValue: name, ProdValue: appCfg.Production["OPS_USER"], Readonly: true})
 	vars = append(vars, EnvVar{Name: "OPS_PASSWORD", DevValue: appCfg.Password, ProdValue: appCfg.Production["OPS_PASSWORD"], Readonly: true})
 	vars = append(vars, EnvVar{Name: "OPS_APIHOST", DevValue: developmentAPIHost(), ProdValue: appCfg.Production["OPS_APIHOST"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_REPO", DevValue: getAppRepo(name), ProdValue: appCfg.Production["OPS_REPO"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_SKILLS", DevValue: OpsSkills, ProdValue: appCfg.Production["OPS_SKILLS"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_REPO", DevValue: apprepo.GetAppRepo(name), ProdValue: appCfg.Production["OPS_REPO"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_SKILLS", DevValue: settings.OpsSkills, ProdValue: appCfg.Production["OPS_SKILLS"], Readonly: true})
 
 	// Custom vars (per-app development/production only: there is no global env
 	// section, and predefined_env only resolves declared imports, it adds no rows)
@@ -490,7 +496,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	// the user typed.
 	for i, v := range req.Vars {
 		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
-			writeJSONError(w, http.StatusBadRequest, namelessVariableError(i))
+			httpjson.WriteError(w, http.StatusBadRequest, namelessVariableError(i))
 			return
 		}
 	}
@@ -577,12 +583,12 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 					}
 				}
 			}
-			if err := checkEnvName(v.Name); err != nil {
+			if err := envsafe.CheckEnvName(v.Name); err != nil {
 				validationError = err.Error()
 				return err
 			}
 			for _, value := range []string{v.DevValue, v.ProdValue} {
-				if err := checkEnvField("value of "+v.Name, value); err != nil {
+				if err := envsafe.CheckEnvField("value of "+v.Name, value); err != nil {
 					validationError = err.Error()
 					return err
 				}
@@ -615,7 +621,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 		return nil
 	}); err != nil {
 		if validationError != "" {
-			writeJSONError(w, http.StatusBadRequest, validationError)
+			httpjson.WriteError(w, http.StatusBadRequest, validationError)
 			return
 		}
 		http.Error(w, "Failed to save: "+err.Error(), http.StatusInternalServerError)
@@ -626,7 +632,7 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	// .env.production, which would leave the previous credentials on disk. Only
 	// here: an app that never had values may carry a file of its own.
 	if productionCleared {
-		if err := os.Remove(filepath.Join(WorkbenchDir, name, ".env.production")); err != nil && !os.IsNotExist(err) {
+		if err := os.Remove(filepath.Join(settings.WorkbenchDir, name, ".env.production")); err != nil && !os.IsNotExist(err) {
 			log.Printf("Warning: failed to remove .env.production for %s: %s", name, err)
 		}
 	}

@@ -20,13 +20,15 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestNotebookConfigurationKeepsTokenPrivate(t *testing.T) {
-	previousWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
+	previousWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
 	t.Cleanup(func() {
-		WorkspaceDir = previousWorkspace
+		settings.WorkspaceDir = previousWorkspace
 	})
 
 	const token = "github-notebook-secret"
@@ -81,10 +83,10 @@ func TestNotebookConfigurationKeepsTokenPrivate(t *testing.T) {
 }
 
 func TestNotebookRuntimeEnvironmentUsesStarterTemplates(t *testing.T) {
-	previousWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
+	previousWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
 	t.Cleanup(func() {
-		WorkspaceDir = previousWorkspace
+		settings.WorkspaceDir = previousWorkspace
 	})
 
 	if err := saveWorkspaceConfig(&trustantConfig{

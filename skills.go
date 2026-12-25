@@ -28,6 +28,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // defaultOpsSkills is the built-in OPS_SKILLS source.
@@ -90,7 +96,7 @@ type SkillsResponse struct {
 // getSkillsRepo returns the OPS_SKILLS value for an app.
 // Uses .env.production if it has OPS_SKILLS, otherwise falls back to .env.
 func getSkillsRepo(appName string) string {
-	workbenchPath := filepath.Join(WorkbenchDir, appName)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 
 	// Try .env.production first
 	prodEnv := parseEnvFile(filepath.Join(workbenchPath, ".env.production"))
@@ -105,7 +111,7 @@ func getSkillsRepo(appName string) string {
 	}
 
 	// Fall back to global default
-	return OpsSkills
+	return settings.OpsSkills
 }
 
 // skillsRepoPattern is the owner/name form OPS_SKILLS must have. It is also
@@ -121,7 +127,7 @@ var errSkillsSourceNotConfirmed = errors.New("skills source is not on the allow-
 // environment). The per-app .env files are writable by the agent, so they can
 // never extend the list.
 func skillsSourceAllowed(repo string) bool {
-	if strings.EqualFold(repo, OpsSkills) {
+	if strings.EqualFold(repo, settings.OpsSkills) {
 		return true
 	}
 	for _, entry := range strings.Split(os.Getenv("OPS_SKILLS_ALLOWED"), ",") {
@@ -151,7 +157,7 @@ func checkSkillsSource(repo, confirmed string) error {
 func runSkillsClone(dir, repoURL string) ([]byte, error) {
 	cmd, cancel := gitNetworkCommand(dir, "clone", repoURL, "skills")
 	defer cancel()
-	cmd.Env = setEnvValue(cmd.Env, "GIT_TERMINAL_PROMPT", "0")
+	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_TERMINAL_PROMPT", "0")
 	return cmd.CombinedOutput()
 }
 
@@ -160,7 +166,7 @@ func runSkillsClone(dir, repoURL string) ([]byte, error) {
 // confirmedSource is the non-default source the user explicitly approved, or
 // empty. Returns an error if the source is not permitted or the clone fails.
 func setupSkills(appName, confirmedSource string) error {
-	workbenchPath := filepath.Join(WorkbenchDir, appName)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 	agentsDir := filepath.Join(workbenchPath, ".agents")
 	skillsDir := filepath.Join(agentsDir, "skills")
 
@@ -176,7 +182,7 @@ func setupSkills(appName, confirmedSource string) error {
 
 	// Clone next to the workbenches and swap at the end, so a failed clone
 	// leaves the installed skills in place.
-	tempDir, err := os.MkdirTemp(WorkbenchDir, ".skills-")
+	tempDir, err := os.MkdirTemp(settings.WorkbenchDir, ".skills-")
 	if err != nil {
 		return fmt.Errorf("failed to create a temporary dir for skills: %w", err)
 	}
@@ -261,7 +267,7 @@ func setupSkills(appName, confirmedSource string) error {
 // ensureSkills sets up skills if .agents folder doesn't exist or is empty.
 // Called during app launch. Returns true if skills were added.
 func ensureSkills(appName string) bool {
-	workbenchPath := filepath.Join(WorkbenchDir, appName)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 	agentsDir := filepath.Join(workbenchPath, ".agents")
 
 	if entries, err := os.ReadDir(agentsDir); err == nil && len(entries) > 0 {
@@ -284,9 +290,9 @@ const maxSkillFileSize = 1 << 20
 
 // parseSkillMd parses the SKILL.md at rel below workbenchPath into front matter
 // and body. The workbench is writable by the assistant, so the file is read
-// with readWorkbenchFile: a SKILL.md symlinked out of the workbench is refused.
+// with workfiles.ReadWorkbenchFile: a SKILL.md symlinked out of the workbench is refused.
 func parseSkillMd(workbenchPath, rel string) (map[string]string, string, error) {
-	data, err := readWorkbenchFile(workbenchPath, rel, maxSkillFileSize)
+	data, err := workfiles.ReadWorkbenchFile(workbenchPath, rel, maxSkillFileSize)
 	if err != nil {
 		return nil, "", err
 	}
@@ -322,7 +328,7 @@ func parseSkillMd(workbenchPath, rel string) (map[string]string, string, error) 
 
 // listSkills reads all skills from .agents/skills/<skill>/SKILL.md
 func listSkills(appName string) ([]SkillInfo, error) {
-	workbenchPath := filepath.Join(WorkbenchDir, appName)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
 	skillsDir := filepath.Join(workbenchPath, ".agents", "skills")
 
 	entries, err := os.ReadDir(skillsDir)
@@ -362,13 +368,13 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 	parts := strings.SplitN(path, "/", 2)
 	name := parts[0]
 
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
 
 	// Check workbench exists
-	workbenchPath := filepath.Join(WorkbenchDir, name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		http.Error(w, "Workbench not found", http.StatusNotFound)
 		return
@@ -379,7 +385,7 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 

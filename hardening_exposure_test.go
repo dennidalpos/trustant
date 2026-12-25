@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/trustant/trustant/internal/envsafe"
 )
 
 func TestApplicationActionRejectsDotSegments(t *testing.T) {
@@ -182,7 +183,7 @@ func TestLoopbackProxiesPassWebSocketUpgrades(t *testing.T) {
 }
 
 func TestAuthSecretsLeaveManagedEnvironment(t *testing.T) {
-	got := withoutAuthEnvironment([]string{"PATH=/bin", authSessionKeyEnv + "=x", authPasswordHashEnv + "_FILE=/f"})
+	got := envsafe.WithoutAuthEnvironment([]string{"PATH=/bin", authSessionKeyEnv + "=x", authPasswordHashEnv + "_FILE=/f"})
 	if len(got) != 1 || got[0] != "PATH=/bin" {
 		t.Fatalf("environment = %v", got)
 	}

@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 var (
@@ -115,10 +116,10 @@ func callMCPTool(t *testing.T, session *mcp.ClientSession, name string, argument
 // selectTestApp makes app the current one, ready, with a workbench.
 func selectTestApp(t *testing.T, app string) (root string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", app), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", app), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	gitRun(t, WorkspaceDir, "init", "--bare", "--initial-branch=main", filepath.Join(WorkspaceDir, "workspace", app))
+	gitRun(t, settings.WorkspaceDir, "init", "--bare", "--initial-branch=main", filepath.Join(settings.WorkspaceDir, "workspace", app))
 	makeWorkbench(t, app)
 	if _, err := selectMCPApp(app); err != nil {
 		t.Fatal(err)
@@ -446,7 +447,7 @@ func TestMCPCurrentApp(t *testing.T) {
 		t.Errorf("the settings dropped the current app (HTTP %d)", rec.Code)
 	}
 
-	if err := os.RemoveAll(filepath.Join(WorkspaceDir, "workspace", "demoapp")); err != nil {
+	if err := os.RemoveAll(filepath.Join(settings.WorkspaceDir, "workspace", "demoapp")); err != nil {
 		t.Fatal(err)
 	}
 	if mcpApp() != "" {
@@ -494,7 +495,7 @@ func TestMCPInit(t *testing.T) {
 	isolateSharedWorkspace(t)
 	setupMCP(t)
 	for _, app := range []string{"firstapp", "secondapp"} {
-		gitRun(t, WorkspaceDir, "init", "--bare", filepath.Join(WorkspaceDir, "workspace", app))
+		gitRun(t, settings.WorkspaceDir, "init", "--bare", filepath.Join(settings.WorkspaceDir, "workspace", app))
 		makeWorkbench(t, app)
 	}
 	release := make(chan error)
@@ -539,7 +540,7 @@ func TestMCPInit(t *testing.T) {
 	}
 
 	// A workbench made again is not the one that was prepared.
-	if err := os.Rename(filepath.Join(WorkbenchDir, "firstapp"), filepath.Join(WorkbenchDir, "old")); err != nil {
+	if err := os.Rename(filepath.Join(settings.WorkbenchDir, "firstapp"), filepath.Join(settings.WorkbenchDir, "old")); err != nil {
 		t.Fatal(err)
 	}
 	makeWorkbench(t, "firstapp")

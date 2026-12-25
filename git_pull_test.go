@@ -26,6 +26,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func testGit(t *testing.T, dir string, args ...string) string {
@@ -61,15 +63,15 @@ func testRemoteRepo(t *testing.T) string {
 
 func testSetWorkspaceDirs(t *testing.T) (string, string) {
 	t.Helper()
-	origWorkspace := WorkspaceDir
-	origWorkbench := WorkbenchDir
+	origWorkspace := settings.WorkspaceDir
+	origWorkbench := settings.WorkbenchDir
 	workspace := t.TempDir()
 	workbench := t.TempDir()
-	WorkspaceDir = workspace
-	WorkbenchDir = workbench
+	settings.WorkspaceDir = workspace
+	settings.WorkbenchDir = workbench
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 	if err := os.MkdirAll(filepath.Join(workspace, "workspace"), 0755); err != nil {
 		t.Fatal(err)
@@ -364,4 +366,15 @@ func TestGitPullWaitsForLifecycleLock(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("pull did not finish after the lock was released")
 	}
+}
+
+// environmentMap indexes NAME=value entries by name.
+func environmentMap(environment []string) map[string]string {
+	result := map[string]string{}
+	for _, entry := range environment {
+		if index := strings.IndexByte(entry, '='); index >= 0 {
+			result[entry[:index]] = entry[index+1:]
+		}
+	}
+	return result
 }

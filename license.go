@@ -28,6 +28,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/progress"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // masterKeyPub is the trusted Ed25519 public key, produced by `trulicense keygen`
@@ -298,7 +302,7 @@ func writeLicenseError(w http.ResponseWriter, message string) {
 	// After the SSE upgrade the status line is already sent: a WriteHeader
 	// would only log a superfluous call. The error goes out as the terminal
 	// event instead, with the same message (and prefix) the UI keys off.
-	if _, streaming := w.(*progressSSEResponseWriter); streaming {
+	if _, streaming := w.(*progress.SSEResponseWriter); streaming {
 		writePublishJSON(w, http.StatusPaymentRequired, map[string]string{"error": message})
 		return
 	}
@@ -311,7 +315,7 @@ func writeLicenseError(w http.ResponseWriter, message string) {
 // JSON error and returns false; the caller must return immediately. With
 // ENABLE_LICENSE explicitly off the whole check is skipped.
 func requireValidLicense(w http.ResponseWriter) bool {
-	if !EnableLicense {
+	if !settings.EnableLicense {
 		return true
 	}
 	if _, err := loadLicense(); err != nil {
@@ -326,7 +330,7 @@ func requireValidLicense(w http.ResponseWriter) bool {
 // always allowed; the license hosts list is consulted for everything else.
 // With ENABLE_LICENSE explicitly off the whole check is skipped.
 func requireLicensedHost(w http.ResponseWriter, apihost string) bool {
-	if !EnableLicense {
+	if !settings.EnableLicense {
 		return true
 	}
 	if isLocalApihost(apihost) {
@@ -454,7 +458,7 @@ func handleLicense(w http.ResponseWriter, r *http.Request) {
 		writeLicenseStatus(w, currentLicenseStatus())
 
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
 	}
 }
 
@@ -467,7 +471,7 @@ var provisioningEmailPattern = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+/=?^_{|}~-
 // <host>". An empty token leaves the stored one unchanged; clear_token removes
 // it. See spec/14-license.md.
 func handleLicenseSettings(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 	var req struct {
@@ -491,7 +495,7 @@ func handleLicenseSettings(w http.ResponseWriter, r *http.Request) {
 			badRequest("Invalid license host: " + err.Error())
 			return
 		}
-		if EnableLicense && !isLocalApihost(host) {
+		if settings.EnableLicense && !isLocalApihost(host) {
 			if payload, err := loadLicense(); err == nil && !licenseAllowsHost(payload, host) {
 				badRequest(hostNotLicensedPrefix + host + " is not covered by your license")
 				return

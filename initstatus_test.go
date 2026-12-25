@@ -22,16 +22,18 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
-// writeInitLock points WorkspaceDir at a temp dir and optionally writes a lock
+// writeInitLock points settings.WorkspaceDir at a temp dir and optionally writes a lock
 // with the given content. Returns the temp workspace root.
 func writeInitLock(t *testing.T, content string, write bool) string {
 	t.Helper()
 	dir := t.TempDir()
-	saved := WorkspaceDir
-	WorkspaceDir = dir
-	t.Cleanup(func() { WorkspaceDir = saved })
+	saved := settings.WorkspaceDir
+	settings.WorkspaceDir = dir
+	t.Cleanup(func() { settings.WorkspaceDir = saved })
 
 	if write {
 		lock := filepath.Join(dir, ".trustant", "init.lock")

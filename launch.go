@@ -26,6 +26,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/progress"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 const (
@@ -64,11 +70,11 @@ func lockRuntimeLifecycle(operation string) func() {
 const launchProgressTotal = 8
 
 func prepareLaunchResponseWriter(w http.ResponseWriter, r *http.Request) (http.ResponseWriter, bool) {
-	return prepareProgressResponseWriter(w, r, launchProgressTotal, "launch progress streaming is not supported")
+	return progress.PrepareResponseWriter(w, r, launchProgressTotal, "launch progress streaming is not supported")
 }
 
 func reportLaunchProgress(w http.ResponseWriter, stage int, message string) {
-	reportProgress(w, stage, message)
+	progress.Report(w, stage, message)
 }
 
 func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
@@ -77,7 +83,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	if !ok {
 		return
 	}
-	if _, streaming := w.(*progressSSEResponseWriter); !streaming {
+	if _, streaming := w.(*progress.SSEResponseWriter); !streaming {
 		w.Header().Set("Content-Type", "application/json")
 	}
 	progress := func(stage int, message string) { reportLaunchProgress(w, stage, message) }
@@ -166,7 +172,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	}
 
 	progress(8, "Waiting for services to become ready...")
-	if err := runtime.waitReady(leftPort, rightPort, scaledTimeout(120*time.Second)); err != nil {
+	if err := runtime.waitReady(leftPort, rightPort, timeouts.Scaled(120*time.Second)); err != nil {
 		fail(err)
 		return
 	}
@@ -190,14 +196,14 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 // checkLaunchableApp refuses an invalid app name and an app without a repository.
 func checkLaunchableApp(app string) error {
 	// Validate app name format
-	if !namePattern.MatchString(app) {
+	if !apprepo.NamePattern.MatchString(app) {
 		return launchFailure("Invalid app name format")
 	}
 
 	// Check if workspace folder exists
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", app)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", app)
 	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
-		return launchFailuref("App folder not found: %s/workspace/%s", WorkspaceDir, app)
+		return launchFailuref("App folder not found: %s/workspace/%s", settings.WorkspaceDir, app)
 	}
 	return nil
 }
@@ -335,7 +341,7 @@ func saveBeforeAppSwitch(next string) (func(), error) {
 		return func() {}, nil
 	case err != nil:
 		return nil, fmt.Errorf("read the active app: %w", err)
-	case !namePattern.MatchString(current):
+	case !apprepo.NamePattern.MatchString(current):
 		return nil, errors.New("invalid active app name")
 	case !lockWorkbenchActivity(workbenchSwitchWait):
 		return nil, fmt.Errorf("finish the assistant turn and close any open Trustant terminals before switching from %s (a terminal closed just now can take a few seconds to stop: retry shortly)", current)
@@ -412,7 +418,7 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 		defer unlock()
 		handleLaunchDelete(w, r)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodDelete)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodDelete)
 	}
 }
 
@@ -421,7 +427,7 @@ func handleLaunch(w http.ResponseWriter, r *http.Request) {
 // assistant and preview ports (4096/5173) are shared, so once another tab
 // launches B the stale tab would otherwise drive B under A's labels.
 func handleActiveApp(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 	current, err := readCurrentApp()

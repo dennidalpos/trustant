@@ -22,6 +22,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestCheckSSHKeyPersistsKeyInWorkspace(t *testing.T) {
@@ -33,7 +35,7 @@ func TestCheckSSHKeyPersistsKeyInWorkspace(t *testing.T) {
 	home := filepath.Join(tmp, "home")
 	workspace := filepath.Join(tmp, "workspace")
 	t.Setenv("HOME", home)
-	WorkspaceDir = workspace
+	settings.WorkspaceDir = workspace
 	sshKeyAvailable = false
 
 	checkSSHKey()

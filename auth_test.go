@@ -28,6 +28,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/buildinfo"
 )
 
 func testPasswordHash(password string) (passwordHash, string) {
@@ -334,10 +336,10 @@ func TestEffectfulAuthRoutes(t *testing.T) {
 // /api/version is public so the login page can show the version, but the ops
 // -info table carries home paths: only a signed-in request receives it.
 func TestVersionHidesOpsInfoFromAnonymousRequests(t *testing.T) {
-	oldInfo, oldBranch := opsInfo, appBranch
+	oldInfo, oldBranch := opsInfo, buildinfo.Branch
 	opsInfo = []opsInfoEntry{{Key: "OPS_HOME", Value: "/opt/ops-home/.ops"}}
-	appBranch = "feature/private"
-	t.Cleanup(func() { opsInfo, appBranch = oldInfo, oldBranch })
+	buildinfo.Branch = "feature/private"
+	t.Cleanup(func() { opsInfo, buildinfo.Branch = oldInfo, oldBranch })
 
 	auth := testAuthManager()
 	mux := http.NewServeMux()

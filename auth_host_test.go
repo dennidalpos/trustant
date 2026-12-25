@@ -26,6 +26,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const hostTestOrigin = "http://truacp.example.test"
@@ -271,11 +273,11 @@ func TestHostGateRejectsForeignWebSocketOrigin(t *testing.T) {
 
 func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 	originalTruacp, originalVite, originalAuth := truacpProxy, viteProxy, hostAuth
-	originalWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
+	originalWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
 	t.Cleanup(func() {
 		truacpProxy, viteProxy, hostAuth = originalTruacp, originalVite, originalAuth
-		WorkspaceDir = originalWorkspace
+		settings.WorkspaceDir = originalWorkspace
 	})
 	stub := func(label string) *httputil.ReverseProxy {
 		target, _ := url.Parse("http://" + label + ".invalid")
@@ -303,7 +305,7 @@ func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 		t.Fatalf("vite without a host session = %d, want 401", rec.Code)
 	}
 	// A registered application host is gated as well.
-	repo := filepath.Join(WorkspaceDir, "workspace", "demoapp")
+	repo := filepath.Join(settings.WorkspaceDir, "workspace", "demoapp")
 	if err := os.MkdirAll(repo, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -343,10 +345,10 @@ func TestHostnameMiddlewareGatesTruacpViteAndApplications(t *testing.T) {
 // The actions of an application are served without a session, and must not see
 // the one the browser sends along.
 func TestApplicationActionDoesNotReceiveHostCookie(t *testing.T) {
-	previous := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = previous })
-	repo := filepath.Join(WorkspaceDir, "workspace", "demoapp")
+	previous := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = previous })
+	repo := filepath.Join(settings.WorkspaceDir, "workspace", "demoapp")
 	if err := os.MkdirAll(repo, 0o755); err != nil {
 		t.Fatal(err)
 	}

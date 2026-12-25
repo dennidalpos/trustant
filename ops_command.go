@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // Bounds for ops commands. Most run while the runtime lifecycle lock is held,
@@ -31,9 +34,9 @@ func opsIDETimeout(subcommand string) time.Duration {
 		// The watcher runs for as long as the app is in edit.
 		return 0
 	case "deploy", "undeploy":
-		return scaledTimeout(opsDeployTimeout)
+		return timeouts.Scaled(opsDeployTimeout)
 	default:
-		return scaledTimeout(opsCommandTimeout)
+		return timeouts.Scaled(opsCommandTimeout)
 	}
 }
 
@@ -55,7 +58,7 @@ func boundedCommand(timeout time.Duration, name string, args ...string) *exec.Cm
 
 // opsCommand is a bounded `ops <args>` outside `ops ide`.
 func opsCommand(args ...string) *exec.Cmd {
-	return boundedCommand(scaledTimeout(opsCommandTimeout), "ops", args...)
+	return boundedCommand(timeouts.Scaled(opsCommandTimeout), "ops", args...)
 }
 
 // opsIDECommand builds `ops ide <args>` for the app in workbenchPath, with the
@@ -78,7 +81,7 @@ func opsIDECommand(workbenchPath string, args ...string) *exec.Cmd {
 	cmd.Dir = workbenchPath
 	if args[0] == "login" {
 		// The service credentials are what the login is about to fetch.
-		cmd.Env = withoutAuthEnvironment(os.Environ())
+		cmd.Env = envsafe.WithoutAuthEnvironment(os.Environ())
 	} else {
 		cmd.Env = appServiceRuntimeEnv(os.Environ())
 	}
@@ -95,8 +98,8 @@ func opsIDECommand(workbenchPath string, args ...string) *exec.Cmd {
 	}
 	// What the server inherited must not hide a value the app defines there.
 	cmd.Env = slices.DeleteFunc(cmd.Env, func(entry string) bool {
-		_, set := packages[envName(entry)]
-		return set && !opsOwnsEnv(envName(entry))
+		_, set := packages[envsafe.EnvName(entry)]
+		return set && !opsOwnsEnv(envsafe.EnvName(entry))
 	})
 	values := make(map[string]string)
 	for name, value := range dev {
@@ -109,10 +112,10 @@ func opsIDECommand(workbenchPath string, args ...string) *exec.Cmd {
 	}
 	for name, value := range values {
 		if !opsOwnsEnv(name) {
-			cmd.Env = setEnvValue(cmd.Env, name, value)
+			cmd.Env = envsafe.SetEnvValue(cmd.Env, name, value)
 		}
 	}
-	cmd.Env = setEnvValue(cmd.Env, "TRUSTANT_ENV_PASSED", "1")
+	cmd.Env = envsafe.SetEnvValue(cmd.Env, "TRUSTANT_ENV_PASSED", "1")
 	return cmd
 }
 

@@ -25,6 +25,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const (
@@ -130,10 +132,10 @@ var piGlobalConfigFiles = []piGlobalConfigFile{
 // must be allowed to upgrade, while models/auth/settings must survive replacing
 // the pod's otherwise ephemeral home directory.
 func piPersistentConfigDir() string {
-	if strings.TrimSpace(WorkspaceDir) == "" {
+	if strings.TrimSpace(settings.WorkspaceDir) == "" {
 		return ""
 	}
-	return stateDir("pi-agent-config")
+	return settings.StateDir("pi-agent-config")
 }
 
 func readPiJSONFileStrict(path string) (map[string]interface{}, error) {

@@ -42,6 +42,9 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/buildinfo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/proc"
 )
 
 const (
@@ -429,17 +432,17 @@ func startMCPProxied(ctx context.Context, root, name string, entry mcpServerEntr
 	case entry.Command != "":
 		cmd = exec.Command(entry.Command, entry.Args...)
 		cmd.Dir = root
-		cmd.Env = withoutAuthEnvironment(os.Environ())
+		cmd.Env = envsafe.WithoutAuthEnvironment(os.Environ())
 		for key, value := range entry.Env {
 			cmd.Env = append(cmd.Env, key+"="+value)
 		}
 		cmd.Stderr = &mcpProxyLog{name: name}
-		cmd.SysProcAttr = procGroupAttr()
+		cmd.SysProcAttr = proc.GroupAttr()
 		transport = &mcp.CommandTransport{Command: cmd, TerminateDuration: 3 * time.Second}
 	default:
 		return nil, nil, errors.New("it has neither a command nor a URL")
 	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "trustant", Version: appVersion}, nil)
+	client := mcp.NewClient(&mcp.Implementation{Name: "trustant", Version: buildinfo.Version}, nil)
 	session, err := client.Connect(ctx, transport, &mcp.ClientSessionOptions{ProtocolVersion: mcpProxyProtocol})
 	if err != nil {
 		killMCPProxied(cmd)
@@ -457,7 +460,7 @@ func closeMCPProxied(session *mcp.ClientSession, cmd *exec.Cmd) {
 // the real program as a child.
 func killMCPProxied(cmd *exec.Cmd) {
 	if cmd != nil && cmd.Process != nil {
-		_ = killProcess(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = proc.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
 }
 

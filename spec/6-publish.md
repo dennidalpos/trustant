@@ -23,7 +23,7 @@ Git-push authentication itself is unchanged: it comes from the managed personal 
 
 All three publish endpoints stream their progress as server-sent events, using
 the same wire format and the same shared writer as launch
-([4-launch.md](4-launch.md)). The writer lives in `progress.go`; `total` is
+([4-launch.md](4-launch.md)). The writer lives in `internal/progress`; `total` is
 supplied per endpoint rather than fixed.
 
 Streaming is negotiated by the `Accept` header:
@@ -223,7 +223,7 @@ Request: `{"name": "<app>", "token": "<optional provisioning token>"}`.
    for the existing user's password.
 
 Streams progress like the other publish endpoints (3 stages); the token and the
-password are registered with `redactSecrets`.
+password are registered with `progress.RedactSecrets`.
 
 ## Publish form (`web/applist.html`)
 

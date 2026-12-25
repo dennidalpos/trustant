@@ -28,28 +28,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
-)
 
-// Environment configuration loaded from .env
-var (
-	WorkspaceDir string
-	WorkbenchDir string
-	// OPENAI_BASE_URL / OPENAI_API_KEY are deliberately not mirrored into globals:
-	// the provider base URL comes from cfg.BaseURL in the layered trustant.json,
-	// and the real key is resolved by Pi through auth.json from the literal
-	// "$OPENAI_API_KEY" reference. Both still reach subprocesses via the process
-	// environment that loadEnv sets, and are stripped from the user-visible shell
-	// by terminalEnvironment.
-	OllamaEndpoint string
-	AIPRegisterURL string // AIP_REGISTER_URL: registration UI base (top-up form lives at <this>/top-up)
-	AIPBaseURL     string // AIP_BASE_URL:     JSON API base (credits/top-up endpoints sit directly under this)
-	StatusURL      string // STATUS_URL:       hidden override of defaultStatusURL (model catalogs + operator messages)
-	OpsSkills      string
-	// Hidden feature flags: no configuration file sets them, so the defaults
-	// below are what every install runs with. ENABLE_LICENSE defaults ON,
-	// ENABLE_REGOLO defaults OFF; an explicit environment value overrides.
-	EnableLicense bool // ENABLE_LICENSE: gate git push / publishing on a valid license
-	EnableRegolo  bool // ENABLE_REGOLO:  offer the Sovereign AI (Regolo.AI) provider
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/status"
 )
 
 // envFlag reads a boolean environment flag. Unset or empty returns def;
@@ -96,35 +78,35 @@ func loadEnv() error {
 	}
 
 	// Set package-level variables from environment
-	WorkspaceDir = os.Getenv("WORKSPACE_DIR")
-	WorkbenchDir = os.Getenv("WORKBENCH_DIR")
-	OllamaEndpoint = os.Getenv("OLLAMA_ENDPOINT")
-	AIPRegisterURL = strings.TrimRight(strings.TrimSpace(os.Getenv("AIP_REGISTER_URL")), "/")
-	AIPBaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv("AIP_BASE_URL")), "/")
-	OpsSkills = os.Getenv("OPS_SKILLS")
-	StatusURL = strings.TrimSpace(os.Getenv("STATUS_URL"))
-	if StatusURL == "" {
-		StatusURL = defaultStatusURL
+	settings.WorkspaceDir = os.Getenv("WORKSPACE_DIR")
+	settings.WorkbenchDir = os.Getenv("WORKBENCH_DIR")
+	settings.OllamaEndpoint = os.Getenv("OLLAMA_ENDPOINT")
+	settings.AIPRegisterURL = strings.TrimRight(strings.TrimSpace(os.Getenv("AIP_REGISTER_URL")), "/")
+	settings.AIPBaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv("AIP_BASE_URL")), "/")
+	settings.OpsSkills = os.Getenv("OPS_SKILLS")
+	settings.StatusURL = strings.TrimSpace(os.Getenv("STATUS_URL"))
+	if settings.StatusURL == "" {
+		settings.StatusURL = status.DefaultURL
 	}
-	EnableLicense = envFlag("ENABLE_LICENSE", true)
-	EnableRegolo = envFlag("ENABLE_REGOLO", false)
-	if OpsSkills == "" {
-		OpsSkills = defaultOpsSkills
-		os.Setenv("OPS_SKILLS", OpsSkills)
+	settings.EnableLicense = envFlag("ENABLE_LICENSE", true)
+	settings.EnableRegolo = envFlag("ENABLE_REGOLO", false)
+	if settings.OpsSkills == "" {
+		settings.OpsSkills = defaultOpsSkills
+		os.Setenv("OPS_SKILLS", settings.OpsSkills)
 	}
-	if WorkspaceDir == "" {
+	if settings.WorkspaceDir == "" {
 		return fmt.Errorf("WORKSPACE_DIR is not set")
 	}
-	if WorkbenchDir == "" {
+	if settings.WorkbenchDir == "" {
 		return fmt.Errorf("WORKBENCH_DIR is not set")
 	}
-	if OllamaEndpoint == "" {
+	if settings.OllamaEndpoint == "" {
 		return fmt.Errorf("OLLAMA_ENDPOINT is not set")
 	}
-	if AIPRegisterURL == "" {
+	if settings.AIPRegisterURL == "" {
 		return fmt.Errorf("AIP_REGISTER_URL is not set")
 	}
-	if AIPBaseURL == "" {
+	if settings.AIPBaseURL == "" {
 		return fmt.Errorf("AIP_BASE_URL is not set")
 	}
 	return nil
@@ -157,13 +139,13 @@ func runPreflight() error {
 	if err := loadEnv(); err != nil {
 		return fmt.Errorf("failed to load environment: %w", err)
 	}
-	log.Printf("  WorkspaceDir:       %s", WorkspaceDir)
-	log.Printf("  WorkbenchDir:       %s", WorkbenchDir)
-	log.Printf("  OllamaEndpoint:     %s", OllamaEndpoint)
-	log.Printf("  AIPRegisterURL:     %s", AIPRegisterURL)
-	log.Printf("  AIPBaseURL:         %s", AIPBaseURL)
-	log.Printf("  StatusURL:          %s", StatusURL)
-	log.Printf("  OpsSkills:          %s", OpsSkills)
+	log.Printf("  WorkspaceDir:       %s", settings.WorkspaceDir)
+	log.Printf("  WorkbenchDir:       %s", settings.WorkbenchDir)
+	log.Printf("  OllamaEndpoint:     %s", settings.OllamaEndpoint)
+	log.Printf("  AIPRegisterURL:     %s", settings.AIPRegisterURL)
+	log.Printf("  AIPBaseURL:         %s", settings.AIPBaseURL)
+	log.Printf("  StatusURL:          %s", settings.StatusURL)
+	log.Printf("  OpsSkills:          %s", settings.OpsSkills)
 	log.Println("✓ Environment loaded")
 
 	// Step 1: Clean up PGID file if exists
@@ -222,19 +204,6 @@ func runPreflight() error {
 	return nil
 }
 
-// stateDirName is the workspace directory holding server-side state that must
-// survive a pod restart: the persistent ssh key, GitHub auth, secrets and the
-// Pi agent config. A pre-rebrand .trustant/ directory is deliberately ignored
-// rather than migrated: it is left in place and its contents are regenerated
-// under the new name.
-const stateDirName = ".trustant"
-
-// stateDir returns the workspace state directory. Every caller must go through
-// this rather than joining the literal, so the name has exactly one definition.
-func stateDir(elem ...string) string {
-	return filepath.Join(append([]string{WorkspaceDir, stateDirName}, elem...)...)
-}
-
 // migrateToLayeredConfig migrates existing apps into workspace trustant.json
 func migrateToLayeredConfig() error {
 	wsCfg, err := loadWorkspaceConfig()
@@ -247,7 +216,7 @@ func migrateToLayeredConfig() error {
 		return nil
 	}
 
-	wsDir := filepath.Join(WorkspaceDir, "workspace")
+	wsDir := filepath.Join(settings.WorkspaceDir, "workspace")
 	entries, err := os.ReadDir(wsDir)
 	if err != nil {
 		// No workspace dir yet, nothing to migrate
@@ -311,7 +280,7 @@ var terminateProcessGroup = func(pgid int) error {
 	return exec.Command("kill", "--", fmt.Sprintf("-%d", pgid)).Run()
 }
 
-// cleanupPgidFile reads and terminates process group from WorkbenchDir/pgid file.
+// cleanupPgidFile reads and terminates process group from settings.WorkbenchDir/pgid file.
 // It reads the file as launch does (readPgid): the group on the first line and
 // the boot marker on the second, so a group recorded before the last restart is
 // only removed, never signalled.
@@ -444,7 +413,7 @@ func checkSSHKey() {
 	sshDir := filepath.Join(homeDir, ".ssh")
 	keyPath := filepath.Join(sshDir, "id_ed25519")
 	pubPath := keyPath + ".pub"
-	persistentDir := stateDir("ssh")
+	persistentDir := settings.StateDir("ssh")
 	persistentKeyPath := filepath.Join(persistentDir, "id_ed25519")
 	persistentPubPath := persistentKeyPath + ".pub"
 
@@ -510,7 +479,7 @@ func checkSSHKey() {
 
 // handleSSHKey serves the SSH public key via GET /api/sshkey
 func handleSSHKey(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -541,7 +510,7 @@ func handleSSHKey(w http.ResponseWriter, r *http.Request) {
 // It lives under the workspace state directory, the existing convention
 // for server-side state.
 func initLockPath() string {
-	return stateDir("init.lock")
+	return settings.StateDir("init.lock")
 }
 
 // handleInitStatus reports whether the startup chown is still running, via
@@ -553,7 +522,7 @@ func initLockPath() string {
 // and the development case, where image/start.sh never runs and no lock is
 // ever created: the splash must not hang on a dev machine.
 func handleInitStatus(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 

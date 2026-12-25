@@ -36,6 +36,10 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/creack/pty"
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // Terminal implements GET /api/terminal/<name> — a PTY-backed shell attached to
@@ -71,7 +75,7 @@ const (
 	terminalInputFrames = 4096
 	// globalTerminalSessionKey is the session key for the app-list terminal,
 	// whose shell runs in $WORKBENCH_DIR rather than one app's checkout. The
-	// spaces make it unreachable by namePattern, so it cannot collide with an
+	// spaces make it unreachable by apprepo.NamePattern, so it cannot collide with an
 	// application name.
 	globalTerminalSessionKey = "<global workbench>"
 	// proxyCanonicalDomain is the hostname the proxy rewrites every inbound
@@ -272,17 +276,17 @@ func handleTerminal(w http.ResponseWriter, r *http.Request) {
 	// requests keep the per-app behaviour unchanged.
 	name := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/terminal/"), "/")
 	sessionKey := name
-	workbenchPath := WorkbenchDir
+	workbenchPath := settings.WorkbenchDir
 	if name == "" {
-		// namePattern requires a leading letter and at least six characters, so
+		// apprepo.NamePattern requires a leading letter and at least six characters, so
 		// no application can ever claim this key.
 		sessionKey = globalTerminalSessionKey
 	} else {
-		if !namePattern.MatchString(name) {
+		if !apprepo.NamePattern.MatchString(name) {
 			http.Error(w, "Invalid app name", http.StatusBadRequest)
 			return
 		}
-		workbenchPath = filepath.Join(WorkbenchDir, name)
+		workbenchPath = filepath.Join(settings.WorkbenchDir, name)
 	}
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		http.Error(w, "Workbench not found", http.StatusNotFound)
@@ -565,7 +569,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 		cmd.Dir = workbenchPath
 		cmd.Env = terminalEnvironment(workbenchPath)
 		if setpgid {
-			cmd.SysProcAttr = procGroupAttr()
+			cmd.SysProcAttr = proc.GroupAttr()
 		}
 		return cmd
 	}
@@ -573,7 +577,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 	cmd := build(true)
 	ptmx, err := pty.Start(cmd)
 	if err == nil {
-		return cmd, interruptiblePTY(ptmx), nil
+		return cmd, proc.InterruptiblePTY(ptmx), nil
 	}
 	if !errors.Is(err, syscall.EPERM) && !errors.Is(err, syscall.EACCES) {
 		return nil, nil, err
@@ -590,7 +594,7 @@ func startTerminalShell(workbenchPath string) (*exec.Cmd, *os.File, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return cmd, interruptiblePTY(ptmx), nil
+	return cmd, proc.InterruptiblePTY(ptmx), nil
 }
 
 // terminalShell picks the shell the user has configured, falling back to
@@ -707,7 +711,7 @@ func terminalEnvironment(workbenchPath string) []string {
 		"TRUSTANT_GITHUB_TOKEN":   true,
 	}
 	environment := make([]string, 0, len(os.Environ())+2)
-	for _, entry := range withoutAuthEnvironment(os.Environ()) {
+	for _, entry := range envsafe.WithoutAuthEnvironment(os.Environ()) {
 		key, _, found := strings.Cut(entry, "=")
 		if found && blocked[key] {
 			continue
@@ -732,7 +736,7 @@ func terminateTerminalSession(sid int, reaped <-chan struct{}) {
 	ours := func() bool {
 		select {
 		case <-reaped:
-			_, _, reused := processSession(sid)
+			_, _, reused := proc.ProcessSession(sid)
 			return !reused
 		default:
 			return true
@@ -747,33 +751,33 @@ func terminateTerminalSession(sid int, reaped <-chan struct{}) {
 			return
 		default:
 		}
-		if pgid, err := getpgid(sid); err == nil && pgid == sid {
+		if pgid, err := proc.Getpgid(sid); err == nil && pgid == sid {
 			for _, sig := range signals {
-				_ = killProcess(-pgid, sig)
+				_ = proc.Kill(-pgid, sig)
 			}
 		}
 	}
 
 	if ours() {
 		// One SIGHUP only: bash exits without saving its history on a second.
-		if len(sessionProcesses(sid)) > 0 {
-			hangupSession(sid)
+		if len(proc.SessionProcesses(sid)) > 0 {
+			proc.HangupSession(sid)
 		} else {
 			signalGroup(syscall.SIGHUP, syscall.SIGTERM)
 		}
 	}
 	deadline := time.Now().Add(terminalShutdownGrace)
 	for time.Now().Before(deadline) {
-		if closedWithin(reaped, 50*time.Millisecond) && (!ours() || len(sessionProcesses(sid)) == 0) {
+		if closedWithin(reaped, 50*time.Millisecond) && (!ours() || len(proc.SessionProcesses(sid)) == 0) {
 			return
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	// Repeated because a process can fork between the scan and the signal.
 	for attempt := 0; attempt < 10 && ours(); attempt++ {
-		signalSession(sid, syscall.SIGKILL)
+		proc.SignalSession(sid, syscall.SIGKILL)
 		signalGroup(syscall.SIGKILL)
-		if closedWithin(reaped, 100*time.Millisecond) && len(sessionProcesses(sid)) == 0 {
+		if closedWithin(reaped, 100*time.Millisecond) && len(proc.SessionProcesses(sid)) == 0 {
 			return
 		}
 	}

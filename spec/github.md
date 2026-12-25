@@ -1,6 +1,6 @@
 # Managed personal GitHub account
 
-This specification owns `github.go` and the `/api/github/*` backend surface.
+This specification owns `internal/github` and the `/api/github/*` backend surface.
 
 ## Boundary
 

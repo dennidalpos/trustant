@@ -96,13 +96,15 @@ function Invoke-Native([string]$Program, [string[]]$Arguments) {
     return $LASTEXITCODE -eq 0
 }
 
-# Invoke-InGoModules runs a Go tool on the server and on trumcp, its own module.
+# Invoke-InGoModules runs a Go tool on the packages of the server and on trumcp,
+# its own module. Not ./...: acp/pi-acp/node_modules holds a Go package.
 function Invoke-InGoModules([string]$Program, [string[]]$Arguments) {
     $ok = $true
-    foreach ($dir in '.', 'cmd/trumcp') {
+    $modules = [ordered]@{ '.' = @('.', './internal/...'); 'cmd/trumcp' = @('.') }
+    foreach ($dir in $modules.Keys) {
         Push-Location -LiteralPath (Join-Path $root $dir)
         try {
-            if (-not (Invoke-Native $Program $Arguments)) { $ok = $false }
+            if (-not (Invoke-Native $Program (@($Arguments) + $modules[$dir]))) { $ok = $false }
         } finally {
             Pop-Location
         }
@@ -137,8 +139,8 @@ function Get-WslDistro {
 }
 
 # Invoke-WslGoTest copies the checkout into a temporary folder of the
-# distribution through stdin and tests it there. The server's test binary is
-# built once and run as three parallel shards.
+# distribution through stdin and tests it there. The test binary of the server's
+# main package is built once and run as three parallel shards.
 function Invoke-WslGoTest([string]$Distro) {
     $list = New-TemporaryFile
     $archive = New-TemporaryFile
@@ -223,6 +225,7 @@ run_shards() {
 }
 rc=0
 run_shards "$@" || rc=1
+go test "$@" -count=1 -shuffle=on ./internal/... || rc=1
 go -C cmd/trumcp test "$@" -count=1 -shuffle=on . || rc=1
 exit "$rc"
 '@ -replace "`r", ''
@@ -289,10 +292,10 @@ try {
             if ($unformatted) { Write-Host 'gofmt needed:'; $unformatted | Out-Host; return $false }
             return $LASTEXITCODE -eq 0
         }
-        Invoke-Step 'go vet' { Invoke-ForEachGoos 'go vet .' 'go' @('vet', '.') }
+        Invoke-Step 'go vet' { Invoke-ForEachGoos 'go vet' 'go' @('vet') }
         $staticcheck = Find-GoTool 'staticcheck'
         if ($staticcheck) {
-            Invoke-Step 'staticcheck' { Invoke-ForEachGoos 'staticcheck .' $staticcheck @('.') }
+            Invoke-Step 'staticcheck' { Invoke-ForEachGoos 'staticcheck' $staticcheck @() }
         } else {
             Skip-Step 'staticcheck' "not installed (go install honnef.co/go/tools/cmd/staticcheck@$(Get-ToolVersion 'STATICCHECK_VERSION'))"
         }
@@ -300,7 +303,7 @@ try {
         if ($Quick) {
             Skip-Step 'govulncheck' '-Quick'
         } elseif ($govulncheck) {
-            Invoke-Step 'govulncheck' { Invoke-InGoModules $govulncheck @('.') }
+            Invoke-Step 'govulncheck' { Invoke-InGoModules $govulncheck @() }
         } else {
             Skip-Step 'govulncheck' "not installed (go install golang.org/x/vuln/cmd/govulncheck@$(Get-ToolVersion 'GOVULNCHECK_VERSION'))"
         }

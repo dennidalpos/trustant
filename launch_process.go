@@ -28,16 +28,20 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
-// getPgidFile returns the path to the pgid file inside WorkbenchDir
+// getPgidFile returns the path to the pgid file inside settings.WorkbenchDir
 func getPgidFile() string {
-	return filepath.Join(WorkbenchDir, "pgid")
+	return filepath.Join(settings.WorkbenchDir, "pgid")
 }
 
-// getCurrentFile returns the path to the current app name file inside WorkbenchDir
+// getCurrentFile returns the path to the current app name file inside settings.WorkbenchDir
 func getCurrentFile() string {
-	return filepath.Join(WorkbenchDir, "current")
+	return filepath.Join(settings.WorkbenchDir, "current")
 }
 
 // writeCurrentApp writes the current app name to the current file and workspace config
@@ -64,7 +68,7 @@ func processGroupAlive(pgid int) bool {
 	if pgid <= 0 {
 		return false
 	}
-	err := killProcess(-pgid, 0)
+	err := proc.Kill(-pgid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)
 }
 
@@ -90,7 +94,7 @@ func managedRuntimeHealthyForApp(app string, leftPort, rightPort int) bool {
 // persistent workspace volume, so resolve the parent even before the app
 // checkout exists.
 func canonicalWorkbenchPath(app string) (string, error) {
-	workbenchPath, err := filepath.Abs(filepath.Join(WorkbenchDir, app))
+	workbenchPath, err := filepath.Abs(filepath.Join(settings.WorkbenchDir, app))
 	if err != nil {
 		return "", err
 	}
@@ -140,7 +144,7 @@ func reclaimPort(port int) bool {
 				continue
 			}
 			log.Printf("reclaimPort: killing orphaned pid %d holding port %d", pid, port)
-			killProcess(pid, syscall.SIGKILL)
+			proc.Kill(pid, syscall.SIGKILL)
 		}
 	}
 	// Give the OS a moment to release the socket, then confirm.
@@ -240,7 +244,7 @@ func killPgid(pgid int) error {
 		return fmt.Errorf("refusing to signal process group %d", pgid)
 	}
 	// Kill the entire process group (negative pgid)
-	err := killProcess(-pgid, syscall.SIGKILL)
+	err := proc.Kill(-pgid, syscall.SIGKILL)
 	if err != nil && err != syscall.ESRCH {
 		return err
 	}
@@ -253,7 +257,7 @@ func killPgid(pgid int) error {
 // number been reused by an unrelated group, which a SIGKILL would destroy.
 func killOwnedPgid(pgid int) bool {
 	app, err := readCurrentApp()
-	if err != nil || !namePattern.MatchString(app) {
+	if err != nil || !apprepo.NamePattern.MatchString(app) {
 		log.Printf("Not signalling process group %d: no valid current app", pgid)
 		return false
 	}

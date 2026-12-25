@@ -113,6 +113,10 @@ if [ ! -e _build.txt ]; then
     trap 'rm -f _build.txt' EXIT
 fi
 
+# The packages of the server. Not ./...: acp/pi-acp/node_modules holds a Go
+# package. cmd/trumcp is its own Go module, with one package.
+server_packages=(. ./internal/...)
+
 go_fmt() {
     local unformatted
     unformatted=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
@@ -125,8 +129,8 @@ go_fmt() {
 go_vet() {
     local goos rc=0
     for goos in linux windows darwin; do
-        echo "GOOS=$goos go vet ."
-        GOOS=$goos CGO_ENABLED=0 go vet . || rc=1
+        echo "GOOS=$goos go vet"
+        GOOS=$goos CGO_ENABLED=0 go vet "${server_packages[@]}" || rc=1
         GOOS=$goos CGO_ENABLED=0 go -C cmd/trumcp vet . || rc=1
     done
     return "$rc"
@@ -135,8 +139,8 @@ go_vet() {
 go_staticcheck() {
     local goos rc=0
     for goos in linux windows darwin; do
-        echo "GOOS=$goos staticcheck ."
-        GOOS=$goos "$1" . || rc=1
+        echo "GOOS=$goos staticcheck"
+        GOOS=$goos "$1" "${server_packages[@]}" || rc=1
         (cd cmd/trumcp && GOOS=$goos "$1" .) || rc=1
     done
     return "$rc"
@@ -144,20 +148,19 @@ go_staticcheck() {
 
 go_vulncheck() {
     local rc=0
-    "$1" . || rc=1
+    "$1" "${server_packages[@]}" || rc=1
     (cd cmd/trumcp && "$1" .) || rc=1
     return "$rc"
 }
 
 go_test() { # the server, then trumcp, which is its own Go module
-    local dir rc=0
-    for dir in . cmd/trumcp; do
-        if [ "$quick" -eq 1 ]; then
-            go -C "$dir" test -count=1 -shuffle=on . || rc=1
-        else
-            CGO_ENABLED=1 go -C "$dir" test -race -count=1 -shuffle=on . || rc=1
-        fi
-    done
+    local rc=0 flags=(-count=1 -shuffle=on)
+    if [ "$quick" -eq 0 ]; then
+        flags+=(-race)
+        local -x CGO_ENABLED=1
+    fi
+    go test "${flags[@]}" "${server_packages[@]}" || rc=1
+    go -C cmd/trumcp test "${flags[@]}" . || rc=1
     return "$rc"
 }
 

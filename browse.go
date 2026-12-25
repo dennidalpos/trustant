@@ -31,6 +31,11 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/trustant/trustant/internal/databrowse"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/runtimelog"
 )
 
 const (
@@ -48,9 +53,9 @@ const (
 var errNoAppServices = errors.New("the services of this app are not known yet: launch it once")
 
 // appServicesPath is next to the app's private mcp.json and goes away with it when
-// the app is deleted (removeRuntimeLogDir).
+// the app is deleted (runtimelog.RemoveDir).
 func appServicesPath(app string) (string, error) {
-	log, err := opsDevelLogPath(app)
+	log, err := runtimelog.OpsDevelPath(app)
 	if err != nil {
 		return "", err
 	}
@@ -59,7 +64,7 @@ func appServicesPath(app string) (string, error) {
 
 // saveAppServices keeps the services app has right after its login.
 // ~/.ops/config.json holds those of whichever app logged in last.
-func saveAppServices(app string, cfg *opsConfig) error {
+func saveAppServices(app string, cfg *opsconfig.Config) error {
 	path, err := appServicesPath(app)
 	if err != nil {
 		return err
@@ -67,7 +72,7 @@ func saveAppServices(app string, cfg *opsConfig) error {
 	return writeJSONAtomic(path, cfg, 0o600)
 }
 
-func loadAppServices(app string) (*opsConfig, error) {
+func loadAppServices(app string) (*opsconfig.Config, error) {
 	path, err := appServicesPath(app)
 	if err != nil {
 		return nil, err
@@ -79,7 +84,7 @@ func loadAppServices(app string) (*opsConfig, error) {
 	if err != nil {
 		return nil, err
 	}
-	var cfg opsConfig
+	var cfg opsconfig.Config
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("the saved services of %s cannot be read: launch it again", app)
 	}
@@ -97,7 +102,7 @@ type browserStatus struct {
 func browserStatuses(app string) []browserStatus {
 	cfg, err := loadAppServices(app)
 	if err != nil {
-		cfg = &opsConfig{}
+		cfg = &opsconfig.Config{}
 	}
 	disabled := func(missing bool, reason string) string {
 		switch {
@@ -110,7 +115,7 @@ func browserStatuses(app string) []browserStatus {
 	}
 	redis := disabled(cfg.Redis.Service == "" || cfg.Redis.Port == 0, "Redis is not enabled for this app")
 	if redis == "" {
-		if err := validRedisPrefix(cfg.Redis.Prefix); err != nil {
+		if err := databrowse.ValidRedisPrefix(cfg.Redis.Prefix); err != nil {
 			redis = err.Error()
 		}
 	}
@@ -150,7 +155,7 @@ func onApp[In any](run func(context.Context, string, In) (map[string]any, error)
 }
 
 // onData is a function on the services of the app.
-func onData[In any](run func(context.Context, *opsConfig, In) (map[string]any, error)) viewCall {
+func onData[In any](run func(context.Context, *opsconfig.Config, In) (map[string]any, error)) viewCall {
 	call := onApp(func(ctx context.Context, app string, in In) (map[string]any, error) {
 		cfg, err := loadAppServices(app)
 		if err != nil {
@@ -174,26 +179,26 @@ var viewCalls = map[string]viewCall{
 		return map[string]any{"browsers": browserStatuses(app)}, nil
 	})),
 
-	"pg_schema":  onData(pgSchema),
-	"pg_columns": onData(pgColumns),
-	"pg_rows":    onData(pgRows),
-	"pg_query":   onData(pgQuery),
+	"pg_schema":  onData(databrowse.PgSchema),
+	"pg_columns": onData(databrowse.PgColumns),
+	"pg_rows":    onData(databrowse.PgRows),
+	"pg_query":   onData(databrowse.PgQuery),
 
-	"redis_scan":   onData(redisScan),
-	"redis_get":    onData(redisGet),
-	"redis_set":    onData(redisSet),
-	"redis_del":    onData(redisDel),
-	"redis_expire": onData(redisExpire),
+	"redis_scan":   onData(databrowse.RedisScan),
+	"redis_get":    onData(databrowse.RedisGet),
+	"redis_set":    onData(databrowse.RedisSet),
+	"redis_del":    onData(databrowse.RedisDel),
+	"redis_expire": onData(databrowse.RedisExpire),
 
-	"milvus_collections": onData(milvusCollections),
-	"milvus_describe":    onData(milvusDescribe),
-	"milvus_query":       onData(milvusQuery),
-	"milvus_delete":      onData(milvusDelete),
+	"milvus_collections": onData(databrowse.MilvusCollections),
+	"milvus_describe":    onData(databrowse.MilvusDescribe),
+	"milvus_query":       onData(databrowse.MilvusQuery),
+	"milvus_delete":      onData(databrowse.MilvusDelete),
 
-	"s3_list":   onData(s3List),
-	"s3_read":   onData(s3Read),
-	"s3_upload": onData(s3Upload),
-	"s3_delete": onData(s3Delete),
+	"s3_list":   onData(databrowse.S3List),
+	"s3_read":   onData(databrowse.S3Read),
+	"s3_upload": onData(databrowse.S3Upload),
+	"s3_delete": onData(databrowse.S3Delete),
 
 	"api_list": alsoWeb(onApp(func(_ context.Context, app string, _ mcpNoArgs) (map[string]any, error) {
 		if _, err := mcpAppRoot(app); err != nil {
@@ -230,7 +235,7 @@ var viewCalls = map[string]viewCall{
 func handleBrowse(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/browse/view":
-		if !requireMethod(w, r, http.MethodGet) {
+		if !httpjson.RequireMethod(w, r, http.MethodGet) {
 			return
 		}
 		header := w.Header()
@@ -240,7 +245,7 @@ func handleBrowse(w http.ResponseWriter, r *http.Request) {
 		header.Set("X-Content-Type-Options", "nosniff")
 		_, _ = io.WriteString(w, viewPage(workbenchPage, ""))
 	case "/api/browse/call":
-		if !requireMethod(w, r, http.MethodPost) {
+		if !httpjson.RequireMethod(w, r, http.MethodPost) {
 			return
 		}
 		var req struct {
@@ -249,26 +254,26 @@ func handleBrowse(w http.ResponseWriter, r *http.Request) {
 			Arguments json.RawMessage `json:"arguments"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "Invalid request body")
+			httpjson.WriteError(w, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 		call, ok := viewCalls[req.Name]
 		if !ok || !call.web {
-			writeJSONError(w, http.StatusBadRequest, "Unknown function")
+			httpjson.WriteError(w, http.StatusBadRequest, "Unknown function")
 			return
 		}
 		if !mcpAppExists(req.App) {
-			writeJSONError(w, http.StatusNotFound, "Application not found")
+			httpjson.WriteError(w, http.StatusNotFound, "Application not found")
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		result, err := call.run(r.Context(), req.App, req.Arguments)
 		if err != nil {
 			// The page shows it: a refusal of the service is not one of Trustant.
-			writeJSON(w, map[string]string{"error": err.Error()})
+			httpjson.Write(w, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, map[string]any{"result": result})
+		httpjson.Write(w, map[string]any{"result": result})
 	default:
 		http.NotFound(w, r)
 	}

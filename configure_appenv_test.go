@@ -20,20 +20,22 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestGeneratedAppEnvUsesOnlyTrustantConfiguration(t *testing.T) {
-	origWorkspace := WorkspaceDir
-	origWorkbench := WorkbenchDir
+	origWorkspace := settings.WorkspaceDir
+	origWorkbench := settings.WorkbenchDir
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 	t.Setenv("HOME", home)
 
 	if err := os.MkdirAll(filepath.Join(home, ".ops"), 0755); err != nil {
@@ -47,7 +49,7 @@ func TestGeneratedAppEnvUsesOnlyTrustantConfiguration(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".ops", "config.json"), []byte(opsConfigJSON), 0644); err != nil {
 		t.Fatalf("write ops config: %s", err)
 	}
-	if err := os.MkdirAll(WorkspaceDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkspaceDir, 0755); err != nil {
 		t.Fatalf("mkdir workspace: %s", err)
 	}
 	workspaceConfig := `{
@@ -64,16 +66,16 @@ func TestGeneratedAppEnvUsesOnlyTrustantConfiguration(t *testing.T) {
     }
   }
 }`
-	if err := os.WriteFile(filepath.Join(WorkspaceDir, "trustant.json"), []byte(workspaceConfig), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(settings.WorkspaceDir, "trustant.json"), []byte(workspaceConfig), 0644); err != nil {
 		t.Fatalf("write workspace config: %s", err)
 	}
-	if err := os.MkdirAll(filepath.Join(WorkbenchDir, "truapp"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkbenchDir, "truapp"), 0755); err != nil {
 		t.Fatalf("mkdir workbench: %s", err)
 	}
 	// WHY: older builds created this durable MCP-owned store. Env generation
 	// must ignore it so an agent cannot mutate application configuration behind
 	// the user-facing Trustant editor.
-	legacySecretPath := filepath.Join(WorkspaceDir, ".trustant", "secrets", "truapp.env")
+	legacySecretPath := filepath.Join(settings.WorkspaceDir, ".trustant", "secrets", "truapp.env")
 	if err := os.MkdirAll(filepath.Dir(legacySecretPath), 0700); err != nil {
 		t.Fatalf("mkdir legacy app secret store: %s", err)
 	}
@@ -84,7 +86,7 @@ func TestGeneratedAppEnvUsesOnlyTrustantConfiguration(t *testing.T) {
 		t.Fatalf("generate env: %s", err)
 	}
 
-	env := parseEnvFile(filepath.Join(WorkbenchDir, "truapp", ".env"))
+	env := parseEnvFile(filepath.Join(settings.WorkbenchDir, "truapp", ".env"))
 	if got := env["MONGODB_URI"]; got != "" {
 		t.Fatalf("MONGODB_URI must not be written to app .env, got %q", got)
 	}

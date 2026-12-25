@@ -24,7 +24,7 @@ flowchart LR
 
 | Piece | Role | Where |
 |---|---|---|
-| Go server | Serves the UI and API, owns configuration, repositories, launch and publishing | `main.go`, feature files at the repository root |
+| Go server | Serves the UI and API, owns configuration, repositories, launch and publishing | `main.go`, feature files at the repository root, `internal/` |
 | Web UI | Pages for the app list, the application workbench and configuration | `web/` |
 | TruACP | Assistant host that talks to the coding agent (Pi by default) over ACP | `acp/` |
 | Pi | The coding agent: reads and edits the checkout, runs tools and MCP servers | installed by `setup.sh`, pinned in `acp/pi.version` |

@@ -20,6 +20,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestWritePiGlobalConfigWritesNativeFiles(t *testing.T) {
@@ -111,9 +113,9 @@ func TestWritePiGlobalConfigWritesNativeFiles(t *testing.T) {
 
 func TestPiGlobalConfigSurvivesPodHomeReplacement(t *testing.T) {
 	root := t.TempDir()
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
 
 	cfg := &trustantConfig{
 		Provider: "trustant",
@@ -191,9 +193,9 @@ func TestPiGlobalConfigSurvivesPodHomeReplacement(t *testing.T) {
 
 func TestPiGlobalConfigBootstrapsSnapshotForExistingWorkspace(t *testing.T) {
 	root := t.TempDir()
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
 
 	cfg := &trustantConfig{
 		Provider: "trustant",

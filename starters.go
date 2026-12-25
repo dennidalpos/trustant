@@ -25,6 +25,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 // Application starters are published as a static index.json served by GitHub
@@ -91,7 +94,7 @@ func sanitizeStarters(entries []starter) []starter {
 	for _, entry := range entries {
 		name := strings.TrimSpace(entry.Name)
 		repo := strings.TrimSpace(entry.Repo)
-		if name == "" || !repoPattern.MatchString(repo) {
+		if name == "" || !apprepo.RepoPattern.MatchString(repo) {
 			continue
 		}
 		templates := strings.TrimSpace(entry.Templates)
@@ -113,14 +116,14 @@ func sanitizeStarters(entries []starter) []starter {
 
 // normalizeApplicationRepo reduces a published application "repo" to the
 // owner/repository form. The catalog publishes the full https://github.com/...
-// URL, which repoPattern rejects, so stripping the prefix here is what keeps
+// URL, which apprepo.RepoPattern rejects, so stripping the prefix here is what keeps
 // POST /api/repo receiving the same shape it gets from a starter. Returns ""
 // when the value cannot be understood.
 func normalizeApplicationRepo(value string) string {
 	repo := strings.TrimSpace(value)
 	repo = strings.TrimPrefix(repo, "https://github.com/")
 	repo = strings.TrimSuffix(strings.TrimSuffix(repo, "/"), ".git")
-	if !repoPattern.MatchString(repo) {
+	if !apprepo.RepoPattern.MatchString(repo) {
 		return ""
 	}
 	return repo
@@ -231,7 +234,7 @@ func loadStarters() ([]starter, map[string][]application, string) {
 // still offer "My Application Starter". "applications" is always an object,
 // never null, because the frontend iterates it unconditionally.
 func handleStarters(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 	list, applications, warning := loadStarters()

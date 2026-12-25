@@ -27,6 +27,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // --- the store ------------------------------------------------------------
@@ -287,9 +289,9 @@ func TestRemotePublishKeepsItsOpsDestination(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			root := isolateSharedWorkspace(t)
-			originalLicense := EnableLicense
-			EnableLicense = false
-			t.Cleanup(func() { EnableLicense = originalLicense })
+			originalLicense := settings.EnableLicense
+			settings.EnableLicense = false
+			t.Cleanup(func() { settings.EnableLicense = originalLicense })
 			makeWorkbench(t, "demoapp")
 			if err := saveSharedEnv("demoapp", map[string]string{"DEMOAPP__DB": "<.postgres.url>"}); err != nil {
 				t.Fatal(err)
@@ -400,9 +402,9 @@ func TestPublishGateReturnsPendingImportsBeforeAnyOps(t *testing.T) {
 		"OPS_PASSWORD": "p",
 	})
 	setupProductionApp(t, cfg, "EXT_URL=*__POSTGRESDB\n")
-	origLicense := EnableLicense
-	EnableLicense = false
-	t.Cleanup(func() { EnableLicense = origLicense })
+	origLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = origLicense })
 	dir := t.TempDir()
 	guardPath(t, dir)
 
@@ -467,7 +469,7 @@ func TestEnvEditorProductionPullDown(t *testing.T) {
 	get := func() AppEnvConfig {
 		rec := httptest.NewRecorder()
 		handleGetAppConfig(rec, httptest.NewRequest("GET", "/api/appconfig/demoapp", nil),
-			"demoapp", filepath.Join(WorkspaceDir, "workspace", "demoapp"))
+			"demoapp", filepath.Join(settings.WorkspaceDir, "workspace", "demoapp"))
 		var out AppEnvConfig
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decode: %s", err)
@@ -500,7 +502,7 @@ func TestEnvEditorProductionPullDown(t *testing.T) {
 	body, _ := json.Marshal(map[string]interface{}{"vars": editable})
 	rec := httptest.NewRecorder()
 	handlePostAppConfig(rec, httptest.NewRequest("POST", "/api/appconfig/demoapp", strings.NewReader(string(body))),
-		"demoapp", filepath.Join(WorkspaceDir, "workspace", "demoapp"))
+		"demoapp", filepath.Join(settings.WorkspaceDir, "workspace", "demoapp"))
 	if rec.Code != 200 {
 		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
 	}

@@ -24,6 +24,14 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/buildinfo"
+	"github.com/trustant/trustant/internal/github"
+	"github.com/trustant/trustant/internal/invokerpool"
+	"github.com/trustant/trustant/internal/ollamalocal"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/status"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 //go:embed web
@@ -150,11 +158,11 @@ func main() {
 	}
 
 	// Ensure workspace and workbench directories exist
-	wsPath := filepath.Join(WorkspaceDir, "workspace")
+	wsPath := filepath.Join(settings.WorkspaceDir, "workspace")
 	if err := os.MkdirAll(wsPath, 0755); err != nil {
 		log.Printf("Warning: failed to create workspace directory: %s", err)
 	}
-	if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 		log.Printf("Warning: failed to create workbench directory: %s", err)
 	}
 
@@ -167,7 +175,7 @@ func main() {
 	restoreMissingWorkbenchCheckouts()
 
 	// Parse version info
-	parseVersion(buildTxt)
+	buildinfo.Parse(buildTxt)
 
 	// Probe the ops CLI once. It shells out, so it must not run per request;
 	// /api/version serves the cached result. Non-fatal if ops is absent.
@@ -175,13 +183,13 @@ func main() {
 
 	// Fit the OpenWhisk invoker pool to the node, also where run.sh does not
 	// run (the release image, a whisk resource applied again). Background, never
-	// blocks the server; see invoker_pool.go.
-	fitInvokerPoolAtStart()
+	// blocks the server; see internal/invokerpool.
+	invokerpool.FitAtStart()
 
 	// API routes
 	http.HandleFunc("/api/version", handleVersion)
 	http.HandleFunc("/api/initstatus", handleInitStatus)
-	http.HandleFunc("/api/status", handleStatus)
+	http.HandleFunc("/api/status", status.Handle)
 	http.HandleFunc("/api/repo", handleRepo)
 	http.HandleFunc("/api/starters", handleStarters)
 	http.HandleFunc("/api/upload", handleUpload)
@@ -193,17 +201,17 @@ func main() {
 	http.HandleFunc("/api/git/save", handleGitSave)
 	http.HandleFunc("/api/git/pull", handleGitPull)
 	http.HandleFunc("/api/git/deploy", handleGitDeploy)
-	http.HandleFunc("/api/github/status", handleGitHubStatus)
-	http.HandleFunc("/api/github/login", handleGitHubLogin)
-	http.HandleFunc("/api/github/login/cancel", handleGitHubLoginCancel)
-	http.HandleFunc("/api/github/logout", handleGitHubLogout)
-	http.HandleFunc("/api/github/repos", handleGitHubRepos)
+	http.HandleFunc("/api/github/status", github.HandleStatus)
+	http.HandleFunc("/api/github/login", github.HandleLogin)
+	http.HandleFunc("/api/github/login/cancel", github.HandleLoginCancel)
+	http.HandleFunc("/api/github/logout", github.HandleLogout)
+	http.HandleFunc("/api/github/repos", github.HandleRepos)
 	http.HandleFunc("/api/publish/force-push", handlePublish)
 	http.HandleFunc("/api/sshkey", handleSSHKey)
 	http.HandleFunc("/api/configure", handleConfigure)
 	http.HandleFunc("/api/testmodel", handleTestModel)
 	http.HandleFunc("/api/ollama-connect", handleOllamaConnect)
-	http.HandleFunc("/api/ollama-local", handleOllamaLocal)
+	http.HandleFunc("/api/ollama-local", ollamalocal.Handle)
 	http.HandleFunc("/api/ollama-instances", handleOllamaInstances)
 	http.HandleFunc("/api/discover-models", handleDiscoverModels)
 	http.HandleFunc("/api/configuration", handleConfiguration)
@@ -218,7 +226,7 @@ func main() {
 	http.HandleFunc("/api/skills/", handleSkills)
 	http.HandleFunc("/api/memory/", handleMemory)
 	http.HandleFunc("/api/terminal/", handleTerminal)
-	http.HandleFunc("/api/files/", handleFiles)
+	http.HandleFunc("/api/files/", workfiles.Handle)
 	http.HandleFunc("/api/browse/", handleBrowse)
 	http.HandleFunc("/api/redeploy", handleRedeploy)
 	http.HandleFunc("/api/undeploy", handleUndeploy)

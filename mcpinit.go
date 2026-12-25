@@ -31,6 +31,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // mcpWorkspaceConfig is the "mcp" section of the workspace trustant.json.
@@ -42,7 +48,7 @@ var errNoMCPApp = errors.New("there is no current app: call apps_list, then app_
 
 // mcpAppExists reports whether name is an app of this workspace.
 func mcpAppExists(name string) bool {
-	return namePattern.MatchString(name) && workspaceRepoExists(filepath.Join(WorkspaceDir, "workspace", name))
+	return apprepo.NamePattern.MatchString(name) && workspaceRepoExists(filepath.Join(settings.WorkspaceDir, "workspace", name))
 }
 
 // mcpApp is the current app, or "" when none was chosen or it was deleted.
@@ -56,7 +62,7 @@ func mcpApp() string {
 
 // mcpAppRoot is the real path of the workbench of app.
 func mcpAppRoot(app string) (string, error) {
-	if !namePattern.MatchString(app) {
+	if !apprepo.NamePattern.MatchString(app) {
 		return "", errNoMCPApp
 	}
 	root, err := canonicalWorkbenchPath(app)
@@ -147,7 +153,7 @@ func (m *mcpInitializer) stateLocked(app string) mcpInitState {
 		return idle
 	}
 	if m.state.State == mcpReady {
-		info, err := os.Stat(filepath.Join(WorkbenchDir, app))
+		info, err := os.Stat(filepath.Join(settings.WorkbenchDir, app))
 		if err != nil || !os.SameFile(info, m.workbench) {
 			return idle
 		}
@@ -192,7 +198,7 @@ func (m *mcpInitializer) startLocked(app string) mcpInitState {
 				return
 			}
 			if state.State == mcpReady {
-				m.workbench, _ = os.Stat(filepath.Join(WorkbenchDir, app))
+				m.workbench, _ = os.Stat(filepath.Join(settings.WorkbenchDir, app))
 			}
 			m.setLocked(state)
 			log.Printf("MCP init of %s: %s %s%s", app, state.State, state.Message, state.Error)
@@ -279,7 +285,7 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 		if err := ensureDevelopmentLogin(app); err != nil {
 			return "", err
 		}
-		if cfg, err := loadOpsConfig(); err == nil {
+		if cfg, err := opsconfig.Load(); err == nil {
 			err = saveAppServices(app, cfg)
 			if err != nil {
 				log.Printf("Could not save the services of %s: %s", app, err)
@@ -371,7 +377,7 @@ func refreshNodeDependencies(ctx context.Context, root string) error {
 	}
 	cmd := exec.CommandContext(ctx, "npm", "install")
 	cmd.Dir = root
-	cmd.Env = withoutAuthEnvironment(os.Environ())
+	cmd.Env = envsafe.WithoutAuthEnvironment(os.Environ())
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("npm install failed: %w\n%s", err, tailLines(string(output), 30))
 	}
@@ -381,15 +387,15 @@ func refreshNodeDependencies(ctx context.Context, root string) error {
 // handleMCPInit serves /api/v1/init with the same bearer as /mcp: POST prepares
 // the current app, GET reports how far that is.
 func handleMCPInit(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet, http.MethodPost) {
 		return
 	}
 	if !requireMCPBearer(w, r) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		writeAuthJSON(w, http.StatusOK, mcpInit.snapshot())
+		httpjson.WriteNoStore(w, http.StatusOK, mcpInit.snapshot())
 		return
 	}
-	writeAuthJSON(w, http.StatusAccepted, mcpInit.start(mcpApp()))
+	httpjson.WriteNoStore(w, http.StatusAccepted, mcpInit.start(mcpApp()))
 }

@@ -16,13 +16,14 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/progress"
 )
 
 // The publish handlers stream the same SSE contract as launch: `progress`
@@ -37,8 +38,8 @@ func TestPublishProgressSSEContract(t *testing.T) {
 	if !ok {
 		t.Fatal("expected streaming response writer")
 	}
-	reportProgress(writer, 5, "Connecting to Trustant Serverless...")
-	reportOutput(writer, "deploying action hello")
+	progress.Report(writer, 5, "Connecting to Trustant Serverless...")
+	progress.ReportOutput(writer, "deploying action hello")
 	if err := json.NewEncoder(writer).Encode(map[string]interface{}{"message": "Published successfully", "output": "done"}); err != nil {
 		t.Fatalf("encode publish result: %v", err)
 	}
@@ -70,7 +71,7 @@ func TestPublishPushProgressTotalIsThree(t *testing.T) {
 	if !ok {
 		t.Fatal("expected streaming response writer")
 	}
-	reportProgress(writer, 3, "Pushing to GitHub...")
+	progress.Report(writer, 3, "Pushing to GitHub...")
 	if body := recorder.Body.String(); !strings.Contains(body, "\"total\":3") {
 		t.Fatalf("push stream total is not 3: %s", body)
 	}
@@ -148,7 +149,7 @@ func TestPublishValidationErrorReachesStreamAsEvent(t *testing.T) {
 	request := httptest.NewRequest("POST", "/api/publish/push", nil)
 	request.Header.Set("Accept", "text/event-stream")
 	writer, _ := preparePublishResponseWriter(recorder, request, publishPushProgressTotal)
-	reportProgress(writer, 1, "Checking license and repository configuration...")
+	progress.Report(writer, 1, "Checking license and repository configuration...")
 	writePublishError(writer, "Invalid name format", 400)
 
 	body := recorder.Body.String()
@@ -183,10 +184,10 @@ func TestPublishWithoutAcceptHeaderStaysJSON(t *testing.T) {
 	if !ok {
 		t.Fatal("expected plain response writer")
 	}
-	if _, streaming := writer.(*progressSSEResponseWriter); streaming {
+	if _, streaming := writer.(*progress.SSEResponseWriter); streaming {
 		t.Fatal("request without Accept header must not be upgraded to SSE")
 	}
-	reportProgress(writer, 2, "Preparing workbench...")
+	progress.Report(writer, 2, "Preparing workbench...")
 	writePublishJSON(writer, 200, map[string]interface{}{"needs_config": true})
 	body := recorder.Body.String()
 	if strings.Contains(body, "event:") {
@@ -201,55 +202,6 @@ func TestPublishWithoutAcceptHeaderStaysJSON(t *testing.T) {
 	}
 	if got := recorder.Header().Get("Content-Type"); got != "application/json" {
 		t.Fatalf("Content-Type = %q, want application/json", got)
-	}
-}
-
-// OPS_PASSWORD is user-supplied and must never reach the stream.
-func TestPublishProgressRedactsPassword(t *testing.T) {
-	const secret = "sup3r-s3cret-pw"
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/api/publish/remote", nil)
-	request.Header.Set("Accept", "text/event-stream")
-	writer, _ := preparePublishResponseWriter(recorder, request, publishRemoteProgressTotal)
-	redactSecrets(writer, secret)
-
-	reportOutput(writer, "ops ide login --password "+secret)
-	reportProgress(writer, 5, "logging in as "+secret)
-	var sink bytes.Buffer
-	stream := newProgressOutputWriter(writer, &sink)
-	stream.Write([]byte("echoed " + secret + "\n"))
-	writePublishJSON(writer, 500, map[string]string{"error": "Login failed", "output": "trace " + secret})
-
-	if body := recorder.Body.String(); strings.Contains(body, secret) {
-		t.Fatalf("password leaked into publish stream: %s", body)
-	}
-}
-
-func TestPublishOutputWriterStreamsLinesAndAccumulates(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/api/publish/push", nil)
-	request.Header.Set("Accept", "text/event-stream")
-	writer, _ := preparePublishResponseWriter(recorder, request, publishPushProgressTotal)
-
-	var sink bytes.Buffer
-	stream := newProgressOutputWriter(writer, &sink)
-	// A line split across writes must be emitted once, whole.
-	stream.Write([]byte("first line\nsecond "))
-	stream.Write([]byte("line\ntrailing without newline"))
-	stream.flush()
-
-	body := recorder.Body.String()
-	for _, expected := range []string{"\"line\":\"first line\"", "\"line\":\"second line\"", "\"line\":\"trailing without newline\""} {
-		if !strings.Contains(body, expected) {
-			t.Errorf("stream does not contain %q: %s", expected, body)
-		}
-	}
-	if strings.Count(body, "event: output") != 3 {
-		t.Errorf("expected 3 output events, got %d: %s", strings.Count(body, "event: output"), body)
-	}
-	// The buffer still holds everything for the terminal payload.
-	if got := sink.String(); got != "first line\nsecond line\ntrailing without newline" {
-		t.Errorf("accumulated output = %q", got)
 	}
 }
 

@@ -33,6 +33,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestAppSwitchGuardKeepsDisconnectedAssistantTurnReserved(t *testing.T) {
@@ -79,9 +81,9 @@ func TestAppSwitchGuardRejectsNewShellDuringSwitch(t *testing.T) {
 }
 
 func TestManagedRuntimeHealthyForAppRequiresOwnedProcessGroupAndBothPorts(t *testing.T) {
-	origWorkbench := WorkbenchDir
-	WorkbenchDir = t.TempDir()
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
+	origWorkbench := settings.WorkbenchDir
+	settings.WorkbenchDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
 
 	left, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -94,10 +96,10 @@ func TestManagedRuntimeHealthyForAppRequiresOwnedProcessGroupAndBothPorts(t *tes
 	}
 	defer right.Close()
 
-	if err := os.WriteFile(filepath.Join(WorkbenchDir, "current"), []byte("trutest"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(settings.WorkbenchDir, "current"), []byte("trutest"), 0644); err != nil {
 		t.Fatalf("write current: %s", err)
 	}
-	if err := os.WriteFile(filepath.Join(WorkbenchDir, "pgid"), []byte(strconv.Itoa(syscall.Getpgrp())), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(settings.WorkbenchDir, "pgid"), []byte(strconv.Itoa(syscall.Getpgrp())), 0644); err != nil {
 		t.Fatalf("write pgid: %s", err)
 	}
 
@@ -307,9 +309,9 @@ func TestRuntimeLifecycleLockSerializesOverlappingOperations(t *testing.T) {
 }
 
 func TestActiveAppReportsCurrentWorkbench(t *testing.T) {
-	origWorkbench := WorkbenchDir
-	WorkbenchDir = t.TempDir()
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
+	origWorkbench := settings.WorkbenchDir
+	settings.WorkbenchDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
 
 	rec := httptest.NewRecorder()
 	handleActiveApp(rec, httptest.NewRequest(http.MethodGet, "/api/active-app", nil))

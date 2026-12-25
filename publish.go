@@ -27,11 +27,16 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/progress"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // handlePublish routes publish requests by URL path
 func handlePublish(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -60,11 +65,11 @@ const (
 // asks for it. Requests without `Accept: text/event-stream` — notably the
 // needs_config probe — keep the plain JSON behaviour.
 func preparePublishResponseWriter(w http.ResponseWriter, r *http.Request, total int) (http.ResponseWriter, bool) {
-	writer, ok := prepareProgressResponseWriter(w, r, total, "publish progress streaming is not supported")
+	writer, ok := progress.PrepareResponseWriter(w, r, total, "publish progress streaming is not supported")
 	if !ok {
 		return nil, false
 	}
-	if _, streaming := writer.(*progressSSEResponseWriter); !streaming {
+	if _, streaming := writer.(*progress.SSEResponseWriter); !streaming {
 		writer.Header().Set("Content-Type", "application/json")
 	}
 	return writer, true
@@ -74,7 +79,7 @@ func preparePublishResponseWriter(w http.ResponseWriter, r *http.Request, total 
 // status code is not written: the SSE response is already committed as 200 and
 // the outcome travels in the `done`/`error` event.
 func writePublishJSON(w http.ResponseWriter, status int, payload interface{}) {
-	if _, streaming := w.(*progressSSEResponseWriter); !streaming {
+	if _, streaming := w.(*progress.SSEResponseWriter); !streaming {
 		w.Header().Set("Content-Type", "application/json")
 		if status != http.StatusOK {
 			w.WriteHeader(status)
@@ -88,7 +93,7 @@ func writePublishJSON(w http.ResponseWriter, status int, payload interface{}) {
 // http.Error's plain-text body carries no `data:` line, so the client would see
 // the stream end with no terminal event and no reason for the failure.
 func writePublishError(w http.ResponseWriter, message string, status int) {
-	if _, streaming := w.(*progressSSEResponseWriter); streaming {
+	if _, streaming := w.(*progress.SSEResponseWriter); streaming {
 		writePublishJSON(w, status, map[string]string{"error": message})
 		return
 	}
@@ -114,9 +119,9 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 	if w, ok = preparePublishResponseWriter(w, r, publishPushProgressTotal); !ok {
 		return
 	}
-	reportProgress(w, 1, "Checking license and repository configuration...")
+	progress.Report(w, 1, "Checking license and repository configuration...")
 
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		writePublishError(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
@@ -129,7 +134,7 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 
 	var opsRepo string
 	if req.Repo != "" {
-		if !repoPattern.MatchString(req.Repo) {
+		if !apprepo.RepoPattern.MatchString(req.Repo) {
 			writePublishError(w, "Repo must be in format org/repo", http.StatusBadRequest)
 			return
 		}
@@ -152,7 +157,7 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Use workspace bare repo to push
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", req.Name)
 	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
 		writePublishJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "App not found in workspace",
@@ -160,7 +165,7 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reportProgress(w, 2, "Configuring production remote...")
+	progress.Report(w, 2, "Configuring production remote...")
 	var output bytes.Buffer
 	branch, err := gitDefaultBranch(workspacePath)
 	if err != nil {
@@ -171,7 +176,7 @@ func handlePublishPush(w http.ResponseWriter, r *http.Request) {
 		writePublishJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error(), "output": output.String()})
 		return
 	}
-	reportProgress(w, 3, "Pushing to GitHub...")
+	progress.Report(w, 3, "Pushing to GitHub...")
 	if err := runGitCommandStreaming(w, workspacePath, &output, "push", "production", branch); err != nil {
 		log.Printf("Git push to production failed: %s", err)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
@@ -202,9 +207,9 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 	if w, ok = preparePublishResponseWriter(w, r, publishPushProgressTotal); !ok {
 		return
 	}
-	reportProgress(w, 1, "Checking license and repository configuration...")
+	progress.Report(w, 1, "Checking license and repository configuration...")
 
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		writePublishError(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
@@ -230,13 +235,13 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", req.Name)
 	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
 		writePublishJSON(w, http.StatusOK, map[string]string{"error": "App not found in workspace"})
 		return
 	}
 
-	reportProgress(w, 2, "Configuring production remote...")
+	progress.Report(w, 2, "Configuring production remote...")
 	var output bytes.Buffer
 	branch, err := gitDefaultBranch(workspacePath)
 	if err != nil {
@@ -247,7 +252,7 @@ func handlePublishForcePush(w http.ResponseWriter, r *http.Request) {
 		writePublishJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error(), "output": output.String()})
 		return
 	}
-	reportProgress(w, 3, "Pushing to GitHub...")
+	progress.Report(w, 3, "Pushing to GitHub...")
 	if err := runGitCommandStreaming(w, workspacePath, &output, "push", "-f", "production", branch); err != nil {
 		log.Printf("Git force push to production failed: %s", err)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
@@ -286,10 +291,10 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	}
 	// The production password must never reach the stream, whether it arrives
 	// with this request or was already stored in the config below.
-	redactSecrets(w, req.Password)
-	reportProgress(w, 1, "Checking license and production configuration...")
+	progress.RedactSecrets(w, req.Password)
+	progress.Report(w, 1, "Checking license and production configuration...")
 
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		writePublishError(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
@@ -343,7 +348,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	if app := wsCfg.Apps[req.Name]; app != nil {
 		prod = app.Production
 	}
-	redactSecrets(w, prod["OPS_PASSWORD"])
+	progress.RedactSecrets(w, prod["OPS_PASSWORD"])
 	if prod["OPS_APIHOST"] == "" || prod["OPS_USER"] == "" || prod["OPS_PASSWORD"] == "" {
 		writePublishJSON(w, http.StatusOK, map[string]interface{}{"needs_config": true})
 		return
@@ -382,19 +387,19 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Ensure workbench exists
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", req.Name)
 
 	// Accumulates everything the streamed commands produced, so the terminal
 	// payload carries the full output on success as well as on failure.
 	var output bytes.Buffer
 
-	reportProgress(w, 2, "Preparing workbench...")
+	progress.Report(w, 2, "Preparing workbench...")
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		// Clone from workspace
 		log.Printf("Cloning workbench for %s...", req.Name)
 		cloneCmd := exec.Command("git", "clone", workspacePath, workbenchPath)
-		if err := runStreamingCommand(w, &output, cloneCmd); err != nil {
+		if err := progress.RunStreamingCommand(w, &output, cloneCmd); err != nil {
 			log.Printf("Failed to clone workbench: %s, output: %s", err, output.String())
 			writePublishJSON(w, http.StatusInternalServerError, map[string]string{
 				"error":  "Failed to clone workbench: " + err.Error(),
@@ -406,21 +411,21 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 		// Run npm install if package.json exists
 		pkgPath := filepath.Join(workbenchPath, "package.json")
 		if _, err := os.Stat(pkgPath); err == nil {
-			reportProgress(w, 3, "Installing dependencies...")
+			progress.Report(w, 3, "Installing dependencies...")
 			npmCmd := exec.Command("npm", "install")
 			npmCmd.Dir = workbenchPath
-			if err := runStreamingCommand(w, &output, npmCmd); err != nil {
+			if err := progress.RunStreamingCommand(w, &output, npmCmd); err != nil {
 				log.Printf("npm install failed: %s, output: %s", err, output.String())
 			}
 		} else {
-			reportProgress(w, 3, "Installing dependencies (skipped, no package.json)...")
+			progress.Report(w, 3, "Installing dependencies (skipped, no package.json)...")
 		}
 	} else {
-		reportProgress(w, 3, "Installing dependencies (skipped, workbench present)...")
+		progress.Report(w, 3, "Installing dependencies (skipped, workbench present)...")
 	}
 
 	// Generate env files (always, to ensure .env.production is current)
-	reportProgress(w, 4, "Generating environment files...")
+	progress.Report(w, 4, "Generating environment files...")
 	if err := generateAppEnvFiles(req.Name); err != nil {
 		log.Printf("Failed to generate env files: %s", err)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
@@ -433,7 +438,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	// The production login replaces the one global ops session. The watcher of
 	// the app open in Edit deploys with that session, so it must not run until
 	// development is logged in again.
-	reportProgress(w, 5, "Connecting to Trustant Serverless...")
+	progress.Report(w, 5, "Connecting to Trustant Serverless...")
 	watcher, err := pauseDevelWatcher("publish")
 	if err != nil {
 		log.Printf("Publish of %s stopped before the production login: %s", req.Name, err)
@@ -444,7 +449,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	publishErr := deployProduction(w, &output, req.Name, workbenchPath, prod["OPS_APIHOST"])
-	reportProgress(w, publishRemoteProgressTotal, "Returning to development...")
+	progress.Report(w, publishRemoteProgressTotal, "Returning to development...")
 	watcher.waitReady = true
 	warning := watcher.resume()
 
@@ -468,7 +473,7 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 	log.Printf("Running ops ide login --mode=production for %s...", app)
 	removeOpsConfig()
 	loginCmd := opsIDECommand(workbenchPath, "login", "--mode=production")
-	if err := runStreamingCommand(w, output, loginCmd); err != nil {
+	if err := progress.RunStreamingCommand(w, output, loginCmd); err != nil {
 		return fmt.Errorf("Login failed: %w", err)
 	}
 
@@ -482,11 +487,11 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 		log.Printf("Warning: failed to resolve production shared values for %s: %s", app, err)
 	}
 
-	reportProgress(w, 6, "Deploying application...")
+	progress.Report(w, 6, "Deploying application...")
 	log.Printf("Running ops ide deploy --mode=production for %s...", app)
 	deployCmd := opsIDECommand(workbenchPath, "deploy", "--mode=production")
 	before := output.Len()
-	if err := runStreamingCommand(w, output, deployCmd); err != nil {
+	if err := progress.RunStreamingCommand(w, output, deployCmd); err != nil {
 		return fmt.Errorf("Deploy failed: %w", err)
 	}
 	if refused := refusedReport(output.String()[before:]); refused != "" {

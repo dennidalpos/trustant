@@ -22,6 +22,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
 )
 
 // The published starters bind the Vite preview to every interface, which
@@ -46,7 +48,7 @@ func loopbackViteConfig(config string) string {
 // bindStarterViteToLoopback rewrites the exposed host of the default branch's
 // vite.config and commits it into the bare repository.
 func bindStarterViteToLoopback(bareRepo, appName string) error {
-	if !namePattern.MatchString(appName) {
+	if !apprepo.NamePattern.MatchString(appName) {
 		return fmt.Errorf("Invalid app name %q", appName)
 	}
 	tmp, err := os.MkdirTemp("", "starter-vite-")

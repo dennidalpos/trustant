@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // --- the frontend as an MCP App ----------------------------------------------
@@ -431,15 +432,15 @@ func TestMCPPublish(t *testing.T) {
 	if _, err := selectMCPApp("demoapp"); err != nil {
 		t.Fatal(err)
 	}
-	saved := EnableLicense
-	t.Cleanup(func() { EnableLicense = saved })
-	EnableLicense = true
+	saved := settings.EnableLicense
+	t.Cleanup(func() { settings.EnableLicense = saved })
+	settings.EnableLicense = true
 
 	job := call("publish_run", map[string]any{"apihost": "http://miniops.me", "user": "demoapp", "password": "s3cret-pw"})
 	if job.State != "failed" || !strings.HasPrefix(job.Error, licenseRequiredPrefix) {
 		t.Errorf("without a license: %+v", job)
 	}
-	EnableLicense = false
+	settings.EnableLicense = false
 	if job := call("publish_run", map[string]any{}); job.State != "done" || job.Result["needs_config"] != true {
 		t.Errorf("without a host: %+v", job)
 	}

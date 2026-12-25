@@ -49,6 +49,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 const (
@@ -199,7 +201,7 @@ func deployBuildDir(root string) string {
 			Upload string `json:"upload"`
 		} `json:"openserverless"`
 	}
-	data, err := readWorkbenchFile(root, "package.json", 1<<20)
+	data, err := workfiles.ReadWorkbenchFile(root, "package.json", 1<<20)
 	if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.OpenServerless.Deploy == "" {
 		return ""
 	}
@@ -224,7 +226,7 @@ func newestFrontendSource(root string) time.Time {
 			return nil
 		}
 		inRoot := filepath.Dir(file) == root
-		if d.IsDir() && (file == built || d.Name() == ".acp-data" || skippedDirs[d.Name()] || (inRoot && besideFrontend(d.Name()))) {
+		if d.IsDir() && (file == built || d.Name() == ".acp-data" || workfiles.SkippedDirs[d.Name()] || (inRoot && besideFrontend(d.Name()))) {
 			return fs.SkipDir
 		}
 		if inRoot && besideFrontend(d.Name()) {
@@ -240,7 +242,7 @@ func newestFrontendSource(root string) time.Time {
 // changesFrontend reports whether a change of the file rel can change the page.
 func changesFrontend(rel string) bool {
 	first, _, _ := strings.Cut(path.Clean(rel), "/")
-	return !notFrontend[first] && !skippedDirs[first] && !strings.HasPrefix(first, ".") && !strings.EqualFold(path.Ext(rel), ".md")
+	return !notFrontend[first] && !workfiles.SkippedDirs[first] && !strings.HasPrefix(first, ".") && !strings.EqualFold(path.Ext(rel), ".md")
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +268,7 @@ func buildAppPage(ctx context.Context, root string) (string, []string, error) {
 	}
 	cmd := exec.CommandContext(ctx, vite, "build", "--config", config, "--mode", "development")
 	cmd.Dir = root
-	cmd.Env = withoutAuthEnvironment(os.Environ())
+	cmd.Env = envsafe.WithoutAuthEnvironment(os.Environ())
 	cmd.WaitDelay = 5 * time.Second
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return "", nil, fmt.Errorf("vite build failed: %w\n%s", err, tailLines(string(output), 40))

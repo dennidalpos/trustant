@@ -23,6 +23,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // Tests never probe the real network: host detection is off unless a test
@@ -70,7 +72,7 @@ func TestOllamaInstancesSaveListSelectAndDelete(t *testing.T) {
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("key file: %v %v", info, err)
 	}
-	stored, _ := os.ReadFile(WorkspaceDir + "/trustant.json")
+	stored, _ := os.ReadFile(settings.WorkspaceDir + "/trustant.json")
 	if strings.Contains(string(stored), "s3cret") {
 		t.Fatalf("the key leaked into trustant.json: %s", stored)
 	}

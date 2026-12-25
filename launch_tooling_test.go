@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/opsconfig"
 )
 
 func TestWriteServiceWrapperReplacesSymlinkWithoutFollowingTarget(t *testing.T) {
@@ -58,7 +60,7 @@ func TestRenderMilvusCliWrapperUsesExactGlobalEntryPoint(t *testing.T) {
 	if err := os.WriteFile(globalClient, []byte("#!/opt/uv/tools/milvus-cli/bin/python\n"), 0755); err != nil {
 		t.Fatalf("write global client: %s", err)
 	}
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.Milvus.Host = "milvus"
 	cfg.Milvus.Port = 19530
 	cfg.Milvus.DB.Name = "demo"
@@ -73,7 +75,7 @@ func TestRenderMilvusCliWrapperUsesExactGlobalEntryPoint(t *testing.T) {
 }
 
 func TestRenderMilvusCliWrapperFailsWhenGlobalEntryPointIsMissing(t *testing.T) {
-	_, err := renderMilvusCliWrapper(filepath.Join(t.TempDir(), "missing"), &opsConfig{})
+	_, err := renderMilvusCliWrapper(filepath.Join(t.TempDir(), "missing"), &opsconfig.Config{})
 	if err == nil || !strings.Contains(err.Error(), "read global milvus_cli") {
 		t.Fatalf("expected explicit missing-global-client error, got %v", err)
 	}
@@ -87,7 +89,7 @@ func TestServiceWrappersMatchMCPServiceEndpoints(t *testing.T) {
 		t.Fatalf("write global Milvus client: %s", err)
 	}
 
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.S3.Host = "seaweedfs"
 	cfg.S3.Port = 9000
 	cfg.S3.Access.Key = "access-key"
@@ -176,7 +178,7 @@ func TestServiceWrappersMatchMCPServiceEndpoints(t *testing.T) {
 
 func TestServiceToolingFailureDoesNotExposeMilvusToken(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.Milvus.Host = "milvus"
 	cfg.Milvus.Token = "private-token-must-not-leak"
 	err := setupServiceToolingFromConfigWithMilvusEntryPoint(cfg, filepath.Join(t.TempDir(), "missing"))

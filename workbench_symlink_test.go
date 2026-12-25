@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // plantSymlink makes <dir>/<name> a symlink to a victim file outside the
@@ -58,13 +60,13 @@ func TestWriteEnvDistBindingsDoesNotFollowSymlink(t *testing.T) {
 }
 
 func TestSaveSharedEnvDoesNotFollowSymlink(t *testing.T) {
-	old := WorkbenchDir
-	WorkbenchDir = t.TempDir()
-	t.Cleanup(func() { WorkbenchDir = old })
+	old := settings.WorkbenchDir
+	settings.WorkbenchDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkbenchDir = old })
 	app := "demoapp1"
-	if err := os.MkdirAll(filepath.Join(WorkbenchDir, app), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkbenchDir, app), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	victim := plantSymlink(t, filepath.Join(WorkbenchDir, app), sharedEnvFileName)
+	victim := plantSymlink(t, filepath.Join(settings.WorkbenchDir, app), sharedEnvFileName)
 	assertUntouched(t, victim, saveSharedEnv(app, map[string]string{"x__A": "1"}))
 }

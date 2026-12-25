@@ -26,6 +26,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // internalTokenHeader carries the co-located assistant's credential. The
@@ -45,7 +47,7 @@ var (
 // cannot be used, a process-local token is kept instead.
 func internalToken() string {
 	internalTokenOnce.Do(func() {
-		path := stateDir("internal-token")
+		path := settings.StateDir("internal-token")
 		if data, err := os.ReadFile(path); err == nil {
 			if token := strings.TrimSpace(string(data)); len(token) >= 32 {
 				internalTokenValue = token

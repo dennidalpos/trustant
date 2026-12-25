@@ -29,18 +29,23 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // handleActivationPoll streams `ops activation poll` for the selected app.
 // It runs in the app workbench with the generated development .env appended to
 // the process environment, matching the user context used by the editor.
 func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
@@ -67,7 +72,7 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	// Activations can be minutes apart; see redeployKeepaliveInterval.
 	defer stream.keepalive(redeployKeepaliveInterval)()
 
-	workbenchPath, _ := filepath.Abs(filepath.Join(WorkbenchDir, name))
+	workbenchPath, _ := filepath.Abs(filepath.Join(settings.WorkbenchDir, name))
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		send("error", "Workbench not found")
 		return
@@ -85,9 +90,9 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	for key, value := range parseEnvFile(filepath.Join(workbenchPath, ".env")) {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
-	cmd.SysProcAttr = procGroupAttr()
+	cmd.SysProcAttr = proc.GroupAttr()
 	// The process leads its own group, so closing the window stops the group.
-	cmd.Cancel = func() error { return killProcess(-cmd.Process.Pid, syscall.SIGTERM) }
+	cmd.Cancel = func() error { return proc.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	// WHY io.Pipe and not StdoutPipe: Wait closes a StdoutPipe as soon as the
 	// process exits and loses the output not read yet. Here Wait itself copies it
 	// all; WaitDelay bounds that when a descendant keeps the output open.
@@ -128,8 +133,8 @@ func handleActivationPoll(w http.ResponseWriter, r *http.Request) {
 	// group is killed — but only while the exited leader is still unreaped:
 	// after cmd.Wait an empty group's number may already belong to another
 	// process, and SIGKILL would hit it.
-	if waitExitedNoReap(cmd.Process.Pid) {
-		_ = killProcess(-cmd.Process.Pid, syscall.SIGKILL)
+	if proc.WaitExitedNoReap(cmd.Process.Pid) {
+		_ = proc.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
 	waitErr := cmd.Wait()
 	if errors.Is(waitErr, exec.ErrWaitDelay) {

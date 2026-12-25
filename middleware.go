@@ -30,6 +30,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 // ipPattern matches IPv4 addresses
@@ -55,7 +58,7 @@ func guardWorkbenchActivity(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost && (r.URL.Path == "/api/session/prompt" || r.URL.Path == "/api/session/shell") {
 			if !workbenchActivityMu.TryRLock() {
-				writeJSONStatus(w, http.StatusConflict, map[string]string{"error": "Trustant is switching apps. Try again when launch finishes."})
+				httpjson.WriteStatus(w, http.StatusConflict, map[string]string{"error": "Trustant is switching apps. Try again when launch finishes."})
 				return
 			}
 			defer workbenchActivityMu.RUnlock()
@@ -120,7 +123,7 @@ func newLoopbackProxy(host string, rewrite func(*httputil.ProxyRequest)) *httput
 // developmentApplicationHost reports whether a host label names a registered
 // application, whose development service hostnameMiddleware proxies.
 func developmentApplicationHost(appName string) bool {
-	return namePattern.MatchString(appName) && getAppRepo(appName) != ""
+	return apprepo.NamePattern.MatchString(appName) && apprepo.GetAppRepo(appName) != ""
 }
 
 func proxyDevelopmentApplication(w http.ResponseWriter, r *http.Request, appName string) bool {

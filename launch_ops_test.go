@@ -19,10 +19,12 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/trustant/trustant/internal/opsconfig"
 )
 
 func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
-	var cfg opsConfig
+	var cfg opsconfig.Config
 	cfg.S3.Host = "seaweedfs"
 	cfg.S3.Port = 9000
 	cfg.S3.Bucket.Data = "app-data"
@@ -104,7 +106,7 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 	}
 
 	// No service blocks -> no mcp section.
-	if got := buildMCPFromOpsConfig(&opsConfig{}); got != nil {
+	if got := buildMCPFromOpsConfig(&opsconfig.Config{}); got != nil {
 		t.Fatalf("empty ops config should yield nil mcp, got %#v", got)
 	}
 }
@@ -112,7 +114,7 @@ func TestBuildLaunchMCPFromOpsConfig(t *testing.T) {
 // Trustant never uses MongoDB (upstream trustant/trustant#230), even when
 // ~/.ops/config.json carries a MongoDB block from the platform.
 func TestBuildLaunchMCPNeverGeneratesMongoDB(t *testing.T) {
-	var cfg opsConfig
+	var cfg opsconfig.Config
 	raw := `{"mongodb":{"uri":"mongodb://app:pw@mongodb:27017/appdb","host":"mongodb","port":27017,"database":"appdb"},"MONGODB_URI":"mongodb://x/y"}`
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
 		t.Fatalf("unmarshal ops config: %s", err)

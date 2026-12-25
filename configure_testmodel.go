@@ -32,6 +32,10 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // handleTestModel handles GET /api/testmodel - tests the OpenAI API connection
@@ -73,7 +77,7 @@ func runTestModel(cfg *trustantConfig) testModelResult {
 	log.Printf("Testing model %s at %s...", model, baseURL)
 	// A cold model can need minutes to load on a slow PC, so every provider
 	// gets the generous limit that only the remote Private AI had before.
-	timeout := scaledTimeout(180 * time.Second)
+	timeout := timeouts.Scaled(180 * time.Second)
 	client := &http.Client{Timeout: timeout}
 	reqBody, _ := json.Marshal(map[string]interface{}{
 		"model": model,
@@ -100,7 +104,7 @@ func runTestModel(cfg *trustantConfig) testModelResult {
 	}
 	defer resp.Body.Close()
 
-	body, err := readUpstreamBody(resp.Body)
+	body, err := httpjson.ReadUpstreamBody(resp.Body)
 	if err != nil && cfg.Provider == "private" {
 		log.Printf("Test model %s response read error: %s", model, err)
 		return testModelResult{Error: privateModelProbeError(err, timeout, "Could not read the Private AI response")}
@@ -184,7 +188,7 @@ func truncateForWarning(s string) string {
 }
 
 func handleTestModel(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -263,7 +267,7 @@ func isOllamaSigninRequired(message string) bool {
 // `ollama signin` and scrapes its output for the first https://ollama.com/connect
 // URL — query strings from the calling page are not forwarded.
 func handleOllamaConnect(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -304,10 +308,10 @@ func runOllamaSignin() string {
 
 func ollamaSigninEnv() []string {
 	env := os.Environ()
-	if home := strings.TrimSpace(WorkspaceDir); home != "" {
+	if home := strings.TrimSpace(settings.WorkspaceDir); home != "" {
 		env = append(env, "HOME="+home)
 	}
-	if endpoint := strings.TrimSpace(OllamaEndpoint); endpoint != "" {
+	if endpoint := strings.TrimSpace(settings.OllamaEndpoint); endpoint != "" {
 		env = append(env, "OLLAMA_HOST="+endpoint)
 	}
 	return env
@@ -371,7 +375,7 @@ func refuseMetadataAddr(_, address string, _ syscall.RawConn) error {
 // 127.0.0.1 / localhost are rejected because trustable-app runs inside a k3s VM
 // and a loopback there is not the user's loopback.
 func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -478,7 +482,7 @@ func handleDiscoverModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	body, _ := readUpstreamBody(resp.Body)
+	body, _ := httpjson.ReadUpstreamBody(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		log.Printf("discover-models: %s returned %d: %s", target, resp.StatusCode, strings.TrimSpace(string(body)))
 		w.WriteHeader(http.StatusBadGateway)

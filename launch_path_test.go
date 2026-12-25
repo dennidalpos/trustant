@@ -20,6 +20,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestCanonicalWorkbenchPathResolvesSymlinkParent(t *testing.T) {
@@ -34,9 +36,9 @@ func TestCanonicalWorkbenchPathResolvesSymlinkParent(t *testing.T) {
 		t.Fatalf("create workbench symlink: %s", err)
 	}
 
-	origWorkbench := WorkbenchDir
-	t.Cleanup(func() { WorkbenchDir = origWorkbench })
-	WorkbenchDir = link
+	origWorkbench := settings.WorkbenchDir
+	t.Cleanup(func() { settings.WorkbenchDir = origWorkbench })
+	settings.WorkbenchDir = link
 
 	existing, err := canonicalWorkbenchPath("existing")
 	if err != nil {

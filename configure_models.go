@@ -31,6 +31,10 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // modelLimitsEqual reports whether two map[string]*ModelLimits values have
@@ -266,17 +270,17 @@ func resolveOllamaRoot(cfg *trustantConfig) (root string, isOwnHost bool) {
 	}
 	base := strings.TrimSpace(cfg.BaseURL)
 	if base == "" {
-		return OllamaEndpoint, false
+		return settings.OllamaEndpoint, false
 	}
 	stripped := strings.TrimSuffix(strings.TrimRight(base, "/"), "/v1")
 	parsed, err := url.Parse(stripped)
 	if err != nil || parsed.Host == "" {
-		return OllamaEndpoint, false
+		return settings.OllamaEndpoint, false
 	}
 	host := parsed.Hostname()
 	switch host {
 	case "localhost", "127.0.0.1", "ollama":
-		return OllamaEndpoint, false
+		return settings.OllamaEndpoint, false
 	}
 	return stripped, true
 }
@@ -292,7 +296,7 @@ func normalizeOllamaModelName(name string) string {
 // non-nil error: callers fall back to pulling everything rather than silently
 // skipping an install that never happened.
 func installedOllamaModels(root string) (map[string]bool, error) {
-	names, err := ollamaModelNames(root, &http.Client{Timeout: scaledTimeout(30 * time.Second)})
+	names, err := ollamaModelNames(root, &http.Client{Timeout: timeouts.Scaled(30 * time.Second)})
 	if err != nil {
 		return nil, err
 	}
@@ -560,7 +564,7 @@ var ollamaPullIdleTimeout = 600 * time.Second
 func pullOllamaModel(ctx context.Context, root, model string) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	limit := scaledTimeout(ollamaPullIdleTimeout)
+	limit := timeouts.Scaled(ollamaPullIdleTimeout)
 	idle := time.AfterFunc(limit, func() {
 		cancel(fmt.Errorf("no progress for %s", limit))
 	})
@@ -585,7 +589,7 @@ func pullOllamaModel(ctx context.Context, root, model string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		body, _ := readUpstreamBody(resp.Body)
+		body, _ := httpjson.ReadUpstreamBody(resp.Body)
 		if message := ollamaErrorMessage(string(body)); message != "" {
 			return fmt.Errorf("status %d: %s", resp.StatusCode, message)
 		}

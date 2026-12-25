@@ -20,6 +20,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 // Cross-site request guard. With local authentication disabled (the default)
@@ -133,7 +135,7 @@ func sameOriginOnlyRequest(r *http.Request) bool {
 func crossSiteGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if (effectfulAuthRequest(r) || sameOriginOnlyRequest(r)) && crossSiteBrowserRequest(r) {
-			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
+			httpjson.WriteNoStore(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
 			return
 		}
 		next.ServeHTTP(w, r)

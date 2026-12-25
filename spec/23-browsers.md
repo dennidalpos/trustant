@@ -17,8 +17,9 @@ flowchart LR
     F --> S["services of the app"]
 ```
 
-Implemented by `browse.go` (services, functions, routes), `browse_postgres.go`,
-`browse_redis.go`, `browse_milvus.go`, `browse_s3.go` and `web/js/viewhost.js`. The view of the MCP server is in
+Implemented by `browse.go` (services, functions, routes), the clients of the
+services in `internal/databrowse` (`postgres.go`, `redis.go`, `milvus.go`, `s3.go`)
+and `web/js/viewhost.js`. The view of the MCP server is in
 [22-mcpserver.md](22-mcpserver.md#the-workbench).
 
 ## Services of the app
@@ -103,6 +104,5 @@ images, download, upload, delete. The page names `web` or `data`, never a bucket
 
 ## Tests
 
-`browse_test.go`, `browse_postgres_test.go`, `browse_redis_test.go`,
-`browse_milvus_test.go` and `browse_s3_test.go` use servers that imitate the
+`browse_test.go` and the tests of `internal/databrowse` use servers that imitate the
 services; `tests/mcp-workbench.spec.mjs` runs the page in both hosts.

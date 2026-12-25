@@ -29,6 +29,9 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/runtimelog"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func callBrowse(t *testing.T, app, name, arguments string) (code int, answer map[string]any) {
@@ -45,7 +48,7 @@ func TestAppServicesArePrivateAndPerApp(t *testing.T) {
 	if _, err := loadAppServices("demoapp"); err != errNoAppServices {
 		t.Errorf("an app never launched: %v", err)
 	}
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.Postgres.URL = "postgresql://demoapp:pw@db/demoapp"
 	if err := saveAppServices("demoapp", cfg); err != nil {
 		t.Fatal(err)
@@ -63,7 +66,7 @@ func TestAppServicesArePrivateAndPerApp(t *testing.T) {
 	if info, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Errorf("%v %v", info, err)
 	}
-	if err := removeRuntimeLogDir("demoapp"); err != nil {
+	if err := runtimelog.RemoveDir("demoapp"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -78,7 +81,7 @@ func TestBrowserStatuses(t *testing.T) {
 			t.Errorf("never launched: %+v", b)
 		}
 	}
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.Postgres.URL = "postgresql://demoapp:pw@db/demoapp"
 	cfg.Redis.Service, cfg.Redis.Port, cfg.Redis.Prefix = "redis", 6379, "bad*:"
 	cfg.S3.Host, cfg.S3.Bucket.Data = "s3", "demoapp-data"
@@ -151,7 +154,7 @@ func TestMCPWorkbench(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := &opsConfig{}
+	cfg := &opsconfig.Config{}
 	cfg.Postgres.URL = "postgresql://demoapp:s3cret-pw@127.0.0.1:1/demoapp"
 	if err := saveAppServices("demoapp", cfg); err != nil {
 		t.Fatal(err)
@@ -278,7 +281,7 @@ func TestPushFromView(t *testing.T) {
 	bare, workbench := makeSavedApp(t, "demoapp")
 	// Git finds the GitHub repository in a folder instead.
 	github := filepath.Join(t.TempDir(), "owner", "demo.git")
-	gitRun(t, WorkspaceDir, "init", "--bare", "--initial-branch=main", github)
+	gitRun(t, settings.WorkspaceDir, "init", "--bare", "--initial-branch=main", github)
 	t.Setenv("GIT_CONFIG_COUNT", "1")
 	t.Setenv("GIT_CONFIG_KEY_0", "url."+filepath.ToSlash(filepath.Dir(filepath.Dir(github)))+"/.insteadOf")
 	t.Setenv("GIT_CONFIG_VALUE_0", "git@github.com:")

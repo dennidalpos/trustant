@@ -17,7 +17,7 @@ Upgrades to a WebSocket and attaches it to a PTY-backed shell.
 
 Preamble, matching every other handler:
 
-1. `namePattern.MatchString(name)` — otherwise 400 `Invalid app name`
+1. `apprepo.NamePattern.MatchString(name)` — otherwise 400 `Invalid app name`
 2. `$WORKBENCH_DIR/<name>` must exist — otherwise 404 `Workbench not found`
 3. origin check — `Origin` must be the hostname the request arrived on
    (direct), or carry a valid routing label when the request came through the
@@ -65,12 +65,12 @@ Then:
 The **global terminal**. Identical in every respect except the directory and the
 name check:
 
-- The name is empty, so `namePattern` is not applied — there is nothing to
+- The name is empty, so `apprepo.NamePattern` is not applied — there is nothing to
   validate.
 - `cmd.Dir = $WORKBENCH_DIR` itself. The existence check still runs against that
   path: a missing `WORKBENCH_DIR` is a real error and must 404 rather than
   dropping the shell somewhere else.
-- The session key is the reserved string `<global workbench>`. `namePattern`
+- The session key is the reserved string `<global workbench>`. `apprepo.NamePattern`
   requires a leading letter and 6-20 alphanumerics, so the spaces and angle
   brackets make it **unreachable as an application name** — a crafted request
   cannot evict the app-list shell, nor an app terminal be evicted by it. The

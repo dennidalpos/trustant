@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -32,16 +34,16 @@ func (fn roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error)
 }
 
 func TestHostnameMiddlewareProxiesExistingDevelopmentAppToManagedAPIHost(t *testing.T) {
-	originalWorkspace := WorkspaceDir
+	originalWorkspace := settings.WorkspaceDir
 	originalTransport := developmentProxyTransport
-	WorkspaceDir = t.TempDir()
+	settings.WorkspaceDir = t.TempDir()
 	t.Cleanup(func() {
-		WorkspaceDir = originalWorkspace
+		settings.WorkspaceDir = originalWorkspace
 		developmentProxyTransport = originalTransport
 	})
 	t.Setenv("OPS_APIHOST", "http://miniops.me")
 
-	repoDir := filepath.Join(WorkspaceDir, "workspace", "trutest1")
+	repoDir := filepath.Join(settings.WorkspaceDir, "workspace", "trutest1")
 	if err := os.MkdirAll(repoDir, 0755); err != nil {
 		t.Fatalf("mkdir repo: %s", err)
 	}

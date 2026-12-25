@@ -31,6 +31,9 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/github"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const mcpAppsURI = "ui://trustant/apps.html"
@@ -170,9 +173,9 @@ func deleteAppFromView(_ context.Context, app string, in appDeleteArgs) (map[str
 // pushState is the repository of the app and how Trustant reaches GitHub: with the
 // account connected in the web UI or, without one, with its SSH key.
 func pushState(ctx context.Context, app string, _ mcpNoArgs) (map[string]any, error) {
-	ctx, cancel := context.WithTimeout(ctx, managedGitHubCommandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, github.CommandTimeout)
 	defer cancel()
-	account := getManagedGitHubStatus(ctx)
+	account := github.ManagedStatus(ctx)
 	return map[string]any{"repo": configuredProductionRepo(app), "account": account.Login}, nil
 }
 
@@ -185,12 +188,12 @@ type appPushArgs struct {
 // and pushes that to GitHub as the web UI's Git Push does.
 func pushFromView(_ context.Context, app string, in appPushArgs) (map[string]any, error) {
 	repo := strings.TrimSpace(in.Repo)
-	if !repoPattern.MatchString(repo) {
+	if !apprepo.RepoPattern.MatchString(repo) {
 		return nil, errors.New("the repository is written as owner/name")
 	}
 	return startAppsJob(app, mcpJobPush, func(ctx context.Context, job *mcpJob) (map[string]any, error) {
 		// An app that was never opened has no workbench, only its repository.
-		if _, err := os.Stat(filepath.Join(WorkbenchDir, app, ".git")); err == nil {
+		if _, err := os.Stat(filepath.Join(settings.WorkbenchDir, app, ".git")); err == nil {
 			job.progress("Committing the changes...")
 			unlock := lockRuntimeLifecycle("Git Push commit " + app)
 			err := saveWorkbench(app, strings.TrimSpace(in.Message))

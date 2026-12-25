@@ -29,6 +29,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 // piConfig holds the single coding model selected for Pi. Pi has no secondary
@@ -92,7 +96,7 @@ type GitConfig struct {
 }
 
 // NotebookConfig contains the non-secret GitHub source selected in Configure.
-// The write token is stored separately under WorkspaceDir and never serialized
+// The write token is stored separately under settings.WorkspaceDir and never serialized
 // into trustant.json or returned to the browser.
 type NotebookConfig struct {
 	Repository string `json:"repository,omitempty"`
@@ -105,7 +109,7 @@ type trustantConfig struct {
 	// OllamaInstances are named Ollama servers the user can point the "ollama"
 	// provider at; OllamaActive is the id of the one in use ("" = the default
 	// Ollama of this machine, OLLAMA_ENDPOINT). Workspace-only, like Provider.
-	// Their API keys live in stateDir/secrets, never here. See ollama_instances.go.
+	// Their API keys live in settings.StateDir/secrets, never here. See ollama_instances.go.
 	OllamaInstances []ollamaInstance `json:"ollama_instances,omitempty"`
 	OllamaActive    string           `json:"ollama_active,omitempty"`
 	// BaseURL and APIKey are the top-level provider credentials.
@@ -297,7 +301,7 @@ func (app *AppConfig) ensureProduction() map[string]string {
 
 // loadWorkspaceConfig reads the workspace trustant.json and secures older copies.
 func loadWorkspaceConfig() (*trustantConfig, error) {
-	configPath := filepath.Join(WorkspaceDir, "trustant.json")
+	configPath := filepath.Join(settings.WorkspaceDir, "trustant.json")
 	file, err := os.Open(configPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -456,7 +460,7 @@ func loadTrustantConfig() (*trustantConfig, error) {
 		return nil, err
 	}
 	cfg := mergeConfigs(base, ws)
-	cfg.RegisterURL = AIPRegisterURL
+	cfg.RegisterURL = settings.AIPRegisterURL
 	return cfg, nil
 }
 
@@ -466,11 +470,11 @@ func saveWorkspaceConfig(cfg *trustantConfig) error {
 	if err != nil {
 		return fmt.Errorf("failed to format configuration: %w", err)
 	}
-	configPath := filepath.Join(WorkspaceDir, "trustant.json")
-	if err := os.MkdirAll(WorkspaceDir, 0755); err != nil {
+	configPath := filepath.Join(settings.WorkspaceDir, "trustant.json")
+	if err := os.MkdirAll(settings.WorkspaceDir, 0755); err != nil {
 		return fmt.Errorf("failed to create workspace dir: %w", err)
 	}
-	file, err := os.CreateTemp(WorkspaceDir, ".trustant.json.tmp-*")
+	file, err := os.CreateTemp(settings.WorkspaceDir, ".trustant.json.tmp-*")
 	if err != nil {
 		return fmt.Errorf("failed to create workspace configuration file: %w", err)
 	}
@@ -496,7 +500,7 @@ const (
 )
 
 func notebookGitHubTokenPath() string {
-	return stateDir("secrets", "notebook-github-token")
+	return settings.StateDir("secrets", "notebook-github-token")
 }
 
 func readNotebookGitHubToken() (string, error) {
@@ -741,7 +745,7 @@ func storedAPIKey(baseURL string) (string, error) {
 
 // handleConfigure handles GET /api/configure - pulls models and materializes Pi's global config, streaming progress.
 func handleConfigure(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -822,7 +826,7 @@ func handleConfigure(w http.ResponseWriter, r *http.Request) {
 		ollamaOK := false
 		maxAttempts := 12 // 2 minutes at 10-second intervals
 		for attempt := 1; attempt <= maxAttempts; attempt++ {
-			client := &http.Client{Timeout: scaledTimeout(15 * time.Second)}
+			client := &http.Client{Timeout: timeouts.Scaled(15 * time.Second)}
 			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, probe, nil)
 			if err != nil {
 				sendMsg("ERROR: " + err.Error())
@@ -947,7 +951,7 @@ func handleConfiguration(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handlePostConfiguration(w, r)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

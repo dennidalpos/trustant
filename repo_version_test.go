@@ -20,20 +20,23 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"github.com/trustant/trustant/internal/buildinfo"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestVersionMetadata(t *testing.T) {
-	oldVersion, oldBuild := appVersion, appBuild
-	oldBranch, oldStream := appBranch, appStream
-	oldGitBranch := gitBranch
+	oldVersion, oldBuild := buildinfo.Version, buildinfo.Build
+	oldBranch, oldStream := buildinfo.Branch, buildinfo.Stream
+	oldGitBranch := buildinfo.GitBranch
 	t.Cleanup(func() {
-		appVersion, appBuild = oldVersion, oldBuild
-		appBranch, appStream = oldBranch, oldStream
-		gitBranch = oldGitBranch
+		buildinfo.Version, buildinfo.Build = oldVersion, oldBuild
+		buildinfo.Branch, buildinfo.Stream = oldBranch, oldStream
+		buildinfo.GitBranch = oldGitBranch
 	})
 
 	// A pre-#217 _build.txt still carries an Expiry: line; it must be ignored.
-	parseVersion("Version: v0.3.11\nBuild: local-42\nBranch: feature/runtime\nStream: trustant-code\nExpiry: 2000/01/01\n")
+	buildinfo.Parse("Version: v0.3.11\nBuild: local-42\nBranch: feature/runtime\nStream: trustant-code\nExpiry: 2000/01/01\n")
 
 	recorder := httptest.NewRecorder()
 	handleVersion(recorder, httptest.NewRequest("GET", "/api/version", nil))
@@ -61,16 +64,16 @@ func TestVersionMetadata(t *testing.T) {
 }
 
 // The web pages read the two feature flags off /api/version, so they must be
-// present as real booleans mirroring EnableLicense / EnableRegolo.
+// present as real booleans mirroring settings.EnableLicense / settings.EnableRegolo.
 func TestVersionReportsFeatureFlags(t *testing.T) {
-	oldLicense, oldRegolo := EnableLicense, EnableRegolo
+	oldLicense, oldRegolo := settings.EnableLicense, settings.EnableRegolo
 	t.Cleanup(func() {
-		EnableLicense, EnableRegolo = oldLicense, oldRegolo
+		settings.EnableLicense, settings.EnableRegolo = oldLicense, oldRegolo
 	})
 	for _, tc := range []struct{ license, regolo bool }{
 		{false, false}, {true, false}, {false, true}, {true, true},
 	} {
-		EnableLicense, EnableRegolo = tc.license, tc.regolo
+		settings.EnableLicense, settings.EnableRegolo = tc.license, tc.regolo
 		recorder := httptest.NewRecorder()
 		handleVersion(recorder, httptest.NewRequest("GET", "/api/version", nil))
 
@@ -123,17 +126,17 @@ func TestEnvFlag(t *testing.T) {
 }
 
 func TestVersionMetadataFallsBackToDevelopmentBranch(t *testing.T) {
-	oldGitBranch := gitBranch
-	gitBranch = func() string { return "trustant-code" }
-	t.Cleanup(func() { gitBranch = oldGitBranch })
+	oldGitBranch := buildinfo.GitBranch
+	buildinfo.GitBranch = func() string { return "trustant-code" }
+	t.Cleanup(func() { buildinfo.GitBranch = oldGitBranch })
 
-	parseVersion("Version: v0.3.11\nBuild: local\n")
+	buildinfo.Parse("Version: v0.3.11\nBuild: local\n")
 
-	if appBranch != "trustant-code" {
-		t.Fatalf("branch = %q, want trustant-code", appBranch)
+	if buildinfo.Branch != "trustant-code" {
+		t.Fatalf("branch = %q, want trustant-code", buildinfo.Branch)
 	}
-	if appStream != "trustant-code" {
-		t.Fatalf("stream = %q, want trustant-code", appStream)
+	if buildinfo.Stream != "trustant-code" {
+		t.Fatalf("stream = %q, want trustant-code", buildinfo.Stream)
 	}
 }
 
@@ -239,13 +242,13 @@ func TestVersionOmitsOpsInfoWhenProbeFailed(t *testing.T) {
 }
 
 func TestVersionMetadataHidesDetachedBranch(t *testing.T) {
-	oldGitBranch := gitBranch
-	gitBranch = func() string { return "" }
-	t.Cleanup(func() { gitBranch = oldGitBranch })
+	oldGitBranch := buildinfo.GitBranch
+	buildinfo.GitBranch = func() string { return "" }
+	t.Cleanup(func() { buildinfo.GitBranch = oldGitBranch })
 
-	parseVersion("Version: v0.3.11\nBuild: local\nBranch: detached\nStream: detached\n")
+	buildinfo.Parse("Version: v0.3.11\nBuild: local\nBranch: detached\nStream: detached\n")
 
-	if appBranch != "" || appStream != "" {
-		t.Fatalf("branch = %q, stream = %q, want both empty", appBranch, appStream)
+	if buildinfo.Branch != "" || buildinfo.Stream != "" {
+		t.Fatalf("branch = %q, stream = %q, want both empty", buildinfo.Branch, buildinfo.Stream)
 	}
 }

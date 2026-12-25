@@ -29,6 +29,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/github"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // installCreateFixture isolates a creation: fake ops and gh, and local
@@ -172,7 +175,7 @@ func TestPostRepoAsksTheClusterForTheName(t *testing.T) {
 			if !strings.HasPrefix(calls, nameCheck) || !created && calls != nameCheck {
 				t.Errorf("ops calls:\n%swant first, and alone in a refusal:\n%s", calls, nameCheck)
 			}
-			if _, err := os.Stat(filepath.Join(WorkspaceDir, "workspace", "demoapp1")); (err == nil) != created {
+			if _, err := os.Stat(filepath.Join(settings.WorkspaceDir, "workspace", "demoapp1")); (err == nil) != created {
 				t.Errorf("app folder: %v, want it only for a created app", err)
 			}
 			cfg, err := loadWorkspaceConfig()
@@ -258,7 +261,7 @@ func TestPostRepoRollsBackAFailedCreation(t *testing.T) {
 		},
 		{
 			name: "configuration not saved", body: plain,
-			prepare:  func(t *testing.T) { writeTestFile(t, filepath.Join(WorkspaceDir, "trustant.json"), "{") },
+			prepare:  func(t *testing.T) { writeTestFile(t, filepath.Join(settings.WorkspaceDir, "trustant.json"), "{") },
 			wantCode: http.StatusInternalServerError, wantBody: "Failed to save the app configuration: ", wantOps: undone,
 		},
 	} {
@@ -277,7 +280,7 @@ func TestPostRepoRollsBackAFailedCreation(t *testing.T) {
 			if calls := readOpsLog(t, opsLog); calls != test.wantOps {
 				t.Errorf("ops calls:\n%swant:\n%s", calls, test.wantOps)
 			}
-			if _, err := os.Stat(filepath.Join(WorkspaceDir, "workspace", "demoapp1")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(settings.WorkspaceDir, "workspace", "demoapp1")); !os.IsNotExist(err) {
 				t.Errorf("the clone is still there: %v", err)
 			}
 			if _, held := appCreations.Load("demoapp1"); held {
@@ -327,7 +330,7 @@ func TestCreationResultNamesOnlyAManagedAccount(t *testing.T) {
 	if got := creation.result(nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("without an account = %v, want %v", got, want)
 	}
-	creation.githubLogin, creation.managedRepository = "alice", &githubRepository{}
+	creation.githubLogin, creation.managedRepository = "alice", &github.Repository{}
 	want["github_account"] = "alice"
 	if got := creation.result(nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("with an account = %v, want %v", got, want)

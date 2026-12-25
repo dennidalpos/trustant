@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/trustant/trustant/internal/runtimelog"
 )
 
 func TestBrowserVisibleDevelopmentURLUsesCallingTrustantOrigin(t *testing.T) {
@@ -86,7 +88,7 @@ func TestWriteTrustantPiRuntimeManifest(t *testing.T) {
 	trustantPiRuntimeManifestPathOverride = manifestPath
 	t.Cleanup(func() { trustantPiRuntimeManifestPathOverride = "" })
 	watcherLog := filepath.Join(root, "runtime", "example", "ops-ide-devel.log")
-	logWriter, err := openRotatingRuntimeLog(watcherLog)
+	logWriter, err := runtimelog.OpenRotating(watcherLog)
 	if err != nil {
 		t.Fatal(err)
 	}

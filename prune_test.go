@@ -31,6 +31,9 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/runtimelog"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // --- pruneSharedPool ------------------------------------------------------
@@ -338,10 +341,10 @@ func TestDeleteRepoPreservesOtherRuntimeAndCanRetryPartialFailures(t *testing.T)
 	root := isolateSharedWorkspace(t)
 	opsLog := installDeleteUserFixture(t, root)
 	const active, inactive = "fixtureactive", "fixtureinactive"
-	workspaceApp := filepath.Join(WorkspaceDir, "workspace", inactive)
+	workspaceApp := filepath.Join(settings.WorkspaceDir, "workspace", inactive)
 	for _, app := range []string{active, inactive} {
 		makeWorkbench(t, app)
-		if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", app), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", app), 0755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -438,7 +441,7 @@ func TestDeleteRepoPreservesOtherRuntimeAndCanRetryPartialFailures(t *testing.T)
 	}
 	assertRuntimeIntact()
 	assertExists(workspaceApp)
-	assertExists(filepath.Join(WorkbenchDir, inactive))
+	assertExists(filepath.Join(settings.WorkbenchDir, inactive))
 	assertExists(remoteUser)
 
 	// A local failure after remote success must keep the app available to retry.
@@ -449,7 +452,7 @@ func TestDeleteRepoPreservesOtherRuntimeAndCanRetryPartialFailures(t *testing.T)
 	if err != nil || cfg.Apps[inactive] == nil {
 		t.Fatalf("app configuration was not retained: %v", err)
 	}
-	writeMarker(filepath.Join(WorkspaceDir, "trustant.json"), "{")
+	writeMarker(filepath.Join(settings.WorkspaceDir, "trustant.json"), "{")
 	rec = deleteApp(inactive)
 	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "Configuration cleanup failed") {
 		t.Fatalf("partial deletion returned %d: %s", rec.Code, rec.Body)
@@ -500,7 +503,7 @@ func TestDeleteRepoPrunesWhatTheAppShared(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	installDeleteUserFixture(t, root)
 	// handleDeleteRepo requires the bare repo to exist before it will act.
-	if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", "appsuite"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", "appsuite"), 0755); err != nil {
 		t.Fatalf("mkdir bare repo: %s", err)
 	}
 	saveWorkspaceConfig(&trustantConfig{
@@ -553,19 +556,19 @@ func TestDeleteRepoPrunesWhatTheAppShared(t *testing.T) {
 func TestDeleteRepoRemovesTheRuntimeLogDirectory(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	installDeleteUserFixture(t, root)
-	old := trustantRuntimeLogRootOverride
-	trustantRuntimeLogRootOverride = filepath.Join(root, "runtime")
-	t.Cleanup(func() { trustantRuntimeLogRootOverride = old })
+	old := runtimelog.RootOverride
+	runtimelog.RootOverride = filepath.Join(root, "runtime")
+	t.Cleanup(func() { runtimelog.RootOverride = old })
 
 	for _, app := range []string{"logdeleted", "logkept"} {
-		if err := os.MkdirAll(filepath.Join(trustantRuntimeLogRootOverride, app), 0700); err != nil {
+		if err := os.MkdirAll(filepath.Join(runtimelog.RootOverride, app), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(trustantRuntimeLogRootOverride, app, "ops-ide-devel.log"), []byte("x"), 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(runtimelog.RootOverride, app, "ops-ide-devel.log"), []byte("x"), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", "logdeleted"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", "logdeleted"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	saveWorkspaceConfig(&trustantConfig{Apps: map[string]*AppConfig{"logdeleted": {Password: "p", OpenServerlessUser: userCreated}, "logkept": {Password: "p"}}})
@@ -575,10 +578,10 @@ func TestDeleteRepoRemovesTheRuntimeLogDirectory(t *testing.T) {
 	if rec.Code != 204 {
 		t.Fatalf("delete: %d %s", rec.Code, rec.Body.String())
 	}
-	if _, err := os.Stat(filepath.Join(trustantRuntimeLogRootOverride, "logdeleted")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(runtimelog.RootOverride, "logdeleted")); !os.IsNotExist(err) {
 		t.Fatalf("the deleted app's runtime directory survived: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(trustantRuntimeLogRootOverride, "logkept", "ops-ide-devel.log")); err != nil {
+	if _, err := os.Stat(filepath.Join(runtimelog.RootOverride, "logkept", "ops-ide-devel.log")); err != nil {
 		t.Fatalf("another app's runtime log was touched: %v", err)
 	}
 }
@@ -591,7 +594,7 @@ func TestDeleteRepoRemovesTheRuntimeLogDirectory(t *testing.T) {
 func TestRecreatingADeletedAppDoesNotInheritItsSecrets(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	installDeleteUserFixture(t, root)
-	if err := os.MkdirAll(filepath.Join(WorkspaceDir, "workspace", "appsuite"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkspaceDir, "workspace", "appsuite"), 0755); err != nil {
 		t.Fatalf("mkdir bare repo: %s", err)
 	}
 	saveWorkspaceConfig(&trustantConfig{

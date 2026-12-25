@@ -28,6 +28,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/progress"
 )
 
 // "Create App on <license host>": provisions the app's OpenServerless user on
@@ -180,9 +183,9 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 	if w, ok = preparePublishResponseWriter(w, r, publishProvisionProgressTotal); !ok {
 		return
 	}
-	redactSecrets(w, req.Token)
+	progress.RedactSecrets(w, req.Token)
 
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		writePublishJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid name format"})
 		return
 	}
@@ -227,14 +230,14 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 	// The Admin API only accepts lowercase user names.
 	user := strings.ToLower(req.Name)
 	password := appCfg.Password
-	redactSecrets(w, token, password)
+	progress.RedactSecrets(w, token, password)
 	appURL, err := provisionedAppURL(host, user)
 	if err != nil {
 		writePublishJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid license host: " + err.Error()})
 		return
 	}
 
-	reportProgress(w, 1, "Creating app "+user+" on "+host+"...")
+	progress.Report(w, 1, "Creating app "+user+" on "+host+"...")
 	exists, err := createProvisionedUser(r.Context(), host, token, user, password, email)
 	if errors.Is(err, errInvalidProvisioningToken) {
 		log.Printf("Provisioning %s on %s: invalid token, removing it", user, host)
@@ -259,10 +262,10 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
-		reportOutput(w, "User "+user+" already exists on "+host)
+		progress.ReportOutput(w, "User "+user+" already exists on "+host)
 	}
 
-	reportProgress(w, 2, "Waiting for app to be provisioned...")
+	progress.Report(w, 2, "Waiting for app to be provisioned...")
 	if err := waitForProvisionedApp(r.Context(), appURL); err != nil {
 		writePublishJSON(w, http.StatusGatewayTimeout, map[string]string{"error": "Waiting for app to be provisioned failed: " + err.Error()})
 		return
@@ -275,7 +278,7 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		// already saved for this very user and host; otherwise ask for them.
 		if prod := appCfg.Production; prod != nil && prod["OPS_PASSWORD"] != "" &&
 			strings.TrimSpace(prod["OPS_USER"]) == user && sameAPIHost(prod["OPS_APIHOST"], host) {
-			redactSecrets(w, prod["OPS_PASSWORD"])
+			progress.RedactSecrets(w, prod["OPS_PASSWORD"])
 			writePublishJSON(w, http.StatusOK, map[string]interface{}{
 				"message":  "User " + user + " already exists on " + host + ". Publishing will override the existing app.",
 				"apihost":  host,
@@ -298,7 +301,7 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reportProgress(w, 3, "Saving production configuration...")
+	progress.Report(w, 3, "Saving production configuration...")
 	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
 		app := cfg.Apps[req.Name]
 		if app == nil {

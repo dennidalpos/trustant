@@ -26,6 +26,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/runtimelog"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // The last launch steps (handleLaunchGet): they start TruACP and the
@@ -63,12 +67,12 @@ func prepareLaunchRuntime(app, workbenchPath string, r *http.Request) (*launched
 		log.Printf("Trustant Pi extension validation failed: %s", err)
 		return nil, launchFailuref("failed to validate Trustant Pi extension: %s", err)
 	}
-	watcherLogPath, err := opsDevelLogPath(app)
+	watcherLogPath, err := runtimelog.OpsDevelPath(app)
 	if err != nil {
 		log.Printf("Trustant watcher log path resolution failed: %s", err)
 		return nil, launchFailuref("failed to resolve ops ide devel log: %s", err)
 	}
-	initialWatcherLog, err := openRotatingRuntimeLog(watcherLogPath)
+	initialWatcherLog, err := runtimelog.OpenRotating(watcherLogPath)
 	if err != nil {
 		log.Printf("Trustant watcher log initialization failed: %s", err)
 		return nil, launchFailuref("failed to initialize ops ide devel log: %s", err)
@@ -131,7 +135,7 @@ func managedTruACPEnv(runtimeManifestPath, extensionPath string, notebookEnv []s
 		// Claude Code is not shipped in the image; TruACP installs it on demand
 		// once the user accepts Anthropic's terms. Put that install on the
 		// persistent workspace volume so it survives a pod restart.
-		"TRUACP_CLAUDE_PREFIX=" + stateDir("agents", "claude"),
+		"TRUACP_CLAUDE_PREFIX=" + settings.StateDir("agents", "claude"),
 	}
 	managedEnv = append(managedEnv, notebookEnv...)
 	// One-shot bootstrap (spec/4-launch.md): an app created with a notebook to
@@ -164,7 +168,7 @@ func (rt *launchedRuntime) startTruACP(leftPort int) error {
 	rt.bootstrap = appBootstrapNotebook(app) != ""
 	truacpCmd.Env = truacpEnvironment(os.Environ(), appEnv, managedTruACPEnv(rt.manifestPath, rt.extensionPath, rt.notebookEnv, rt.bootstrap))
 	// Keep truacp, pi-acp, Pi and ops ide devel in one process group.
-	truacpCmd.SysProcAttr = procGroupAttr()
+	truacpCmd.SysProcAttr = proc.GroupAttr()
 
 	// Log exactly what we are about to run so failures are visible in the air console.
 	if bin, lookErr := exec.LookPath("truacp"); lookErr != nil {
@@ -190,7 +194,7 @@ func (rt *launchedRuntime) startTruACP(leftPort int) error {
 	log.Printf("truacp: started pid=%d in directory: %s", truacpCmd.Process.Pid, workbenchPath)
 
 	// Get the process group ID
-	pgid, err := getpgid(truacpCmd.Process.Pid)
+	pgid, err := proc.Getpgid(truacpCmd.Process.Pid)
 	if err != nil {
 		truacpCmd.Process.Kill()
 		// Reaped here: nothing else waits for it, and it would stay a zombie.
@@ -245,7 +249,7 @@ func (rt *launchedRuntime) record() error {
 // that it stays up. The watcher log is closed when the watcher ends.
 func (rt *launchedRuntime) startWatcher(rightPort int) error {
 	log.Printf("Starting ops ide devel for %s on port %d...", rt.app, rightPort)
-	develLog, err := openRotatingRuntimeLog(rt.watcherLogPath)
+	develLog, err := runtimelog.OpenRotating(rt.watcherLogPath)
 	if err != nil {
 		killPgid(rt.pgid)
 		removePgidFile()
@@ -257,7 +261,7 @@ func (rt *launchedRuntime) startWatcher(rightPort int) error {
 	develCmd.Stdout = develOutput
 	develCmd.Stderr = develOutput
 	// Join the same process group as truacp.
-	develCmd.SysProcAttr = procJoinGroupAttr(rt.pgid)
+	develCmd.SysProcAttr = proc.JoinGroupAttr(rt.pgid)
 
 	if err := develCmd.Start(); err != nil {
 		fmt.Fprintf(develLog, "[trustant] watcher failed to start: %s\n", err)

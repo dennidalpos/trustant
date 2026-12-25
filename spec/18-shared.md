@@ -395,7 +395,7 @@ creation only log it). Only Publish waits for the preview to answer.
 
 ## Endpoints
 
-All validate the app name with `namePattern`.
+All validate the app name with `apprepo.NamePattern`.
 
 | Route | Method | Purpose |
 |---|---|---|

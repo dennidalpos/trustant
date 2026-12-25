@@ -26,6 +26,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
 )
 
 func TestModelAllowedForPiBlocksNonAgentModels(t *testing.T) {
@@ -255,10 +258,10 @@ func configureOllamaPullFixture(t *testing.T, tags string, tagsStatus int, model
 	}))
 	defer ollama.Close()
 
-	originalWorkspace, originalEndpoint := WorkspaceDir, OllamaEndpoint
-	WorkspaceDir, OllamaEndpoint = t.TempDir(), ollama.URL
+	originalWorkspace, originalEndpoint := settings.WorkspaceDir, settings.OllamaEndpoint
+	settings.WorkspaceDir, settings.OllamaEndpoint = t.TempDir(), ollama.URL
 	t.Cleanup(func() {
-		WorkspaceDir, OllamaEndpoint = originalWorkspace, originalEndpoint
+		settings.WorkspaceDir, settings.OllamaEndpoint = originalWorkspace, originalEndpoint
 	})
 
 	limits := map[string]*ModelLimits{}
@@ -337,9 +340,9 @@ func TestMergeLocalOllamaModels(t *testing.T) {
 		}
 	}))
 	defer ollama.Close()
-	original := OllamaEndpoint
-	OllamaEndpoint = ollama.URL
-	t.Cleanup(func() { OllamaEndpoint = original })
+	original := settings.OllamaEndpoint
+	settings.OllamaEndpoint = ollama.URL
+	t.Cleanup(func() { settings.OllamaEndpoint = original })
 
 	cfg := &trustantConfig{
 		Provider: "ollama",
@@ -400,7 +403,7 @@ func TestPullOllamaModelIdleTimeout(t *testing.T) {
 	original := ollamaPullIdleTimeout
 	ollamaPullIdleTimeout = 400 * time.Millisecond
 	t.Cleanup(func() { ollamaPullIdleTimeout = original })
-	t.Setenv(timeoutFactorEnv, "1")
+	t.Setenv(timeouts.FactorEnv, "1")
 
 	pull := func(ctx context.Context, messages int, stall bool) error {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

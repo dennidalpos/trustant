@@ -24,23 +24,25 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
-// envDistTestApp wires WorkspaceDir/WorkbenchDir at temp locations, saves an app
+// envDistTestApp wires settings.WorkspaceDir/WorkbenchDir at temp locations, saves an app
 // config, and returns the workbench path for the app.
 func envDistTestApp(t *testing.T, name string, dev, prod map[string]string) string {
 	t.Helper()
 
 	root := t.TempDir()
-	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	origWorkspace, origWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 
-	workbenchPath := filepath.Join(WorkbenchDir, name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, name)
 	if err := os.MkdirAll(workbenchPath, 0755); err != nil {
 		t.Fatalf("create workbench: %s", err)
 	}
@@ -135,14 +137,14 @@ func TestWriteEnvDistBindingsReportsUnchanged(t *testing.T) {
 // Saving its config must not fail.
 func TestGenerateAppEnvFilesSkipsMissingWorkbench(t *testing.T) {
 	root := t.TempDir()
-	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	origWorkspace, origWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
-	if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 		t.Fatalf("create workbench root: %s", err)
 	}
 	if err := saveWorkspaceConfig(&trustantConfig{Apps: map[string]*AppConfig{
@@ -154,17 +156,17 @@ func TestGenerateAppEnvFilesSkipsMissingWorkbench(t *testing.T) {
 	if err := generateAppEnvFiles("truchat"); err != nil {
 		t.Fatalf("generateAppEnvFiles without a workbench checkout: %s", err)
 	}
-	if _, err := os.Stat(filepath.Join(WorkbenchDir, "truchat")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(settings.WorkbenchDir, "truchat")); !os.IsNotExist(err) {
 		t.Fatalf("workbench checkout must not be created here: err=%v", err)
 	}
 
-	if err := os.MkdirAll(filepath.Join(WorkbenchDir, "truchat"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(settings.WorkbenchDir, "truchat"), 0755); err != nil {
 		t.Fatalf("create checkout: %s", err)
 	}
 	if err := generateAppEnvFiles("truchat"); err != nil {
 		t.Fatalf("generateAppEnvFiles after checkout exists: %s", err)
 	}
-	env, err := os.ReadFile(filepath.Join(WorkbenchDir, "truchat", ".env"))
+	env, err := os.ReadFile(filepath.Join(settings.WorkbenchDir, "truchat", ".env"))
 	if err != nil {
 		t.Fatalf("read .env: %s", err)
 	}
@@ -187,7 +189,7 @@ func TestPostAppConfigRejectsEmptyValue(t *testing.T) {
 	}
 	req := httptest.NewRequest("POST", "/api/appconfig/demo", strings.NewReader(string(body)))
 	rec := httptest.NewRecorder()
-	handlePostAppConfig(rec, req, "demo", filepath.Join(WorkspaceDir, "workspace", "demo"))
+	handlePostAppConfig(rec, req, "demo", filepath.Join(settings.WorkspaceDir, "workspace", "demo"))
 
 	if rec.Code != 400 {
 		t.Fatalf("status = %d, want 400", rec.Code)
@@ -277,7 +279,7 @@ func TestPostAppConfigAllowsBlankImportRow(t *testing.T) {
 	}
 	req := httptest.NewRequest("POST", "/api/appconfig/demo", strings.NewReader(string(body)))
 	rec := httptest.NewRecorder()
-	handlePostAppConfig(rec, req, "demo", filepath.Join(WorkspaceDir, "workspace", "demo"))
+	handlePostAppConfig(rec, req, "demo", filepath.Join(settings.WorkspaceDir, "workspace", "demo"))
 
 	if rec.Code != 200 {
 		t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body.String())
@@ -303,7 +305,7 @@ func TestPostAppConfigPreservesImportChoices(t *testing.T) {
 	}
 	req := httptest.NewRequest("POST", "/api/appconfig/demo", strings.NewReader(string(body)))
 	rec := httptest.NewRecorder()
-	handlePostAppConfig(rec, req, "demo", filepath.Join(WorkspaceDir, "workspace", "demo"))
+	handlePostAppConfig(rec, req, "demo", filepath.Join(settings.WorkspaceDir, "workspace", "demo"))
 	if rec.Code != 200 {
 		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
 	}
@@ -389,7 +391,7 @@ func TestGenerateAppEnvFilesIgnoresStoredFixedKeys(t *testing.T) {
 	}
 	env := parseEnvFile(filepath.Join(workbenchPath, ".env"))
 	if env["ALPHA"] != "a" || env["OPS_USER"] != "demo" || env["OPS_PASSWORD"] != "secret-password" ||
-		env["OPS_APIHOST"] != developmentAPIHost() || env["OPS_REPO"] == "old/repo" || env["OPS_SKILLS"] != OpsSkills {
+		env["OPS_APIHOST"] != developmentAPIHost() || env["OPS_REPO"] == "old/repo" || env["OPS_SKILLS"] != settings.OpsSkills {
 		t.Fatalf(".env = %v, want the computed fixed values", env)
 	}
 	if prod := parseEnvFile(filepath.Join(workbenchPath, ".env.production")); prod["OPS_PASSWORD"] != "prod-password" {

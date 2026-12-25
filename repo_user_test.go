@@ -27,6 +27,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // A new app records that Trustant created its OpenServerless user, and the app
@@ -74,7 +76,7 @@ esac
 				if _, err := os.Stat(filepath.Join(root, "adduser.called")); err == nil {
 					t.Error("a refused name must not create a user")
 				}
-				if _, err := os.Stat(filepath.Join(WorkspaceDir, "workspace", "demoapp1")); err == nil {
+				if _, err := os.Stat(filepath.Join(settings.WorkspaceDir, "workspace", "demoapp1")); err == nil {
 					t.Error("a refused name must not clone the repository")
 				}
 				if cfg, err := loadWorkspaceConfig(); err == nil && cfg.Apps["demoapp1"] != nil {
@@ -131,7 +133,7 @@ func TestDeleteRepoKeepsAUserItDidNotCreate(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(root, app+".user"), nil, 0600); err != nil {
 				t.Fatal(err)
 			}
-			workspaceApp := filepath.Join(WorkspaceDir, "workspace", app)
+			workspaceApp := filepath.Join(settings.WorkspaceDir, "workspace", app)
 			if err := os.MkdirAll(workspaceApp, 0755); err != nil {
 				t.Fatal(err)
 			}
@@ -172,7 +174,7 @@ func TestDeleteRepoKeepsAUserItDidNotCreate(t *testing.T) {
 func TestAppListSkipsInvalidWorkspaceNames(t *testing.T) {
 	root := isolateSharedWorkspace(t)
 	for _, name := range []string{"goodapp1", "bad<img>name", "x"} {
-		bare := filepath.Join(WorkspaceDir, "workspace", name)
+		bare := filepath.Join(settings.WorkspaceDir, "workspace", name)
 		gitRun(t, root, "init", "--bare", "--quiet", bare)
 		gitRun(t, bare, "remote", "add", "origin", "https://github.com/owner/repo.git")
 	}

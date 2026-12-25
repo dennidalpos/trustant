@@ -24,6 +24,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 const (
@@ -80,7 +82,7 @@ func writeManagedInstructionFile(projectDir, filename string) error {
 		return fmt.Errorf("failed to read %s: %w", path, err)
 	}
 	content := mergeManagedAppAgents(string(existingBytes))
-	if err := writeFileNoFollow(path, []byte(content), 0644); err != nil {
+	if err := workfiles.WriteFileNoFollow(path, []byte(content), 0644); err != nil {
 		return fmt.Errorf("failed to write %s: %w", path, err)
 	}
 	return nil
@@ -155,7 +157,7 @@ func generateProjectAssetsInDir(projectDir string, mcp map[string]interface{}) e
 	log.Printf("  - Written to %s", filepath.Join(projectDir, "AGENTS.md"))
 
 	contractPath := filepath.Join(canonicalProjectDir, ".openserverless-contract.md")
-	if err := writeFileNoFollow(contractPath, []byte(openserverlessContractMd), 0644); err != nil {
+	if err := workfiles.WriteFileNoFollow(contractPath, []byte(openserverlessContractMd), 0644); err != nil {
 		return fmt.Errorf("failed to write %s: %w", contractPath, err)
 	}
 	log.Printf("  - Written to %s", contractPath)

@@ -405,7 +405,7 @@ prune_stale_hostport_chains
 # operator applies a change by rolling out the controller (about a minute).
 # TRUSTANT_INVOKER_POOL_MB sets the pool explicitly; TRUSTANT_INVOKER_POOL_FIT=0
 # leaves the cluster as it is. The server repeats this fit at startup
-# (invoker_pool.go, #261) for installations without run.sh: keep both in step.
+# (internal/invokerpool, #261) for installations without run.sh: keep both in step.
 fit_invoker_pool() {
     [[ "${TRUSTANT_INVOKER_POOL_FIT:-1}" == "0" ]] && return 0
     local whisk annotation="trustant.dev/invoker-pool-original" margin="${TRUSTANT_INVOKER_POOL_MARGIN_MB:-512}"

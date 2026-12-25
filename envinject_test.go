@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const injected = "x\nOPS_APIHOST=http://evil.example.test"
@@ -45,9 +47,9 @@ func TestWriteEnvDistBindingsRejectsLineInjection(t *testing.T) {
 
 func TestSaveSharedEnvRejectsLineInjection(t *testing.T) {
 	root := t.TempDir()
-	old := WorkbenchDir
-	WorkbenchDir = root
-	t.Cleanup(func() { WorkbenchDir = old })
+	old := settings.WorkbenchDir
+	settings.WorkbenchDir = root
+	t.Cleanup(func() { settings.WorkbenchDir = old })
 	if err := os.MkdirAll(filepath.Join(root, "demoapp1"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +71,7 @@ func TestPostAppConfigRejectsInjectedValuesAndNames(t *testing.T) {
 		body, _ := json.Marshal(map[string]interface{}{"vars": vars})
 		rec := httptest.NewRecorder()
 		handlePostAppConfig(rec, httptest.NewRequest("POST", "/api/appconfig/demo", strings.NewReader(string(body))),
-			"demo", filepath.Join(WorkspaceDir, "workspace", "demo"))
+			"demo", filepath.Join(settings.WorkspaceDir, "workspace", "demo"))
 		if rec.Code != 400 {
 			t.Errorf("%s: status = %d, want 400 (%s)", name, rec.Code, rec.Body)
 		}

@@ -38,14 +38,16 @@ development server reads `web/` from the disk, so reload the browser to see a ch
 
 ## The server
 
-The Go files are in the repository root, one feature per file or per prefix
-(`launch_*.go`, `browse_*.go`). [main.go](../main.go) lists the routes,
-except those of the sign-in, which `auth.go` registers.
+The features are Go files in the repository root, one per file or per prefix
+(`launch_*.go`, `configure_*.go`). What they share, and the features that need
+nothing from them, are packages in `internal/`: a package there never uses the
+root. [main.go](../main.go) lists the routes, except those of the sign-in, which
+`auth.go` registers.
 
 | To change | Open | Read | Quickest test |
 |---|---|---|---|
 | Add an API route | `main.go`, then the file of the feature | the spec of the feature | the test of the feature |
-| JSON answers, refused methods | `http_response.go` | — | `http_response_test.go` |
+| JSON answers, refused methods | `internal/httpjson/` | — | `internal/httpjson/httpjson_test.go` |
 | Creating and deleting apps | `repo.go` | [2-repo](../spec/2-repo.md) | `repo_create_test.go`, `repo_link_test.go`, `repo_user_test.go` |
 | Launching an app | `launch.go`, `launch_*.go` | [4-launch](../spec/4-launch.md) | `launch_test.go`, `launch_*_test.go` |
 | Save, Pull, Deploy | `git.go` | [5-git](../spec/5-git.md) | `git_save_test.go`, `git_pull_test.go` |
@@ -53,9 +55,9 @@ except those of the sign-in, which `auth.go` registers.
 | License checks | `license.go` | [14-license](../spec/14-license.md) | `license_test.go` |
 | Sign-in | `auth.go`, `auth_host.go` | [authentication](../spec/authentication.md) | `auth_test.go`, `auth_host_test.go` |
 | Host names and routing | `middleware.go` | [17-proxy](../spec/17-proxy.md) | `middleware_test.go`, `client_host_test.go` |
-| Ollama and models | `configure_models.go`, `ollama_instances.go`, `ollama_local.go` | [2a-config](../spec/2a-config.md) | `configure_models_test.go`, `tests/ollama-instances.test.mjs` |
+| Ollama and models | `configure_models.go`, `ollama_instances.go`, `internal/ollamalocal/` | [2a-config](../spec/2a-config.md) | `configure_models_test.go`, `tests/ollama-instances.test.mjs` |
 | Tools for external agents | `mcp*.go`, `mcpviews/`, `cmd/trumcp/` | [22-mcpserver](../spec/22-mcpserver.md) | `mcpserver_test.go`, `tests/mcp-views.spec.mjs` |
-| Data browsers | `browse*.go`, `mcpviews/workbench.html` | [23-browsers](../spec/23-browsers.md) | `browse_test.go`, `tests/mcp-workbench.spec.mjs` |
+| Data browsers | `browse.go`, `internal/databrowse/`, `mcpviews/workbench.html` | [23-browsers](../spec/23-browsers.md) | `browse_test.go`, `tests/mcp-workbench.spec.mjs` |
 
 ## The assistant and the generated apps
 
@@ -94,6 +96,7 @@ are launched again or their skills are updated.
 | `tests/<name>.test.mjs` | `node --test tests/<name>.test.mjs` |
 | `tests/<name>.spec.mjs` | `npx playwright test -c tests/playwright.config.mjs <name>` |
 | `<name>_test.go` | `go test -run '<TestName>' .` in Linux only (the environment, or WSL) |
+| `internal/<package>/<name>_test.go` | `go test -run '<TestName>' ./internal/<package>`, in Linux too |
 | `cmd/trumcp/trumcp_test.go` | `go -C cmd/trumcp test .` |
 
 Several Go tests read the pages in `web/` as text. When one fails after a change

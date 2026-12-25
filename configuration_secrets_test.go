@@ -20,13 +20,15 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestConfigurationSecretsStayOnTheServer(t *testing.T) {
 	t.Setenv("PI_CODING_AGENT_DIR", t.TempDir())
-	origWorkspace, origWorkbench := WorkspaceDir, WorkbenchDir
-	WorkspaceDir, WorkbenchDir = t.TempDir(), t.TempDir()
-	t.Cleanup(func() { WorkspaceDir, WorkbenchDir = origWorkspace, origWorkbench })
+	origWorkspace, origWorkbench := settings.WorkspaceDir, settings.WorkbenchDir
+	settings.WorkspaceDir, settings.WorkbenchDir = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir, settings.WorkbenchDir = origWorkspace, origWorkbench })
 	stub := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(stub.Close)
 

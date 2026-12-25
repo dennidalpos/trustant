@@ -10,16 +10,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // symlinkFixture prepares a workbench app plus a file outside it that must
 // never be modified through the app directory.
 func symlinkFixture(t *testing.T) (appDir, outside string) {
 	t.Helper()
-	old := WorkbenchDir
-	WorkbenchDir = t.TempDir()
-	t.Cleanup(func() { WorkbenchDir = old })
-	appDir = filepath.Join(WorkbenchDir, "demoapp1")
+	old := settings.WorkbenchDir
+	settings.WorkbenchDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkbenchDir = old })
+	appDir = filepath.Join(settings.WorkbenchDir, "demoapp1")
 	if err := os.MkdirAll(appDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

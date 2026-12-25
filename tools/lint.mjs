@@ -50,7 +50,7 @@ const select = pattern => paths.filter(path => pattern.test(path));
 
 const goEnvironment = { ...process.env, GOOS: "linux", CGO_ENABLED: "0" };
 if (existsSync("_build.txt")) {
-  check("Go vet", "go", ["vet", "."], { env: goEnvironment });
+  check("Go vet", "go", ["vet", ".", "./internal/..."], { env: goEnvironment });
 } else {
   // Supply the go:embed input without creating or replacing build metadata in the checkout.
   const scratch = mkdtempSync(join(tmpdir(), "trustant-lint-"));
@@ -59,7 +59,7 @@ if (existsSync("_build.txt")) {
     const overlay = join(scratch, "overlay.json");
     writeFileSync(metadata, "Version: lint\n");
     writeFileSync(overlay, JSON.stringify({ Replace: { [resolve("_build.txt")]: metadata } }));
-    check("Go vet", "go", ["vet", "-overlay", overlay, "."], { env: goEnvironment });
+    check("Go vet", "go", ["vet", "-overlay", overlay, ".", "./internal/..."], { env: goEnvironment });
   } finally {
     rmSync(join(scratch, "_build.txt"), { force: true });
     rmSync(join(scratch, "overlay.json"), { force: true });

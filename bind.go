@@ -44,6 +44,13 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // EnvBinding is one .env.dist line: the app's own variable name, and the
@@ -138,14 +145,14 @@ func parseEnvDistBindings(content string) []EnvBinding {
 // checkout and falling back to the workspace bare repo so an app that has never
 // been launched can still be inspected. Missing file → nil.
 func readAppEnvDistBindings(appName string) []EnvBinding {
-	if !isSafePathSegment(appName) {
+	if !apprepo.IsSafePathSegment(appName) {
 		return nil
 	}
-	if data, err := os.ReadFile(filepath.Join(WorkbenchDir, appName, ".env.dist")); err == nil {
+	if data, err := os.ReadFile(filepath.Join(settings.WorkbenchDir, appName, ".env.dist")); err == nil {
 		return parseEnvDistBindings(string(data))
 	}
 
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", appName)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", appName)
 	if _, err := os.Stat(workspacePath); err != nil {
 		return nil
 	}
@@ -177,10 +184,10 @@ func writeEnvDistBindings(path string, bindings []EnvBinding) (bool, error) {
 	}
 
 	for _, b := range bindings {
-		if err := checkEnvField("import name", b.Name); err != nil {
+		if err := envsafe.CheckEnvField("import name", b.Name); err != nil {
 			return false, err
 		}
-		if err := checkEnvField("import pattern", b.Pattern); err != nil {
+		if err := envsafe.CheckEnvField("import pattern", b.Pattern); err != nil {
 			return false, err
 		}
 	}
@@ -196,7 +203,7 @@ func writeEnvDistBindings(path string, bindings []EnvBinding) (bool, error) {
 	if existing, err := os.ReadFile(path); err == nil && string(existing) == content {
 		return false, nil
 	}
-	if err := writeFileNoFollow(path, []byte(content), 0644); err != nil {
+	if err := workfiles.WriteFileNoFollow(path, []byte(content), 0644); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -559,13 +566,13 @@ func applyImportChoices(appName string, choices map[string]string, literals map[
 	// imports, as in saveImportBindings.
 	for _, answers := range []map[string]string{choices, literals} {
 		for name, value := range answers {
-			if err := checkEnvName(name); err != nil {
+			if err := envsafe.CheckEnvName(name); err != nil {
 				return err
 			}
 			if isEnvDistFixedKey(name) || isServiceRuntimeEnvKey(name) {
 				return fmt.Errorf("%q is supplied by the server and cannot be imported", name)
 			}
-			if err := checkEnvField("value of "+name, value); err != nil {
+			if err := envsafe.CheckEnvField("value of "+name, value); err != nil {
 				return err
 			}
 		}
@@ -637,7 +644,7 @@ func applyImportChoices(appName string, choices map[string]string, literals map[
 //	       user's answers from the launch popup.
 func handleImports(w http.ResponseWriter, r *http.Request) {
 	app := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/imports"), "/")
-	if !namePattern.MatchString(app) {
+	if !apprepo.NamePattern.MatchString(app) {
 		http.Error(w, "Invalid app name", http.StatusBadRequest)
 		return
 	}
@@ -652,7 +659,7 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if sharedHostKey(host) == "" {
-			writeJSONError(w, http.StatusBadRequest, "No production host configured")
+			httpjson.WriteError(w, http.StatusBadRequest, "No production host configured")
 			return
 		}
 		switch r.Method {
@@ -661,7 +668,7 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 		case http.MethodPost:
 			handleProductionImportsSave(w, r, app, host)
 		default:
-			methodNotAllowed(w, http.MethodGet, http.MethodPost)
+			httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 		}
 		return
 	}
@@ -672,7 +679,7 @@ func handleImports(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		handleImportsSave(w, r, app)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 
@@ -684,18 +691,18 @@ func handleImportsGet(w http.ResponseWriter, app string, includeSuggestions bool
 func writeImports(w http.ResponseWriter, app string, includeSuggestions bool, warning string) {
 	resolutions, err := resolveImports(app)
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		httpjson.WriteError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
 	cfg, err := loadTrustantConfig()
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		httpjson.WriteError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if includeSuggestions {
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, map[string]importSuggestions{"suggestions": importOllamaSuggestions(cfg, resolutions)})
+		httpjson.Write(w, map[string]importSuggestions{"suggestions": importOllamaSuggestions(cfg, resolutions)})
 		return
 	}
 	poolNames := make([]string, 0, len(cfg.PredefinedEnv))
@@ -722,7 +729,7 @@ func writeImports(w http.ResponseWriter, app string, includeSuggestions bool, wa
 		result["warning"] = warning
 	}
 	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, result)
+	httpjson.Write(w, result)
 }
 
 type importSuggestions struct {
@@ -750,7 +757,7 @@ func importOllamaSuggestions(cfg *trustantConfig, rows []ImportResolution) impor
 		return importSuggestions{}
 	}
 	client := &http.Client{
-		Timeout: scaledTimeout(8 * time.Second),
+		Timeout: timeouts.Scaled(8 * time.Second),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -802,7 +809,7 @@ func importProviderSuggestions(cfg *trustantConfig, needsModel bool) importSugge
 // Any failure returns nil: suggestions are a convenience, never an error.
 func providerModelNames(baseURL, apiKey string) []string {
 	client := &http.Client{
-		Timeout: scaledTimeout(8 * time.Second),
+		Timeout: timeouts.Scaled(8 * time.Second),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -859,14 +866,14 @@ func uniqueModelNames(names []string) []string {
 func handleProductionImportsGet(w http.ResponseWriter, app, host string) {
 	resolutions, err := resolveProductionImports(app, host)
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		httpjson.WriteError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	if resolutions == nil {
 		resolutions = []ImportResolution{}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, map[string]interface{}{
+	httpjson.Write(w, map[string]interface{}{
 		"app":         app,
 		"host":        sharedHostKey(host),
 		"resolutions": resolutions,
@@ -878,12 +885,12 @@ func handleProductionImportsGet(w http.ResponseWriter, app, host string) {
 func handleProductionImportsSave(w http.ResponseWriter, r *http.Request, app, host string) {
 	var req importsSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "Invalid request body")
+		httpjson.WriteError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if len(req.Choices) > 0 || len(req.Values) > 0 {
 		if err := applyImportChoices(app, req.Choices, req.Values, true, host); err != nil {
-			writeJSONError(w, http.StatusBadRequest, err.Error())
+			httpjson.WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 	}
@@ -903,13 +910,13 @@ type importsSaveRequest struct {
 func handleImportsSave(w http.ResponseWriter, r *http.Request, app string) {
 	var req importsSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "Invalid request body")
+		httpjson.WriteError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
 	if req.Bindings != nil {
 		if err := saveImportBindings(app, *req.Bindings); err != nil {
-			writeJSONError(w, http.StatusBadRequest, err.Error())
+			httpjson.WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 	}
@@ -917,7 +924,7 @@ func handleImportsSave(w http.ResponseWriter, r *http.Request, app string) {
 	warning := ""
 	if len(req.Choices) > 0 || len(req.Values) > 0 {
 		if err := applyImportChoices(app, req.Choices, req.Values, false, ""); err != nil {
-			writeJSONError(w, http.StatusBadRequest, err.Error())
+			httpjson.WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		// The app's .env must reflect the new values straight away: the popup is
@@ -953,7 +960,7 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 		if name == "" {
 			continue
 		}
-		if !predefinedEnvNamePattern.MatchString(name) {
+		if !envsafe.NamePattern.MatchString(name) {
 			return fmt.Errorf("invalid variable name %q", name)
 		}
 		if seen[name] {
@@ -971,14 +978,14 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 				return fmt.Errorf("%q already has a value in this app's environment — remove it there first", name)
 			}
 		}
-		if err := checkEnvField("import pattern of "+name, b.Pattern); err != nil {
+		if err := envsafe.CheckEnvField("import pattern of "+name, b.Pattern); err != nil {
 			return err
 		}
 		seen[name] = true
 		cleaned = append(cleaned, EnvBinding{Name: name, Pattern: strings.TrimSpace(b.Pattern)})
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, app)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, app)
 	if _, err := os.Stat(workbenchPath); err != nil {
 		return fmt.Errorf("application %s has no workbench — launch it once first", app)
 	}

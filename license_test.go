@@ -26,6 +26,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/progress"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // withTestMasterKey swaps the embedded public key for a freshly generated one
@@ -40,11 +43,11 @@ func withTestMasterKey(t *testing.T) ed25519.PrivateKey {
 	masterKeyPub = base64.StdEncoding.EncodeToString(pub)
 	// Enforcement is on unless ENABLE_LICENSE disables it; these tests are about
 	// what the gates do once it is on. TestLicenseGatesDisabled covers the off case.
-	originalEnable := EnableLicense
-	EnableLicense = true
+	originalEnable := settings.EnableLicense
+	settings.EnableLicense = true
 	t.Cleanup(func() {
 		masterKeyPub = original
-		EnableLicense = originalEnable
+		settings.EnableLicense = originalEnable
 		invalidateLicenseCache()
 	})
 	invalidateLicenseCache()
@@ -64,14 +67,14 @@ func makeLicense(t *testing.T, priv ed25519.PrivateKey, p licensePayload) string
 		base64.RawURLEncoding.EncodeToString(sig)
 }
 
-// useTestWorkspace points WorkspaceDir at a temp dir holding the given license.
+// useTestWorkspace points settings.WorkspaceDir at a temp dir holding the given license.
 func useTestWorkspace(t *testing.T, license string) string {
 	t.Helper()
 	dir := t.TempDir()
-	original := WorkspaceDir
-	WorkspaceDir = dir
+	original := settings.WorkspaceDir
+	settings.WorkspaceDir = dir
 	t.Cleanup(func() {
-		WorkspaceDir = original
+		settings.WorkspaceDir = original
 		invalidateLicenseCache()
 	})
 
@@ -532,11 +535,11 @@ func TestPublishHandlersGated(t *testing.T) {
 		})
 		dir := useTestWorkspace(t, token)
 
-		// Point WorkbenchDir at a path that does not exist: if the handler got
+		// Point settings.WorkbenchDir at a path that does not exist: if the handler got
 		// past the host gate it would try to clone and fail differently.
-		originalWorkbench := WorkbenchDir
-		WorkbenchDir = filepath.Join(dir, "workbench")
-		t.Cleanup(func() { WorkbenchDir = originalWorkbench })
+		originalWorkbench := settings.WorkbenchDir
+		settings.WorkbenchDir = filepath.Join(dir, "workbench")
+		t.Cleanup(func() { settings.WorkbenchDir = originalWorkbench })
 
 		// Make `ops` and `git` resolve to a recorder that fails the test if run.
 		guardPath(t, dir)
@@ -562,8 +565,8 @@ func TestPublishHandlersGated(t *testing.T) {
 // gates become no-ops, so an absent, expired, or host-mismatched license no
 // longer blocks git push or publishing.
 func TestLicenseGatesDisabled(t *testing.T) {
-	priv := withTestMasterKey(t) // turns enforcement on...
-	EnableLicense = false        // ...and this turns it back off for this test.
+	priv := withTestMasterKey(t)   // turns enforcement on...
+	settings.EnableLicense = false // ...and this turns it back off for this test.
 
 	t.Run("no license passes both gates", func(t *testing.T) {
 		useTestWorkspace(t, "")
@@ -646,7 +649,7 @@ func TestLicenseErrorOnAStreamDoesNotWriteAStatus(t *testing.T) {
 	recorder := &headerCountingRecorder{ResponseRecorder: httptest.NewRecorder()}
 	request := httptest.NewRequest(http.MethodPost, "/api/publish/remote", nil)
 	request.Header.Set("Accept", "text/event-stream")
-	w, ok := prepareProgressResponseWriter(recorder, request, 3, "unsupported")
+	w, ok := progress.PrepareResponseWriter(recorder, request, 3, "unsupported")
 	if !ok {
 		t.Fatal("no SSE writer")
 	}

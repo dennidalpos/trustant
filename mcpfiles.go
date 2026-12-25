@@ -16,8 +16,8 @@
 package main
 
 // The file tools of the MCP server (spec/22-mcpserver.md). Every path is confined
-// to the workbench of the current app as the UI's file viewer does (files.go,
-// safefile.go), also against a symlink swapped in after the check.
+// to the workbench of the current app as the UI's file viewer does
+// (internal/workfiles), also against a symlink swapped in after the check.
 
 import (
 	"context"
@@ -32,6 +32,7 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 const (
@@ -79,17 +80,17 @@ func mcpPrivate(rel string) bool {
 // resolveMCPPath returns where rel really is below root, as a slash-separated
 // path: through any symlink, so one cannot give a protected file another name.
 func resolveMCPPath(root, rel string) (string, error) {
-	target, err := resolveWorkbenchPath(root, rel)
+	target, err := workfiles.ResolveWorkbenchPath(root, rel)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", rel, err)
 	}
 	inside, err := filepath.Rel(root, target)
 	if err != nil || !filepath.IsLocal(inside) {
-		return "", fmt.Errorf("%s: %w", rel, errInvalidPath)
+		return "", fmt.Errorf("%s: %w", rel, workfiles.ErrInvalidPath)
 	}
 	inside = filepath.ToSlash(inside)
 	if _, err := os.Lstat(target); os.IsNotExist(err) && path.Dir(inside) != "." {
-		// resolveWorkbenchPath leaves the folders of a missing file unresolved.
+		// workfiles.ResolveWorkbenchPath leaves the folders of a missing file unresolved.
 		parent, err := resolveMCPPath(root, path.Dir(inside))
 		if err != nil {
 			return "", err
@@ -213,7 +214,7 @@ func mcpListFiles(root string, in mcpListArgs) (any, error) {
 	if info, err := os.Stat(base); err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a folder of the app", in.Path)
 	}
-	files, truncated := []FileEntry{}, false
+	files, truncated := []workfiles.FileEntry{}, false
 	err = filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if d != nil && d.IsDir() {
@@ -224,7 +225,7 @@ func mcpListFiles(root string, in mcpListArgs) (any, error) {
 		if path == base {
 			return nil
 		}
-		if d.IsDir() && skippedDirs[d.Name()] {
+		if d.IsDir() && workfiles.SkippedDirs[d.Name()] {
 			return fs.SkipDir
 		}
 		if len(files) >= mcpMaxListEntries {
@@ -235,7 +236,7 @@ func mcpListFiles(root string, in mcpListArgs) (any, error) {
 		if err != nil {
 			return err
 		}
-		entry := FileEntry{Path: filepath.ToSlash(rel), Dir: d.IsDir()}
+		entry := workfiles.FileEntry{Path: filepath.ToSlash(rel), Dir: d.IsDir()}
 		if info, err := d.Info(); err == nil && !d.IsDir() {
 			entry.Size = info.Size()
 		}
@@ -259,20 +260,20 @@ func mcpReadFile(root string, in mcpReadArgs) (any, error) {
 	if mcpPrivate(in.Path) || mcpPrivate(rel) {
 		return nil, fmt.Errorf("%s is private (credentials, Git data or assistant sessions) and cannot be read: .env.dist lists the app's variables", in.Path)
 	}
-	data, err := readWorkbenchFile(root, rel, mcpMaxFileSize)
+	data, err := workfiles.ReadWorkbenchFile(root, rel, mcpMaxFileSize)
 	switch {
 	case os.IsNotExist(err):
 		return nil, fmt.Errorf("%s: not found", in.Path)
-	case errors.Is(err, errWorkbenchNotRegular):
+	case errors.Is(err, workfiles.ErrWorkbenchNotRegular):
 		return nil, fmt.Errorf("%s is not a file: use files_list for a folder", in.Path)
-	case errors.Is(err, errWorkbenchFileTooLarge):
+	case errors.Is(err, workfiles.ErrWorkbenchFileTooLarge):
 		return nil, fmt.Errorf("%s is larger than %d bytes", in.Path, mcpMaxFileSize)
 	case err != nil:
 		return nil, err
 	}
-	if isBinary(data) {
-		if len(data) > maxViewableFileSize {
-			return nil, fmt.Errorf("%s is a binary file larger than %d bytes", in.Path, maxViewableFileSize)
+	if workfiles.IsBinary(data) {
+		if len(data) > workfiles.MaxViewableFileSize {
+			return nil, fmt.Errorf("%s is a binary file larger than %d bytes", in.Path, workfiles.MaxViewableFileSize)
 		}
 		return map[string]any{"path": rel, "base64": base64.StdEncoding.EncodeToString(data), "size": len(data)}, nil
 	}
@@ -282,8 +283,8 @@ func mcpReadFile(root string, in mcpReadArgs) (any, error) {
 		lines = lines[:min(in.Limit, len(lines))]
 	}
 	text := strings.Join(lines, "")
-	if len(text) > maxViewableFileSize {
-		return nil, fmt.Errorf("%s: more than %d bytes of text, read it in parts with offset and limit", in.Path, maxViewableFileSize)
+	if len(text) > workfiles.MaxViewableFileSize {
+		return nil, fmt.Errorf("%s: more than %d bytes of text, read it in parts with offset and limit", in.Path, workfiles.MaxViewableFileSize)
 	}
 	return text, nil
 }
@@ -326,7 +327,7 @@ func mcpWriteFile(root string, in mcpWriteArgs) (string, int, error) {
 	if err := confined.MkdirAll(filepath.Dir(filepath.FromSlash(rel)), 0o755); err != nil {
 		return "", 0, fmt.Errorf("%s: %w", in.Path, err)
 	}
-	if err := writeWorkbenchFile(root, rel, content, 0o644); err != nil {
+	if err := workfiles.WriteWorkbenchFile(root, rel, content, 0o644); err != nil {
 		return "", 0, fmt.Errorf("%s: %w", in.Path, err)
 	}
 	return rel, len(content), nil
@@ -334,7 +335,7 @@ func mcpWriteFile(root string, in mcpWriteArgs) (string, int, error) {
 
 // mcpDeleteFile deletes the entry itself, a symlink included, never its target.
 func mcpDeleteFile(root string, in mcpDeleteArgs) (string, error) {
-	if _, err := resolveWorkbenchPath(root, in.Path); err != nil {
+	if _, err := workfiles.ResolveWorkbenchPath(root, in.Path); err != nil {
 		return "", fmt.Errorf("%s: %w", in.Path, err)
 	}
 	named := path.Clean(filepath.ToSlash(in.Path))
@@ -402,7 +403,7 @@ func mcpSearchFiles(ctx context.Context, root string, in mcpSearchArgs) (any, er
 			return err
 		}
 		if d.IsDir() {
-			if (path != base && skippedDirs[d.Name()]) || (path != root && mcpPrivate(rel)) {
+			if (path != base && workfiles.SkippedDirs[d.Name()]) || (path != root && mcpPrivate(rel)) {
 				return fs.SkipDir
 			}
 			return nil
@@ -410,8 +411,8 @@ func mcpSearchFiles(ctx context.Context, root string, in mcpSearchArgs) (any, er
 		if !d.Type().IsRegular() || mcpPrivate(rel) {
 			return nil
 		}
-		data, err := readWorkbenchFile(root, rel, maxViewableFileSize)
-		if err != nil || isBinary(data) {
+		data, err := workfiles.ReadWorkbenchFile(root, rel, workfiles.MaxViewableFileSize)
+		if err != nil || workfiles.IsBinary(data) {
 			return nil
 		}
 		for i, line := range strings.Split(string(data), "\n") {

@@ -26,6 +26,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 // Host sessions protect the proxied assistant host (truacp.<domain>) when local
@@ -109,12 +111,12 @@ func (a *authManager) handleHostToken(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
 	if session == nil {
-		writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
+		httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
 		return
 	}
 	var req struct {
@@ -122,15 +124,15 @@ func (a *authManager) handleHostToken(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, hostTokenRequestLimit)
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !gatedHost(req.Host) {
-		writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "unknown host"})
+		httpjson.WriteNoStore(w, http.StatusBadRequest, map[string]any{"error": "unknown host"})
 		return
 	}
 	token, err := a.mintHostToken(session, req.Host)
 	if err != nil {
-		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{"error": "failed to create token"})
+		httpjson.WriteNoStore(w, http.StatusInternalServerError, map[string]any{"error": "failed to create token"})
 		return
 	}
-	writeAuthJSON(w, http.StatusOK, map[string]any{"token": token, "path": hostAuthPath})
+	httpjson.WriteNoStore(w, http.StatusOK, map[string]any{"token": token, "path": hostAuthPath})
 }
 
 // mintHostToken stores a single-use token for one host label.
@@ -232,7 +234,7 @@ func (a *authManager) handleHostOpen(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
@@ -395,7 +397,7 @@ func (a *authManager) hostGate(label string, next http.Handler) http.Handler {
 }
 
 func (a *authManager) serveHostAuth(w http.ResponseWriter, r *http.Request, label string) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, ok := a.redeemHostToken(r.URL.Query().Get("token"), label)

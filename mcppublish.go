@@ -36,6 +36,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const (
@@ -84,7 +85,7 @@ func checkMCPViewKey(got string) error {
 // Calling a streaming API
 // ---------------------------------------------------------------------------
 
-// apiStream is an apiRecorder for an API that reports its progress (progress.go):
+// apiStream is an apiRecorder for an API that reports its progress (internal/progress):
 // it hands every event on and keeps the last answer as the body.
 type apiStream struct {
 	apiRecorder
@@ -301,7 +302,7 @@ func publishState(app string) mcpStructured {
 			production["url"] = address
 		}
 	}
-	return mcpStructured{"app": app, "license": license, "license_needed": EnableLicense, "production": production}
+	return mcpStructured{"app": app, "license": license, "license_needed": settings.EnableLicense, "production": production}
 }
 
 type mcpViewKeyArgs struct {

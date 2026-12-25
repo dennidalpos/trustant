@@ -25,6 +25,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestRunTestModelRequiresTheModelToConfirm(t *testing.T) {
@@ -142,10 +144,10 @@ func TestRunTestModelKeepsAuthRequiredPrecedence(t *testing.T) {
 	defer server.Close()
 
 	// provider == "ollama" resolves the probe URL through resolveOllamaRoot,
-	// which rewrites a localhost base_url to OllamaEndpoint.
-	originalEndpoint := OllamaEndpoint
-	OllamaEndpoint = server.URL
-	t.Cleanup(func() { OllamaEndpoint = originalEndpoint })
+	// which rewrites a localhost base_url to settings.OllamaEndpoint.
+	originalEndpoint := settings.OllamaEndpoint
+	settings.OllamaEndpoint = server.URL
+	t.Cleanup(func() { settings.OllamaEndpoint = originalEndpoint })
 
 	res := runTestModel(&trustantConfig{
 		Provider: "ollama",
@@ -180,9 +182,9 @@ func TestRunTestModelReturnsOllamaCreditErrorMessage(t *testing.T) {
 }
 
 func TestDiscoverModelsReturnsProviderLimits(t *testing.T) {
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
 
 	discover := func(baseURL string) map[string]any {
 		t.Helper()
@@ -262,9 +264,9 @@ func TestRefuseMetadataAddr(t *testing.T) {
 
 // A provider on an allowed address must not lead the proxy to a metadata service.
 func TestDiscoverModelsRefusesMetadataAddresses(t *testing.T) {
-	origWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = origWorkspace })
+	origWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
 	redirect := httptest.NewServer(http.RedirectHandler("http://169.254.169.254/latest/meta-data/", http.StatusFound))
 	defer redirect.Close()
 	redirectAlibaba := httptest.NewServer(http.RedirectHandler("http://100.100.100.200/latest/meta-data/", http.StatusFound))

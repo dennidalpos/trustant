@@ -30,7 +30,7 @@ host_arch() {
 # Go embeds _build.txt at compile time (main.go), so this MUST run before
 # `go build` -- otherwise the binary reports an older build string (for a
 # hotfix, the BASE one) and there is no way to tell from the running UI
-# whether the new build is live. parseVersion reads Branch and Stream; without
+# whether the new build is live. buildinfo.Parse reads Branch and Stream; without
 # them the UI falls back to the mounted repo's branch. _build.txt is
 # gitignored, so writing it cannot dirty the tree.
 write_build_txt() {

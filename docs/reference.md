@@ -232,13 +232,13 @@ Local administrator authentication is optional and disabled by default; the serv
 
 Read [AGENTS.md](../AGENTS.md) for repository instructions and [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution requirements, including the contributor agreement. Intended behavior is described under [spec/](../spec/); flag disagreements with the implementation when making changes.
 
-The backend uses one root Go package with feature files such as [launch.go](../launch.go), [configure.go](../configure.go), and [publish.go](../publish.go). API routes are registered in [main.go](../main.go); refer there for the current route inventory. Responses include JSON, progress event streams, and terminal WebSockets.
+The backend is the root Go package, with feature files such as [launch.go](../launch.go), [configure.go](../configure.go), and [publish.go](../publish.go), and the packages in [internal/](../internal/) that it builds on. API routes are registered in [main.go](../main.go); refer there for the current route inventory. Responses include JSON, progress event streams, and terminal WebSockets.
 
-The `web/` UI uses HTML and JavaScript with Tailwind. During development the server serves it from disk, so browser reloads pick up frontend edits. Air watches root Go source and version text; see [.air.toml](../.air.toml). Production builds embed UI assets and app instructions, while still relying on the external runtime tools and services.
+The `web/` UI uses HTML and JavaScript with Tailwind. During development the server serves it from disk, so browser reloads pick up frontend edits. Air watches the Go source in the root and in `internal/` and the version text; see [.air.toml](../.air.toml). Production builds embed UI assets and app instructions, while still relying on the external runtime tools and services.
 
 ### Local checks
 
-Run Go tests in the prepared Ubuntu environment, where Trustant runs. Process-group calls (`Setpgid`, `Kill`) live in `proc_unix.go`, with stubs in `proc_windows.go`, so the package also builds and passes `go vet` on Windows and macOS (`GOOS=windows go vet .`); tests that need process groups or a PTY are tagged `!windows`. `go.mod` declares the required Go version. A clean checkout lacks `_build.txt`, which `main.go` embeds. `run.sh` generates it before starting Air; to run tests without starting services, create local test metadata first:
+Run Go tests in the prepared Ubuntu environment, where Trustant runs. Process-group calls (`Setpgid`, `Kill`) live in `internal/proc/proc_unix.go`, with stubs in `proc_windows.go`, so the server also builds and passes `go vet` on Windows and macOS (`GOOS=windows go vet . ./internal/...`); tests that need process groups or a PTY are tagged `!windows`. `go.mod` declares the required Go version. A clean checkout lacks `_build.txt`, which `main.go` embeds. `run.sh` generates it before starting Air; to run tests without starting services, create local test metadata first:
 
 ```bash
 if [ ! -f _build.txt ]; then
@@ -261,8 +261,8 @@ on the host.
 On Windows, open the checkout in an editor connected to the prepared WSL
 distribution so the Go language server uses the Linux toolchain. In an
 existing checkout with local Go files under `tmp/` or `node_modules/`, use
-`go vet .` and `go test .` from the repository root to check the Trustant
-package. Use `go test ./...` in a clean checkout as CI does.
+`go vet . ./internal/...` and `go test . ./internal/...` from the repository
+root to check the Trustant packages. Use `go test ./...` in a clean checkout as CI does.
 
 The lightweight Node checks use the built-in test runner:
 

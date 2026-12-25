@@ -25,19 +25,9 @@ import (
 	"runtime"
 	"strings"
 	"text/template"
-)
 
-// redisUsername derives the Redis user from the config prefix: the prefix with
-// its trailing char (the ":") removed, e.g. "trureact:" -> "trureact". This is
-// the "current user" used both for the redis MCP server's REDIS_USERNAME and as
-// the redis-cli --user argument (see spec/4-launch.md).
-func redisUsername(cfg *opsConfig) string {
-	user := cfg.Redis.Prefix
-	if user != "" {
-		user = user[:len(user)-1]
-	}
-	return user
-}
+	"github.com/trustant/trustant/internal/opsconfig"
+)
 
 // localBinPrefix is the PATH the ~/.local/bin wrapper scripts set so they can
 // invoke the real CLI binaries by bare name without re-entering the wrappers
@@ -57,14 +47,14 @@ func localBinPrefix() string {
 // localBinPrefix() and invokes the real binary by bare name so it cannot
 // re-enter ~/.local/bin; Milvus instead derives its interpreter from the exact
 // global entry point.
-func setupServiceToolingFromConfig(cfg *opsConfig) error {
+func setupServiceToolingFromConfig(cfg *opsconfig.Config) error {
 	return setupServiceToolingFromConfigWithMilvusEntryPoint(cfg, globalMilvusCLIPath)
 }
 
 // setupServiceToolingFromConfigWithMilvusEntryPoint keeps the global
 // implementation path explicit for regression fixtures while the production
 // call fixes it outside ~/.local/bin. No caller may rediscover it through PATH.
-func setupServiceToolingFromConfigWithMilvusEntryPoint(cfg *opsConfig, globalClientPath string) error {
+func setupServiceToolingFromConfigWithMilvusEntryPoint(cfg *opsconfig.Config, globalClientPath string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return fmt.Errorf("locate home for service tooling: %w", err)
@@ -104,7 +94,7 @@ func setupServiceToolingFromConfigWithMilvusEntryPoint(cfg *opsConfig, globalCli
 		}
 	}
 	if cfg.Redis.URL != "" || cfg.Redis.Port != 0 {
-		user := redisUsername(cfg)
+		user := opsconfig.RedisUsername(cfg)
 		if err := writeServiceWrapper(binDir, "redis-cli", fmt.Sprintf(
 			"#!/bin/bash\n"+
 				"export PATH=%s\n"+
@@ -131,7 +121,7 @@ func setupServiceToolingFromConfigWithMilvusEntryPoint(cfg *opsConfig, globalCli
 // renderMilvusCliWrapper renders the embedded milvus_cli.tmpl with the milvus
 // config and the interpreter resolved from the exact globally installed
 // `milvus_cli` entry point.
-func renderMilvusCliWrapper(globalClientPath string, cfg *opsConfig) (string, error) {
+func renderMilvusCliWrapper(globalClientPath string, cfg *opsconfig.Config) (string, error) {
 	pythonVenv, err := milvusPythonInterpreter(globalClientPath)
 	if err != nil {
 		return "", err

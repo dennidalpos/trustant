@@ -21,10 +21,13 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // aipURLsFromConfig returns the bearer key needed to call the upstream AIP
-// JSON endpoints. The upstream base lives in AIPBaseURL (set at preflight
+// JSON endpoints. The upstream base lives in settings.AIPBaseURL (set at preflight
 // from the AIP_BASE_URL env var) and is independent of cfg.base_url, which
 // is the user-facing OpenAI-compatible base used by Pi (TruACP).
 //
@@ -47,10 +50,10 @@ func aipURLsFromConfig() (aipURLs, error) {
 	if cfg.APIKey == "" {
 		return aipURLs{}, fmt.Errorf("api_key is empty")
 	}
-	if AIPBaseURL == "" {
+	if settings.AIPBaseURL == "" {
 		return aipURLs{}, fmt.Errorf("AIP_BASE_URL is not set")
 	}
-	return aipURLs{APIBase: AIPBaseURL, APIKey: cfg.APIKey}, nil
+	return aipURLs{APIBase: settings.AIPBaseURL, APIKey: cfg.APIKey}, nil
 }
 
 // handleCredits proxies GET /api/credits to GET $AIP_BASE_URL/credits.
@@ -59,7 +62,7 @@ func aipURLsFromConfig() (aipURLs, error) {
 //   - on 2xx from the proxy: return the JSON body verbatim
 //   - on non-2xx from the proxy: 502 with {"error": "<status>: <body>"}
 func handleCredits(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
@@ -69,13 +72,13 @@ func handleCredits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, aip.APIBase+"/credits", nil)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 	req.Header.Set("Authorization", "Bearer "+aip.APIKey)
@@ -83,19 +86,19 @@ func handleCredits(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 	defer resp.Body.Close()
 
-	body, err := readUpstreamBody(resp.Body)
+	body, err := httpjson.ReadUpstreamBody(resp.Body)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		writeJSONError(w, http.StatusBadGateway, fmt.Sprintf("%d: %s", resp.StatusCode, string(body)))
+		httpjson.WriteError(w, http.StatusBadGateway, fmt.Sprintf("%d: %s", resp.StatusCode, string(body)))
 		return
 	}
 
@@ -121,7 +124,7 @@ var allowedTopUpAmounts = map[int64]bool{
 //   - 2xx: return the proxy body verbatim
 //   - other non-2xx: 502 with {"error": "<status>: <body>"}
 func handleTopUp(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -129,11 +132,11 @@ func handleTopUp(w http.ResponseWriter, r *http.Request) {
 		Amount int64 `json:"amount"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "invalid_input")
+		httpjson.WriteError(w, http.StatusBadRequest, "invalid_input")
 		return
 	}
 	if !allowedTopUpAmounts[in.Amount] {
-		writeJSONError(w, http.StatusBadRequest, "invalid_amount")
+		httpjson.WriteError(w, http.StatusBadRequest, "invalid_amount")
 		return
 	}
 
@@ -143,14 +146,14 @@ func handleTopUp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 
 	payload, _ := json.Marshal(map[string]int64{"amount": in.Amount})
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, aip.APIBase+"/top-up", bytes.NewReader(payload))
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 	req.Header.Set("Authorization", "Bearer "+aip.APIKey)
@@ -159,23 +162,23 @@ func handleTopUp(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 	defer resp.Body.Close()
 
-	body, err := readUpstreamBody(resp.Body)
+	body, err := httpjson.ReadUpstreamBody(resp.Body)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, err.Error())
+		httpjson.WriteError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 
 	if resp.StatusCode == http.StatusBadRequest && bytesContainInvalidAmount(body) {
-		writeJSONError(w, http.StatusBadRequest, "invalid_amount")
+		httpjson.WriteError(w, http.StatusBadRequest, "invalid_amount")
 		return
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		writeJSONError(w, http.StatusBadGateway, fmt.Sprintf("%d: %s", resp.StatusCode, string(body)))
+		httpjson.WriteError(w, http.StatusBadGateway, fmt.Sprintf("%d: %s", resp.StatusCode, string(body)))
 		return
 	}
 

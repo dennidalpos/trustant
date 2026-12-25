@@ -21,18 +21,17 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 // Predefined environment variables. These live on their own endpoint rather
 // than riding POST /api/configuration because that handler runs a model
 // connectivity probe on every call and the Configure page navigates away when
 // it succeeds — editing a variable must do neither. See spec/2a-config.md.
-
-// predefinedEnvNamePattern is what a shell and a .env file will accept.
-var predefinedEnvNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // maxPredefinedEnvVars stops the config file being used as a data store.
 const maxPredefinedEnvVars = 256
@@ -57,7 +56,7 @@ func handlePredefinedEnv(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		handleDeletePredefinedEnv(w, r)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
 	}
 }
 
@@ -179,7 +178,7 @@ func handlePostPredefinedEnv(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		}
-		if !predefinedEnvNamePattern.MatchString(name) {
+		if !envsafe.NamePattern.MatchString(name) {
 			http.Error(w, "Invalid variable name: "+name, http.StatusBadRequest)
 			return
 		}
@@ -261,7 +260,7 @@ func importDefaultPredefinedEnv() error {
 	dropped := 0
 	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
 		for _, name := range names {
-			if !predefinedEnvNamePattern.MatchString(name) {
+			if !envsafe.NamePattern.MatchString(name) {
 				log.Printf("  Skipping invalid variable name in %s: %s", defaultEnvFileName, name)
 				continue
 			}

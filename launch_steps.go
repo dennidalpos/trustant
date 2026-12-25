@@ -23,6 +23,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // The launch steps that the MCP server's init shares with the UI launch
@@ -58,7 +61,7 @@ func launchErrorPayload(err error) map[string]interface{} {
 // app with unresolved variables. It returns the workbench path and whether
 // skills were added; beforeSkills runs just before they are.
 func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", app)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", app)
 	// Clone to workbench if not already present
 	// Use absolute path so child processes (Vite) resolve watches correctly
 	workbenchPath, err := canonicalWorkbenchPath(app)
@@ -67,7 +70,7 @@ func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
 	}
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		log.Printf("Cloning workspace/%s to workbench/%s...", app, app)
-		if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+		if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 			return "", false, launchFailuref("Failed to create workbench dir: %s", err)
 		}
 		cloneCmd := exec.Command("git", "clone", workspacePath, workbenchPath)
@@ -238,11 +241,11 @@ func deployLaunchedApp(app, workbenchPath string) (warning string, err error) {
 // generateLaunchProjectFiles writes .mcp.json, AGENTS.md, the contract, the
 // checkers and the agent links, commits what belongs in the repository and
 // returns the service configuration they were built from.
-func generateLaunchProjectFiles(workbenchPath string) (*opsConfig, error) {
+func generateLaunchProjectFiles(workbenchPath string) (*opsconfig.Config, error) {
 	// Generate MCP entries and companion CLIs from one post-login snapshot.
 	// WHY: service endpoints are an atomic platform contract; two reads can
 	// drift when ops refreshes ~/.ops/config.json during launch.
-	serviceConfig, err := loadOpsConfig()
+	serviceConfig, err := opsconfig.Load()
 	if err != nil {
 		log.Printf("Failed to load post-login service configuration: %s", err)
 		return nil, launchFailuref("failed to load post-login service configuration: %s", err)

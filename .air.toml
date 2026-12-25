@@ -25,11 +25,11 @@ tmp_dir = "tmp"
   cmd = "go build -buildvcs=false -o ./tmp/main ."
   entrypoint = ["./tmp/main"]
   delay = 1000
-  # Every .go file in this program is at the top level (one package main,
-  # file-per-feature), so this list must name EVERY subdirectory. It prunes the
-  # whole subtree, which is the only thing that keeps the nested node_modules
-  # out: exclude_regex filters files but does not stop the walk, and include_dir
-  # cannot express "the root only" — it treats each entry as a subtree root.
+  # The .go files of this program are at the top level and in internal/, so this
+  # list must name EVERY other subdirectory. It prunes the whole subtree, which
+  # is the only thing that keeps the nested node_modules out: exclude_regex
+  # filters files but does not stop the walk, and include_dir cannot express "the
+  # root and internal/ only" — it treats each entry as a subtree root.
   #
   # Leaving apps/, packages/ and react-mcp/ off this list had Air checksumming
   # ~11,000 Node files on every poll against the 64 that can trigger a rebuild.
@@ -46,7 +46,7 @@ tmp_dir = "tmp"
   follow_symlink = false
   # `js`, `mjs` and `html` are here for mcpviews/, embedded with go:embed. web/
   # is excluded above: the running binary serves it from disk, so a frontend edit
-  # needs a browser reload, never a rebuild. `txt` is here for version.txt, which parseVersion
+  # needs a browser reload, never a rebuild. `txt` is here for version.txt, which buildinfo.Parse
   # reads at startup. `md` is here for assets/prompts/*.md, embedded with
   # go:embed by main.go and lovable.go: a prompt edit needs a rebuild.
   include_ext = ["go", "txt", "md", "js", "mjs", "html"]

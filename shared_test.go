@@ -25,28 +25,31 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/opsconfig"
+	"github.com/trustant/trustant/internal/settings"
 )
 
-// isolateSharedWorkspace points WorkspaceDir/WorkbenchDir and HOME at temp
+// isolateSharedWorkspace points settings.WorkspaceDir/WorkbenchDir and HOME at temp
 // directories so a test can write .env.shared, trustant.json and
 // ~/.ops/config.json without touching the developer's own.
 func isolateSharedWorkspace(t *testing.T) (root string) {
 	t.Helper()
-	origWorkspace := WorkspaceDir
-	origWorkbench := WorkbenchDir
+	origWorkspace := settings.WorkspaceDir
+	origWorkbench := settings.WorkbenchDir
 	t.Cleanup(func() {
-		WorkspaceDir = origWorkspace
-		WorkbenchDir = origWorkbench
+		settings.WorkspaceDir = origWorkspace
+		settings.WorkbenchDir = origWorkbench
 	})
 
 	root = t.TempDir()
-	WorkspaceDir = filepath.Join(root, "workspace")
-	WorkbenchDir = filepath.Join(root, "workbench")
+	settings.WorkspaceDir = filepath.Join(root, "workspace")
+	settings.WorkbenchDir = filepath.Join(root, "workbench")
 	t.Setenv("HOME", filepath.Join(root, "home"))
-	if err := os.MkdirAll(WorkspaceDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkspaceDir, 0755); err != nil {
 		t.Fatalf("mkdir workspace: %s", err)
 	}
-	if err := os.MkdirAll(WorkbenchDir, 0755); err != nil {
+	if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
 		t.Fatalf("mkdir workbench: %s", err)
 	}
 	return root
@@ -65,7 +68,7 @@ func writeOpsConfigTree(t *testing.T, body string) {
 
 func makeWorkbench(t *testing.T, app string) string {
 	t.Helper()
-	path := filepath.Join(WorkbenchDir, app)
+	path := filepath.Join(settings.WorkbenchDir, app)
 	if err := os.MkdirAll(path, 0755); err != nil {
 		t.Fatalf("mkdir workbench %s: %s", app, err)
 	}
@@ -288,7 +291,7 @@ func TestRemoveOpsConfigTreatsAMissingFileAsSuccess(t *testing.T) {
 	removeOpsConfig() // must not panic or log-fail with no file at all
 	writeOpsConfigTree(t, `{"postgres":{"url":"x"}}`)
 	removeOpsConfig()
-	if _, err := os.Stat(opsConfigPath()); !os.IsNotExist(err) {
+	if _, err := os.Stat(opsconfig.Path()); !os.IsNotExist(err) {
 		t.Fatalf("config still present after removal: %v", err)
 	}
 }
@@ -305,7 +308,7 @@ func TestRemoveOpsConfigTreatsAMissingFileAsSuccess(t *testing.T) {
 // instead of leaving the test matching nothing.
 func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
 	loginCall := regexp.MustCompile(`opsIDECommand\([^)\n]*"login"|\[\]string\{"login"|"ide", "login"`)
-	files, err := filepath.Glob("*.go")
+	files, err := goSourceFiles()
 	if err != nil {
 		t.Fatal(err)
 	}

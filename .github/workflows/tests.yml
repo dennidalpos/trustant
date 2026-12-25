@@ -48,7 +48,7 @@ jobs:
       - name: Vet on Windows and macOS targets
         run: |
           for goos in windows darwin; do
-            GOOS=$goos go vet .
+            GOOS=$goos go vet . ./internal/...
             GOOS=$goos go -C cmd/trumcp vet .
           done
 
@@ -75,18 +75,18 @@ jobs:
           go install "honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}"
           go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
       - name: Staticcheck
-        # The root package only: acp/pi-acp/node_modules holds a Go package.
+        # Not ./...: acp/pi-acp/node_modules holds a Go package.
         # Exceptions are in staticcheck.conf.
         run: |
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
           for goos in linux windows darwin; do
-            GOOS=$goos "$(go env GOPATH)/bin/staticcheck" .
+            GOOS=$goos "$(go env GOPATH)/bin/staticcheck" . ./internal/...
             (cd cmd/trumcp && GOOS=$goos "$(go env GOPATH)/bin/staticcheck" .)
           done
       - name: Govulncheck
         run: |
           printf 'Version: %s\n' "$(cat version.txt)" > _build.txt
-          "$(go env GOPATH)/bin/govulncheck" .
+          "$(go env GOPATH)/bin/govulncheck" . ./internal/...
           (cd cmd/trumcp && "$(go env GOPATH)/bin/govulncheck" .)
 
   # The macos-15 run is in environments.yml, on demand: GitHub often assigned no

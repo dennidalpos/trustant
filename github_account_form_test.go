@@ -143,3 +143,16 @@ func TestSSHKeyRemainsAvailableAsACollapsedFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubUIContainsNoTokenSurface(t *testing.T) {
+	for _, path := range []string{"web/configure.html", "web/applist.html"} {
+		content := readWebPage(t, path)
+		if strings.Contains(content, "gh auth token") || strings.Contains(content, "api.opencode.ai") {
+			t.Fatalf("%s exposes a forbidden GitHub integration surface", path)
+		}
+	}
+	configure := readWebPage(t, "web/configure.html")
+	if !strings.Contains(configure, `setGitHubElementVisible('gitUserCard', !status.authenticated)`) {
+		t.Fatal("configure UI does not hide the Git User card for a connected managed account")
+	}
+}

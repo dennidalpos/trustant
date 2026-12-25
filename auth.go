@@ -35,6 +35,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
 )
 
 const (
@@ -276,11 +278,11 @@ func (a *authManager) middleware(next http.Handler) http.Handler {
 			return
 		}
 		if effectfulAuthRequest(r) && !a.validCSRFRequest(r, session) {
-			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "invalid CSRF token or request origin"})
+			httpjson.WriteNoStore(w, http.StatusForbidden, map[string]any{"error": "invalid CSRF token or request origin"})
 			return
 		}
 		if sameOriginOnlyRequest(r) && crossSiteBrowserRequest(r) {
-			writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
+			httpjson.WriteNoStore(w, http.StatusForbidden, map[string]any{"error": "cross-site request rejected"})
 			return
 		}
 
@@ -361,7 +363,7 @@ func sameRequestOrigin(r *http.Request) bool {
 
 func (a *authManager) unauthorized(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
-		writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
+		httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
 		return
 	}
 	next := r.URL.RequestURI()
@@ -376,11 +378,11 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 	if !sameRequestOrigin(r) {
-		writeAuthJSON(w, http.StatusForbidden, map[string]any{"error": "invalid request origin"})
+		httpjson.WriteNoStore(w, http.StatusForbidden, map[string]any{"error": "invalid request origin"})
 		return
 	}
 	client := a.clientKey(r)
@@ -390,32 +392,32 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON"})
+		httpjson.WriteNoStore(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON"})
 		return
 	}
 	// The attempt is counted before the slow password check, so parallel
 	// requests cannot all pass the limit while none has failed yet.
 	if retryAfter, limited := a.reserveLoginAttempt(client); limited {
 		w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
-		writeAuthJSON(w, http.StatusTooManyRequests, map[string]any{"error": "too many login attempts"})
+		httpjson.WriteNoStore(w, http.StatusTooManyRequests, map[string]any{"error": "too many login attempts"})
 		return
 	}
 	usernameOK := subtle.ConstantTimeCompare([]byte(req.Username), []byte(a.username)) == 1
 	passwordOK := a.passwordHash.matches(req.Password)
 	req.Password = ""
 	if !usernameOK || !passwordOK {
-		writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "invalid username or password"})
+		httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "invalid username or password"})
 		return
 	}
 
 	session, token, err := a.createSession()
 	if err != nil {
-		writeAuthJSON(w, http.StatusInternalServerError, map[string]any{"error": "failed to create session"})
+		httpjson.WriteNoStore(w, http.StatusInternalServerError, map[string]any{"error": "failed to create session"})
 		return
 	}
 	a.clearLoginFailures(client)
 	a.setSessionCookie(w, r, token, session.ExpiresAt)
-	writeAuthJSON(w, http.StatusOK, map[string]any{
+	httpjson.WriteNoStore(w, http.StatusOK, map[string]any{
 		"username": session.Username,
 		"expires":  session.ExpiresAt.UTC().Format(time.RFC3339),
 		"csrf":     session.CSRF,
@@ -424,18 +426,18 @@ func (a *authManager) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 func (a *authManager) handleSession(w http.ResponseWriter, r *http.Request) {
 	if !a.enabled {
-		writeAuthJSON(w, http.StatusOK, map[string]any{"enabled": false})
+		httpjson.WriteNoStore(w, http.StatusOK, map[string]any{"enabled": false})
 		return
 	}
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 	session, _ := r.Context().Value(authContextKey{}).(*authSession)
 	if session == nil {
-		writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
+		httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "authentication required"})
 		return
 	}
-	writeAuthJSON(w, http.StatusOK, map[string]any{
+	httpjson.WriteNoStore(w, http.StatusOK, map[string]any{
 		"enabled":  true,
 		"username": session.Username,
 		"expires":  session.ExpiresAt.UTC().Format(time.RFC3339),
@@ -448,7 +450,7 @@ func (a *authManager) handleLogout(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 	if cookie := sessionCookie(r); cookie != nil {

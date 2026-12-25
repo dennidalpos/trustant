@@ -22,16 +22,18 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func resetInternalToken(t *testing.T) string {
 	t.Helper()
-	previous := WorkspaceDir
-	WorkspaceDir = t.TempDir()
+	previous := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
 	internalTokenOnce = sync.Once{}
 	internalTokenValue = ""
 	t.Cleanup(func() {
-		WorkspaceDir = previous
+		settings.WorkspaceDir = previous
 		internalTokenOnce = sync.Once{}
 		internalTokenValue = ""
 	})
@@ -52,7 +54,7 @@ func TestInternalTokenIsPersistedAndPrivate(t *testing.T) {
 	if len(token) < 32 {
 		t.Fatalf("token too short: %d", len(token))
 	}
-	info, err := os.Stat(stateDir("internal-token"))
+	info, err := os.Stat(settings.StateDir("internal-token"))
 	if err != nil {
 		t.Fatalf("token file: %s", err)
 	}

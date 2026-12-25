@@ -3,7 +3,7 @@
 Read-only browser for the files of the currently-launched application, so the
 user can inspect what the assistant generated without leaving Trustant.
 
-Backend code lives in `files.go`, frontend in the Files modal of `app.html` and its script `web/js/app-page.js`.
+Backend code lives in `internal/workfiles` (`files.go`, `safefile.go`), frontend in the Files modal of `app.html` and its script `web/js/app-page.js`.
 
 The viewer never writes. There is no create, edit, rename, or delete path, and
 that is what makes it safe to expose over the whole workbench.
@@ -11,7 +11,7 @@ that is what makes it safe to expose over the whole workbench.
 # API
 
 Both endpoints are `GET` only. Any other method returns 405. Responses carry `Cache-Control: no-store`, so Refresh always reflects the current tree after files are moved or renamed; the modal also drops a selected file or collapsed folder that the refreshed listing no longer contains. Each call
-validates `<name>` against `namePattern`; an invalid
+validates `<name>` against `apprepo.NamePattern`; an invalid
 name is 400 and a missing workbench directory is 404.
 
 ## `GET /api/files/<name>`

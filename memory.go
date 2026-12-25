@@ -23,6 +23,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // handleMemory handles GET/POST /api/memory/<name>
@@ -31,12 +36,12 @@ import (
 func handleMemory(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimPrefix(r.URL.Path, "/api/memory/")
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		http.Error(w, "Workbench not found", http.StatusNotFound)
 		return
@@ -49,16 +54,16 @@ func handleMemory(w http.ResponseWriter, r *http.Request) {
 		// The workbench is writable by the assistant: AGENTS.md may be a
 		// symlink, which must not expose a file outside the workbench. The
 		// limit is the one a save is held to.
-		content, err := readWorkbenchFile(workbenchPath, "AGENTS.md", maxRequestBody)
+		content, err := workfiles.ReadWorkbenchFile(workbenchPath, "AGENTS.md", maxRequestBody)
 		if err != nil {
 			switch {
 			case os.IsNotExist(err):
 				// File doesn't exist yet, return empty content
 				w.Header().Set("Content-Type", "application/json")
 				json.NewEncoder(w).Encode(map[string]string{"content": ""})
-			case errors.Is(err, errInvalidPath), errors.Is(err, errWorkbenchNotRegular):
+			case errors.Is(err, workfiles.ErrInvalidPath), errors.Is(err, workfiles.ErrWorkbenchNotRegular):
 				http.Error(w, "Invalid path", http.StatusBadRequest)
-			case errors.Is(err, errWorkbenchFileTooLarge):
+			case errors.Is(err, workfiles.ErrWorkbenchFileTooLarge):
 				http.Error(w, "AGENTS.md is too large to edit here", http.StatusRequestEntityTooLarge)
 			default:
 				http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -82,8 +87,8 @@ func handleMemory(w http.ResponseWriter, r *http.Request) {
 			isNew = true
 		}
 
-		if err := writeWorkbenchFile(workbenchPath, "AGENTS.md", []byte(req.Content), 0644); err != nil {
-			if errors.Is(err, errUnsafeWrite) {
+		if err := workfiles.WriteWorkbenchFile(workbenchPath, "AGENTS.md", []byte(req.Content), 0644); err != nil {
+			if errors.Is(err, workfiles.ErrUnsafeWrite) {
 				http.Error(w, "Invalid path", http.StatusBadRequest)
 				return
 			}
@@ -105,6 +110,6 @@ func handleMemory(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }

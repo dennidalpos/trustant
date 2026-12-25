@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // setDevelopmentSession records app as the logged-in development user, as
@@ -199,9 +201,9 @@ func TestDevelopmentLoginIsSkippedWhenAlreadyActive(t *testing.T) {
 }
 
 func TestPublishGivesTheSessionBackToTheAppInEdit(t *testing.T) {
-	originalLicense := EnableLicense
-	EnableLicense = false
-	t.Cleanup(func() { EnableLicense = originalLicense })
+	originalLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = originalLicense })
 	for _, failedLogin := range []string{"", "prod"} {
 		t.Run("failed login "+failedLogin, func(t *testing.T) {
 			installFakeOpsSession(t)
@@ -242,10 +244,10 @@ func TestShareGivesTheSessionBackToTheAppInEdit(t *testing.T) {
 // opens the app in Edit.
 func makeSavedApp(t *testing.T, app string) (bare, workbench string) {
 	t.Helper()
-	bare = filepath.Join(WorkspaceDir, "workspace", app)
-	workbench = filepath.Join(WorkbenchDir, app)
-	gitRun(t, WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
-	gitRun(t, WorkbenchDir, "clone", bare, workbench)
+	bare = filepath.Join(settings.WorkspaceDir, "workspace", app)
+	workbench = filepath.Join(settings.WorkbenchDir, app)
+	gitRun(t, settings.WorkspaceDir, "init", "--bare", "--initial-branch=main", bare)
+	gitRun(t, settings.WorkbenchDir, "clone", bare, workbench)
 	gitRun(t, workbench, "config", "user.name", "Trustant Test")
 	gitRun(t, workbench, "config", "user.email", "trustant@example.test")
 	writeTestFile(t, filepath.Join(workbench, "README.md"), "initial\n")
@@ -401,9 +403,9 @@ func TestLaunchDeployWarnsAboutRefusedFunctions(t *testing.T) {
 }
 
 func TestPublishReportsRefusedFunctions(t *testing.T) {
-	originalLicense := EnableLicense
-	EnableLicense = false
-	t.Cleanup(func() { EnableLicense = originalLicense })
+	originalLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = originalLicense })
 	installFakeOpsSession(t)
 	makeWorkbench(t, "demoapp")
 	t.Setenv("DEPLOY_HOOK", refusingDeploy)
@@ -422,7 +424,7 @@ func TestWorkbenchAheadWithADivergedRepository(t *testing.T) {
 	installFakeOpsSession(t)
 	bare, workbench := makeSavedApp(t, "demoapp")
 	other := filepath.Join(t.TempDir(), "other")
-	gitRun(t, WorkbenchDir, "clone", bare, other)
+	gitRun(t, settings.WorkbenchDir, "clone", bare, other)
 	gitRun(t, other, "-c", "user.name=T", "-c", "user.email=t@example.test", "commit", "--allow-empty", "-m", "remote")
 	gitRun(t, other, "push", "origin", "HEAD")
 	if _, ahead := gitStatusOf(t, "demoapp"); ahead != 0 {

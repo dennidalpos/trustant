@@ -24,15 +24,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func setSkillsTestEnv(t *testing.T, defaultRepo, allowed string) {
 	t.Helper()
-	originalDefault, originalWorkbench := OpsSkills, WorkbenchDir
-	OpsSkills = defaultRepo
-	WorkbenchDir = t.TempDir()
+	originalDefault, originalWorkbench := settings.OpsSkills, settings.WorkbenchDir
+	settings.OpsSkills = defaultRepo
+	settings.WorkbenchDir = t.TempDir()
 	t.Setenv("OPS_SKILLS_ALLOWED", allowed)
-	t.Cleanup(func() { OpsSkills, WorkbenchDir = originalDefault, originalWorkbench })
+	t.Cleanup(func() { settings.OpsSkills, settings.WorkbenchDir = originalDefault, originalWorkbench })
 }
 
 func TestCheckSkillsSource(t *testing.T) {
@@ -74,7 +76,7 @@ func TestCheckSkillsSource(t *testing.T) {
 func TestAgentEnvCannotExtendSkillsAllowList(t *testing.T) {
 	setSkillsTestEnv(t, "trustable-ai/skills", "")
 	app := "demoapp1"
-	dir := filepath.Join(WorkbenchDir, app)
+	dir := filepath.Join(settings.WorkbenchDir, app)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -99,11 +101,11 @@ func TestAgentEnvCannotExtendSkillsAllowList(t *testing.T) {
 func TestSkillsUpdateRequiresConfirmationForUnlistedSource(t *testing.T) {
 	setSkillsTestEnv(t, "trustable-ai/skills", "")
 	app := "demoapp1"
-	skills := filepath.Join(WorkbenchDir, app, ".agents", "skills", "keep")
+	skills := filepath.Join(settings.WorkbenchDir, app, ".agents", "skills", "keep")
 	if err := os.MkdirAll(skills, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(WorkbenchDir, app, ".env"), []byte("OPS_SKILLS=evil/skills\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(settings.WorkbenchDir, app, ".env"), []byte("OPS_SKILLS=evil/skills\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -136,7 +138,7 @@ func TestSkillsUpdateRequiresConfirmationForUnlistedSource(t *testing.T) {
 	}
 
 	// An invalid source is a client error, not a confirmable one.
-	if err := os.WriteFile(filepath.Join(WorkbenchDir, app, ".env"), []byte("OPS_SKILLS=--upload-pack=x/y\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(settings.WorkbenchDir, app, ".env"), []byte("OPS_SKILLS=--upload-pack=x/y\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	rec = httptest.NewRecorder()
@@ -165,9 +167,9 @@ func skillsRepoTestApp(t *testing.T) (workbench, origin, github string) {
 	}
 
 	origin = filepath.Join(t.TempDir(), "origin.git")
-	gitT(t, WorkbenchDir, "init", "-q", "--bare", origin)
-	workbench = filepath.Join(WorkbenchDir, "demoapp1")
-	gitT(t, WorkbenchDir, "init", "-q", "-b", "trunk", workbench)
+	gitT(t, settings.WorkbenchDir, "init", "-q", "--bare", origin)
+	workbench = filepath.Join(settings.WorkbenchDir, "demoapp1")
+	gitT(t, settings.WorkbenchDir, "init", "-q", "-b", "trunk", workbench)
 	gitT(t, workbench, "remote", "add", "origin", origin)
 	writeFixture(t, workbench, map[string]string{".agents/skills/old/SKILL.md": "old\n"})
 	gitT(t, workbench, "add", ".")
@@ -190,7 +192,7 @@ func TestSkillsUpdateKeepsInstalledSkillsWhenCloneFails(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(workbench, ".agents", "skills", "old", "SKILL.md")); err != nil {
 		t.Fatalf("a failed update removed the installed skills: %v", err)
 	}
-	if entries, _ := os.ReadDir(WorkbenchDir); len(entries) != 1 {
+	if entries, _ := os.ReadDir(settings.WorkbenchDir); len(entries) != 1 {
 		t.Fatalf("temporary clone left behind: %v", entries)
 	}
 }
@@ -225,7 +227,7 @@ func TestSkillsUpdateReplacesSkillsAndPushesCurrentBranch(t *testing.T) {
 
 func TestSkillsUpdateInstallsBundledSkillsForTheDefaultSource(t *testing.T) {
 	workbench, origin, _ := skillsRepoTestApp(t) // GitHub has no repository: a clone would fail
-	OpsSkills = defaultOpsSkills
+	settings.OpsSkills = defaultOpsSkills
 
 	if rec := updateSkills("demoapp1"); rec.Code != http.StatusOK {
 		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
@@ -273,7 +275,7 @@ func TestBundledSkillsMatchTheVendoredFolder(t *testing.T) {
 
 func TestSkillsResponseMarksTheBundledSource(t *testing.T) {
 	workbench, _, _ := skillsRepoTestApp(t)
-	OpsSkills = defaultOpsSkills
+	settings.OpsSkills = defaultOpsSkills
 	for _, tc := range []struct {
 		env     string
 		source  string

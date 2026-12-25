@@ -37,6 +37,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const (
@@ -431,7 +432,7 @@ func tailLines(text string, n int) string {
 // it: OPS_HOST, else OPSDEV_HOST, else what `ops ide login` computes for it,
 // <scheme>://<user>.<host of OPS_APIHOST>.
 func opsHost(app string) (string, error) {
-	env := parseEnvFile(filepath.Join(WorkbenchDir, app, ".env"))
+	env := parseEnvFile(filepath.Join(settings.WorkbenchDir, app, ".env"))
 	for _, name := range []string{"OPS_HOST", "OPSDEV_HOST"} {
 		if host := strings.TrimSpace(env[name]); host != "" {
 			return strings.TrimRight(host, "/"), nil

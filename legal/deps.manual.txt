@@ -25,7 +25,7 @@ go | Go standard library and runtime | * | BSD-3-Clause | https://go.dev | url:h
 # One LICENSE file with both texts: new code is Apache-2.0, older contributions
 # stay MIT, documentation is CC-BY-4.0 (not compiled in).
 go | github.com/modelcontextprotocol/go-sdk | * | Apache-2.0 AND MIT | https://github.com/modelcontextprotocol/go-sdk | gomod:github.com/modelcontextprotocol/go-sdk@v{v}
-# PostgreSQL browser (browse_postgres.go): pgx, only its pgconn package, and what it needs.
+# PostgreSQL browser (internal/databrowse/postgres.go): pgx, only its pgconn package, and what it needs.
 go | github.com/jackc/pgx/v5 | * | MIT | https://github.com/jackc/pgx | gomod:github.com/jackc/pgx/v5@v{v}
 go | github.com/jackc/pgpassfile | * | MIT | https://github.com/jackc/pgpassfile | gomod:github.com/jackc/pgpassfile@v{v}
 go | github.com/jackc/pgservicefile | * | MIT | https://github.com/jackc/pgservicefile | gomod:github.com/jackc/pgservicefile@v{v}

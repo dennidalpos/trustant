@@ -29,6 +29,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
+	"github.com/trustant/trustant/internal/github"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/progress"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 type gitPullResponse struct {
@@ -116,17 +123,17 @@ func gitSaveResetGeneratedArgs(workbenchPath string) []string {
 
 // handleGitStatus handles GET /api/git/status/<name>
 func handleGitStatus(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodGet) {
+	if !httpjson.RequireMethod(w, r, http.MethodGet) {
 		return
 	}
 
 	name := strings.TrimPrefix(r.URL.Path, "/api/git/status/")
-	if name == "" || !namePattern.MatchString(name) {
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"error": "workbench not found"})
@@ -164,7 +171,7 @@ func handleGitStatus(w http.ResponseWriter, r *http.Request) {
 	clean := changed == 0 && added == 0 && deleted == 0
 	// Commits made by the assistant, a terminal or launch leave the tree clean
 	// but exist only in the temporary workbench until Commit pushes them.
-	ahead, err := workbenchAhead(workbenchPath, filepath.Join(WorkspaceDir, "workspace", name))
+	ahead, err := workbenchAhead(workbenchPath, filepath.Join(settings.WorkspaceDir, "workspace", name))
 	if err != nil {
 		log.Printf("git status %s: could not compare with the app repository: %s", name, err)
 	}
@@ -204,7 +211,7 @@ func workbenchAhead(workbenchPath, barePath string) (int, error) {
 	}
 	cmd := gitCommand(workbenchPath, args...)
 	// The bare branch can hold commits the workbench has not fetched.
-	cmd.Env = setEnvValue(cmd.Env, "GIT_ALTERNATE_OBJECT_DIRECTORIES", objects)
+	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_ALTERNATE_OBJECT_DIRECTORIES", objects)
 	output, err := cmd.Output()
 	if err != nil {
 		return 0, fmt.Errorf("count unsaved commits: %w", err)
@@ -287,16 +294,16 @@ func gitCommand(dir string, args ...string) *exec.Cmd {
 func gitCommandContext(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir
-	if environment, err := managedGitHubEnvironment(); err == nil {
+	if environment, err := github.ManagedEnvironment(); err == nil {
 		cmd.Env = environment
 	} else {
 		cmd.Env = os.Environ()
 	}
 	if homeDir, err := os.UserHomeDir(); err == nil {
-		cmd.Env = setEnvValue(cmd.Env, "GIT_SSH_COMMAND", gitSSHCommand(homeDir))
+		cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_SSH_COMMAND", gitSSHCommand(homeDir))
 	}
-	cmd.Env = setEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_LIMIT", "1")
-	cmd.Env = setEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_TIME", gitStalledTransferSeconds)
+	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_LIMIT", "1")
+	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_TIME", gitStalledTransferSeconds)
 	return cmd
 }
 
@@ -324,9 +331,9 @@ func runGitCommandStreaming(stream http.ResponseWriter, dir string, output *byte
 	defer cancel()
 	banner := fmt.Sprintf("$ git %s", strings.Join(args, " "))
 	if stream != nil {
-		reportOutput(stream, banner)
+		progress.ReportOutput(stream, banner)
 		var collected bytes.Buffer
-		err := runStreamingCommand(stream, &collected, cmd)
+		err := progress.RunStreamingCommand(stream, &collected, cmd)
 		if output != nil && collected.Len() > 0 {
 			fmt.Fprintf(output, "%s\n%s", banner, collected.String())
 			if !bytes.HasSuffix(collected.Bytes(), []byte("\n")) {
@@ -488,7 +495,7 @@ func ensureProductionRemote(workspacePath, repo string, output *bytes.Buffer) er
 // ensureProductionRemoteStreaming is ensureProductionRemote with progress
 // streaming; stream may be nil for the plain buffered behaviour.
 func ensureProductionRemoteStreaming(stream http.ResponseWriter, workspacePath, repo string, output *bytes.Buffer) error {
-	repoURL, _, err := managedGitHubRemoteURL(repo)
+	repoURL, _, err := github.ManagedRemoteURL(repo)
 	if err != nil {
 		return err
 	}
@@ -531,7 +538,7 @@ func runOpsIdeRefresh(workbenchPath string, output *bytes.Buffer) error {
 
 // handleGitDeploy handles POST /api/git/deploy
 func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -542,19 +549,19 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if req.Name == "" || !namePattern.MatchString(req.Name) {
+	if req.Name == "" || !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
 	info, err := os.Stat(workbenchPath)
 	if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "workbench not found"})
+		httpjson.WriteStatus(w, http.StatusBadRequest, map[string]string{"error": "workbench not found"})
 		return
 	}
 	if err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
@@ -562,12 +569,12 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 	defer unlock()
 	watcher, err := pauseForDeploy("git deploy", req.Name)
 	if err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 	// Git Pull offers this for any card, whatever app was logged in last.
 	if err := ensureDevelopmentLogin(req.Name); err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 		return
 	}
 
@@ -575,13 +582,13 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 	deployErr := runOpsIdeRefresh(workbenchPath, &output)
 	warning := watcher.resume()
 	if deployErr != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  withWarning(deployErr.Error(), warning),
 			"output": strings.TrimSpace(output.String()),
 		})
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]string{
+	httpjson.WriteStatus(w, http.StatusOK, map[string]string{
 		"message": withWarning("deployment completed", warning),
 		"output":  strings.TrimSpace(output.String()),
 	})
@@ -589,7 +596,7 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 
 // handleGitPull handles POST /api/git/pull
 func handleGitPull(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -600,14 +607,14 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if req.Name == "" || !namePattern.MatchString(req.Name) {
+	if req.Name == "" || !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", req.Name)
 	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
-		writeJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "app not found in workspace"})
+		httpjson.WriteStatus(w, http.StatusBadRequest, map[string]string{"error": "app not found in workspace"})
 		return
 	}
 
@@ -617,26 +624,26 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	unlock := lockRuntimeLifecycle("pull " + req.Name)
 	defer unlock()
 
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
 	workbenchExists := false
 	if info, err := os.Stat(workbenchPath); err == nil && info.IsDir() {
 		workbenchExists = true
 	} else if err != nil && !os.IsNotExist(err) {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	var output bytes.Buffer
 	branch, err := gitDefaultBranch(workspacePath)
 	if err != nil {
-		writeJSONStatus(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		httpjson.WriteStatus(w, http.StatusConflict, map[string]string{"error": err.Error()})
 		return
 	}
 	remote := "origin"
 	if opsRepo := configuredProductionRepo(req.Name); opsRepo != "" {
 		remote = "production"
 		if err := ensureProductionRemote(workspacePath, opsRepo, &output); err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 				"error":  err.Error(),
 				"output": output.String(),
 			})
@@ -647,7 +654,7 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	if workbenchExists {
 		status, err := gitOutputRaw(workbenchPath, "status", "--porcelain")
 		if err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": "git status failed: " + err.Error()})
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": "git status failed: " + err.Error()})
 			return
 		}
 		if status != "" {
@@ -658,14 +665,14 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 					userStatus.WriteString(entry.line)
 					userStatus.WriteByte('\n')
 				}
-				writeJSONStatus(w, http.StatusConflict, map[string]string{
+				httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 					"error":  "workbench has unsaved changes; save or revert before pulling",
 					"output": strings.TrimSpace(userStatus.String()),
 				})
 				return
 			}
 			if err := cleanGeneratedGitPullStatus(workbenchPath, &output, generatedEntries); err != nil {
-				writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+				httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 					"error":  "failed to clean generated Trustant files before pull: " + err.Error(),
 					"output": output.String(),
 				})
@@ -674,21 +681,21 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 		}
 		workbenchBranch, branchErr := gitOutput(workbenchPath, "branch", "--show-current")
 		if branchErr != nil || workbenchBranch != branch {
-			writeJSONStatus(w, http.StatusConflict, map[string]string{
+			httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 				"error": fmt.Sprintf("workbench must be on default branch %s before pulling", branch),
 			})
 			return
 		}
 		remoteTrackingRef := "origin/" + branch
 		if err := runGitCommand(workbenchPath, &output, "fetch", "origin", branch+":refs/remotes/"+remoteTrackingRef); err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 				"error":  "git fetch local origin failed: " + err.Error(),
 				"output": output.String(),
 			})
 			return
 		}
 		if !gitIsAncestor(workbenchPath, "HEAD", remoteTrackingRef) {
-			writeJSONStatus(w, http.StatusConflict, map[string]string{
+			httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 				"error":  "workbench has local commits or divergent history; save/push or resolve before pulling",
 				"output": output.String(),
 			})
@@ -697,7 +704,7 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := runGitCommand(workspacePath, &output, "fetch", remote, branch); err != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  fmt.Sprintf("git fetch %s failed: %s", remote, err.Error()),
 			"output": output.String(),
 		})
@@ -713,7 +720,7 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	oldSha, oldErr := gitOutput(workspacePath, "rev-parse", "--verify", branchRef+"^{commit}")
 	newSha, newErr := gitOutput(workspacePath, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
 	if oldErr != nil || newErr != nil {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 			"error":  "cannot resolve the local or fetched branch",
 			"output": output.String(),
 		})
@@ -721,14 +728,14 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	}
 	if oldSha != newSha {
 		if !gitIsAncestor(workspacePath, oldSha, newSha) {
-			writeJSONStatus(w, http.StatusConflict, map[string]string{
+			httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 				"error":  "remote history diverged from the local workspace; pull requires fast-forward",
 				"output": output.String(),
 			})
 			return
 		}
 		if err := runGitCommand(workspacePath, &output, "update-ref", branchRef, newSha, oldSha); err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 				"error":  "git update-ref failed: " + err.Error(),
 				"output": output.String(),
 			})
@@ -742,14 +749,14 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 		before, _ := gitOutput(workbenchPath, "rev-parse", "HEAD")
 		remoteTrackingRef := "origin/" + branch
 		if err := runGitCommand(workbenchPath, &output, "fetch", "origin", branch+":refs/remotes/"+remoteTrackingRef); err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{
 				"error":  "git fetch updated workspace failed: " + err.Error(),
 				"output": output.String(),
 			})
 			return
 		}
 		if err := runGitCommand(workbenchPath, &output, "merge", "--ff-only", remoteTrackingRef); err != nil {
-			writeJSONStatus(w, http.StatusConflict, map[string]string{
+			httpjson.WriteStatus(w, http.StatusConflict, map[string]string{
 				"error":  "workbench fast-forward failed: " + err.Error(),
 				"output": output.String(),
 			})
@@ -763,7 +770,7 @@ func handleGitPull(w http.ResponseWriter, r *http.Request) {
 	if updated || workbenchUpdated {
 		message = "pulled updates successfully"
 	}
-	writeJSONStatus(w, http.StatusOK, gitPullResponse{
+	httpjson.WriteStatus(w, http.StatusOK, gitPullResponse{
 		Message:          message,
 		Output:           strings.TrimSpace(output.String()),
 		Updated:          updated,
@@ -858,7 +865,7 @@ func saveWorkbench(app, message string) error {
 	if _, err := os.Stat(filepath.Join(workbenchPath, ".git")); err != nil {
 		return fmt.Errorf("open workbench repository: %w", err)
 	}
-	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", app))
+	barePath, err := filepath.Abs(filepath.Join(settings.WorkspaceDir, "workspace", app))
 	if err != nil {
 		return err
 	}
@@ -899,7 +906,7 @@ func saveWorkbench(app, message string) error {
 
 // handleGitSave handles POST /api/git/save
 func handleGitSave(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -912,12 +919,12 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Name == "" || !namePattern.MatchString(req.Name) {
+	if req.Name == "" || !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name", http.StatusBadRequest)
 		return
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"error": "workbench not found"})
@@ -928,15 +935,15 @@ func handleGitSave(w http.ResponseWriter, r *http.Request) {
 	defer unlock()
 
 	if current, err := readCurrentApp(); err == nil && current != req.Name {
-		writeJSONStatus(w, http.StatusOK, map[string]string{"error": "app is no longer active. Reopen it in Edit to commit and deploy"})
+		httpjson.WriteStatus(w, http.StatusOK, map[string]string{"error": "app is no longer active. Reopen it in Edit to commit and deploy"})
 		return
 	} else if err != nil && !os.IsNotExist(err) {
-		writeJSONStatus(w, http.StatusOK, map[string]string{"error": "could not verify the active app: " + err.Error()})
+		httpjson.WriteStatus(w, http.StatusOK, map[string]string{"error": "could not verify the active app: " + err.Error()})
 		return
 	}
 
 	answer, _ := commitAndDeploy(workbenchPath, req.Name, req.Message)
-	writeJSONStatus(w, http.StatusOK, answer)
+	httpjson.WriteStatus(w, http.StatusOK, answer)
 }
 
 // commitAndDeploy commits the workbench of app, pushes it to the bare repository
@@ -949,7 +956,7 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 	if err != nil {
 		return map[string]string{"error": err.Error()}, false
 	}
-	barePath, err := filepath.Abs(filepath.Join(WorkspaceDir, "workspace", app))
+	barePath, err := filepath.Abs(filepath.Join(settings.WorkspaceDir, "workspace", app))
 	if err != nil {
 		return map[string]string{"error": err.Error()}, false
 	}
@@ -1007,7 +1014,7 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 }
 
 func handleGit(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -1025,7 +1032,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Name is required", http.StatusBadRequest)
 		return
 	}
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
@@ -1037,7 +1044,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Run git commands in the workbench directory (working tree)
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		http.Error(w, "Workbench not found", http.StatusNotFound)
 		return
@@ -1055,10 +1062,10 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 	unlock := lockRuntimeLifecycle("revert " + req.Name)
 	defer unlock()
 	if current, err := readCurrentApp(); err == nil && current != req.Name {
-		writeJSONStatus(w, http.StatusConflict, map[string]string{"error": "app is no longer active. Reopen it in Edit to revert and deploy"})
+		httpjson.WriteStatus(w, http.StatusConflict, map[string]string{"error": "app is no longer active. Reopen it in Edit to revert and deploy"})
 		return
 	} else if err != nil && !os.IsNotExist(err) {
-		writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": "could not verify the active app: " + err.Error()})
+		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": "could not verify the active app: " + err.Error()})
 		return
 	}
 
@@ -1144,7 +1151,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 			problem = "the changes are reverted, but " + refused
 		}
 		if problem != "" {
-			writeJSONStatus(w, http.StatusOK, map[string]string{
+			httpjson.WriteStatus(w, http.StatusOK, map[string]string{
 				"error":  withWarning(problem, warning),
 				"output": string(output),
 			})

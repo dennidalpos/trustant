@@ -32,15 +32,18 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/proc"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // newActivationPollServer serves the poll for "demoapp" with a fake ops command.
 func newActivationPollServer(t *testing.T, script string) *httptest.Server {
 	t.Helper()
-	previousBench, previousSpace := WorkbenchDir, WorkspaceDir
-	WorkbenchDir, WorkspaceDir = t.TempDir(), t.TempDir()
-	t.Cleanup(func() { WorkbenchDir, WorkspaceDir = previousBench, previousSpace })
-	if err := os.MkdirAll(filepath.Join(WorkbenchDir, "demoapp"), 0o755); err != nil {
+	previousBench, previousSpace := settings.WorkbenchDir, settings.WorkspaceDir
+	settings.WorkbenchDir, settings.WorkspaceDir = t.TempDir(), t.TempDir()
+	t.Cleanup(func() { settings.WorkbenchDir, settings.WorkspaceDir = previousBench, previousSpace })
+	if err := os.MkdirAll(filepath.Join(settings.WorkbenchDir, "demoapp"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	bin := t.TempDir()
@@ -138,7 +141,7 @@ func expectChildStopped(t *testing.T, stream string) {
 		t.Fatalf("no child PID in %q", stream)
 	}
 	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		if killProcess(pid, 0) != nil || !processRuns(pid) {
+		if proc.Kill(pid, 0) != nil || !processRuns(pid) {
 			return
 		}
 	}
@@ -146,18 +149,18 @@ func expectChildStopped(t *testing.T, stream string) {
 }
 
 // The activation poll kills its group only between the leader's exit and its
-// reap: waitExitedNoReap must return with the leader still a zombie, so its
+// reap: proc.WaitExitedNoReap must return with the leader still a zombie, so its
 // number still names our group.
 func TestWaitExitedNoReapLeavesZombie(t *testing.T) {
 	cmd := exec.Command("sh", "-c", "exit 3")
-	cmd.SysProcAttr = procGroupAttr()
+	cmd.SysProcAttr = proc.GroupAttr()
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	if !waitExitedNoReap(cmd.Process.Pid) {
+	if !proc.WaitExitedNoReap(cmd.Process.Pid) {
 		t.Fatal("waitExitedNoReap failed")
 	}
-	if state, _, ok := processSession(cmd.Process.Pid); !ok || state != "Z" {
+	if state, _, ok := proc.ProcessSession(cmd.Process.Pid); !ok || state != "Z" {
 		t.Fatalf("state = %q (ok=%v), want an unreaped zombie", state, ok)
 	}
 	if err := cmd.Wait(); err == nil || cmd.ProcessState.ExitCode() != 3 {

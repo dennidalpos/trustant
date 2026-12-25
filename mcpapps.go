@@ -30,6 +30,7 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/apprepo"
 )
 
 // mcpDefaultStarter is what app_create uses without a starter or a template.
@@ -166,7 +167,7 @@ func mcpCreateBody(in mcpCreateArgs) (map[string]any, error) {
 }
 
 func createMCPApp(ctx context.Context, in mcpCreateArgs) (any, error) {
-	if !namePattern.MatchString(in.Name) {
+	if !apprepo.NamePattern.MatchString(in.Name) {
 		return nil, errors.New("the name must be 6-20 letters or digits and start with a letter")
 	}
 	if mcpAppExists(in.Name) {

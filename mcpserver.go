@@ -39,6 +39,10 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/trustant/trustant/internal/buildinfo"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // ---------------------------------------------------------------------------
@@ -60,7 +64,7 @@ type mcpTokenStore struct {
 
 var mcpTokens = &mcpTokenStore{}
 
-func mcpTokenPath() string { return stateDir("mcp-token") }
+func mcpTokenPath() string { return settings.StateDir("mcp-token") }
 
 // current returns the active token. The file is read again when its time
 // changes, so a manual edit takes effect without a restart. Without a file a
@@ -151,7 +155,7 @@ func requireMCPBearer(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	w.Header().Set("WWW-Authenticate", `Bearer realm="trustant"`)
-	writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "missing or invalid bearer token (see trumcp)"})
+	httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "missing or invalid bearer token (see trumcp)"})
 	return false
 }
 
@@ -169,34 +173,34 @@ func handleMCPToken(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		token, err := mcpTokens.current()
 		if err != nil {
-			writeAuthJSON(w, http.StatusInternalServerError, map[string]any{"error": "could not read the MCP token"})
+			httpjson.WriteNoStore(w, http.StatusInternalServerError, map[string]any{"error": "could not read the MCP token"})
 			return
 		}
-		writeAuthJSON(w, http.StatusOK, map[string]any{"set": true, "fingerprint": mcpTokenFingerprint(token)})
+		httpjson.WriteNoStore(w, http.StatusOK, map[string]any{"set": true, "fingerprint": mcpTokenFingerprint(token)})
 	case http.MethodPut:
 		if !mcpTokenPutAllowed(r) {
-			writeAuthJSON(w, http.StatusUnauthorized, map[string]any{"error": "authentication required: send the current token as bearer"})
+			httpjson.WriteNoStore(w, http.StatusUnauthorized, map[string]any{"error": "authentication required: send the current token as bearer"})
 			return
 		}
 		var req struct {
 			Token string `json:"token"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-			writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON"})
+			httpjson.WriteNoStore(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON"})
 			return
 		}
 		if !mcpTokenPattern.MatchString(req.Token) {
-			writeAuthJSON(w, http.StatusBadRequest, map[string]any{"error": "token must be 32-256 characters of [A-Za-z0-9_-]"})
+			httpjson.WriteNoStore(w, http.StatusBadRequest, map[string]any{"error": "token must be 32-256 characters of [A-Za-z0-9_-]"})
 			return
 		}
 		if err := mcpTokens.set(req.Token); err != nil {
-			writeAuthJSON(w, http.StatusInternalServerError, map[string]any{"error": "could not save the MCP token"})
+			httpjson.WriteNoStore(w, http.StatusInternalServerError, map[string]any{"error": "could not save the MCP token"})
 			return
 		}
 		closeMCPSessions()
-		writeAuthJSON(w, http.StatusOK, map[string]any{"ok": true})
+		httpjson.WriteNoStore(w, http.StatusOK, map[string]any{"ok": true})
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPut)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPut)
 	}
 }
 
@@ -292,7 +296,7 @@ func mcpServerIcons() []mcp.Icon {
 }
 
 func newTrustantMCPServer() *mcp.Server {
-	version := appVersion
+	version := buildinfo.Version
 	if version == "" {
 		version = "dev"
 	}
@@ -441,7 +445,7 @@ func readMCPAppResource(uri, rel string) (*mcp.ReadResourceResult, error) {
 	if err != nil || mcpPrivate(inside) {
 		return nil, mcp.ResourceNotFoundError(uri)
 	}
-	data, err := readWorkbenchFile(root, inside, maxViewableFileSize)
+	data, err := workfiles.ReadWorkbenchFile(root, inside, workfiles.MaxViewableFileSize)
 	if err != nil {
 		return nil, mcp.ResourceNotFoundError(uri)
 	}

@@ -30,10 +30,18 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/buildinfo"
+	"github.com/trustant/trustant/internal/github"
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/runtimelog"
+	"github.com/trustant/trustant/internal/settings"
+	"github.com/trustant/trustant/internal/timeouts"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // appPasswordAlphabet is deliberately alphanumeric: the value passes through
@@ -79,15 +87,6 @@ func cloneBare(url, path string) ([]byte, error) {
 	defer cancel()
 	return cmd.CombinedOutput()
 }
-
-// Version info parsed from _build.txt
-var (
-	appVersion string
-	appBuild   string
-	appBranch  string
-	appStream  string
-	gitBranch  = currentGitBranch
-)
 
 // opsInfoEntry is one `<key>: <value>` row of `ops -info`. The Configure page
 // renders these as a table, so the key is display text, not an identifier —
@@ -167,54 +166,6 @@ func probeOpsInfo() {
 	log.Printf("Ops: %s, Tasks: %s", opsInfoValue(opsInfo, "OPS_VERSION"), opsTasks)
 }
 
-func currentGitBranch() string {
-	output, err := exec.Command("git", "branch", "--show-current").Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(output))
-}
-
-// parseVersion parses the embedded _build.txt content
-func parseVersion(content string) {
-	appVersion = ""
-	appBuild = ""
-	appBranch = ""
-	appStream = ""
-	lines := strings.Split(content, "\n")
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "Version:") {
-			appVersion = strings.TrimSpace(strings.TrimPrefix(line, "Version:"))
-		} else if strings.HasPrefix(line, "Build:") {
-			appBuild = strings.TrimSpace(strings.TrimPrefix(line, "Build:"))
-		} else if strings.HasPrefix(line, "Branch:") {
-			appBranch = strings.TrimSpace(strings.TrimPrefix(line, "Branch:"))
-		} else if strings.HasPrefix(line, "Stream:") {
-			appStream = strings.TrimSpace(strings.TrimPrefix(line, "Stream:"))
-		}
-	}
-	// "detached" is what the build scripts record for a checkout with no branch
-	// (CI builds a tag); it names nothing, so it is not shown.
-	if appBranch == "detached" {
-		appBranch = ""
-	}
-	if appStream == "detached" {
-		appStream = ""
-	}
-	// Development builds produced by air embed the last release metadata. When
-	// Branch/Stream are absent, show the mounted repository's active branch so
-	// the UI identifies the source tree actually being served. Release builds
-	// always carry explicit values and never need this fallback.
-	if appBranch == "" {
-		appBranch = gitBranch()
-	}
-	if appStream == "" {
-		appStream = appBranch
-	}
-	log.Printf("Version: %s, Build: %s, Branch: %s, Stream: %s", appVersion, appBuild, appBranch, appStream)
-}
-
 // handleVersion handles GET /api/version
 func handleVersion(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -224,12 +175,12 @@ func handleVersion(w http.ResponseWriter, r *http.Request) {
 	// full parsed `ops -info` table for the Configure page. The ops version is
 	// not a separate field — it is one of the opsinfo rows.
 	payload := map[string]interface{}{
-		"version": fmt.Sprintf("Trustant %s", appVersion),
-		"build":   appBuild,
-		"branch":  appBranch,
-		"stream":  appStream,
-		"license": EnableLicense,
-		"regolo":  EnableRegolo,
+		"version": fmt.Sprintf("Trustant %s", buildinfo.Version),
+		"build":   buildinfo.Build,
+		"branch":  buildinfo.Branch,
+		"stream":  buildinfo.Stream,
+		"license": settings.EnableLicense,
+		"regolo":  settings.EnableRegolo,
 		"tasks":   opsTasks,
 		"opsinfo": opsInfo,
 	}
@@ -272,17 +223,11 @@ func developmentApplicationURL(appName string) string {
 	return base.String()
 }
 
-// Validation patterns
-var (
-	namePattern = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9]{5,19}$`)
-	repoPattern = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_.-]+$`)
-)
-
 func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 	apps := []Application{}
 
 	// List folders in workspace
-	entries, err := os.ReadDir(filepath.Join(WorkspaceDir, "workspace"))
+	entries, err := os.ReadDir(filepath.Join(settings.WorkspaceDir, "workspace"))
 	if err != nil {
 		if os.IsNotExist(err) {
 			w.Header().Set("Content-Type", "application/json")
@@ -303,11 +248,11 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		// Only names an app could have been created with: every other handler
 		// refuses anything else, and the UI builds markup and hostnames from
 		// this list, so a directory placed there by other means is not an app.
-		if !namePattern.MatchString(name) {
+		if !apprepo.NamePattern.MatchString(name) {
 			continue
 		}
 		// Bare repos have config directly in the repo dir
-		gitConfigPath := filepath.Join(WorkspaceDir, "workspace", name, "config")
+		gitConfigPath := filepath.Join(settings.WorkspaceDir, "workspace", name, "config")
 
 		// Skip anything that is not a bare git repo
 		if _, err := os.Stat(gitConfigPath); os.IsNotExist(err) {
@@ -321,7 +266,7 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 		}
 
 		// Parse remote origin URL from git config
-		repo := parseGitRemoteOrigin(string(configData))
+		repo := apprepo.ParseGitRemoteOrigin(string(configData))
 		if repo == "" {
 			continue
 		}
@@ -347,80 +292,6 @@ func handleGetRepo(w http.ResponseWriter, _ *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(apps)
-}
-
-func parseGitRemoteOrigin(configContent string) string {
-	lines := strings.Split(configContent, "\n")
-	inRemoteOrigin := false
-
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-
-		if line == "[remote \"origin\"]" {
-			inRemoteOrigin = true
-			continue
-		}
-
-		if inRemoteOrigin {
-			if strings.HasPrefix(line, "[") {
-				break
-			}
-
-			if strings.HasPrefix(line, "url = ") {
-				url := strings.TrimPrefix(line, "url = ")
-				return extractRepoFromURL(url)
-			}
-		}
-	}
-	return ""
-}
-
-// isSafePathSegment reports whether name can be used as a single directory
-// name below the workspace or workbench: no separators, no dot segments.
-func isSafePathSegment(name string) bool {
-	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\\\x00") && filepath.Base(name) == name
-}
-
-// getAppRepo returns the repo (org/name) for a given app by reading its git remote origin
-func getAppRepo(name string) string {
-	if !isSafePathSegment(name) {
-		return ""
-	}
-	// Try bare repo config first
-	gitConfigPath := filepath.Join(WorkspaceDir, "workspace", name, "config")
-	if _, err := os.Stat(gitConfigPath); os.IsNotExist(err) {
-		// Try non-bare repo
-		gitConfigPath = filepath.Join(WorkspaceDir, "workspace", name, ".git", "config")
-	}
-	data, err := os.ReadFile(gitConfigPath)
-	if err != nil {
-		return ""
-	}
-	return parseGitRemoteOrigin(string(data))
-}
-
-func extractRepoFromURL(url string) string {
-	// Handle git@github.com:user/repo.git format
-	if strings.HasPrefix(url, "git@") {
-		parts := strings.SplitN(url, ":", 2)
-		if len(parts) == 2 {
-			url = parts[1]
-		}
-	}
-
-	// Handle https://github.com/user/repo.git format
-	url = strings.TrimPrefix(url, "https://github.com/")
-	url = strings.TrimPrefix(url, "http://github.com/")
-
-	// Remove .git suffix
-	url = strings.TrimSuffix(url, ".git")
-
-	// Extract last two parts (user/repo)
-	parts := strings.Split(url, "/")
-	if len(parts) >= 2 {
-		return parts[len(parts)-2] + "/" + parts[len(parts)-1]
-	}
-	return url
 }
 
 func handlePostRepo(w http.ResponseWriter, r *http.Request) {
@@ -496,11 +367,11 @@ type appCreation struct {
 	lovableBranch string
 	workspacePath string
 
-	githubLogin       string            // set by lookupGitHub
-	managedRepository *githubRepository // set by lookupGitHub, nil without a managed account
-	password          string            // set by createUser
-	defaultBranch     string            // set by cloneRepository and selectDefaultBranch
-	lovableSummary    *lovableReport    // set by convertLovable
+	githubLogin       string             // set by lookupGitHub
+	managedRepository *github.Repository // set by lookupGitHub, nil without a managed account
+	password          string             // set by createUser
+	defaultBranch     string             // set by cloneRepository and selectDefaultBranch
+	lovableSummary    *lovableReport     // set by convertLovable
 }
 
 // readAppCreation decodes and validates the request. It creates nothing.
@@ -537,7 +408,7 @@ func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 	}
 
 	// Validate name: alphanumeric, starts with letter, 6-20 characters
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		return nil, &createFailure{http.StatusBadRequest, "Name must be alphanumeric, start with a letter, and be 6-20 characters long"}
 	}
 	// The app is served on <name>.<domain>, where the fixed hosts come first.
@@ -548,7 +419,7 @@ func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 	}
 
 	// Validate repo format: user/path
-	if !repoPattern.MatchString(req.Repo) {
+	if !apprepo.RepoPattern.MatchString(req.Repo) {
 		return nil, &createFailure{http.StatusBadRequest, "Repo must be in format user/path"}
 	}
 
@@ -569,7 +440,7 @@ func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 		templates:     appTemplates,
 		lovable:       lovable,
 		lovableBranch: lovableBranch,
-		workspacePath: filepath.Join(WorkspaceDir, "workspace", req.Name),
+		workspacePath: filepath.Join(settings.WorkspaceDir, "workspace", req.Name),
 	}, nil
 }
 
@@ -579,17 +450,17 @@ func readAppCreation(r *http.Request) (*appCreation, *createFailure) {
 // local users, and the browser must never receive a token to perform this
 // validation itself.
 func (c *appCreation) lookupGitHub(ctx context.Context) *createFailure {
-	githubCtx, githubCancel := context.WithTimeout(ctx, managedGitHubCommandTimeout)
+	githubCtx, githubCancel := context.WithTimeout(ctx, github.CommandTimeout)
 	defer githubCancel()
-	githubStatus := getManagedGitHubStatus(githubCtx)
+	githubStatus := github.ManagedStatus(githubCtx)
 	c.githubLogin = githubStatus.Login
 	if !githubStatus.Authenticated {
 		return nil
 	}
-	if err := ensureManagedGitHubCredentials(); err != nil {
+	if err := github.EnsureCredentials(); err != nil {
 		return &createFailure{http.StatusBadGateway, err.Error()}
 	}
-	details, err := lookupManagedGitHubRepository(githubCtx, c.repo)
+	details, err := github.LookupRepository(githubCtx, c.repo)
 	if err != nil {
 		return &createFailure{http.StatusBadGateway, err.Error()}
 	}
@@ -615,7 +486,7 @@ func (c *appCreation) checkNameIsFree(ctx context.Context) *createFailure {
 	// cluster: reusing it would let both overwrite each other's actions and
 	// data, so the name is refused before anything is created (upstream #270).
 	// Without an answer the name may be taken, so that refuses it too.
-	checkCtx, cancel := context.WithTimeout(ctx, scaledTimeout(userCheckTimeout))
+	checkCtx, cancel := context.WithTimeout(ctx, timeouts.Scaled(userCheckTimeout))
 	defer cancel()
 	exists, err := openServerlessUserExists(checkCtx, c.name)
 	if err != nil {
@@ -891,7 +762,7 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validate name format to prevent path traversal
-	if !namePattern.MatchString(req.Name) {
+	if !apprepo.NamePattern.MatchString(req.Name) {
 		http.Error(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
@@ -899,7 +770,7 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 	unlock := lockRuntimeLifecycle("delete app " + req.Name)
 	defer unlock()
 
-	workspacePath := filepath.Join(WorkspaceDir, "workspace", req.Name)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", req.Name)
 	if _, err := os.Stat(workspacePath); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			http.Error(w, "Application not found", http.StatusNotFound)
@@ -944,12 +815,12 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Delete %s: keeping its OpenServerless user", req.Name)
 	}
 
-	workbenchPath := filepath.Join(WorkbenchDir, req.Name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, req.Name)
 	if err := os.RemoveAll(workbenchPath); err != nil {
 		fail(http.StatusInternalServerError, "OpenServerless cleanup completed. Workbench removal failed. Retry deletion.", err)
 		return
 	}
-	if err := removeRuntimeLogDir(req.Name); err != nil {
+	if err := runtimelog.RemoveDir(req.Name); err != nil {
 		fail(http.StatusInternalServerError, "OpenServerless and workbench cleanup completed. Runtime log removal failed. Retry deletion.", err)
 		return
 	}
@@ -977,7 +848,7 @@ func handleDeleteRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !deleteUser {
-		writeJSON(w, map[string]string{"message": fmt.Sprintf(
+		httpjson.Write(w, map[string]string{"message": fmt.Sprintf(
 			"Application deleted. The OpenServerless user %s was kept, with its actions and data.", req.Name)})
 		return
 	}
@@ -1084,12 +955,12 @@ func handleRepo(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		handleDeleteRepo(w, r)
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost, http.MethodDelete)
 	}
 }
 
 func handleUpload(w http.ResponseWriter, r *http.Request) {
-	if !requireMethod(w, r, http.MethodPost) {
+	if !httpjson.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
 
@@ -1118,13 +989,13 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validate name format to prevent path traversal
-	if !namePattern.MatchString(name) {
+	if !apprepo.NamePattern.MatchString(name) {
 		http.Error(w, "Invalid name format", http.StatusBadRequest)
 		return
 	}
 
 	// Check if workbench folder exists
-	workbenchPath := filepath.Join(WorkbenchDir, name)
+	workbenchPath := filepath.Join(settings.WorkbenchDir, name)
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		http.Error(w, "Application not found", http.StatusNotFound)
 		return
@@ -1154,9 +1025,9 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	// Create the destination file
 	destPath := filepath.Join(uploadDir, filename)
-	destFile, err := openWorkbenchFile(workbenchPath, "upload/"+filename, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+	destFile, err := workfiles.OpenWorkbenchFile(workbenchPath, "upload/"+filename, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 	if err != nil {
-		if errors.Is(err, errUnsafeWrite) {
+		if errors.Is(err, workfiles.ErrUnsafeWrite) {
 			http.Error(w, "Invalid destination", http.StatusBadRequest)
 			return
 		}

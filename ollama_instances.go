@@ -28,6 +28,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/trustant/trustant/internal/httpjson"
+	"github.com/trustant/trustant/internal/settings"
 )
 
 // Named Ollama servers the "ollama" provider can be pointed at, for example
@@ -41,7 +44,7 @@ const (
 )
 
 // ollamaInstance is a saved Ollama server. URL is the root without /v1. The
-// API key is not part of it: it is kept in stateDir/secrets, so it never
+// API key is not part of it: it is kept in settings.StateDir/secrets, so it never
 // reaches trustant.json or the browser.
 type ollamaInstance struct {
 	ID   string `json:"id"`
@@ -64,7 +67,7 @@ func findOllamaInstance(cfg *trustantConfig, id string) *ollamaInstance {
 }
 
 func ollamaInstanceKeyPath(id string) string {
-	return stateDir("secrets", "ollama-instances", id)
+	return settings.StateDir("secrets", "ollama-instances", id)
 }
 
 // readOllamaInstanceKey returns the stored key of an instance, or "".
@@ -230,16 +233,16 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		cfg, err := loadTrustantConfig()
 		if err != nil {
-			writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
 		state := ollamaInstancesView(cfg)
 		state.Detected = detectHostOllama(r.Context(), cfg)
-		writeJSONStatus(w, http.StatusOK, state)
+		httpjson.WriteStatus(w, http.StatusOK, state)
 	case http.MethodPost:
 		var req ollamaInstanceRequest
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&req); err != nil {
-			writeJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON: " + err.Error()})
+			httpjson.WriteStatus(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON: " + err.Error()})
 			return
 		}
 		var result *trustantConfig
@@ -257,14 +260,14 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 			if ie, ok := err.(*ollamaInstanceError); ok {
 				status = ie.status
 			}
-			writeJSONStatus(w, status, map[string]string{"error": err.Error()})
+			httpjson.WriteStatus(w, status, map[string]string{"error": err.Error()})
 			return
 		}
 		// Only now that the config is saved: a key written for a save that then
 		// failed would wait under that id for whatever instance gets it next.
 		for _, op := range keyOps {
 			if err := op(); err != nil {
-				writeJSONStatus(w, http.StatusInternalServerError, map[string]string{"error": "The instance is saved, but its API key could not be stored: " + err.Error()})
+				httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": "The instance is saved, but its API key could not be stored: " + err.Error()})
 				return
 			}
 		}
@@ -272,9 +275,9 @@ func handleOllamaInstances(w http.ResponseWriter, r *http.Request) {
 		if mergeErr != nil {
 			merged = result
 		}
-		writeJSONStatus(w, http.StatusOK, ollamaInstancesView(merged))
+		httpjson.WriteStatus(w, http.StatusOK, ollamaInstancesView(merged))
 	default:
-		methodNotAllowed(w, http.MethodGet, http.MethodPost)
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
 	}
 }
 

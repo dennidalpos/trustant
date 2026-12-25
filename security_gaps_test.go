@@ -23,6 +23,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 func TestParseSessionKey(t *testing.T) {
@@ -141,11 +143,11 @@ func TestParseHostnameProtocolAndPort(t *testing.T) {
 
 func TestHostnameMiddlewareRoutingAndRedirects(t *testing.T) {
 	originalTruacp, originalVite := truacpProxy, viteProxy
-	originalWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir() // unknown labels look up apps here, never in the real workspace
+	originalWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir() // unknown labels look up apps here, never in the real workspace
 	t.Cleanup(func() {
 		truacpProxy, viteProxy = originalTruacp, originalVite
-		WorkspaceDir = originalWorkspace
+		settings.WorkspaceDir = originalWorkspace
 	})
 	stub := func(label string) *httputil.ReverseProxy {
 		target, _ := url.Parse("http://" + label + ".invalid")
@@ -194,9 +196,9 @@ func TestHostnameMiddlewareRoutingAndRedirects(t *testing.T) {
 }
 
 func TestHostnameMiddlewareEscapesHostInErrorPage(t *testing.T) {
-	originalWorkspace := WorkspaceDir
-	WorkspaceDir = t.TempDir()
-	t.Cleanup(func() { WorkspaceDir = originalWorkspace })
+	originalWorkspace := settings.WorkspaceDir
+	settings.WorkspaceDir = t.TempDir()
+	t.Cleanup(func() { settings.WorkspaceDir = originalWorkspace })
 
 	handler := hostnameMiddleware(http.NotFoundHandler())
 	req := httptest.NewRequest(http.MethodGet, "http://trustant.example.test/", nil)

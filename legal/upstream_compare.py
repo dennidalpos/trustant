@@ -363,7 +363,7 @@ UPSTREAM_COMMITS = {
     "38736cf3": ("not applicable", "Configure's MCP Server card without Codex (#347); the fork's web/configure.html has no MCP Server card."),
     "8f95b72d": ("not applicable", "Splash MCP card and modal text (#347); the fork has neither (see e24e136a)."),
     "456d72ea": ("not ported", "Add App no longer closes on an outside click, lists TruReact first and links each starter with a GitHub icon (#349); the fork's web/js/applist-page.js still closes it on a backdrop click and starters.go sorts by name only."),
-    "b7d95592": ("not ported", "Absolute path for gh's isolated git config when WORKSPACE_DIR is relative; the fork's github.go uses it as given (the .env.dist default is absolute). Upstream replaced it with 543a1260."),
+    "b7d95592": ("not ported", "Absolute path for gh's isolated git config when WORKSPACE_DIR is relative; the fork's internal/github uses it as given (the .env.dist default is absolute). Upstream replaced it with 543a1260."),
     "349decf1": ("not applicable", "Air does not watch main/data, where upstream moved the workspace (acafe643); the fork keeps the workspace under $HOME."),
     "d3c400ed": ("not ported", "start.sh stops a leftover run.sh, air and kubefwd in the VM, and trumcp --up says to stop the VM (#352). The fork's run.sh frees its ports and reaps a stale kubefwd itself; it has no start.log pipe (4434cd7b), which upstream's script names as the reason Control-C does not reach the VM."),
     "543a1260": ("not ported", "WORKSPACE_DIR and WORKBENCH_DIR made absolute when .env is loaded; the fork's preflight.go keeps them as written (the .env.dist default is absolute)."),
