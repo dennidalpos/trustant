@@ -849,6 +849,32 @@ test("Clean asks for confirmation before it runs", async ({ page }) => {
   expect(cleans).toBe(1);
 });
 
+test("Escape asks for the credits only when it closes the top-up", async ({ page }) => {
+  let credits = 0;
+  await open(page, "/app.html", (url) => {
+    if (url.pathname === "/api/configuration") return { json: configured };
+    if (url.pathname === "/api/active-app") return { json: { current: "demo" } };
+    if (url.pathname === "/api/credits") {
+      credits++;
+      return { json: { credits: 5 } };
+    }
+    return null;
+  });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  expect(credits).toBe(0);
+
+  await page.evaluate(() => {
+    topupURL = "about:blank";
+    showTopupOverlay();
+  });
+  await expect(page.locator("#topupOverlay")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#topupOverlay")).toBeHidden();
+  await expect.poll(() => credits).toBe(1);
+});
+
 test("the editor loads xterm only when the terminal opens", async ({ page }) => {
   const requests = [];
   page.on("request", (request) => requests.push(new URL(request.url()).pathname));

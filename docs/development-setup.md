@@ -101,8 +101,6 @@ missing.
 The script runs the server tests in three parallel processes. When one fails, its
 whole output is printed, followed by the names of the failed tests, also when
 the script is redirected to a file: `./scripts/check.ps1 *> check.log`.
-Start it from PowerShell, not from Git Bash: there `tar.exe` is the one of Git,
-which cannot write to a `C:` path, and the Go step ends with `tar failed`.
 
 Ctrl-C also ends what the tests started in WSL and removes the temporary folder
 of the run. Do not end the PowerShell process from the Task Manager instead: the

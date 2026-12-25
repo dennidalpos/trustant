@@ -202,6 +202,7 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Escape in the editor no longer asks for the credits each time it is pressed.
 - A click outside the Add App window no longer closes it and loses what was
   typed: only Cancel and Escape close it.
 - TruACP templates: a step with a very long answer no longer makes every later

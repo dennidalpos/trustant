@@ -149,7 +149,9 @@ function Invoke-WslGoTest([string]$Distro) {
             Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
         if (Test-Path -LiteralPath '_build.txt') { $files += '_build.txt' }
         [System.IO.File]::WriteAllText($list.FullName, (($files | Select-Object -Unique) -join "`0"))
-        & tar.exe --null -T $list.FullName -cf $archive.FullName
+        # The tar of Windows by its path: from Git Bash the first on PATH is the one
+        # of Git, which takes C: for a remote host.
+        & (Join-Path $env:SystemRoot 'System32\tar.exe') --null -T $list.FullName -cf $archive.FullName
         if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
 
         $race = if ($Quick) { '' } else { '-race' }
@@ -314,7 +316,7 @@ try {
     $distro = Get-WslDistro
     if (-not $distro) {
         Skip-Step 'go test (WSL)' 'no WSL distribution (set TRUSTANT_WSL_DISTRO or install one)'
-    } elseif (-not ((Test-Command 'git') -and (Test-Command 'tar.exe'))) {
+    } elseif (-not ((Test-Command 'git') -and (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\tar.exe')))) {
         Skip-Step 'go test (WSL)' 'git or tar.exe not found'
     } else {
         Invoke-Step "go test (WSL $distro)" { Invoke-WslGoTest $distro }

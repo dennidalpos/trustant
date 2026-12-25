@@ -1957,6 +1957,8 @@ function showTopupOverlay() {
 
 function hideTopupOverlay() {
     const overlay = document.getElementById('topupOverlay');
+    // Escape comes here whatever is open: ask for the credits only after a top-up.
+    if (overlay.classList.contains('hidden')) return;
     overlay.classList.add('hidden');
     overlay.classList.remove('flex');
     document.getElementById('topupIframe').src = 'about:blank';
