@@ -310,9 +310,9 @@ shared-variable resolution, so a stale block is a wrong service binding.
 
 `removeOpsConfig()` therefore runs before **every** `ops ide login` call site:
 
-- `runOpsIDELogin` ([launch_ops.go](../launch_ops.go)) and `opsLoginForApp`
-  ([shared.go](../shared.go)), through `openOpsSession`
-- `deployProduction` ([publish.go](../publish.go))
+- `runOpsIDELogin` ([launch_ops.go](../launch_ops.go)), `opsLoginForApp`
+  ([shared.go](../shared.go)) and `deployProduction`
+  ([publish.go](../publish.go)), all through `openOpsSession`
 
 `opsLoginForApp` regenerates the workbench env files with the **full**
 `generateAppEnvFiles`, shared values included. It runs when the Share dialog

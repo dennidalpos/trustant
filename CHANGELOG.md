@@ -223,6 +223,9 @@ All notable changes to Trustant are listed here. The latest release tag is
   services. Opening an app that imports values from another one, whose login
   fails, shows a warning that those values may be old; the app still opens.
   Before, neither said anything: `ops ide login` exits with 0 in that case.
+- Publish stops at a production login that the host refuses and says to check
+  the user and the password. Before, it went on to the deploy and reported
+  "Deploy failed".
 - Enter in the Route field of the Route & Query dialog closes it: the route was
   applied, but the dialog opened again at once.
 - A Redeploy refused at once always shows the reason. The message was sometimes

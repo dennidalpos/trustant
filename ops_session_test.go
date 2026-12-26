@@ -18,6 +18,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -226,6 +227,54 @@ func TestPublishGivesTheSessionBackToTheAppInEdit(t *testing.T) {
 				t.Fatalf("unexpected publish result: %s", rec.Body)
 			}
 		})
+	}
+}
+
+// `ops ide login` exits 0 when the production host refuses the password: the
+// publish must stop there, and its answer must not repeat the password.
+func TestPublishStopsAtARefusedProductionLogin(t *testing.T) {
+	originalLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = originalLicense })
+	for _, accept := range []string{"", "text/event-stream"} {
+		for _, refused := range []bool{true, false} {
+			t.Run(fmt.Sprintf("accept=%s refused=%t", accept, refused), func(t *testing.T) {
+				opsLog := installFakeOpsSession(t)
+				if refused {
+					t.Setenv("NO_SESSION_USER", "prod")
+				}
+				makeWorkbench(t, "demoapp")
+				if err := writeCurrentApp("demoapp"); err != nil {
+					t.Fatal(err)
+				}
+				setDevelopmentSession(t, "demoapp")
+
+				req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(
+					`{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`))
+				req.Header.Set("Accept", accept)
+				rec := httptest.NewRecorder()
+				handlePublishRemote(rec, req)
+				body := rec.Body.String()
+
+				if strings.Contains(body, "fixture-password") {
+					t.Errorf("the answer carries the password: %s", body)
+				}
+				if !developmentSessionActive("demoapp") {
+					t.Errorf("the development session was not restored: %s", body)
+				}
+				deployed := strings.Contains(readOpsLog(t, opsLog), "ide deploy")
+				if deployed == refused {
+					t.Errorf("deploy run = %t: %s", deployed, body)
+				}
+				want := "Published successfully"
+				if refused {
+					want = `"error":"Login failed: the production host did not accept the login`
+				}
+				if !strings.Contains(body, want) {
+					t.Errorf("answer = %s, want %s", body, want)
+				}
+			})
+		}
 	}
 }
 

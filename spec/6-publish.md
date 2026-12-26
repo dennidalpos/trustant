@@ -151,8 +151,14 @@ in the Trustant process. Returning on an error releases the lock.
 4. Check if workbench exists at `<WorkbenchDir>/<name>`:
    - If missing, clone from `<WorkspaceDir>/workspace/<name>`, run `npm install` if `package.json` exists
 5. Generate env files via `generateAppEnvFiles(name)` (always, to ensure `.env.production` is current)
-6. Delete `~/.ops/config.json` (`removeOpsConfig`, see [18-shared.md](18-shared.md))
-   and run `ops ide login --mode=production` in the workbench directory
+6. Run `ops ide login --mode=production` in the workbench directory through
+   `openOpsSession` (see [18-shared.md](18-shared.md) and
+   [4-launch.md](4-launch.md)), which removes what an earlier login left and
+   requires a session afterwards: the command exits 0 even when the host refuses
+   the login. A failed login ends the publish with `Login failed: ...`, which
+   asks to check the user and the password; nothing is resolved or deployed.
+   The production password is masked in the streamed lines, in `output` and in
+   the server log
 6a. Resolve this app's own `.env.shared` against the production config the login
    just wrote, and store them as `shared_production[<apihost>][<name>]`,
    replacing that app's previous values for the host (`resolveProductionShared`). Only the app being

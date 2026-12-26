@@ -307,6 +307,7 @@ case "$2" in
     test ! -e "$config"
     mkdir -p "$HOME/.ops"
     printf '{"postgres":{"url":"%s"}}\n' "$host" > "$config"
+    printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
     ;;
   deploy)
     test "$(cat "$config")" = "$(printf '{"postgres":{"url":"%s"}}' "$host")"

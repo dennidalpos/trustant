@@ -453,17 +453,20 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	watcher.waitReady = true
 	warning := watcher.resume()
 
+	// The stream scrubs itself; the plain JSON answer and the log do not, and
+	// a refused login may repeat the password.
+	text := strings.TrimSpace(strings.ReplaceAll(output.String(), prod["OPS_PASSWORD"], "********"))
 	if publishErr != nil {
-		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, output.String())
+		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, text)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":  withWarning(publishErr.Error(), warning),
-			"output": strings.TrimSpace(output.String()),
+			"output": text,
 		})
 		return
 	}
 	writePublishJSON(w, http.StatusOK, map[string]string{
 		"message": withWarning("Published successfully", warning),
-		"output":  strings.TrimSpace(output.String()),
+		"output":  text,
 	})
 }
 
@@ -471,10 +474,11 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 // workbench there. It leaves the production session open.
 func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenchPath, apihost string) error {
 	log.Printf("Running ops ide login --mode=production for %s...", app)
-	removeOpsConfig()
-	loginCmd := opsIDECommand(workbenchPath, "login", "--mode=production")
-	if err := progress.RunStreamingCommand(w, output, loginCmd); err != nil {
-		return fmt.Errorf("Login failed: %w", err)
+	// `ops ide login` exits 0 when the host refuses it: openOpsSession checks.
+	if err := openOpsSession(func() error {
+		return progress.RunStreamingCommand(w, output, opsIDECommand(workbenchPath, "login", "--mode=production"))
+	}); err != nil {
+		return fmt.Errorf("Login failed: the production host did not accept the login, check the user and the password: %w", err)
 	}
 
 	// The production login just wrote this cluster's service bindings. Resolve
