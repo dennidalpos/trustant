@@ -91,6 +91,7 @@ flowchart LR
 - **Tutorial** in the top bar starts guided walkthroughs of the templates, menus and toolbar.
 - Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes. The preview restarts at the end of both.
 - OpenServerless can refuse a function, for example one that asks for a runtime it does not have. Commit, Revert, Redeploy and the deploy after Git Pull then show an error with the function and the reason; the other functions are deployed. Opening an app shows the same as a warning, so that you can correct the function in the editor.
+- If the development cluster was created again and no longer has the account of the app, Commit, Revert, Redeploy and the deploy after Git Pull create the account and say so; saved changes are safe. Leave the app with **Back** and open it with **Edit**: it waits for the account, which can take a few minutes, and gives the assistant the new service passwords. When the cluster does not answer, nothing is created: try again once it does.
 
 ### Leave the workbench or switch apps
 
@@ -140,7 +141,7 @@ An application can export selected secrets under stable names, and another can i
 
 1. In the producing app, declare the values in `.env.shared` (each name carries the app prefix) and export them from the Share dialog.
 2. In the consuming app, declare what it needs in `.env.dist` and import it from the Import tab of the Share dialog.
-3. Launch resolves every imported variable; credentials that rotate are refreshed from the pool.
+3. Launch resolves every imported variable; credentials that rotate are refreshed from the pool. When Trustant cannot log in as the producing app, the app that imports from it still opens, with a warning that those values may be old: open the producing app to see why.
 
 See [shared secrets](../spec/18-shared.md) and [importing variables](../spec/19-import.md).
 

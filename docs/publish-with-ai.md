@@ -72,6 +72,14 @@ configure that service for the app in production as well.
    test checks the Trustant workspace. The production URL check verifies the
    deployed app.
 
+If the message is **Login failed**, the host did not accept the user or the
+password and nothing was deployed. Correct them in the **Production** column of
+**Env** in the application list, then publish again: the form does not open again
+once the values are stored.
+
+If **Create App on** ends because the app is not ready yet, its credentials are
+already saved: try again after a few minutes.
+
 The procedure was checked against the Trustant UI, publishing code, and
 specifications. Live tests with provider accounts and an end-to-end production
 publish were outside this documentation check. See the [provider selection](../spec/1-index.md)
