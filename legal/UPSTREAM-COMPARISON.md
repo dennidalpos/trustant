@@ -3349,7 +3349,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 858 commits upstream lacks, upstream has 324 the fork lacks.
+- Merge base `b901510`; the fork has 860 commits upstream lacks, upstream has 324 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3387,7 +3387,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +817/-0 |  | 7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>... and 120 more |
+| `CHANGELOG.md` | A | +822/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>... and 121 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3475,7 +3475,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `docs/maintaining.md` | A | +116/-0 |  | 671c2b9a 2026-12-25 Docs: where the frame addresses come from, tests of the preview, check.ps1 and Git Bash<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 10 more |
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
-| `docs/publish-with-ai.md` | A | +86/-0 |  | c2f95fd6 2026-12-26 Docs: missing account, old shared values and refused publish in the user guides<br>843beb13 2026-12-04 Publish: stop the development watcher during the production session<br>... and 1 more |
+| `docs/publish-with-ai.md` | A | +88/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>c2f95fd6 2026-12-26 Docs: missing account, old shared values and refused publish in the user guides<br>... and 2 more |
 | `docs/reference.md` | A | +304/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>... and 5 more |
 | `docs/setup-macos.md` | A | +104/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 5 more |
 | `docs/setup-ubuntu.md` | A | +103/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
@@ -3681,7 +3681,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/11-files.md` | M | +10/-5 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>... and 3 more |
 | `spec/12-terminal.md` | M | +72/-56 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>... and 7 more |
 | `spec/13-gitignore.md` | M | +25/-4 |  | a1ee0c0a 2026-12-25 Share: commit .env.shared when the app ignores .env.*, report a failed commit<br>b2db9138 2026-12-09 Gitignore: keep packaging temporaries (packages/**/*.zip.tmp) out of app commits<br>... and 2 more |
-| `spec/14-license.md` | M | +10/-7 |  | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 4 more |
+| `spec/14-license.md` | M | +12/-8 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 5 more |
 | `spec/15-starters.md` | M | +2/-2 |  | 47353bbb 2026-11-21 Fix local links in Trustant specifications (#76) |
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +6/-5 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
@@ -3698,7 +3698,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +262/-157 |  | 04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>ac7a5b3d 2026-12-26 Shared variables: a login that leaves no session is a failed login<br>... and 39 more |
 | `spec/5-git.md` | M | +83/-17 |  | 04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>59fb53d4 2026-12-25 Git Pull: an app only ahead is not diverged, its Deploy restores the lock files<br>... and 9 more |
-| `spec/6-publish.md` | M | +56/-12 |  | 7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>f314de36 2026-12-26 Publish: stop at a refused production login<br>... and 10 more |
+| `spec/6-publish.md` | M | +69/-12 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>... and 11 more |
 | `spec/7-skills.md` | M | +41/-9 |  | ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>c9c26308 2026-12-19 Install the bundled skills for the default source; document RAG on Milvus<br>... and 4 more |
 | `spec/8-e2e.md` | M | +49/-445 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>f8416ed3 2026-12-23 check.ps1: Ctrl-C ends what the Go tests started in WSL<br>... and 13 more |
 | `spec/9-util.md` | D | +0/-15 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure |
@@ -3786,7 +3786,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `tests/tutorial-spotlight.test.mjs` | M | +5/-3 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies |
 | `tests/uix02.spec.mjs` | A | +318/-0 |  | 68d0a473 2026-11-26 Corregge configurazione modelli e cancellazione app<br>93ebe52d 2026-11-24 Completa il lotto Private AI e ripristina la scansione Go<br>... and 1 more |
 | `tests/web-modules.test.mjs` | A | +407/-0 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 9 more |
-| `tests/web-ui-robustness.spec.mjs` | A | +897/-0 |  | 98926e5e 2026-12-25 Editor: Escape no longer asks for the credits; check.ps1 works from Git Bash<br>7a4adf8b 2026-12-25 Add App: a click outside the window no longer closes it<br>... and 10 more |
+| `tests/web-ui-robustness.spec.mjs` | A | +1039/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>98926e5e 2026-12-25 Editor: Escape no longer asks for the credits; check.ps1 works from Git Bash<br>... and 11 more |
 | `tools/lint.mjs` | A | +104/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>52519071 2026-12-04 Close the minor findings of the audit<br>... and 1 more |
 | `truacp_runtime_test.go` | M | +19/-7 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 3 more |
 | `trustant_pi_runtime_test.go` | M | +3/-1 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/ |
@@ -3799,13 +3799,13 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `vscode.sh` | D | +0/-51 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/app.html` | M | +183/-1585 | **yes** | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>b2ff4885 2026-12-23 Workbench page: move the inline script to js/app-page.js<br>... and 34 more |
 | `web/appconfig.html` | M | +8/-4 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>937889ea 2026-12-18 Remove the Trustant-managed RAG: document RAG lives in the app<br>... and 5 more |
-| `web/applist.html` | M | +122/-2753 | **yes** | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 32 more |
+| `web/applist.html` | M | +132/-2757 | **yes** | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 33 more |
 | `web/configure.html` | M | +106/-1388 | **yes** | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 26 more |
 | `web/debug.html` | M | +10/-2 | **yes** | 320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `web/favicon.ico` | M | +-/-- | **yes** | 58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos |
 | `web/index.html` | M | +39/-726 | **yes** | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 14 more |
 | `web/js/app-page.js` | A | +2010/-0 |  | 98926e5e 2026-12-25 Editor: Escape no longer asks for the credits; check.ps1 works from Git Bash<br>2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>... and 2 more |
-| `web/js/applist-page.js` | A | +2861/-0 |  | 7a4adf8b 2026-12-25 Add App: a click outside the window no longer closes it<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 2 more |
+| `web/js/applist-page.js` | A | +2903/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>7a4adf8b 2026-12-25 Add App: a click outside the window no longer closes it<br>... and 3 more |
 | `web/js/bind.js` | M | +253/-39 | **yes** | c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>320cc0de 2026-12-09 UI: lazy xterm, Clean confirmation, token-based status pages and colours<br>... and 7 more |
 | `web/js/configure-page.js` | A | +1573/-0 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js |
 | `web/js/envtable.js` | M | +170/-59 | **yes** | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 9 more |
