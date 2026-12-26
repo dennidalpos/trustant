@@ -494,6 +494,148 @@ test("git and publish output is shown as text", async ({ page }) => {
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 });
 
+// ---- Publish: correct the stored host, user and password after a failure
+
+const prodHost = "https://prod.example.test";
+const loginRefused = "Login failed: the production host did not accept the login";
+const notLicensed = (host) => `Host not licensed: ${host} is not covered by your license`;
+
+// Answers like the server: /api/publish/remote stores what it gets before
+// `state.answer` decides the outcome, and /api/repo lists it without the password.
+async function openPublish(page, state) {
+  state.posts = [];
+  state.apps ??= [{ name: "demoapp", repo: "u/r" }];
+  await open(page, "/applist.html", (url, request) => {
+    if (url.pathname === "/api/repo") return { json: state.apps };
+    if (url.pathname === "/api/license") {
+      return { json: { license_host: state.licenseHost, provisioning_token_set: true, hosts: [prodHost] } };
+    }
+    if (url.pathname === "/api/publish/provision") return { json: state.provision };
+    if (url.pathname !== "/api/publish/remote") return null;
+    const body = request.postDataJSON();
+    state.posts.push(body);
+    const app = state.apps.find((item) => item.name === body.name);
+    if (body.apihost) Object.assign(app, { apihost: body.apihost, opsuser: body.user });
+    return { json: app.apihost ? state.answer(app) : { needs_config: true } };
+  });
+  await expect(page.locator("#appList")).toContainText("demoapp");
+}
+
+const publish = (page, name = "demoapp") => page.evaluate((app) => handlePublishRemote(app), name);
+
+async function fillPublish(page, host, user, password) {
+  await page.locator("#publishApiHost").fill(host);
+  await page.locator("#publishUser").fill(user);
+  await page.locator("#publishPassword").fill(password);
+  await page.locator("#publishConfirmBtn").click();
+}
+
+async function expectPublishForm(page, host, user) {
+  await expect(page.locator("#publishForm")).toBeVisible();
+  await expect(page.locator("#publishResult")).toBeHidden();
+  await expect(page.locator("#licenseModal")).toBeHidden();
+  await expect(page.locator("#publishApiHost")).toHaveValue(host);
+  await expect(page.locator("#publishUser")).toHaveValue(user);
+  await expect(page.locator("#publishPassword")).toHaveValue("");
+  await expect(page.locator("#publishPassword")).toBeFocused();
+  await expect(page.locator("#publishConfirmBtn")).toBeDisabled();
+}
+
+test("a refused publish from the form can be corrected and sent again", async ({ page }) => {
+  const state = { answer: () => ({ error: loginRefused }) };
+  await openPublish(page, state);
+  await publish(page);
+  await fillPublish(page, prodHost, "prod", "wrong");
+  await expect(page.locator("#publishResultText")).toContainText("Login failed");
+
+  await page.locator("#publishResult").getByRole("button", { name: "Change settings" }).click();
+  await expectPublishForm(page, prodHost, "prod");
+
+  state.answer = () => ({ message: "Published successfully" });
+  await page.locator("#publishUser").fill("prod2");
+  await page.locator("#publishPassword").fill("right");
+  await page.locator("#publishConfirmBtn").click();
+  await expect(page.locator("#publishResultText")).toHaveText("Published successfully");
+  await expect(page.getByRole("button", { name: "Change settings" })).toBeHidden();
+  expect(state.posts.at(-1)).toEqual({ name: "demoapp", apihost: prodHost, user: "prod2", password: "right" });
+});
+
+test("a refused publish with stored settings reopens the form with the current ones", async ({ page }) => {
+  const state = {
+    apps: [{ name: "demoapp", repo: "u/r", apihost: "https://old.example.test", opsuser: "old" }],
+    answer: () => ({ error: loginRefused }),
+  };
+  await openPublish(page, state);
+  // Changed elsewhere after the list was loaded.
+  Object.assign(state.apps[0], { apihost: prodHost, opsuser: "prod" });
+  await publish(page);
+  await page.locator("#publishResult").getByRole("button", { name: "Change settings" }).click();
+  await expectPublishForm(page, prodHost, "prod");
+});
+
+test("a host outside the license can be corrected from the license window", async ({ page }) => {
+  const badHost = "https://typo.example.test";
+  const state = {
+    apps: [{ name: "demoapp", repo: "u/r" }, { name: "otherapp", repo: "u/o" }],
+    answer: (app) => (app.apihost === badHost ? { error: notLicensed(badHost) } : { message: "Published successfully" }),
+  };
+  await openPublish(page, state);
+  const change = page.locator("#licenseModal").getByRole("button", { name: "Change settings" });
+  await publish(page);
+  await fillPublish(page, badHost, "prod", "secret-pw");
+  await expect(page.locator("#licenseModalTitle")).toHaveText("Host not licensed");
+  await change.click();
+  await expectPublishForm(page, badHost, "prod");
+
+  await fillPublish(page, badHost, "prod", "secret-pw");
+  await expect(change).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#licenseModal")).toBeHidden();
+
+  // Another app's form starts empty: nothing typed for the first one is left.
+  await publish(page, "otherapp");
+  await expect(page.locator("#publishForm")).toBeVisible();
+  for (const id of ["publishApiHost", "publishUser", "publishPassword"]) {
+    await expect(page.locator(`#${id}`)).toHaveValue("");
+  }
+  await page.keyboard.press("Escape");
+
+  // The stored host is refused again when the publish starts from the list.
+  await publish(page);
+  await change.click();
+  await expectPublishForm(page, badHost, "prod");
+  await fillPublish(page, prodHost, "prod", "secret-pw");
+  await expect(page.locator("#publishResultText")).toHaveText("Published successfully");
+});
+
+test("a missing license and a failed Create App do not offer the publish settings", async ({ page }) => {
+  const state = { licenseHost: prodHost, answer: () => ({ error: "License required: no license installed" }) };
+  await openPublish(page, state);
+  const change = page.getByRole("button", { name: "Change settings" });
+  await publish(page);
+  await fillPublish(page, prodHost, "prod", "pw");
+  await expect(page.locator("#licenseModalTitle")).toHaveText("License required");
+  await expect(change).toBeHidden();
+  await page.keyboard.press("Escape");
+
+  // A failed publish first: its button must not stay for the next result.
+  state.answer = () => ({ error: loginRefused });
+  await publish(page);
+  await change.click();
+  for (const [error, shown] of [
+    ["User creation failed", "#publishResultText"],
+    [notLicensed(prodHost), "#licenseModalBody"],
+  ]) {
+    state.provision = { error };
+    await page.locator("#publishCreateAppBtn").click();
+    await expect(page.locator(shown)).toContainText(error.split(":").at(-1).trim());
+    await expect(change).toBeHidden();
+    await page.keyboard.press("Escape");
+    await publish(page);
+    await change.click();
+  }
+});
+
 test("a second submit does not create the application twice", async ({ page }) => {
   let posts = 0;
   await open(page, "/applist.html", (url, request) => {

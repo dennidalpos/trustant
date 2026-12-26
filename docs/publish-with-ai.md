@@ -73,9 +73,11 @@ configure that service for the app in production as well.
    deployed app.
 
 If the message is **Login failed**, the host did not accept the user or the
-password and nothing was deployed. Correct them in the **Production** column of
-**Env** in the application list, then publish again: the form does not open again
-once the values are stored.
+password and nothing was deployed. Click **Change settings** under the message:
+the form opens again with the host and the user. Correct them, type the password
+again and click **Publish**. The same button is in the **Host not licensed**
+window. You can also change the values in the **Production** column of **Env** in
+the application list.
 
 If **Create App on** ends because the app is not ready yet, its credentials are
 already saved: try again after a few minutes.

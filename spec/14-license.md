@@ -214,7 +214,8 @@ server-side breaks the modal.
 
 The modal offers a textarea that POSTs to `/api/license` and shows the purchase
 path (https://trustant.ai). For the host case it names the rejected
-apihost and lists the licensed hosts.
+apihost, lists the licensed hosts and, after a publish, offers **Change settings**
+([6-publish.md](6-publish.md#publish-progress-modal-webapplisthtml)).
 [web/configure.html](../web/configure.html) carries a License card showing `sub`,
 covered hosts and expiry, with controls to replace or remove the license.
 

@@ -277,6 +277,19 @@ already requires the form or result view to be visible. When the run ends, the
 result view replaces the progress block and reports `message` (falling back to
 `output`) on success, or `error` plus `output` on failure.
 
+The settings are stored before the login, so the next **Publish** uses them
+without showing the form. After a failed publish the result view therefore has a
+**Change settings** button (`changePublishSettings`), and so has the license
+modal when the host is not licensed. It opens the form again with the host and
+user that were typed or, when the publish used the stored ones, with those that
+`GET /api/repo` lists. The stored password is never sent to the page: the field
+is empty and **Publish** stays disabled until the password is typed again. A
+failed **Create App** and a missing license do not offer it. **Cancel** changes
+nothing. Closing the license modal clears the publish form behind it.
+
+Known limit: when a wrong host has unresolved imports, each **Publish** opens the
+import popup, which does not offer the button. Correct the host in **Env**.
+
 `fetchPublishResponse(url, body, prefix)` mirrors `fetchLaunchResponse`: it
 POSTs with `Accept: text/event-stream`, reads the body with
 `response.body.getReader()`, parses blocks with the shared `parseStreamEvent`,

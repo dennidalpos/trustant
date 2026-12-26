@@ -50,7 +50,8 @@ function feedbackClass(type) {
 
 // showLicenseModal explains what is missing. `detail` is the raw server
 // error, used to name the rejected apihost in the host-gate case.
-function showLicenseModal(kind, detail) {
+// `canChange` offers the publish form again: the refused host is stored.
+function showLicenseModal(kind, detail, canChange = false) {
     const ids = ['gitPushModal', 'publishModal'];
     ids.forEach(id => {
         const el = document.getElementById(id);
@@ -91,6 +92,7 @@ function showLicenseModal(kind, detail) {
     const feedback = document.getElementById('licenseModalFeedback');
     feedback.classList.add('hidden');
     feedback.textContent = '';
+    document.getElementById('licenseChangeBtn').classList.toggle('hidden', !canChange);
 
     const m = document.getElementById('licenseModal');
     m.classList.remove('hidden');
@@ -101,6 +103,9 @@ function hideLicenseModal() {
     const m = document.getElementById('licenseModal');
     m.classList.add('hidden');
     m.classList.remove('flex');
+    // The publish modal is only hidden behind this one: clear what was typed
+    // there, or the form of the next app would show it.
+    hidePublishModal();
 }
 
 async function saveLicense() {
@@ -1421,13 +1426,13 @@ async function handlePublishRemote(name) {
             // Not configured yet: fall back to the form.
             showPublishModal();
         } else if (data.error) {
-            showPublishResult(data.error + (data.output ? '\n' + data.output : ''), 'error');
+            showPublishResult(data.error + (data.output ? '\n' + data.output : ''), 'error', true);
         } else {
             showPublishResult(data.message || data.output || 'Published successfully', 'success');
             loadApps(); // show the new production link on the card
         }
     } catch (error) {
-        showPublishResult('Failed: ' + error.message, 'error');
+        showPublishResult('Failed: ' + error.message, 'error', true);
     }
 }
 
@@ -1556,10 +1561,12 @@ async function runProvision(token) {
     }
 }
 
-function showPublishResult(message, type) {
+// `canChange` is for a failed publish, not for a failed Create App: it offers
+// the form again, which the stored settings would otherwise skip.
+function showPublishResult(message, type, canChange = false) {
     if (type === 'error' && isLicenseError(message)) {
         const kind = message.indexOf('Host not licensed') !== -1 ? 'host' : 'license';
-        showLicenseModal(kind, message);
+        showLicenseModal(kind, message, canChange && kind === 'host');
         return;
     }
     document.getElementById('publishSpinner').classList.add('hidden');
@@ -1567,7 +1574,42 @@ function showPublishResult(message, type) {
     const textEl = document.getElementById('publishResultText');
     textEl.textContent = message;
     textEl.className = feedbackClass(type);
+    document.getElementById('publishChangeBtn').classList.toggle('hidden', !canChange);
     document.getElementById('publishResult').classList.remove('hidden');
+}
+
+// The production host and user the server has stored for an app. The password
+// is never sent to the page.
+async function storedPublishTarget(name) {
+    try {
+        const response = await fetch('/api/repo');
+        const apps = response.ok ? await response.json() : [];
+        return (apps || []).find(app => app.name === name) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+// "Change settings" after a failed publish: opens the form again with what was
+// typed, or with the stored host and user when the publish used those.
+async function changePublishSettings() {
+    const name = publishApp;
+    if (!name) return;
+    let apihost = document.getElementById('publishApiHost').value;
+    let user = document.getElementById('publishUser').value;
+    if (!apihost && !user) {
+        const stored = await storedPublishTarget(name);
+        if (publishApp !== name) return; // closed meanwhile
+        apihost = stored.apihost || '';
+        user = stored.opsuser || '';
+    }
+    hideLicenseModal(); // clears the form too, with the refused password
+    publishApp = name;
+    document.getElementById('publishApiHost').value = apihost;
+    document.getElementById('publishUser').value = user;
+    showPublishModal();
+    // After modal-a11y.js has moved the focus for the modal change.
+    setTimeout(() => document.getElementById('publishPassword').focus(), 0);
 }
 
 async function confirmPublish() {
@@ -1591,15 +1633,15 @@ async function confirmPublish() {
         } else if (data.needs_config) {
             // The credentials are saved but something else is unresolved;
             // never report this as a success.
-            showPublishResult('Production configuration is incomplete.', 'error');
+            showPublishResult('Production configuration is incomplete.', 'error', true);
         } else if (data.error) {
-            showPublishResult(data.error + (data.output ? '\n' + data.output : ''), 'error');
+            showPublishResult(data.error + (data.output ? '\n' + data.output : ''), 'error', true);
         } else {
             showPublishResult(data.message || data.output || 'Published successfully', 'success');
             loadApps(); // show the new production link on the card
         }
     } catch (error) {
-        showPublishResult('Failed: ' + error.message, 'error');
+        showPublishResult('Failed: ' + error.message, 'error', true);
     }
 }
 

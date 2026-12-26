@@ -246,6 +246,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 - Publish stops at a production login that the host refuses and says to check
   the user and the password. Before, it went on to the deploy and reported
   "Deploy failed".
+- After a failed publish, and when the host is not licensed, **Change settings**
+  opens the publish form again with the host and the user; the password is typed
+  again. Before, the refused values were stored and only Env could change them.
+  Closing the "Host not licensed" window also clears the form: the publish form of
+  another app could show the host, user and password typed before.
 - Enter in the Route field of the Route & Query dialog closes it: the route was
   applied, but the dialog opened again at once.
 - A Redeploy refused at once always shows the reason. The message was sometimes

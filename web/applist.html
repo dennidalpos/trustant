@@ -661,10 +661,14 @@
             </div>
             <div id="publishResult" class="hidden">
                 <div id="publishResultText" class="mb-4 nu-feedback max-h-48 overflow-y-auto text-left text-sm nu-code p-3 whitespace-pre-wrap"></div>
-                <button onclick="hidePublishModal()"
-                    class="nu-btn nu-btn-secondary">
-                    Continue
-                </button>
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button type="button" id="publishChangeBtn" onclick="changePublishSettings()"
+                        class="hidden nu-btn nu-btn-primary">Change settings</button>
+                    <button onclick="hidePublishModal()"
+                        class="nu-btn nu-btn-secondary">
+                        Continue
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -734,6 +738,8 @@
             </p>
             <div class="flex flex-wrap gap-3 justify-end">
                 <button onclick="saveLicense()" class="nu-btn nu-btn-primary">Save license</button>
+                <button type="button" id="licenseChangeBtn" onclick="changePublishSettings()"
+                    class="hidden nu-btn nu-btn-secondary">Change settings</button>
                 <button onclick="hideLicenseModal()" class="nu-btn nu-btn-secondary">Close</button>
             </div>
         </div>
