@@ -175,6 +175,9 @@ var (
 	loginUserRetry = 10 * time.Second
 )
 
+// errOpsUserNotReady is a login of a user that opsUserNotReady reports.
+var errOpsUserNotReady = errors.New("not ready")
+
 // opsUserNotReady reports whether the login output says the user does not exist
 // yet: `ops admin adduser` only creates the whiskuser resource, and the
 // operator may still be provisioning it, notably right after a deploy.
@@ -197,28 +200,32 @@ func opsLoginPending(output []byte) bool {
 // pause; a nil onWait means the caller cannot show the wait, so it fails at
 // once. A login that otherwise succeeded only in appearance is retried once; if
 // it still left no session the error says so, instead of the deploy failing
-// later with "please run ops ide login first".
+// later with "please run ops ide login first". The returned output is for the user
+// and the log: the password of dir/.env is masked in it.
 func runOpsIDELogin(dir, user string, onWait func(pending bool)) ([]byte, error) {
 	deadline := time.Now().Add(loginUserWait)
+	password := parseEnvFile(filepath.Join(dir, ".env"))["OPS_PASSWORD"]
 	for attempt := 1; ; {
 		var output []byte
 		err := openOpsSession(func() (err error) {
 			output, err = opsIDECommand(dir, "login").CombinedOutput()
 			return err
 		})
+		notReady, pending := opsUserNotReady(output, user), opsLoginPending(output)
+		output = []byte(maskSecret(string(output), password))
 		if err == nil {
 			return output, nil
 		}
-		if notReady, pending := opsUserNotReady(output, user), opsLoginPending(output); notReady || pending {
-			what := "user " + user + " is not ready"
+		if notReady || pending {
+			what := fmt.Errorf("user %s is %w", user, errOpsUserNotReady)
 			if pending {
-				what = "the login action did not answer in time"
+				what = errors.New("the login action did not answer in time")
 			}
 			if onWait == nil {
-				return output, fmt.Errorf("%s", what)
+				return output, what
 			}
 			if !time.Now().Before(deadline) {
-				return output, fmt.Errorf("%s, still after %s", what, loginUserWait)
+				return output, fmt.Errorf("%w, still after %s", what, loginUserWait)
 			}
 			log.Printf("ops ide login for %s: %s, retrying in %s", user, what, loginUserRetry)
 			onWait(pending)

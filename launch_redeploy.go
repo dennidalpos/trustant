@@ -17,6 +17,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -138,6 +139,13 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 		return
 	}
 
+	// Before anything stops: a refusal leaves the preview as it is.
+	send("status", "Checking the application account...")
+	if err := openDeploySession(name, "run Redeploy again", reopenForAccount); err != nil {
+		send("error", err.Error())
+		return
+	}
+
 	// Step 1: Terminate ops ide devel
 	send("status", "Terminating ops ide devel...")
 	log.Printf("Redeploy: stopping ops ide devel in process group %d...", pgid)
@@ -155,10 +163,6 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Step 3: Deploy actions
 	send("status", "Deploying actions (ops ide deploy)...")
-	if err := ensureDevelopmentLogin(name); err != nil {
-		send("error", err.Error())
-		return
-	}
 	log.Printf("Redeploy: running ops ide deploy for %s...", req.Name)
 	deployOutput, err := deployWholeApp(workbenchPath)
 	if err != nil {
@@ -270,8 +274,13 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	// Every card offers Undeploy, whatever app or cluster was logged in last.
 	// `ops ide clean` only touches local files and needs no session.
 	if subcommand != "clean" {
-		if err := ensureDevelopmentLogin(req.Name); err != nil {
-			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
+		if err := openUndeploySession(req.Name); err != nil {
+			answer := withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))
+			if errors.Is(err, errNoAppAccount) {
+				httpjson.WriteStatus(w, http.StatusOK, map[string]string{"message": answer})
+				return
+			}
+			httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": answer})
 			return
 		}
 	}

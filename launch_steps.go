@@ -16,6 +16,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -147,48 +148,140 @@ func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded
 }
 
 // ensureAppAccount makes sure the OpenServerless user of app exists and that the
-// stored password is the one of that user.
+// stored password is the one of that user. Only an answer of the cluster that the
+// user is not there creates it.
 func ensureAppAccount(app, workbenchPath string, cfg *trustantConfig) error {
-	storedPassword := ""
-	if cfg.Apps != nil && cfg.Apps[app] != nil {
-		storedPassword = cfg.Apps[app].Password
+	exists, err := checkOpenServerlessUser(context.Background(), app)
+	if err != nil {
+		return launchFailure(accountUnchecked(app, "open the app again"))
 	}
-
-	kubegetCmd := opsCommand("util", "kubeget", "whiskuser/"+app, ".spec.password")
-	kubegetOutput, kubegetErr := kubegetCmd.Output()
-	if kubegetErr != nil {
-		// User doesn't exist: recreate it using the password from the workbench
-		// .env (OPS_PASSWORD), which was (re)generated above. Fall back to the
-		// stored config password only if .env has none.
-		recreatePassword := parseEnvFile(filepath.Join(workbenchPath, ".env"))["OPS_PASSWORD"]
-		if recreatePassword == "" {
-			recreatePassword = storedPassword
-		}
-		if recreatePassword == "" {
-			return launchFailure("No password in .env or config for user " + app + ", cannot recreate")
-		}
-		log.Printf("User %s not found, creating with password from .env...", app)
-		email := app + "@n7s.co"
-		if output, err := addOpsUser(app, email, recreatePassword); err != nil {
-			return launchFailuref("Failed to create user: %s", string(output))
-		}
-		log.Printf("User %s created successfully", app)
-	} else {
-		// User exists, check if password matches
-		remotePassword := strings.TrimSpace(string(kubegetOutput))
-		if remotePassword != storedPassword && remotePassword != "" {
-			log.Printf("Password mismatch for %s, updating stored password", app)
-			if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
-				wsCfg.ensureApp(app).Password = remotePassword
-				return nil
-			}); err != nil {
-				log.Printf("Warning: failed to update stored password: %s", err)
-			} else if err := generateAppEnvFiles(app); err != nil {
-				log.Printf("Warning: failed to regenerate .env after password update: %s", err)
-			}
-		}
+	if !exists {
+		return createAppAccount(app, workbenchPath, cfg)
+	}
+	output, err := opsCommand("util", "kubeget", "whiskuser/"+app, ".spec.password").Output()
+	if err != nil {
+		log.Printf("Could not read the password of the account of %s: %s", app, err)
+		return launchFailure(accountUnchecked(app, "open the app again"))
+	}
+	if password := strings.TrimSpace(string(output)); password != "" {
+		storeAccountPassword(app, password, cfg)
 	}
 	return nil
+}
+
+// createAppAccount creates the OpenServerless user of app with the password from
+// the workbench .env (OPS_PASSWORD), or with the stored one if .env has none. The
+// operator finishes the user later. The new user has new credentials, so a session
+// of the previous one, which would still look valid, is dropped.
+func createAppAccount(app, workbenchPath string, cfg *trustantConfig) error {
+	password := parseEnvFile(filepath.Join(workbenchPath, ".env"))["OPS_PASSWORD"]
+	if password == "" && cfg.Apps[app] != nil {
+		password = cfg.Apps[app].Password
+	}
+	if password == "" {
+		return launchFailure("No password in .env or config for user " + app + ", cannot recreate")
+	}
+	if developmentSessionActive(app) {
+		removeOpsConfig()
+	}
+	// Before the creation, which can fail after it made the user: the configuration
+	// must have the password of the user in any case.
+	storeAccountPassword(app, password, cfg)
+	log.Printf("User %s not found, creating with password from .env...", app)
+	if output, err := addOpsUser(app, app+"@n7s.co", password); err != nil {
+		log.Printf("Failed to create user %s: %s, output: %s", app, err, string(output))
+		return launchFailuref("Failed to create user: %s", string(output))
+	}
+	log.Printf("User %s created successfully", app)
+	return nil
+}
+
+// storeAccountPassword stores the password of the user of app on the cluster, when
+// the configuration has another one, and writes it in the environment files.
+func storeAccountPassword(app, password string, cfg *trustantConfig) {
+	if cfg.Apps[app] != nil && cfg.Apps[app].Password == password {
+		return
+	}
+	log.Printf("Password mismatch for %s, updating stored password", app)
+	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
+		wsCfg.ensureApp(app).Password = password
+		return nil
+	}); err != nil {
+		log.Printf("Warning: failed to update stored password: %s", err)
+	} else if err := generateAppEnvFiles(app); err != nil {
+		log.Printf("Warning: failed to regenerate .env after password update: %s", err)
+	}
+}
+
+// accountUnchecked tells the user that the cluster could not be asked for the
+// account of app, and what to do once it answers.
+func accountUnchecked(app, retry string) string {
+	return fmt.Sprintf("the cluster did not answer, so the account of %s could not be checked. When it answers, %s", app, retry)
+}
+
+// retryWithRedeploy deploys the whole app again after a refusal. Commit does not: it
+// finds nothing left to save.
+const retryWithRedeploy = "open the app and run Utils > Redeploy"
+
+// What to do after the account was created again. It has new service credentials,
+// which only a full launch, or the MCP preparation of an app that is not open in
+// Edit, writes in .mcp.json, the command line tools and the saved services. Both
+// wait for the account.
+const (
+	reopenForAccount = "If the app is open, leave it with Back. Then click Edit in the application list: it waits for the account and deploys the app"
+	selectForAccount = "Call app_select with this app: it waits for the account and deploys the functions. If the app is open in the web UI, the user must leave it with Back first"
+)
+
+// openAccountSession is ensureDevelopmentLogin for a command of the user, after
+// checking that the account of app is there: a cluster made again under a kept
+// workspace has no accounts, while the session of the app still looks valid. retry
+// is the advice when the cluster does not answer, pending the one while the operator
+// is still creating the account, and missing answers when there is none.
+// Callers must hold the runtime lifecycle lock.
+func openAccountSession(app, retry, pending string, missing func() error) error {
+	exists, err := checkOpenServerlessUser(context.Background(), app)
+	if err != nil {
+		return errors.New(accountUnchecked(app, retry))
+	}
+	if !exists {
+		return missing()
+	}
+	err = ensureDevelopmentLogin(app)
+	if errors.Is(err, errOpsUserNotReady) {
+		return fmt.Errorf("the account of %s is still being created. %s", app, pending)
+	}
+	return err
+}
+
+// openDeploySession is openAccountSession for a deploy. A missing account is created
+// and the answer is an error at once: the operator needs minutes to finish it, and
+// the callers hold the lock. reopen tells the user how to go on with a new account.
+func openDeploySession(app, retry, reopen string) error {
+	return openAccountSession(app, retry, reopen, func() error {
+		workbenchPath, err := canonicalWorkbenchPath(app)
+		if err != nil {
+			return err
+		}
+		cfg, err := loadTrustantConfig()
+		if err != nil {
+			return fmt.Errorf("load configuration: %w", err)
+		}
+		if err := createAppAccount(app, workbenchPath, cfg); err != nil {
+			return fmt.Errorf("the account of %s is missing on the cluster: %w", app, err)
+		}
+		return fmt.Errorf("the account of %s was missing on the cluster and has been created again. %s", app, reopen)
+	})
+}
+
+// errNoAppAccount is an account that is not there, for what only removes.
+var errNoAppAccount = errors.New("there is nothing to remove")
+
+// openUndeploySession is openAccountSession for an operation that removes what is
+// deployed: a missing account is errNoAppAccount, and nothing is created.
+func openUndeploySession(app string) error {
+	return openAccountSession(app, "try again", "Wait a few minutes, then try again", func() error {
+		return fmt.Errorf("the account of %s does not exist on the cluster: %w", app, errNoAppAccount)
+	})
 }
 
 // loginLaunchedApp logs ops in as app and refreshes its environment files.
@@ -203,7 +296,7 @@ func loginLaunchedApp(app, workbenchPath string, waiting func(pending bool)) err
 	if output, err := runOpsIDELogin(workbenchPath, app, waiting); err != nil {
 		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
 		message := fmt.Sprintf("ops ide login failed: %s", string(output))
-		if opsUserNotReady(output, app) {
+		if errors.Is(err, errOpsUserNotReady) {
 			message = fmt.Sprintf("The account for %s is still being created. Wait a few minutes, then open the app again.", app)
 		} else if opsLoginPending(output) {
 			message = "Trustant Serverless did not answer the login in time. Wait a few minutes, then open the app again."

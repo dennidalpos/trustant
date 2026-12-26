@@ -263,9 +263,9 @@ func deployFailure(output string, err error) string {
 }
 
 // inMCPSession runs operation, which deploys or removes actions, with ops logged
-// in to development as app. Then it gives the app open in Edit its session and
-// watcher back.
-func inMCPSession(ctx context.Context, app, root string, actions []string, operation func() (string, error)) (string, error) {
+// in to development as app by openSession. Then it gives the app open in Edit its
+// session and watcher back.
+func inMCPSession(ctx context.Context, app, root string, actions []string, openSession func(app string) error, operation func() (string, error)) (string, error) {
 	if mcpPublish.publishing() {
 		return "", errMCPPublishing
 	}
@@ -278,8 +278,11 @@ func inMCPSession(ctx context.Context, app, root string, actions []string, opera
 	if err != nil {
 		return "", err
 	}
-	if err := ensureDevelopmentLogin(app); err != nil {
-		return "", errors.New(withWarning(err.Error(), watcher.resumeAfterFailedLogin(app)))
+	if err := openSession(app); err != nil {
+		if warning := watcher.resumeAfterFailedLogin(app); warning != "" {
+			err = fmt.Errorf("%w\n\n%s", err, warning)
+		}
+		return "", err
 	}
 	if watcher.running && watcher.app == app && mcpPendingChanges(app, root, watcher.sources, actions) {
 		// ops ide deploy ends this watcher, maybe before it deployed them.
@@ -323,7 +326,10 @@ func deployActions(ctx context.Context, app, root string, actions []string) (str
 	if err := checkActionNames(actions); err != nil {
 		return "", err
 	}
-	return inMCPSession(ctx, app, root, actions, func() (string, error) {
+	openSession := func(app string) error {
+		return openDeploySession(app, "deploy again with action_deploy", selectForAccount)
+	}
+	return inMCPSession(ctx, app, root, actions, openSession, func() (string, error) {
 		report := []string{}
 		for _, action := range actions {
 			if !isAction(root, action) {
@@ -346,7 +352,11 @@ func undeployActions(ctx context.Context, app, root string, actions []string) (s
 	if err := checkActionNames(actions); err != nil {
 		return "", err
 	}
-	return inMCPSession(ctx, app, root, actions, func() (string, error) {
+	removed := func(action string) {
+		mcpDeploys.forget(app, action)
+		removeBuildZip(root, actionName(action))
+	}
+	report, err := inMCPSession(ctx, app, root, actions, openUndeploySession, func() (string, error) {
 		report := []string{}
 		for _, action := range actions {
 			name := actionName(action)
@@ -354,12 +364,18 @@ func undeployActions(ctx context.Context, app, root string, actions []string) (s
 			if err != nil && !strings.Contains(string(output), "does not exist") {
 				return strings.Join(report, "\n"), fmt.Errorf("undeploying %s failed: %s", name, deployFailure(string(output), err))
 			}
-			mcpDeploys.forget(app, action)
-			removeBuildZip(root, name)
+			removed(action)
 			report = append(report, "undeployed "+name)
 		}
 		return strings.Join(report, "\n"), nil
 	})
+	if errors.Is(err, errNoAppAccount) {
+		for _, action := range actions {
+			removed(action)
+		}
+		return err.Error(), nil
+	}
+	return report, err
 }
 
 // removeBuildZip deletes the archive ops built from the folder of an action.

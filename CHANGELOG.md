@@ -202,6 +202,22 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Commit, Revert, Redeploy, the Deploy after a Git Pull and the deploys of the MCP
+  server create the OpenServerless account of the app again when the cluster no
+  longer has it, for example after the cluster was made again under a kept
+  workspace, and say to open the app again, which waits for the account and gives
+  the assistant the new service passwords. Before, they failed with "user is not
+  ready" or with a deploy error. Undeploy says that there is nothing to remove.
+- A cluster that does not answer is no longer taken for one without the account of
+  the app: opening an app and those commands say that it did not answer, and
+  create nothing.
+- Redeploy and Revert check the account and the login before they stop anything: when
+  either fails the preview keeps running.
+- `app_save` of the MCP server pauses the app open in Edit when it saves another one,
+  and gives it its login back when that one's login fails. Before, a file saved
+  meanwhile could be deployed to the other app.
+- A development login that fails no longer shows the password of the app, in the error
+  or in the server log, when the server repeats it.
 - Escape in the editor no longer asks for the credits each time it is pressed.
 - A click outside the Add App window no longer closes it and loses what was
   typed: only Cancel and Escape close it.

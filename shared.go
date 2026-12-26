@@ -283,6 +283,15 @@ func lookupOpsPath(tree map[string]interface{}, path string) (string, bool) {
 	return "", false
 }
 
+// maskSecret hides secret in text that reaches the user or the log: nothing
+// guarantees that a command, or the server it calls, does not repeat it.
+func maskSecret(text, secret string) string {
+	if secret == "" {
+		return text
+	}
+	return strings.ReplaceAll(text, secret, "********")
+}
+
 // opsLoginForApp logs in as one app. generateAppEnvFiles writes the
 // OPS_APIHOST/OPS_USER/OPS_PASSWORD the command reads from the workbench .env,
 // exactly as the launch and publish paths do. It is the full generator, shared
@@ -317,13 +326,8 @@ func opsLoginForApp(app string, production bool) error {
 		output, err = opsIDECommand(workbenchPath, args...).CombinedOutput()
 		return err
 	}); err != nil {
-		// The error reaches the browser, and the output carries the answer of the
-		// server: nothing guarantees that it does not repeat the password.
-		text := strings.TrimSpace(string(output))
-		if password := parseEnvFile(filepath.Join(workbenchPath, envFile))["OPS_PASSWORD"]; password != "" {
-			text = strings.ReplaceAll(text, password, "********")
-		}
-		return fmt.Errorf("ops ide login for %s: %w: %s", app, err, text)
+		password := parseEnvFile(filepath.Join(workbenchPath, envFile))["OPS_PASSWORD"]
+		return fmt.Errorf("ops ide login for %s: %w: %s", app, err, maskSecret(strings.TrimSpace(string(output)), password))
 	}
 	return nil
 }

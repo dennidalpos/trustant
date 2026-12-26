@@ -647,7 +647,7 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Git Pull offers this for any card, whatever app was logged in last.
-	if err := ensureDevelopmentLogin(req.Name); err != nil {
+	if err := openDeploySession(req.Name, retryWithRedeploy, reopenForAccount); err != nil {
 		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 		return
 	}
@@ -1081,13 +1081,13 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 	notDeployed := func(problem string) (map[string]string, bool) {
 		return map[string]string{"error": problem, "saved": "true"}, false
 	}
-	if err := ensureDevelopmentLogin(app); err != nil {
-		return notDeployed("the changes are saved but were not deployed: " + err.Error())
-	}
-
 	watcher, err := pauseForDeploy("commit", app)
 	if err != nil {
 		return notDeployed("the changes are saved but were not deployed: " + err.Error())
+	}
+	// app_save can name another app than the one open in Edit.
+	if err := openDeploySession(app, retryWithRedeploy, reopenForAccount); err != nil {
+		return notDeployed(withWarning("the changes are saved but were not deployed: "+err.Error(), watcher.resumeAfterFailedLogin(app)))
 	}
 	deployErr := ""
 	for _, subcommand := range []string{"clean", "deploy"} {
@@ -1222,6 +1222,16 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		if watcherErr != nil {
 			log.Printf("Warning: the watcher is not restarted after the revert: %s", watcherErr)
 		}
+		// Before ops ide clean, which ends the watcher: a refusal leaves the
+		// preview running.
+		if err := openDeploySession(req.Name, retryWithRedeploy, reopenForAccount); err != nil {
+			log.Printf("Warning: deploy after revert skipped: %s", err)
+			httpjson.WriteStatus(w, http.StatusOK, map[string]string{
+				"error":  withWarning("the changes are reverted but were not deployed: "+err.Error(), watcher.resumeAfterFailedLogin(req.Name)),
+				"output": string(output),
+			})
+			return
+		}
 
 		// Run ops ide clean, then deploy, after the revert. A failure is
 		// reported as an error, as Save does: a 200 with the failure only in
@@ -1233,10 +1243,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 			deployErr = fmt.Sprintf("ops ide clean failed: %s", opsCleanOutput)
 		} else {
 			output = append(output, opsCleanOutput...)
-			if loginErr := ensureDevelopmentLogin(req.Name); loginErr != nil {
-				log.Printf("Warning: deploy after revert skipped: %s", loginErr)
-				deployErr = loginErr.Error()
-			} else if opsDeployOutput, opsDeployErr := deployWholeApp(workbenchPath); opsDeployErr != nil {
+			if opsDeployOutput, opsDeployErr := deployWholeApp(workbenchPath); opsDeployErr != nil {
 				log.Printf("Warning: ops ide deploy failed: %s, output: %s", opsDeployErr, string(opsDeployOutput))
 				deployErr = fmt.Sprintf("ops ide deploy failed: %s", opsDeployOutput)
 			} else {

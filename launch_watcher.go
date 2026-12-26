@@ -311,7 +311,7 @@ func (p *pausedWatcher) resume() string {
 // resumeAfterFailedLogin is resume for an operation that could not log in as app.
 // Nothing was stopped for the app in Edit itself, and its login just failed.
 func (p *pausedWatcher) resumeAfterFailedLogin(app string) string {
-	if p.app == app {
+	if p == nil || p.app == app {
 		return ""
 	}
 	return p.resume()

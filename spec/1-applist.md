@@ -675,7 +675,8 @@ the app first when the last login was another app's or a publish, and nothing he
 a production deployment. When the app
 has never been launched the backend returns HTTP 400 with
 `{"error": "workbench not found - launch the app first"}` and the modal shows that
-message. The frontend does not provision a workbench.
+message. The frontend does not provision a workbench. An app without an account on the
+cluster has nothing deployed: the result says so, and no account is created.
 
 Undeploy is not part of the publishing gate: `/api/undeploy` does not call
 `requireValidLicense`.

@@ -16,7 +16,9 @@ Return the output.
 
 The revert holds the lifecycle lock and, like Commit, is refused (HTTP 409) when
 another app is active. The deploy goes to the app's development session; when
-that login fails the files stay reverted and the deploy is skipped. A failed
+that login fails, or the app's account is missing
+([18-shared.md](18-shared.md#when-the-account-is-missing)), the files stay
+reverted, `ops ide clean` and the deploy are skipped and the preview keeps running. A failed
 login, `ops ide clean` or `ops ide deploy` is returned as an `error` field
 ("the changes are reverted but were not deployed: ..."), with the git output in
 `output`, as Commit reports a failed deploy. Refused functions (step 7 of Commit
@@ -114,8 +116,9 @@ Execute the following git commands in sequence:
    verify that the branch holds it. A detached `HEAD` is an error.
 
 5. make the global `ops` session the app's development session
-   ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)); a failure is
-   reported after the commit is safe, and nothing is deployed
+   ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)); a failure, or a
+   [missing account](18-shared.md#when-the-account-is-missing), is reported after
+   the commit is safe, and nothing is deployed
 6. `ops ide clean` to clean the IDE state
 7. `ops ide deploy` to deploy updated code. It exits with 0 when OpenServerless refuses a
    function: `❌` in its output is an error, which names those functions with the reason
@@ -197,7 +200,8 @@ workspace repository's symbolic default branch instead of assuming `main`:
 
 `POST /api/git/deploy` accepts `{ "name": "<app>" }`, validates the app name
 and requires an existing workbench. Under the lifecycle lock it makes the global
-`ops` session the app's development session, failing when it cannot, runs
+`ops` session the app's development session, failing when it cannot or when the app's
+account is missing ([18-shared.md](18-shared.md#when-the-account-is-missing)), runs
 `ops ide clean` followed by `ops ide deploy` in that workbench and returns their
 output. Refused functions are an error that names them, as for Commit. The app open in Edit is logged back in when it is a different one, and its
 watcher restarts ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).

@@ -152,6 +152,7 @@ require("node:http").createServer((_, res) => res.end(label))
 `, 0600)
 	writeFixture("ops", `#!/bin/sh
 set -eu
+[ "$2" != kubectl ] || { echo "whiskuser.openserverless.org/viteapp"; exit 0; }
 printf '%s %s\n' "${PWD##*/}" "$*" >> "$TEST_REDEPLOY_OPS_LOG"
 case "$*" in
   "ide deploy") printf '%s' "${TEST_REDEPLOY_OUTPUT:-}" ;;

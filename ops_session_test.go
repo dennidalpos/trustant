@@ -70,12 +70,30 @@ case "$1 $2" in
     user=$(sed -n 's/^OPS_USER=//p' $env)
     host=$(sed -n 's/^OPS_APIHOST=//p' $env)
     [ "$user" != "${FAIL_LOGIN_USER:-}" ] || { echo "login refused"; exit 1; }
+    [ "$user" != "${PENDING_USER:-}" ] || { echo "error: login failed (400): no user $user found"; exit 1; }
     # The real command exits 0 when its inner login fails.
     [ "$user" != "${NO_SESSION_USER:-}" ] || { echo "error: login failed (401): $(sed -n 's/^OPS_PASSWORD=//p' $env)"; exit 0; }
     mkdir -p "$HOME/.ops"
     printf '{"opsdev":{"username":"%s","apihost":"%s"}}' "$user" "$host" > "$config"
     printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
     echo "login $user@$host" >> "$OPS_LOG"
+    ;;
+  "util kubectl")
+    # The check of an account: it exists, unless it is MISSING_ACCOUNT and nobody
+    # created it yet, or the cluster does not answer. Not logged when it succeeds.
+    app=${5#wsku/}
+    [ -z "${CLUSTER_DOWN:-}" ] || { echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1; }
+    [ "$app" = "${MISSING_ACCOUNT:-}" ] && [ ! -e "$OPS_LOG.$app" ] || echo "whiskuser.openserverless.org/$app"
+    ;;
+  "util kubeget")
+    [ -z "${CLUSTER_DOWN:-}" ] || exit 1
+    if [ "$3" = "whiskuser/${MISSING_ACCOUNT:-}" ]; then cat "$OPS_LOG.$MISSING_ACCOUNT"; else echo "${ACCOUNT_PASSWORD:-}"; fi
+    ;;
+  "admin adduser")
+    echo "adduser $3" >> "$OPS_LOG"
+    echo "$OPS_ADMIN_PASSWORD" > "$OPS_LOG.$3"
+    # The real command can fail after it created the user.
+    [ -z "${ADDUSER_FAILS:-}" ] || { echo "refused: $OPS_ADMIN_PASSWORD"; exit 1; }
     ;;
   "ide devel")
     # TEST_ENV_NAME names a variable whose value the watcher starts with.

@@ -455,7 +455,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 
 	// The stream scrubs itself; the plain JSON answer and the log do not, and
 	// a refused login may repeat the password.
-	text := strings.TrimSpace(strings.ReplaceAll(output.String(), prod["OPS_PASSWORD"], "********"))
+	text := strings.TrimSpace(maskSecret(output.String(), prod["OPS_PASSWORD"]))
 	if publishErr != nil {
 		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, text)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{

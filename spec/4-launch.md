@@ -283,15 +283,26 @@ creating the link first would permanently suppress it.
 Make sure the OpenWhisk/whisk user backing this app exists and its password is in
 sync before logging in:
 
-- Read the live password with `ops util kubeget whiskuser/<name> .spec.password`.
+- Ask the cluster for the user (`ops util kubectl -- get wsku/<name> --ignore-not-found`,
+  at most 30 seconds, `checkOpenServerlessUser` in [repo.go](../repo.go)). When it does
+  not answer, create nothing and return an error that says so.
 - If the user does **not** exist: recreate it using the password from the
   workbench `.env` (`OPS_PASSWORD`, generated above), falling back to the stored
   config password (`apps.<name>.password`) only if `.env` has none, via
   `ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`). If neither source
-  has a password, return `{ "error": ... }` (cannot recreate).
-- If the user **does** exist but the live password differs from the stored one,
+  has a password, return `{ "error": ... }` (cannot recreate). A session of the previous
+  user is dropped, because the new one has other credentials. The password used is
+  stored first when the config has a different one, because the command can fail after
+  it created the user. The password is masked in what it prints.
+- If the user **does** exist, read the live password with
+  `ops util kubeget whiskuser/<name> .spec.password`; a failed read is an error too. When it
+  differs from the stored one,
   adopt the live password: persist it to the workspace config
   (`apps.<name>.password`) and regenerate the `.env` files.
+
+The MCP preparation runs the same step ([22-mcpserver.md](22-mcpserver.md)). Commit,
+Revert, Redeploy, Undeploy and the other deploys of a launched app check the account in
+their own way ([18-shared.md](18-shared.md#when-the-account-is-missing)).
 
 ## login
 
@@ -312,7 +323,7 @@ ops ide login first". `openOpsSession` therefore deletes `~/.wskprops`
 (`WSK_CONFIG_FILE` when set) and `~/.ops/config.json` before the login and
 requires non-empty `APIHOST` and `AUTH` in the first afterwards. If they are
 missing `runOpsIDELogin` retries once, then returns an error naming the missing
-session.
+session. The password of the app is masked in the output it returns and logs.
 
 `ops admin adduser` only creates the `whiskuser` resource: the operator finishes
 the user later, which right after a deploy can take minutes. While the login
@@ -1054,6 +1065,11 @@ TruACP among the managed-runtime controls (see
   and the recorded PGID identifies a live TruACP group leader in that app's
   canonical workbench. If ownership cannot be confirmed, send an SSE `error`
   before signaling the watcher or running any `ops` command.
+- Check the account of the app and make the global `ops` session its development
+  session ([18-shared.md](18-shared.md#when-the-account-is-missing)). If either fails,
+  send `event: error` and return: the watcher and the preview were not stopped.
+
+Stream: `event: status` / `data: Checking the application account...`
 
 ## Step 1: Terminate ops ide devel
 
@@ -1079,7 +1095,7 @@ Stream: `event: status` / `data: Waiting for port 5173 to be free...`
 
 ## Step 3: Deploy actions
 
-Make the global `ops` session the app's development session, then execute `ops ide deploy` in `<workbenchdir>/<name>`. If either fails, send `event: error` and return.
+Execute `ops ide deploy` in `<workbenchdir>/<name>`. If it fails, send `event: error` and return.
 
 When it exits with 0 but OpenServerless refused a function, the steps below still
 run, so the preview comes back; then the stream ends with `event: error`, which
@@ -1164,6 +1180,9 @@ Behaviour:
 - Make the global `ops` session the app's development session
   ([18-shared.md](18-shared.md#whose-session-a-deploy-uses)). When the login fails, return
   HTTP 500 with the error and do not undeploy. There is no undeploy of production.
+- When the app has no account on the cluster, nothing of it is deployed: create nothing
+  and return HTTP 200 with a `message` that says so
+  ([18-shared.md](18-shared.md#when-the-account-is-missing)).
 - Execute `ops ide undeploy` in the workbench and capture combined output, then log the app
   open in Edit back in when it is a different one and restart its watcher
   ([18-shared.md](18-shared.md#the-watcher-of-the-app-in-edit)).

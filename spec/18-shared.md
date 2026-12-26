@@ -345,6 +345,37 @@ carry the app's development login, because Vite restarts when they change.
 after a publish, after `/api/shared/tree` and `POST /api/shared/<app>`, after the
 `handlePostRepo` hook, and after a card action on another app.
 
+### When the account is missing
+
+A cluster made again under a kept workspace has no accounts (`wsku`), while the
+session of each app in the home still looks valid. The commands of the user therefore
+ask the cluster for the account before they trust the session
+(`openDeploySession` and `openUndeploySession` in [launch_steps.go](../launch_steps.go)),
+with one `kubectl` call of at most 30 seconds:
+
+| The account | Commit, Revert, Redeploy, Git Pull > Deploy, deploys of the MCP server | Undeploy, deletion of a function by the MCP server |
+|---|---|---|
+| exists | login as above, then the deploy | login as above, then the removal |
+| exists, but the login does not find it | error: it is still being created, open the app again | error: it is still being created, try again in a few minutes |
+| is missing | created again as at launch ([4-launch.md](4-launch.md#ensure-openwhisk-user)); error: it was missing and has been created, open the app again | success: there is nothing to remove. Nothing is created |
+| cannot be asked for | error: the cluster did not answer, retry when it does. Nothing is created | the same |
+
+They answer at once instead of waiting for the operator, because they hold the
+lifecycle lock. Creating the account drops the session of the previous one, which has
+other credentials.
+
+The new account also has new passwords for PostgreSQL, Redis, S3 and Milvus, which a
+Redeploy does not write in `.mcp.json`, the command line tools and the saved services.
+Only a full launch does, and it waits for the account and deploys the app. Opening an
+app that still runs reuses its runtime, so the message says to leave the app with
+**Back**, which stops it, and to click **Edit**. An agent calls `app_select`, which
+prepares the app again unless it is open in Edit: the user must then leave it first.
+
+After a Commit that the cluster did not answer the retry is **Utils > Redeploy**: the
+changes are saved, so a second Commit has nothing to do. `ensureDevelopmentLogin`
+itself, which also restores the session after another operation, never creates an
+account.
+
 ### The watcher of the app in Edit
 
 The `ops ide devel` watcher of the app open in Edit deploys every saved file with
@@ -377,7 +408,7 @@ The operations that run `ops` while an app is in Edit take charge of the watcher
 | Operation | Watcher and preview of the app in Edit |
 |---|---|
 | Publish, of any app | stopped before the production login, restarted after the development one |
-| Undeploy, Git Pull > Deploy, Share, or creation with a `.env.shared`, of **another** app | stopped before that app's login, restarted after its own |
+| Undeploy, Git Pull > Deploy, Share, creation with a `.env.shared`, or `app_save` and the deploys of the MCP server, of **another** app | stopped before that app's login, restarted after its own |
 | Commit, Revert, Undeploy and Git Pull > Deploy of the app itself | the session stays the same: the preview runs until the deploy ends, then both restart |
 | Clean of another app | stopped before, restarted at the end |
 | Clean of the app itself | stopped before, stay down until Redeploy ([4-launch.md](4-launch.md#post-apiclean)) |

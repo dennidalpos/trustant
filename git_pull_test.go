@@ -266,6 +266,9 @@ func TestGitPullFastForwardsWorkbenchWithoutDeploy(t *testing.T) {
 	}
 }
 
+// testAccountExists begins a fake ops for which the account of every app exists.
+const testAccountExists = "#!/bin/sh\n[ \"$2\" != kubectl ] || { echo \"whiskuser.openserverless.org/app\"; exit 0; }\n"
+
 func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
 	isolateSharedWorkspace(t)
 	app := "deployapp"
@@ -275,7 +278,7 @@ func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
 	binDir := t.TempDir()
 	opsLog := filepath.Join(t.TempDir(), "ops.log")
 	opsPath := filepath.Join(binDir, "ops")
-	if err := os.WriteFile(opsPath, []byte("#!/bin/sh\nprintf '%s\n' \"$*\" >> \"$OPS_LOG\"\n"), 0755); err != nil {
+	if err := os.WriteFile(opsPath, []byte(testAccountExists+"printf '%s\n' \"$*\" >> \"$OPS_LOG\"\n"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("OPS_LOG", opsLog)
@@ -391,7 +394,7 @@ func testDeployApp(t *testing.T, app, deploy string, files ...string) (remote, w
 	testGit(t, "", "clone", bare, workbenchPath)
 
 	binDir := t.TempDir()
-	script := "#!/bin/sh\nif [ \"$*\" = \"ide deploy\" ]; then\n" + deploy + "\nfi\n"
+	script := testAccountExists + "if [ \"$*\" = \"ide deploy\" ]; then\n" + deploy + "\nfi\n"
 	if err := os.WriteFile(filepath.Join(binDir, "ops"), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}

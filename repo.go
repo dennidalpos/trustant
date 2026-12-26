@@ -53,11 +53,14 @@ const appPasswordLength = 20
 
 // addOpsUser creates an OpenServerless user with every service enabled. The
 // password travels in OPS_ADMIN_PASSWORD so it is not visible in the process
-// list. The tasks in oplugins/ read it (OPS_ROOT, see ops_command.go).
+// list. The tasks in oplugins/ read it (OPS_ROOT, see ops_command.go). The output
+// is for the user and the log: kubectl can repeat the resource it refuses, so the
+// password is masked.
 func addOpsUser(name, email, password string) ([]byte, error) {
 	cmd := opsCommand("admin", "adduser", name, email, "--all")
 	cmd.Env = append(os.Environ(), "OPS_ADMIN_PASSWORD="+password)
-	return cmd.CombinedOutput()
+	output, err := cmd.CombinedOutput()
+	return []byte(maskSecret(string(output), password)), err
 }
 
 // generateAppPassword returns a random password for a newly created
@@ -486,16 +489,8 @@ func (c *appCreation) checkNameIsFree(ctx context.Context) *createFailure {
 	// cluster: reusing it would let both overwrite each other's actions and
 	// data, so the name is refused before anything is created (upstream #270).
 	// Without an answer the name may be taken, so that refuses it too.
-	checkCtx, cancel := context.WithTimeout(ctx, timeouts.Scaled(userCheckTimeout))
-	defer cancel()
-	exists, err := openServerlessUserExists(checkCtx, c.name)
+	exists, err := checkOpenServerlessUser(ctx, c.name)
 	if err != nil {
-		detail := ""
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			detail = strings.TrimSpace(string(exit.Stderr))
-		}
-		log.Printf("Not creating app %s: %s (%v), output: %s", c.name, err, checkCtx.Err(), detail)
 		return &createFailure{http.StatusServiceUnavailable, fmt.Sprintf("Could not check whether the app name %q is free, because the cluster did not answer. Nothing was created. Try again when the cluster is reachable.", c.name)}
 	}
 	if exists {
@@ -944,6 +939,23 @@ func openServerlessUserExists(ctx context.Context, app string) (bool, error) {
 		return false, fmt.Errorf("check OpenServerless user: %w", err)
 	}
 	return strings.TrimSpace(string(output)) != "", nil
+}
+
+// checkOpenServerlessUser is openServerlessUserExists within userCheckTimeout. The
+// log says why the cluster could not be asked.
+func checkOpenServerlessUser(ctx context.Context, app string) (bool, error) {
+	checkCtx, cancel := context.WithTimeout(ctx, timeouts.Scaled(userCheckTimeout))
+	defer cancel()
+	exists, err := openServerlessUserExists(checkCtx, app)
+	if err != nil {
+		detail := ""
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			detail = strings.TrimSpace(string(exit.Stderr))
+		}
+		log.Printf("Could not check the account of %s: %s (%v), output: %s", app, err, checkCtx.Err(), detail)
+	}
+	return exists, err
 }
 
 func handleRepo(w http.ResponseWriter, r *http.Request) {

@@ -129,7 +129,9 @@ A function is `packages/<pkg>/<name>.py|.js|.php|.go`, or the folder
 `ops` has one global session, so these operations take the runtime lifecycle lock
 and log in as the current app. If another app is open in the web UI, its preview
 is paused and resumed. If the same app is open, its preview restarts after each
-deploy.
+deploy. When the account of the app is missing on the cluster, a deploy creates it
+again and asks for `app_select`, which waits for it, and a deletion finds nothing to remove
+([18-shared.md](18-shared.md#when-the-account-is-missing)).
 
 ## Views
 

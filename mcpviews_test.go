@@ -465,7 +465,7 @@ func TestMCPPublishRunsOneJob(t *testing.T) {
 	if err := mcpPublish.start("demoapp", mcpJobProvision, nil); err == nil {
 		t.Error("a second job started")
 	}
-	if _, err := inMCPSession(t.Context(), "demoapp", "", nil, func() (string, error) { return "", nil }); !errors.Is(err, errMCPPublishing) {
+	if _, err := inMCPSession(t.Context(), "demoapp", "", nil, openUndeploySession, func() (string, error) { return "", nil }); !errors.Is(err, errMCPPublishing) {
 		t.Errorf("a deploy during a publish: %v", err)
 	}
 }
