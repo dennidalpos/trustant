@@ -214,19 +214,26 @@ Request: `{"name": "<app>", "token": "<optional provisioning token>"}`.
    it again with a "token was rejected" note; 503 is retried with backoff
    (honouring `Retry-After`, up to 5 attempts) except the "route setup failed"
    partial failure; anything else is an error with the server message.
-5. Poll `<scheme>://<lower(name)>.<license host>` (the literal app name
+5. Created (202): save `apps.<name>.production` `OPS_APIHOST` = license host,
+   `OPS_USER` = lower(name), `OPS_PASSWORD` = local password, **before**
+   waiting, so a timeout or a closed browser does not lose the password of the
+   new user. If the save fails, the error says that the user was created but its
+   credentials were not saved. A user that already existed (409) never gets the
+   local password saved.
+6. Poll `<scheme>://<lower(name)>.<license host>` (the literal app name
    prefixed to the license host, scheme and port kept) every 3 s until it
    answers **200**, for at most **2 minutes**; progress message "Waiting for
-   app to be provisioned...". Timeout → error, nothing saved.
-6. Created (202): save `apps.<name>.production` `OPS_APIHOST` = license host,
-   `OPS_USER` = lower(name), `OPS_PASSWORD` = local password, and return
+   app to be provisioned...". Timeout → error; for a created user it says that
+   the app was created, its credentials are saved and to try again in a few
+   minutes.
+7. Ready: for a created user return
    `{"message", "apihost", "user", "password", "exists", "url"}`.
-   Already existing (409): its password is not known to be the local one, so
-   nothing is saved. When `apps.<name>.production` already holds credentials
-   for that user on that host (normalized), they are kept and returned with
-   `exists: true`; otherwise the answer is `needs_config: true`, `exists: true`
-   with `apihost` and `user` filled and an empty `password`, so the form asks
-   for the existing user's password.
+   Already existing (409): its password is not known to be the local one. When
+   `apps.<name>.production` already holds credentials for that user on that host
+   (normalized), as after a timeout of the creation, they are kept and returned
+   with `exists: true`; otherwise the answer is `needs_config: true`,
+   `exists: true` with `apihost` and `user` filled and an empty `password`, so
+   the form asks for the existing user's password.
 
 Streams progress like the other publish endpoints (3 stages); the token and the
 password are registered with `progress.RedactSecrets`.

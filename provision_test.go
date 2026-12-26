@@ -21,10 +21,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/trustant/trustant/internal/settings"
 )
 
 const provisionTestHost = "http://cluster.test"
@@ -37,6 +41,7 @@ type fakeAdminAPI struct {
 	polls        atomic.Int32
 	gotAuth      string
 	gotBody      map[string]string
+	onCreate     func()
 }
 
 func startFakeAdminAPI(t *testing.T, f *fakeAdminAPI) {
@@ -45,6 +50,9 @@ func startFakeAdminAPI(t *testing.T, f *fakeAdminAPI) {
 		if r.URL.Path == provisionUsersPath && r.Host == "cluster.test" {
 			f.gotAuth = r.Header.Get("Authorization")
 			json.NewDecoder(r.Body).Decode(&f.gotBody)
+			if f.onCreate != nil {
+				f.onCreate()
+			}
 			w.WriteHeader(f.createStatus)
 			w.Write([]byte(`{"status":"ko","message":"fake"}`))
 			return
@@ -228,17 +236,66 @@ func TestProvisionInvalidToken(t *testing.T) {
 	}
 }
 
+// The user is created before the wait, so its credentials are saved even when
+// the app does not answer in time, and the retry (409) continues with them.
 func TestProvisionTimeout(t *testing.T) {
-	startFakeAdminAPI(t, &fakeAdminAPI{createStatus: http.StatusAccepted, readyAfter: 1 << 30})
+	f := &fakeAdminAPI{createStatus: http.StatusAccepted, readyAfter: 1 << 30}
+	startFakeAdminAPI(t, f)
 	setupProvisionWorkspace(t, "provtok")
 	provisionReadyTimeout = 100 * time.Millisecond
 	_, out, raw := provision(t, `{"name":"MyApp01"}`)
-	if msg, _ := out["error"].(string); !strings.Contains(msg, "not ready") {
+	msg, _ := out["error"].(string)
+	if !strings.Contains(msg, "not ready") || !strings.Contains(msg, "was created") || !strings.Contains(msg, "again in a few minutes") {
+		t.Fatalf("out = %s", raw)
+	}
+	if strings.Contains(raw, "s3cretpass") || strings.Contains(raw, "provtok") {
+		t.Fatalf("secret in the error: %s", raw)
+	}
+	cfg, _ := loadWorkspaceConfig()
+	prod := cfg.Apps["MyApp01"].Production
+	if prod["OPS_APIHOST"] != provisionTestHost || prod["OPS_USER"] != "myapp01" || prod["OPS_PASSWORD"] != "s3cretpass" {
+		t.Fatalf("production credentials not saved: %v", prod)
+	}
+
+	f.createStatus, f.readyAfter = http.StatusConflict, 1
+	_, out, raw = provision(t, `{"name":"MyApp01"}`)
+	if out["error"] != nil || out["needs_config"] != nil || out["exists"] != true || out["password"] != "s3cretpass" {
+		t.Fatalf("retry = %s", raw)
+	}
+}
+
+func TestProvisionExistingUserTimeout(t *testing.T) {
+	startFakeAdminAPI(t, &fakeAdminAPI{createStatus: http.StatusConflict, readyAfter: 1 << 30})
+	setupProvisionWorkspace(t, "provtok")
+	provisionReadyTimeout = 100 * time.Millisecond
+	_, out, raw := provision(t, `{"name":"MyApp01"}`)
+	msg, _ := out["error"].(string)
+	if !strings.Contains(msg, "not ready") || strings.Contains(msg, "was created") || strings.Contains(raw, "s3cretpass") {
 		t.Fatalf("out = %s", raw)
 	}
 	cfg, _ := loadWorkspaceConfig()
-	if cfg.Apps["MyApp01"].Production["OPS_USER"] != "" {
-		t.Error("production config saved although the app never became ready")
+	if prod := cfg.Apps["MyApp01"].Production; prod["OPS_PASSWORD"] != "" {
+		t.Fatalf("the local password was stored for an existing user: %v", prod)
+	}
+}
+
+// The user is created but the config cannot be written: the error says so.
+func TestProvisionSaveFailsAfterCreation(t *testing.T) {
+	f := &fakeAdminAPI{createStatus: http.StatusAccepted, readyAfter: 1}
+	startFakeAdminAPI(t, f)
+	setupProvisionWorkspace(t, "provtok")
+	f.onCreate = func() {
+		if err := os.WriteFile(filepath.Join(settings.WorkspaceDir, "trustant.json"), []byte("{broken"), 0o600); err != nil {
+			t.Error(err)
+		}
+	}
+	_, out, raw := provision(t, `{"name":"MyApp01"}`)
+	msg, _ := out["error"].(string)
+	if !strings.Contains(msg, "was created") || !strings.Contains(msg, "credentials were not saved") || strings.Contains(raw, "s3cretpass") {
+		t.Fatalf("out = %s", raw)
+	}
+	if f.polls.Load() != 0 {
+		t.Errorf("polled %d times after a failed save", f.polls.Load())
 	}
 }
 

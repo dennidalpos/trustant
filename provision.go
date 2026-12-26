@@ -34,8 +34,9 @@ import (
 )
 
 // "Create App on <license host>": provisions the app's OpenServerless user on
-// the license host through the Admin API user-provisioning endpoint, waits for
-// the app to answer, then stores the production credentials. See
+// the license host through the Admin API user-provisioning endpoint, stores the
+// production credentials of a user it created, then waits for the app to
+// answer. See
 // spec/6-publish.md and spec/user_provisioning.md.
 
 const publishProvisionProgressTotal = 3
@@ -265,9 +266,36 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 		progress.ReportOutput(w, "User "+user+" already exists on "+host)
 	}
 
-	progress.Report(w, 2, "Waiting for app to be provisioned...")
+	// A created user has this password, so save its credentials before the
+	// wait: after a timeout the retry finds the user and could not ask for it.
+	waitStage := 2
+	if !exists {
+		progress.Report(w, 2, "Saving production configuration...")
+		if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+			app := cfg.Apps[req.Name]
+			if app == nil {
+				app = cfg.ensureApp(req.Name)
+				app.Password = password
+			}
+			prod := app.ensureProduction()
+			prod["OPS_APIHOST"] = host
+			prod["OPS_USER"] = user
+			prod["OPS_PASSWORD"] = password
+			return nil
+		}); err != nil {
+			writePublishJSON(w, http.StatusInternalServerError, map[string]string{"error": "User " + user + " was created on " + host + " but its credentials were not saved: " + err.Error()})
+			return
+		}
+		waitStage = 3
+	}
+
+	progress.Report(w, waitStage, "Waiting for app to be provisioned...")
 	if err := waitForProvisionedApp(r.Context(), appURL); err != nil {
-		writePublishJSON(w, http.StatusGatewayTimeout, map[string]string{"error": "Waiting for app to be provisioned failed: " + err.Error()})
+		message := "Waiting for app to be provisioned failed: " + err.Error()
+		if !exists {
+			message = "App " + user + " was created on " + host + " and its credentials are saved, but it is not ready yet. Try again in a few minutes. (" + err.Error() + ")"
+		}
+		writePublishJSON(w, http.StatusGatewayTimeout, map[string]string{"error": message})
 		return
 	}
 
@@ -298,23 +326,6 @@ func handlePublishProvision(w http.ResponseWriter, r *http.Request) {
 			"exists":       true,
 			"url":          appURL,
 		})
-		return
-	}
-
-	progress.Report(w, 3, "Saving production configuration...")
-	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
-		app := cfg.Apps[req.Name]
-		if app == nil {
-			app = cfg.ensureApp(req.Name)
-			app.Password = password
-		}
-		prod := app.ensureProduction()
-		prod["OPS_APIHOST"] = host
-		prod["OPS_USER"] = user
-		prod["OPS_PASSWORD"] = password
-		return nil
-	}); err != nil {
-		writePublishJSON(w, http.StatusInternalServerError, map[string]string{"error": "Failed to save config: " + err.Error()})
 		return
 	}
 

@@ -202,6 +202,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- "Create App on <license host>" saves the production credentials as soon as the
+  user is created, before waiting for the app. Before, when the app was not ready
+  within 2 minutes or the browser was closed, nothing was saved, and the retry
+  found the user already there and asked for a password nobody had chosen.
 - Commit, Revert, Redeploy, the Deploy after a Git Pull and the deploys of the MCP
   server create the OpenServerless account of the app again when the cluster no
   longer has it, for example after the cluster was made again under a kept
