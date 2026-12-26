@@ -3305,7 +3305,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 850 commits upstream lacks, upstream has 276 the fork lacks.
+- Merge base `b901510`; the fork has 852 commits upstream lacks, upstream has 276 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3435,7 +3435,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `docs/setup-macos.md` | A | +104/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 5 more |
 | `docs/setup-ubuntu.md` | A | +103/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `docs/setup-windows.md` | A | +129/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
-| `docs/use-cases.md` | A | +205/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>0f1fdbe7 2026-12-22 Docs: the app view may need app_show again in Claude Desktop<br>... and 14 more |
+| `docs/use-cases.md` | A | +205/-0 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>... and 15 more |
 | `envcrypt.env` | D | +0/-2 |  | 8b094a3e 2026-11-21 Keep machine-specific workspace data local |
 | `envdist_test.go` | M | +273/-47 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>2fd4c6d7 2026-12-22 Variables editor: refuse a row with a value and no name<br>... and 2 more |
 | `envinject_test.go` | A | +130/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>b26271dc 2026-11-24 Rifiuta caratteri di controllo nei file env e valida i nomi di appconfig (#124) |
@@ -3641,15 +3641,15 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/16-screenshot.md` | M | +7/-7 |  | 4bdb64ee 2026-12-09 Launch: split launch.go by feature into launch_*.go (pure moves); source tests read every launch file<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `spec/16-tutorial.md` | M | +6/-5 |  | 8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>8023028e 2026-11-29 Simplify the Demo guides and remove legacy OpenCode and submodule documentation |
 | `spec/17-proxy.md` | M | +44/-5 |  | bf1a480a 2026-12-09 Configure: split configure.go by feature into configure_*.go (pure moves)<br>bfbea50e 2026-12-04 Wait for a busy apt instead of failing the start<br>... and 6 more |
-| `spec/18-shared.md` | M | +118/-14 |  | a1ee0c0a 2026-12-25 Share: commit .env.shared when the app ignores .env.*, report a failed commit<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 18 more |
+| `spec/18-shared.md` | M | +124/-14 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>a1ee0c0a 2026-12-25 Share: commit .env.shared when the app ignores .env.*, report a failed commit<br>... and 19 more |
 | `spec/19-import.md` | M | +24/-5 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>744ed742 2026-12-23 Docs: the documentation check, Ctrl-C in check.ps1 and the import gate<br>... and 2 more |
 | `spec/2-repo.md` | M | +101/-32 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>80ba7846 2026-12-23 Creation: refuse a name that the cluster cannot check<br>... and 14 more |
 | `spec/20-legal.md` | M | +75/-9 |  | b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 8 more |
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
-| `spec/22-mcpserver.md` | A | +360/-0 |  | acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>35f685d0 2026-12-23 Docs: a ready app is prepared again only on request<br>... and 10 more |
-| `spec/23-browsers.md` | A | +108/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>736f687d 2026-12-22 Milvus browser: send large ids as text<br>... and 2 more |
+| `spec/22-mcpserver.md` | A | +366/-0 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>acac02dc 2026-12-23 Docs: live reload, workbench and apps view work in Claude Desktop<br>... and 11 more |
+| `spec/23-browsers.md` | A | +110/-0 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 3 more |
 | `spec/2a-config.md` | M | +342/-86 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 31 more |
-| `spec/3-app.md` | M | +123/-38 |  | 2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>8d0fb471 2026-12-25 Editor: derive the frame hosts from the page address, not from cookies<br>... and 17 more |
+| `spec/3-app.md` | M | +124/-39 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>... and 18 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +237/-155 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 37 more |
 | `spec/5-git.md` | M | +79/-17 |  | 59fb53d4 2026-12-25 Git Pull: an app only ahead is not diverged, its Deploy restores the lock files<br>4b370116 2026-12-24 Docs: known limits of Git Pull and of the .env.shared commit<br>... and 8 more |
