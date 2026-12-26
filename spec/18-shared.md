@@ -115,14 +115,24 @@ Values are never logged, only names.
 One `ops ide login` per producing app, not per variable, then a re-login as the
 launching app so its own bindings are what the rest of the launch sees.
 
-Refresh is **never fatal**: an unresolvable pointer, a missing service block or
-a failed login leaves the previous pool value in place and logs the name.
+Refresh is **never fatal** to a launch: an unresolvable pointer, a missing
+service block or a failed login leaves the previous pool value in place and logs
+the name of the variable or, for a login, of the app.
 
-Known limit: `opsLoginForApp` trusts the exit code of `ops ide login`, which is
-0 also when its inner login fails ([4-launch.md](4-launch.md#login)). The service
-values are then missing: the previous pool values stay, the log says that each
-variable does not resolve instead of naming the failed login, and the Share
-dialog opens without them and without an error.
+A login that leaves no session is a failed login, also when `ops ide login` exits
+0 ([4-launch.md](4-launch.md#login)): `opsLoginForApp` checks it with
+`openOpsSession`, without waiting or retrying, because a launch logs in as every
+producing app in turn. Each caller reports it:
+
+- the Share dialog shows the error (502 from `/api/shared/tree/<app>`), and a save
+  answers with a `warning`: the declaration is kept, its values are not resolved;
+- a launch, and the preparation of an app for the MCP server, go on with the
+  previous values and carry a `warning` that they may be old, naming the producing
+  app. Only when the launched app imports from that producer
+  (`staleSharedWarning`): otherwise the log is enough;
+- the installation of an app only logs it.
+
+The error carries the output of the login, with the app's password masked.
 
 ### Leaving the pool
 
@@ -300,9 +310,9 @@ shared-variable resolution, so a stale block is a wrong service binding.
 
 `removeOpsConfig()` therefore runs before **every** `ops ide login` call site:
 
-- `handleLaunchGet` ([launch.go](../launch.go))
-- `handlePublishRemote` ([publish.go](../publish.go))
-- `opsLoginForApp` ([shared.go](../shared.go))
+- `runOpsIDELogin` ([launch_ops.go](../launch_ops.go)) and `opsLoginForApp`
+  ([shared.go](../shared.go)), through `openOpsSession`
+- `deployProduction` ([publish.go](../publish.go))
 
 `opsLoginForApp` regenerates the workbench env files with the **full**
 `generateAppEnvFiles`, shared values included. It runs when the Share dialog

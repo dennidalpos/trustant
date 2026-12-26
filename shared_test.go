@@ -327,11 +327,10 @@ func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
 			found[file]++
 			// The removal must appear in the lines immediately preceding the
 			// command construction, not merely somewhere in the file.
-			start := at - 500
-			if start < 0 {
-				start = 0
-			}
-			if !strings.Contains(src[start:at], "removeOpsConfig()") {
+			// openOpsSession does it for the login it runs, which may be built
+			// just before the call.
+			near := src[max(0, at-500):min(len(src), at+300)]
+			if !strings.Contains(src[max(0, at-500):at], "removeOpsConfig()") && !strings.Contains(near, "openOpsSession(") {
 				t.Errorf("%s: an ops ide login at offset %d is not preceded by removeOpsConfig()", file, at)
 			}
 		}
@@ -950,11 +949,13 @@ func TestSharedSaveReportsAFailedCommit(t *testing.T) {
 	}{
 		{"commit", `mkdir -p "$HOME/.ops"
 printf '{"postgres":{"url":"db-value"}}' > "$HOME/.ops/config.json"
+printf 'APIHOST=http://x\nAUTH=a:b\n' > "$HOME/.wskprops"
 `, []string{"could not be committed"}},
 		{"commit and resolution", "exit 1\n", []string{"could not be committed", "could not be resolved"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			isolateSharedWorkspace(t)
+			t.Setenv("WSK_CONFIG_FILE", "")
 			installFakeOps(t, tc.ops)
 			dir := makeWorkbench(t, "appsuite")
 			gitRun(t, dir, "init", "-q")

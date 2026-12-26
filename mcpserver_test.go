@@ -874,10 +874,16 @@ func TestPrepareMCPApp(t *testing.T) {
 		t.Fatalf("%s is not an app", bare)
 	}
 	steps := []string{}
+	// The values demoapp imports from appsuite cannot be refreshed: a warning.
+	addSharedApps(t)
+	t.Setenv("NO_SESSION_USER", "appsuite")
 	warning, err := prepareMCPApp(t.Context(), "demoapp", func(step string) { steps = append(steps, step) })
 	t.Logf("steps %v warning %q", steps, warning)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(warning, "The values shared by appsuite could not be refreshed") {
+		t.Errorf("warning %q", warning)
 	}
 	if _, err := os.Stat(filepath.Join(workbench, "packages/v1/hello.py")); err != nil {
 		t.Error("the app was not checked out")

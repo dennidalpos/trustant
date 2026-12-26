@@ -313,7 +313,7 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 	}()
 
 	progress("checking out")
-	root, _, err := prepareWorkbench(app, func() { progress("setting up the skills") })
+	root, _, warning, err := prepareWorkbench(app, func() { progress("setting up the skills") })
 	if err != nil {
 		if names, ok := launchErrorPayload(err)["missing_env"].([]string); ok {
 			return "", fmt.Errorf("%w: %s. The user sets them in the view apps_list opens, or by opening %s in the Trustant web UI", err, strings.Join(names, ", "), app)
@@ -348,7 +348,7 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 	}
 	progress("checking the dependencies")
 	if err := refreshNodeDependencies(ctx, root); err != nil {
-		warning = err.Error()
+		warning = strings.TrimSpace(withWarning(warning, err.Error()))
 	}
 	if len(listActions(root)) > 0 {
 		progress("deploying the functions")

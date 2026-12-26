@@ -66,7 +66,9 @@ initializing and to try again. `app_status` shows the state: `idle`,
 call. Calls that arrive together, or just as the preparation ends, share one
 preparation. A ready app is prepared again on request: by `app_select`, by a
 `POST` to `/api/v1/init` and when its variables are saved in the apps view.
-Functions that do not deploy are a warning, so the agent can fix them.
+Functions that do not deploy are a warning, so the agent can fix them. So are
+[shared values](18-shared.md#when-the-pool-is-refreshed) that could not be
+refreshed.
 When the app is open in the web UI its launch already did this work.
 
 ## Tools

@@ -44,6 +44,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -289,6 +290,10 @@ func lookupOpsPath(tree map[string]interface{}, path string) (string, bool) {
 // Share dialog and every launch run this, so a pool-less variant here left
 // .env and .env.production stripped of their imports.
 //
+// A login that leaves no session is an error, whatever its exit status. Unlike
+// runOpsIDELogin it neither waits nor retries: a launch logs in as every
+// producing app in turn.
+//
 // Callers must hold the runtime lifecycle lock: this rewrites the single global
 // ~/.ops/config.json, so running it while another app's launch is mid-flight
 // would hand that launch the wrong service bindings.
@@ -303,14 +308,22 @@ func opsLoginForApp(app string, production bool) error {
 	if err := generateAppEnvFiles(app); err != nil {
 		return fmt.Errorf("generate env for %s: %w", app, err)
 	}
-	removeOpsConfig()
-	args := []string{"login"}
+	envFile, args := ".env", []string{"login"}
 	if production {
-		args = append(args, "--mode=production")
+		envFile, args = ".env.production", append(args, "--mode=production")
 	}
-	cmd := opsIDECommand(workbenchPath, args...)
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("ops ide login for %s: %s", app, strings.TrimSpace(string(output)))
+	var output []byte
+	if err := openOpsSession(func() (err error) {
+		output, err = opsIDECommand(workbenchPath, args...).CombinedOutput()
+		return err
+	}); err != nil {
+		// The error reaches the browser, and the output carries the answer of the
+		// server: nothing guarantees that it does not repeat the password.
+		text := strings.TrimSpace(string(output))
+		if password := parseEnvFile(filepath.Join(workbenchPath, envFile))["OPS_PASSWORD"]; password != "" {
+			text = strings.ReplaceAll(text, password, "********")
+		}
+		return fmt.Errorf("ops ide login for %s: %w: %s", app, err, text)
 	}
 	return nil
 }
@@ -693,23 +706,26 @@ func removeSharedPoolVar(wsCfg *trustantConfig, name string) int {
 // Called before every launch. Service credentials are regenerated on every
 // ops ide login, so a pool refreshed only when the picker saves would hand a
 // consumer a stale secret and the failure would look like an application bug.
-// Caller must hold the runtime lifecycle lock.
-func refreshSharedPool(restoreApp string) {
+// A producer that fails keeps its previous values; warning tells the user when
+// restoreApp uses them. Caller must hold the runtime lifecycle lock.
+func refreshSharedPool(restoreApp string) (warning string) {
 	cfg, err := loadTrustantConfig()
 	if err != nil {
 		log.Printf("Warning: failed to load config for shared refresh: %s", err)
-		return
+		return ""
 	}
 	producers := sharedProducingApps(cfg)
 	if len(producers) == 0 {
-		return
+		return ""
 	}
 
+	var failed []string
 	resolved := make(map[string]string)
 	for _, app := range producers {
 		values, err := refreshSharedFrom(app, false)
 		if err != nil {
 			log.Printf("Warning: shared refresh from %s failed, keeping previous values: %s", app, err)
+			failed = append(failed, app)
 			continue
 		}
 		for name, value := range values {
@@ -725,18 +741,46 @@ func refreshSharedPool(restoreApp string) {
 		}
 	}
 
+	warning = staleSharedWarning(restoreApp, failed)
 	if len(resolved) == 0 {
-		return
+		return warning
 	}
 	stored, err := storeDevelopmentShared(resolved)
 	if err != nil {
 		log.Printf("Warning: failed to save shared variables: %s", err)
-		return
+		return warning
 	}
-	if len(stored) == 0 {
-		return
+	if len(stored) > 0 {
+		log.Printf("Shared: refreshed %d variables into the pool: %v", len(stored), stored)
 	}
-	log.Printf("Shared: refreshed %d variables into the pool: %v", len(stored), stored)
+	return warning
+}
+
+// staleSharedWarning tells the user of app which of the failed producers it
+// imports from. A producer it takes nothing from is only in the log: no value
+// that app uses is old.
+func staleSharedWarning(app string, failed []string) string {
+	if len(failed) == 0 {
+		return ""
+	}
+	imports, err := resolveImports(app)
+	if err != nil {
+		log.Printf("Warning: failed to resolve imports for %s: %s", app, err)
+		return ""
+	}
+	var stale []string
+	for _, producer := range failed {
+		if slices.ContainsFunc(imports, func(r ImportResolution) bool {
+			return strings.HasPrefix(r.Source, sharedVarPrefix(producer))
+		}) {
+			stale = append(stale, producer)
+		}
+	}
+	if len(stale) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("The values shared by %s could not be refreshed: %s uses the previous ones, which may be old. Open the app that shares them to see why, then open %s again.",
+		strings.Join(stale, ", "), app, app)
 }
 
 // refreshSharedForApp resolves one app's declarations into the pool. Used when

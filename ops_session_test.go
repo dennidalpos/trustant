@@ -17,6 +17,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -67,6 +69,8 @@ case "$1 $2" in
     user=$(sed -n 's/^OPS_USER=//p' $env)
     host=$(sed -n 's/^OPS_APIHOST=//p' $env)
     [ "$user" != "${FAIL_LOGIN_USER:-}" ] || { echo "login refused"; exit 1; }
+    # The real command exits 0 when its inner login fails.
+    [ "$user" != "${NO_SESSION_USER:-}" ] || { echo "error: login failed (401): $(sed -n 's/^OPS_PASSWORD=//p' $env)"; exit 0; }
     mkdir -p "$HOME/.ops"
     printf '{"opsdev":{"username":"%s","apihost":"%s"}}' "$user" "$host" > "$config"
     printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
@@ -237,6 +241,147 @@ func TestShareGivesTheSessionBackToTheAppInEdit(t *testing.T) {
 	handleSharedTree(rec, "demoapp")
 	if rec.Code != http.StatusOK || !developmentSessionActive("editapp") {
 		t.Fatalf("HTTP %d, session not restored: %s", rec.Code, rec.Body)
+	}
+}
+
+// addSharedApps stores appsuite and billing, which share the user of their
+// login, and demoapp, which imports the one of appsuite.
+func addSharedApps(t *testing.T) {
+	t.Helper()
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		cfg.PredefinedEnv = map[string]string{"APPSUITE__USER": "old", "BILLING__USER": "old"}
+		cfg.ensureApp("appsuite").Password = "appsuite-secret"
+		cfg.ensureApp("billing").Password = "billing-secret"
+		cfg.ensureApp("demoapp").Development = map[string]string{"DB_USER": importRef("APPSUITE__USER")}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, app := range []string{"appsuite", "billing"} {
+		makeWorkbench(t, app)
+		if err := saveSharedEnv(app, map[string]string{"<app>__USER": "<.opsdev.username>"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func sharedPoolValue(t *testing.T, name string) string {
+	t.Helper()
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg.PredefinedEnv[name]
+}
+
+// `ops ide login` exits 0 when its inner login fails, and the session of the
+// app used before would still be there.
+func TestOpsLoginForAppNeedsASession(t *testing.T) {
+	installFakeOpsSession(t)
+	addSharedApps(t)
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		cfg.ensureApp("appsuite").Production = map[string]string{
+			"OPS_APIHOST": "https://prod.example.test", "OPS_USER": "produser", "OPS_PASSWORD": "prod-secret"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		user, secret string
+		production   bool
+	}{{"appsuite", "appsuite-secret", false}, {"produser", "prod-secret", true}} {
+		setDevelopmentSession(t, "demoapp")
+		t.Setenv("NO_SESSION_USER", test.user)
+		err := opsLoginForApp("appsuite", test.production)
+		if !errors.Is(err, errNoOpsSession) || !strings.Contains(err.Error(), "ops ide login for appsuite") || !strings.Contains(err.Error(), "login failed (401)") {
+			t.Errorf("%s: error %v", test.user, err)
+		} else if strings.Contains(err.Error(), test.secret) {
+			t.Errorf("%s: the error has the password: %s", test.user, err)
+		}
+		if _, err := os.Stat(wskPropsPath()); !os.IsNotExist(err) {
+			t.Errorf("%s: the session of the previous app is still there: %v", test.user, err)
+		}
+		t.Setenv("NO_SESSION_USER", "")
+		if err := opsLoginForApp("appsuite", test.production); err != nil {
+			t.Errorf("%s: a good login failed: %s", test.user, err)
+		}
+	}
+}
+
+func TestShareReportsALoginWithoutASession(t *testing.T) {
+	installFakeOpsSession(t)
+	addSharedApps(t)
+	makeWorkbench(t, "editapp")
+	if err := writeCurrentApp("editapp"); err != nil {
+		t.Fatal(err)
+	}
+	setDevelopmentSession(t, "editapp")
+	t.Setenv("NO_SESSION_USER", "appsuite")
+
+	rec := httptest.NewRecorder()
+	handleShared(rec, httptest.NewRequest(http.MethodGet, "/api/shared/tree/appsuite", nil))
+	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "Failed to log in as appsuite") {
+		t.Errorf("tree: HTTP %d: %s", rec.Code, rec.Body)
+	}
+	if !developmentSessionActive("editapp") {
+		t.Error("the session of the app in Edit was not restored")
+	}
+	saved := httptest.NewRecorder()
+	handleShared(saved, httptest.NewRequest(http.MethodPost, "/api/shared/appsuite",
+		strings.NewReader(`{"vars":[{"name":"APPSUITE__USER","path":"opsdev.username"}]}`)))
+	if saved.Code != http.StatusOK || !strings.Contains(saved.Body.String(), "the values could not be resolved: ops ide login for appsuite") {
+		t.Errorf("save: HTTP %d: %s", saved.Code, saved.Body)
+	}
+	if strings.Contains(rec.Body.String()+saved.Body.String(), "appsuite-secret") {
+		t.Error("an answer has the password")
+	}
+}
+
+// The launch goes on with the values it has, and says that they may be old only
+// to the app that uses them.
+func TestLaunchWarnsAboutValuesItCouldNotRefresh(t *testing.T) {
+	for _, test := range []struct {
+		failing, launched string
+		warns             bool
+	}{
+		{"appsuite", "demoapp", true},
+		{"billing", "demoapp", false}, // it imports nothing from billing
+		{"appsuite", "otherapp", false},
+		{"", "demoapp", false},
+	} {
+		t.Run(test.failing+" for "+test.launched, func(t *testing.T) {
+			installFakeOpsSession(t)
+			addSharedApps(t)
+			makeWorkbench(t, test.launched)
+			t.Setenv("NO_SESSION_USER", test.failing)
+			var logged strings.Builder
+			log.SetOutput(&logged)
+			t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+			_, _, warning, err := prepareWorkbench(test.launched, func() {})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test.warns != strings.Contains(warning, "The values shared by appsuite could not be refreshed") || !test.warns && warning != "" {
+				t.Errorf("warning %q", warning)
+			}
+			failed := "shared refresh from " + test.failing + " failed, keeping previous values: ops ide login for " + test.failing
+			if test.failing != "" && !strings.Contains(logged.String(), failed) {
+				t.Errorf("the log does not name the failed login:\n%s", logged.String())
+			}
+			for _, app := range []string{"appsuite", "billing"} {
+				want := app
+				if app == test.failing {
+					want = "old"
+				}
+				if got := sharedPoolValue(t, strings.ToUpper(app)+"__USER"); got != want {
+					t.Errorf("value of %s = %q, want %q", app, got, want)
+				}
+			}
+			if !developmentSessionActive(test.launched) {
+				t.Error("the session is not the one of the launched app")
+			}
+		})
 	}
 }
 

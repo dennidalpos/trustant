@@ -58,24 +58,25 @@ func launchErrorPayload(err error) map[string]interface{} {
 }
 
 // prepareWorkbench checks app out, writes its environment files and refuses an
-// app with unresolved variables. It returns the workbench path and whether
-// skills were added; beforeSkills runs just before they are.
-func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
+// app with unresolved variables. It returns the workbench path, whether skills
+// were added and the warning of refreshSharedPool; beforeSkills runs just before
+// the skills are added.
+func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded bool, warning string, err error) {
 	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", app)
 	// Clone to workbench if not already present
 	// Use absolute path so child processes (Vite) resolve watches correctly
 	workbenchPath, err := canonicalWorkbenchPath(app)
 	if err != nil {
-		return "", false, launchFailuref("Failed to resolve workbench path: %s", err)
+		return "", false, "", launchFailuref("Failed to resolve workbench path: %s", err)
 	}
 	if _, err := os.Stat(workbenchPath); os.IsNotExist(err) {
 		log.Printf("Cloning workspace/%s to workbench/%s...", app, app)
 		if err := os.MkdirAll(settings.WorkbenchDir, 0755); err != nil {
-			return "", false, launchFailuref("Failed to create workbench dir: %s", err)
+			return "", false, "", launchFailuref("Failed to create workbench dir: %s", err)
 		}
 		cloneCmd := exec.Command("git", "clone", workspacePath, workbenchPath)
 		if output, err := cloneCmd.CombinedOutput(); err != nil {
-			return "", false, launchFailuref("Failed to clone to workbench: %s", string(output))
+			return "", false, "", launchFailuref("Failed to clone to workbench: %s", string(output))
 		}
 
 		// Generate .env and .env.production from config
@@ -111,7 +112,7 @@ func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
 	// credentials are regenerated on every ops ide login, so resolving here —
 	// rather than only when the picker saves — is what stops a consumer being
 	// handed a stale secret. Logs back in as this app afterwards. Non-fatal.
-	refreshSharedPool(app)
+	warning = refreshSharedPool(app)
 
 	// Gate: every variable must end up with a value before the app starts, or it
 	// would deploy and fail at runtime. Abort before ops ide login so nothing is
@@ -134,7 +135,7 @@ func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
 			names = append(names, r.Name)
 		}
 		log.Printf("Launch of %s blocked, unresolved variables: %v", app, names)
-		return "", false, &launchError{payload: map[string]interface{}{
+		return "", false, "", &launchError{payload: map[string]interface{}{
 			"error":       "Missing required environment variables",
 			"missing_env": names,
 			"imports":     all,
@@ -142,7 +143,7 @@ func prepareWorkbench(app string, beforeSkills func()) (string, bool, error) {
 	}
 
 	beforeSkills()
-	return workbenchPath, ensureSkills(app), nil
+	return workbenchPath, ensureSkills(app), warning, nil
 }
 
 // ensureAppAccount makes sure the OpenServerless user of app exists and that the

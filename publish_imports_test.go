@@ -236,11 +236,12 @@ func TestOpsLoginKeepsSharedValuesInEnvFiles(t *testing.T) {
 	wb := setupProductionApp(t, cfg, "")
 
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "ops"), []byte("#!/bin/sh\nexit 0\n"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "ops"), []byte("#!/bin/sh\nprintf 'APIHOST=http://x\\nAUTH=a:b\\n' > \"$HOME/.wskprops\"\n"), 0755); err != nil {
 		t.Fatalf("write fake ops: %s", err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("WSK_CONFIG_FILE", "")
 
 	if err := opsLoginForApp("demoapp", false); err != nil {
 		t.Fatalf("opsLoginForApp: %s", err)

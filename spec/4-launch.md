@@ -156,6 +156,8 @@ launch. Service credentials are regenerated on every `ops ide login`, so
 resolving here — rather than only when the Share picker saves — is what stops a
 consumer being handed a stale secret. Failure is non-fatal: the previous pool
 values stand, and step 3's own login supersedes anything the refresh left behind.
+When the login as an app this one imports from fails, `warning` in the launch
+response says that its values may be old.
 
 ## resolve every variable
 
@@ -306,10 +308,11 @@ If it terminates with 0 continue otherwise return error
 
 A zero exit is not proof of a session: the login task skips its inner `ops -login`
 failure and still exits 0, after which `ops ide deploy` stops with "please run
-ops ide login first". `runOpsIDELogin` therefore deletes `~/.wskprops`
-(`WSK_CONFIG_FILE` when set) before each attempt and requires non-empty `APIHOST`
-and `AUTH` there afterwards. If they are missing it deletes `~/.ops/config.json`
-and retries once, then returns an error naming the missing session.
+ops ide login first". `openOpsSession` therefore deletes `~/.wskprops`
+(`WSK_CONFIG_FILE` when set) and `~/.ops/config.json` before the login and
+requires non-empty `APIHOST` and `AUTH` in the first afterwards. If they are
+missing `runOpsIDELogin` retries once, then returns an error naming the missing
+session.
 
 `ops admin adduser` only creates the `whiskuser` resource: the operator finishes
 the user later, which right after a deploy can take minutes. While the login
@@ -792,8 +795,9 @@ If it terminates with 0 continue otherwise return error.
 
 It also exits with 0 when OpenServerless refuses a function (`❌` in its output).
 Launch then continues, so that the app can be corrected, and `warning` in the
-response names those functions with the reason, before the
-[preview exposure warning](#preview-exposure-warning) if there is one.
+response names those functions with the reason, before the warning about
+[shared values](#refresh-shared-variables) and the
+[preview exposure warning](#preview-exposure-warning) if there are any.
 
 This is the one initial launch-time deploy and occurs before `ops ide devel`
 starts. Once launch starts the development watcher, assistants must not invoke

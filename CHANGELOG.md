@@ -219,6 +219,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   stayed out of Git and was lost when the checkout was recreated. If the commit
   fails, Share now says so. For an app affected before, save its Export once
   more.
+- Share says when the login as the app fails, instead of opening without its
+  services. Opening an app that imports values from another one, whose login
+  fails, shows a warning that those values may be old; the app still opens.
+  Before, neither said anything: `ops ide login` exits with 0 in that case.
 - Enter in the Route field of the Route & Query dialog closes it: the route was
   applied, but the dialog opened again at once.
 - A Redeploy refused at once always shows the reason. The message was sometimes

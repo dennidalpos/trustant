@@ -116,7 +116,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 	defer releaseActivity()
 	terminateLeftoverProcesses()
 
-	workbenchPath, skillsAdded, err := prepareWorkbench(app, func() {
+	workbenchPath, skillsAdded, sharedWarning, err := prepareWorkbench(app, func() {
 		// Skills remain project-local rather than being baked into Pi's global state,
 		// so each generated app carries the capabilities appropriate to its repo.
 		progress(1, "Setting up agent skills...")
@@ -189,7 +189,7 @@ func handleLaunchGet(w http.ResponseWriter, r *http.Request, app string) {
 		"left":         leftPort,
 		"right":        rightPort,
 		"skills_added": skillsAdded,
-		"warning":      strings.TrimSpace(withWarning(deployWarning, viteExposure(rightPort))),
+		"warning":      strings.TrimSpace(withWarning(withWarning(deployWarning, sharedWarning), viteExposure(rightPort))),
 	})
 }
 

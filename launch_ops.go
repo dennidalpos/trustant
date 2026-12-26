@@ -16,6 +16,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -120,8 +121,7 @@ func wskPropsPath() string {
 }
 
 // wskPropsHasSession reports whether the properties file carries both APIHOST
-// and AUTH. `ops ide login` exits 0 even when its inner login fails, so a clean
-// exit alone does not prove a session exists.
+// and AUTH.
 func wskPropsHasSession(data []byte) bool {
 	var host, auth bool
 	for _, line := range strings.Split(string(data), "\n") {
@@ -137,6 +137,34 @@ func wskPropsHasSession(data []byte) bool {
 		}
 	}
 	return host && auth
+}
+
+// errNoOpsSession is a login that ended well and left no session.
+var errNoOpsSession = errors.New("login finished without creating a session")
+
+// openOpsSession runs login, which must run `ops ide login` in any mode, and
+// verifies that it left a session: the command exits 0 even when its inner login
+// fails. What an earlier login left is removed first, so the session of another
+// app cannot pass for this one and no stale service block survives in the
+// global ~/.ops/config.json, which the command merges into.
+func openOpsSession(login func() error) error {
+	path := wskPropsPath()
+	if path != "" {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
+		}
+	}
+	removeOpsConfig()
+	if err := login(); err != nil {
+		return err
+	}
+	if path == "" {
+		return nil
+	}
+	if data, err := os.ReadFile(path); err != nil || !wskPropsHasSession(data) {
+		return fmt.Errorf("%w (%s has no APIHOST/AUTH)", errNoOpsSession, path)
+	}
+	return nil
 }
 
 // loginUserWait bounds how long a login waits for the operator to finish
@@ -163,36 +191,23 @@ func opsLoginPending(output []byte) bool {
 }
 
 // runOpsIDELogin runs `ops ide login` in dir and verifies that it left a
-// session. The properties file is removed first so a stale one from a previous
-// app cannot pass for this login. While the user is not ready yet, or the login
-// action has not answered in time (opsLoginPending), the login is repeated for
-// up to loginUserWait, calling onWait with pending set for the second case
-// before each pause; a nil onWait means the caller cannot show the wait, so it
-// fails at once. A login
-// that otherwise succeeded only in appearance is retried once; if it still left
-// no session the error says so, instead of the deploy failing later with
-// "please run ops ide login first".
+// session (openOpsSession). While the user is not ready yet, or the login action
+// has not answered in time (opsLoginPending), the login is repeated for up to
+// loginUserWait, calling onWait with pending set for the second case before each
+// pause; a nil onWait means the caller cannot show the wait, so it fails at
+// once. A login that otherwise succeeded only in appearance is retried once; if
+// it still left no session the error says so, instead of the deploy failing
+// later with "please run ops ide login first".
 func runOpsIDELogin(dir, user string, onWait func(pending bool)) ([]byte, error) {
-	path := wskPropsPath()
 	deadline := time.Now().Add(loginUserWait)
 	for attempt := 1; ; {
-		if path != "" {
-			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
-			}
-		}
-		// ops ide login merges into the global ~/.ops/config.json: clear it before
-		// every attempt, the retry included, so no stale service block survives.
-		removeOpsConfig()
-		loginCmd := opsIDECommand(dir, "login")
-		output, err := loginCmd.CombinedOutput()
+		var output []byte
+		err := openOpsSession(func() (err error) {
+			output, err = opsIDECommand(dir, "login").CombinedOutput()
+			return err
+		})
 		if err == nil {
-			if path == "" {
-				return output, nil
-			}
-			if data, rerr := os.ReadFile(path); rerr == nil && wskPropsHasSession(data) {
-				return output, nil
-			}
+			return output, nil
 		}
 		if notReady, pending := opsUserNotReady(output, user), opsLoginPending(output); notReady || pending {
 			what := "user " + user + " is not ready"
@@ -210,12 +225,12 @@ func runOpsIDELogin(dir, user string, onWait func(pending bool)) ([]byte, error)
 			time.Sleep(loginUserRetry)
 			continue
 		}
-		if err != nil {
+		if !errors.Is(err, errNoOpsSession) {
 			return output, err
 		}
-		log.Printf("ops ide login exited 0 but left no session in %s (attempt %d), output: %s", path, attempt, string(output))
+		log.Printf("ops ide login for %s, attempt %d: %s, output: %s", user, attempt, err, string(output))
 		if attempt == 2 {
-			return output, fmt.Errorf("login finished without creating a session (%s has no APIHOST/AUTH)", path)
+			return output, err
 		}
 		attempt++
 	}
