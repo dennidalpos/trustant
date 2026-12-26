@@ -87,7 +87,7 @@ flowchart LR
 ```
 
 - Describe what you want in the chat; the assistant edits the files and the preview refreshes.
-- **Terminal** opens a shell in the checkout; **Config** edits environment variables, skills and `AGENTS.md`; **Utils** has Revert, Reload, Redeploy, Clean, Debug, Files and Upload.
+- **Terminal** opens a shell in the checkout; **Config** shows the environment variables and edits skills and `AGENTS.md` (change the variables with **Env** in the application list: **Commit** saves them, **Close** does not); **Utils** has Revert, Reload, Redeploy, Clean, Debug, Files and Upload.
 - **Tutorial** in the top bar starts guided walkthroughs of the templates, menus and toolbar.
 - Use **Commit** to save changes to the local app repository and redeploy the development app. **Revert** drops uncommitted changes. The preview restarts at the end of both.
 - OpenServerless can refuse a function, for example one that asks for a runtime it does not have. Commit, Revert, Redeploy and the deploy after Git Pull then show an error with the function and the reason; the other functions are deployed. Opening an app shows the same as a warning, so that you can correct the function in the editor.

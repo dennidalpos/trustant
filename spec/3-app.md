@@ -138,7 +138,7 @@ The **Config** pulldown groups the three configuration entries (Env, Skills, AGE
 
 The button shows a gear icon, the label "Config", and a chevron-down icon. Clicking it toggles a dropdown containing, in this order:
 
-1. **Env** (gear icon) — opens the editable environment-variables modal described in "Env (Editable)".
+1. **Env** (gear icon) — opens the environment variables, for reading only, as described in "Env (Read-only)".
 2. **Skills** (book icon) — opens the Skills modal described in "Skills" ([7-skills.md](7-skills.md)).
 3. **AGENTS.md** (brain icon) — opens the AGENTS.md editor described in "AGENTS.md".
 

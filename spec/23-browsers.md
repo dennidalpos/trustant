@@ -87,7 +87,9 @@ edit a string, create one, set the expiry, delete.
 
 ## Milvus
 
-Collections with rows and state; entities with a filter and chosen fields, at most
+Collections with rows and state. The rows are the count Milvus reports, which
+leaves out entities not yet flushed: a collection just filled can show 0 while
+its entities are listed and found. Entities with a filter and chosen fields, at most
 100 at a time; the schema; delete by filter, which cannot be empty. Vectors show
 their first 8 numbers. Integers over 2^53, as the ids Milvus makes, are sent as text:
 JavaScript would round them, and a filter with a rounded id hits nothing or another

@@ -351,10 +351,16 @@ step checked in the app's files and services:
 The bridge log of Claude Desktop had no line for any of these calls: do not take
 it as proof that a chat did not reach Trustant.
 
-Not verified yet: the licence step, "Create App on <host>" and a publish to a
-separate production host.
-
 Earlier the same day a chat was not offered `app_show`. Several Claude Desktop
 instances were open and the log of one said `duplicate_device_id`; that this was
 the cause is likely, not proven. Two instances were open in the later trial too,
 and the views worked.
+
+Tried by hand in the Claude desktop app (Windows, 2026-12-26), checked in the
+server log, in the app's repository and on GitHub:
+
+- **Git Push** of the apps view commits the unsaved files and pushes them to an
+  existing private repository.
+
+Not verified yet: the licence step, "Create App on <host>" and a publish to a
+separate production host.

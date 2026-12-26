@@ -118,6 +118,12 @@ launching app so its own bindings are what the rest of the launch sees.
 Refresh is **never fatal**: an unresolvable pointer, a missing service block or
 a failed login leaves the previous pool value in place and logs the name.
 
+Known limit: `opsLoginForApp` trusts the exit code of `ops ide login`, which is
+0 also when its inner login fails ([4-launch.md](4-launch.md#login)). The service
+values are then missing: the previous pool values stay, the log says that each
+variable does not resolve instead of naming the failed login, and the Share
+dialog opens without them and without an error.
+
 ### Leaving the pool
 
 Folding only inserts and overwrites, so refreshing can never make an entry go
