@@ -622,18 +622,85 @@ test("a missing license and a failed Create App do not offer the publish setting
   state.answer = () => ({ error: loginRefused });
   await publish(page);
   await change.click();
-  for (const [error, shown] of [
-    ["User creation failed", "#publishResultText"],
-    [notLicensed(prodHost), "#licenseModalBody"],
+  for (const [error, shown, message] of [
+    ["User creation failed", "#publishResultText", "User creation failed"],
+    [notLicensed(prodHost), "#licenseModalBody", `does not cover ${prodHost}.`],
   ]) {
     state.provision = { error };
     await page.locator("#publishCreateAppBtn").click();
-    await expect(page.locator(shown)).toContainText(error.split(":").at(-1).trim());
+    await expect(page.locator(shown)).toContainText(message);
     await expect(change).toBeHidden();
     await page.keyboard.press("Escape");
     await publish(page);
     await change.click();
   }
+});
+
+test("the license window names the refused host in one sentence", async ({ page }) => {
+  await open(page, "/applist.html", () => null);
+  const generic = "Your license does not cover this Trustant Serverless host";
+  for (const [detail, sentence] of [
+    [notLicensed(prodHost), `Your license does not cover ${prodHost}.`],
+    [undefined, `${generic}.`],
+    ["Host not licensed: ", `${generic}.`],
+    [`Host not licensed: ${prodHost}`, `${generic}: ${prodHost}`],
+  ]) {
+    await page.evaluate((message) => showLicenseModal("host", message), detail);
+    await expect(page.locator("#licenseModalBody")).toHaveText(sentence);
+  }
+});
+
+const pendingImports = (app) => ({
+  needs_config: true,
+  pending_imports: [{ name: "KEY", pending: true }],
+  host: app.apihost,
+});
+
+test("a mistyped host with unresolved imports can be corrected from the import window", async ({ page }) => {
+  const badHost = "https://typo.example.test";
+  const state = {
+    apps: [{ name: "demoapp", repo: "u/r" }, { name: "otherapp", repo: "u/o" }],
+    answer: (app) => (app.apihost === badHost ? pendingImports(app) : { message: "Published successfully" }),
+  };
+  await openPublish(page, state);
+  const resolver = page.locator("#importResolverModal");
+  const change = resolver.getByRole("button", { name: "Change settings" });
+  await publish(page);
+  await fillPublish(page, badHost, "prod", "secret-pw");
+  await change.click();
+  await expect(resolver).toBeHidden();
+  await expectPublishForm(page, badHost, "prod");
+  await page.keyboard.press("Escape");
+
+  // Another app's form starts empty: nothing typed for the first one is left.
+  await publish(page, "otherapp");
+  await expect(page.locator("#publishForm")).toBeVisible();
+  for (const id of ["publishApiHost", "publishUser", "publishPassword"]) {
+    await expect(page.locator(`#${id}`)).toHaveValue("");
+  }
+  await page.keyboard.press("Escape");
+
+  // The stored host opens the same window when the publish starts from the list.
+  await publish(page);
+  await change.click();
+  await expectPublishForm(page, badHost, "prod");
+  await fillPublish(page, prodHost, "prod", "secret-pw");
+  await expect(page.locator("#publishResultText")).toHaveText("Published successfully");
+});
+
+test("only the import window of a publish offers the publish settings", async ({ page }) => {
+  const state = { answer: pendingImports };
+  await openPublish(page, state);
+  const resolver = page.locator("#importResolverModal");
+  const change = resolver.getByRole("button", { name: "Change settings" });
+  await publish(page);
+  await fillPublish(page, prodHost, "prod", "pw");
+  await expect(change).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => importResolver.open("demoapp", [{ name: "KEY", pending: true }]));
+  await expect(resolver).toBeVisible();
+  await expect(change).toBeHidden();
 });
 
 test("a second submit does not create the application twice", async ({ page }) => {

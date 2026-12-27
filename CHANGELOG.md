@@ -257,6 +257,10 @@ All notable changes to Trustant are listed here. The latest release tag is
   again. Before, the refused values were stored and only Env could change them.
   Closing the "Host not licensed" window also clears the form: the publish form of
   another app could show the host, user and password typed before.
+- **Change settings** is also in the variables window that Publish opens: with a
+  mistyped host and unresolved imports, the host could be corrected only in Env.
+- The "Host not licensed" window no longer says "is not covered by your license"
+  after "Your license does not cover".
 - Enter in the Route field of the Route & Query dialog closes it: the route was
   applied, but the dialog opened again at once.
 - A Redeploy refused at once always shows the reason. The message was sometimes

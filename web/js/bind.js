@@ -319,6 +319,7 @@
         this.values = {};
         this.mode = 'development';
         this.host = '';
+        this.onChangeSettings = null;
         this.opening = 0;
         this.suggestions = {};
         this.saving = false;
@@ -341,13 +342,16 @@
         return url;
     };
 
-    // options: { mode: 'production', host } opens the publish popup for a host.
+    // options: { mode: 'production', host } opens the publish popup for a host;
+    // onChangeSettings adds a "Change settings" button to it.
     ImportResolver.prototype.open = async function (appName, rows, options) {
         options = options || {};
         const opening = ++this.opening;
         this.appName = appName;
         this.mode = options.mode === 'production' ? 'production' : 'development';
         this.host = options.host || '';
+        this.onChangeSettings = (this.mode === 'production' && options.onChangeSettings) || null;
+        this.el('Change')?.classList.toggle('hidden', !this.onChangeSettings);
         this.choices = {};
         this.values = {};
         this.suggestions = {};
@@ -493,6 +497,11 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+    };
+
+    ImportResolver.prototype.changeSettings = function () {
+        this.close();
+        this.onChangeSettings?.();
     };
 
     ImportResolver.prototype.showError = function (message) {
@@ -713,6 +722,8 @@
                 <div id="${prefix}Body" class="flex-1 overflow-y-auto p-5"></div>
                 <div class="flex gap-2 px-5 py-4 border-t border-[color:var(--nu-border)]">
                   <button onclick="${globalName}.confirm()" class="nu-btn nu-btn-primary flex-1">Continue</button>
+                  <button id="${prefix}Change" type="button" onclick="${globalName}.changeSettings()"
+                    class="hidden nu-btn nu-btn-secondary flex-1">Change settings</button>
                   <button onclick="${globalName}.close()" class="nu-btn nu-btn-secondary flex-1">Cancel</button>
                 </div>
               </div>

@@ -282,13 +282,12 @@ without showing the form. After a failed publish the result view therefore has a
 **Change settings** button (`changePublishSettings`), and so has the license
 modal when the host is not licensed. It opens the form again with the host and
 user that were typed or, when the publish used the stored ones, with those that
-`GET /api/repo` lists. The stored password is never sent to the page: the field
-is empty and **Publish** stays disabled until the password is typed again. A
+`GET /api/repo` lists. The import popup that a publish opens (step 3a) has the
+same button, because a wrong host can end there; the popup opened anywhere else
+does not. It opens the form with the stored host and user. The stored password is
+never sent to the page: the field is empty and **Publish** stays disabled until the password is typed again. A
 failed **Create App** and a missing license do not offer it. **Cancel** changes
 nothing. Closing the license modal clears the publish form behind it.
-
-Known limit: when a wrong host has unresolved imports, each **Publish** opens the
-import popup, which does not offer the button. Correct the host in **Env**.
 
 `fetchPublishResponse(url, body, prefix)` mirrors `fetchLaunchResponse`: it
 POSTs with `Accept: text/event-stream`, reads the body with

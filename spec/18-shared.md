@@ -272,6 +272,8 @@ publish at the `needs_config` point, before anything touches the cluster:
 
 The frontend opens the import popup in production mode for that host. Ways out:
 
+- correct a mistyped host with **Change settings**, which opens the publish form
+  again (see [6-publish.md](6-publish.md));
 - choose a shared variable published to that host (pull-down);
 - publish the producing app to that host first — `producer` names it when the
   development choice points at an app with nothing on this host;

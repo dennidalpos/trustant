@@ -48,6 +48,16 @@ function feedbackClass(type) {
     return `mb-4 nu-feedback ${tone} max-h-48 overflow-y-auto text-left text-sm nu-code p-3 whitespace-pre-wrap`;
 }
 
+// The server sentence ("Host not licensed: <host> is not covered by your
+// license") reworded for the window. Anything else follows a generic sentence.
+function hostNotLicensedText(detail) {
+    const rest = String(detail || '').replace(/^[\s\S]*?Host not licensed:\s*/, '').trim();
+    const covered = rest.match(/^(.+?) is not covered by your license/);
+    if (covered) return 'Your license does not cover ' + covered[1] + '.';
+    const generic = 'Your license does not cover this Trustant Serverless host';
+    return rest ? generic + ': ' + rest : generic + '.';
+}
+
 // showLicenseModal explains what is missing. `detail` is the raw server
 // error, used to name the rejected apihost in the host-gate case.
 // `canChange` offers the publish form again: the refused host is stored.
@@ -69,9 +79,7 @@ function showLicenseModal(kind, detail, canChange = false) {
 
     if (kind === 'host') {
         title.textContent = 'Host not licensed';
-        body.textContent = detail
-            ? detail.replace(/^.*?Host not licensed:\s*/, 'Your license does not cover ')
-            : 'Your license does not cover this Trustant Serverless host.';
+        body.textContent = hostNotLicensedText(detail);
         // List the hosts the current license does cover.
         fetch('/api/license')
             .then(r => r.json())
@@ -1406,7 +1414,16 @@ function openPublishImports(name, data) {
     hidePublishModal();
     importResolver.resumeLaunch = false;
     importResolver.resumePublish = true;
-    importResolver.open(name, data.pending_imports, { mode: 'production', host: data.host });
+    importResolver.open(name, data.pending_imports, {
+        mode: 'production',
+        host: data.host,
+        // A mistyped host ends up here too: offer the publish form again.
+        onChangeSettings: () => {
+            importResolver.resumePublish = false;
+            publishApp = name;
+            changePublishSettings();
+        },
+    });
 }
 
 // This endpoint does double duty: it answers `needs_config` when the
