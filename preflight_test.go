@@ -26,6 +26,88 @@ import (
 	"github.com/trustant/trustant/internal/settings"
 )
 
+// loadEnvFixture moves to a new folder with content as its .env and loads it. The
+// process environment and the settings return to what they were after the test.
+func loadEnvFixture(t *testing.T, content string) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(content, "\n") {
+		if key, _, ok := strings.Cut(line, "="); ok && !strings.HasPrefix(line, "#") {
+			t.Setenv(key, "")
+		}
+	}
+	t.Setenv("OPS_SKILLS", "")
+	workspace, workbench, ollama := settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint
+	register, base, skills := settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills
+	status, license, regolo := settings.StatusURL, settings.EnableLicense, settings.EnableRegolo
+	t.Cleanup(func() {
+		settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint = workspace, workbench, ollama
+		settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills = register, base, skills
+		settings.StatusURL, settings.EnableLicense, settings.EnableRegolo = status, license, regolo
+	})
+	t.Chdir(dir)
+	if err := loadEnv(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The scripts source the same .env, so the server must drop the quotes that bash
+// drops, and single quotes must stop the expansion.
+func TestLoadEnvReadsQuotesLikeBash(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs bash")
+	}
+	const required = "OLLAMA_ENDPOINT=http://localhost:11434\nAIP_REGISTER_URL=http://register\nAIP_BASE_URL=http://base\n"
+	t.Setenv("QUOTE_ROOT", "/srv/dev")
+	t.Setenv("QUOTE_QUOTED", `"kept"`)
+	cases := []struct {
+		name, value, want string
+		// bash cannot read the line, or reads it in another way on purpose.
+		notBash bool
+	}{
+		{name: "no quotes", value: `$QUOTE_ROOT/a`, want: "/srv/dev/a"},
+		{name: "double quotes", value: `"$QUOTE_ROOT/my apps"`, want: "/srv/dev/my apps"},
+		{name: "single quotes", value: `'$QUOTE_ROOT/my apps'`, want: "$QUOTE_ROOT/my apps"},
+		{name: "empty double quotes", value: `""`, want: ""},
+		{name: "empty single quotes", value: `''`, want: ""},
+		{name: "single quote in double quotes", value: `"it's $QUOTE_ROOT"`, want: "it's /srv/dev"},
+		{name: "double quotes in single quotes", value: `'say "hi"'`, want: `say "hi"`},
+		{name: "only one pair", value: `"'a'"`, want: "'a'"},
+		{name: "spaces around", value: `"a"  `, want: "a"},
+		{name: "quotes from a variable", value: `$QUOTE_QUOTED`, want: `"kept"`},
+		{name: "quote inside", value: `a"b`, want: `a"b`, notBash: true},
+		{name: "different quotes", value: `"a'`, want: `"a'`, notBash: true},
+		{name: "lone quote", value: `"`, want: `"`, notBash: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			loadEnvFixture(t, "WORKSPACE_DIR=/w\nWORKBENCH_DIR=/b\n"+required+"QUOTE_VALUE="+tc.value+"\n")
+			if got := os.Getenv("QUOTE_VALUE"); got != tc.want {
+				t.Errorf("the server reads %s as %q, want %q", tc.value, got, tc.want)
+			}
+			if tc.notBash {
+				return
+			}
+			out, err := exec.Command("bash", "-c", `. ./.env; printf %s "$QUOTE_VALUE"`).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(out) != tc.want {
+				t.Errorf("bash reads %s as %q, want %q", tc.value, out, tc.want)
+			}
+		})
+	}
+	t.Run("folders", func(t *testing.T) {
+		loadEnvFixture(t, "WORKSPACE_DIR=\"$QUOTE_ROOT/workspace\"\nWORKBENCH_DIR='/srv/bench'\n"+required)
+		if settings.WorkspaceDir != "/srv/dev/workspace" || settings.WorkbenchDir != "/srv/bench" {
+			t.Errorf("folders are %q and %q", settings.WorkspaceDir, settings.WorkbenchDir)
+		}
+	})
+}
+
 func TestCheckSSHKeyPersistsKeyInWorkspace(t *testing.T) {
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
 		t.Skip("ssh-keygen not available")

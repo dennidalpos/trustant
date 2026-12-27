@@ -11,6 +11,14 @@ show in the log the variables set
 
 propagate the env to all the subcommands invoked
 
+One pair of matching quotes around a value is not part of it, as in the shell,
+since `run.sh` and `setup.sh` source the same file: variables are expanded in
+double quotes and without quotes, while a value in single quotes is literal.
+Other quotes stay in the value.
+
+Known limit: a comment after a value (`X=value # note`) stays part of the value,
+while the shell drops it. Put comments on their own line.
+
 use the provided environment to set internal variables
 expanding them also using environment variables for:
 

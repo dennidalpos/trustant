@@ -426,29 +426,7 @@ func TestEnvDistKeepsApplicationsInHome(t *testing.T) {
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	dir := t.TempDir()
-	if err := os.WriteFile(dir+"/.env", data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	// loadEnv writes these to the process environment and to package variables.
-	for _, line := range strings.Split(string(data), "\n") {
-		if key, _, ok := strings.Cut(line, "="); ok && !strings.HasPrefix(line, "#") {
-			t.Setenv(key, "")
-		}
-	}
-	t.Setenv("OPS_SKILLS", "")
-	workspace, workbench, ollama := settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint
-	register, base, skills := settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills
-	status, license, regolo := settings.StatusURL, settings.EnableLicense, settings.EnableRegolo
-	t.Cleanup(func() {
-		settings.WorkspaceDir, settings.WorkbenchDir, settings.OllamaEndpoint = workspace, workbench, ollama
-		settings.AIPRegisterURL, settings.AIPBaseURL, settings.OpsSkills = register, base, skills
-		settings.StatusURL, settings.EnableLicense, settings.EnableRegolo = status, license, regolo
-	})
-	t.Chdir(dir)
-	if err := loadEnv(); err != nil {
-		t.Fatal(err)
-	}
+	loadEnvFixture(t, string(data))
 	out, err := exec.Command("bash", "-c", `. ./.env; echo "$WORKSPACE_DIR $WORKBENCH_DIR"`).Output()
 	if err != nil {
 		t.Fatal(err)

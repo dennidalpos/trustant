@@ -67,8 +67,16 @@ func loadEnv() error {
 		}
 		key := strings.TrimSpace(parts[0])
 		val := strings.TrimSpace(parts[1])
-		// Expand environment variables in the value
-		val = os.ExpandEnv(val)
+		// One pair of quotes around the value is not part of it, and single
+		// quotes stop the expansion: run.sh and setup.sh source the same file.
+		var quote byte
+		if n := len(val); n >= 2 && val[0] == val[n-1] && (val[0] == '"' || val[0] == '\'') {
+			quote = val[0]
+			val = val[1 : n-1]
+		}
+		if quote != '\'' {
+			val = os.ExpandEnv(val)
+		}
 		// Set in the process environment so subsequent expansions work
 		os.Setenv(key, val)
 		log.Printf("  env: %s=%s", key, safeEnvLogValue(key, val))

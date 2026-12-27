@@ -383,7 +383,7 @@ UPSTREAM_COMMITS = {
     "d44ba1f4": ("not ported", "start.sh shows the cloud-init lines of Lima's serial log while the VM boots (#361); the fork's start_vm only runs limactl start."),
     "4cc6d372": ("not applicable", "Always builds trumcp, which the host proxy needs, and removes a backtick that ran it from the Lima heredoc (#361); the fork has no host proxy (see cc7a91b2) and no backtick in that heredoc."),
     "601bd868": ("not ported", "GIT_USER and GIT_EMAIL of .env replace the workspace's Git identity at every start and GITHUB_TOKEN logs in to GitHub (#362); in the fork setup.sh validates the first two and only build.sh uses them, the identity comes from Configure, and .env.dist has no GITHUB_TOKEN."),
-    "e662530b": ("not applicable", "Removes the quotes around the values that 601bd868 reads (#362); the fork's server does not read them. Its loadEnv (preflight.go) keeps the quotes of every .env value."),
+    "e662530b": ("not applicable", "Removes the quotes around the values that 601bd868 reads (#362); the fork's server does not read them. Its loadEnv (preflight.go) drops one pair of quotes around any .env value."),
     "87d6ed13": ("not ported", "start.sh waits for the openserverless pods before it probes OpenWhisk (#361); the fork's wait_for_openwhisk probes only miniops.me and /api/info, and a launch repeats the app's login for up to 5 minutes while its account is not ready."),
     "9e7a4af6": ("not ported", "The start of an existing VM also waits for the pods and OpenWhisk (#361); the fork's start.sh goes straight to run.sh there, which waits up to 60 seconds for the openserverless namespace."),
     "bf2ab171": ("not ported", "The pod wait requires ready containers (#361); the fork has no pod wait (see 87d6ed13)."),

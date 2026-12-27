@@ -202,6 +202,12 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The server drops the quotes around a value in its `.env`, as `run.sh` and
+  `setup.sh` do, and takes a value in single quotes literally. Before, the quotes
+  stayed in the value, so `WORKSPACE_DIR="$HOME/workspace"` was not the folder it
+  names but one inside the folder Trustant runs in, under a folder called `"`
+  (or `'`). If you had such quotes, applications can still be there: stop
+  Trustant and move them to the real folder.
 - "Create App on <license host>" saves the production credentials as soon as the
   user is created, before waiting for the app. Before, when the app was not ready
   within 2 minutes or the browser was closed, nothing was saved, and the retry
