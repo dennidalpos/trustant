@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -309,4 +310,61 @@ func terminateLeftoverProcesses() {
 
 	// Wait a bit for ports to be freed
 	time.Sleep(500 * time.Millisecond)
+}
+
+const (
+	// The ingress and proxy contracts name these ports: TruACP on the left pane,
+	// Vite on the right one.
+	truacpPort        = 4096
+	opsdevelPort      = 5173
+	localLoopbackHost = "127.0.0.1"
+	// WHY: ~/.local/bin contains the generated wrapper itself, so resolving the
+	// upstream Milvus CLI through PATH can recurse or follow a stale uv symlink.
+	globalMilvusCLIPath = "/usr/local/bin/milvus_cli"
+)
+
+// develPreviewPort is where the preview of the app in Edit listens. Tests replace it.
+var develPreviewPort = opsdevelPort
+
+var runtimeLifecycleMu sync.Mutex
+
+var workbenchActivityMu sync.RWMutex
+
+// lockRuntimeLifecycle serializes launch, stop, and redeploy operations because
+// all applications share TruACP :4096, Vite :5173, and one process-group marker.
+// Browser tabs can submit overlapping requests; allowing them to proceed in
+// parallel lets a late request mistake the runtime just started by an earlier
+// request for an orphan and either kill it or report a false port conflict.
+func lockRuntimeLifecycle(operation string) func() {
+	log.Printf("Runtime lifecycle: waiting for %s", operation)
+	runtimeLifecycleMu.Lock()
+	log.Printf("Runtime lifecycle: acquired for %s", operation)
+	return func() {
+		log.Printf("Runtime lifecycle: released for %s", operation)
+		runtimeLifecycleMu.Unlock()
+	}
+}
+
+// managedRuntimeOwnsGroup checks the app marker against the live TruACP leader.
+// The group ID alone can be stale or refer to another workbench.
+func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
+	current, err := readCurrentApp()
+	if err != nil || current != app || pgid <= 0 {
+		return false
+	}
+	if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
+		return false
+	}
+	procDir := filepath.Join("/proc", strconv.Itoa(pgid))
+	cwd, err := os.Readlink(filepath.Join(procDir, "cwd"))
+	if err != nil || cwd != workbenchPath {
+		return false
+	}
+	command, err := os.ReadFile(filepath.Join(procDir, "cmdline"))
+	if err != nil {
+		return false
+	}
+	args := bytes.SplitN(command, []byte{0}, 3)
+	// The installed TruACP launcher execs Node with truacp.cjs as its script.
+	return len(args) >= 2 && filepath.Base(string(args[1])) == "truacp.cjs"
 }

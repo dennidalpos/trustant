@@ -2,16 +2,23 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
 	"log"
 	"maps"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/trustant/trustant/internal/envsafe"
 	"github.com/trustant/trustant/internal/timeouts"
+	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // Bounds for ops commands. Most run while the runtime lifecycle lock is held,
@@ -133,4 +140,167 @@ func opsOwnsEnv(name string) bool {
 		return true
 	}
 	return false
+}
+
+// appServiceRuntimeEnv is the environment of the assistant, the watcher and
+// the ops commands of an app. They run model-driven code: the login secrets of
+// this server must not be in their environment. Trustant never uses MongoDB
+// (ported from upstream trustant/trustant#230), so no MONGODB_URI is added any
+// more; the service credentials reach the agent only through the generated MCP
+// servers.
+func appServiceRuntimeEnv(base []string) []string {
+	return envsafe.WithoutAuthEnvironment(base)
+}
+
+// appendEnvironmentOverrides removes inherited/application values for the
+// supplied keys before appending the host-owned values. This keeps managed
+// notebook settings authoritative even if a stale process or app env carries
+// variables with the same names.
+func appendEnvironmentOverrides(base []string, overrides ...string) []string {
+	keys := make(map[string]struct{}, len(overrides))
+	for _, entry := range overrides {
+		if key, _, ok := strings.Cut(entry, "="); ok {
+			keys[key] = struct{}{}
+		}
+	}
+	filtered := make([]string, 0, len(base)+len(overrides))
+	for _, entry := range base {
+		key, _, ok := strings.Cut(entry, "=")
+		if ok {
+			if _, replaced := keys[key]; replaced {
+				continue
+			}
+		}
+		filtered = append(filtered, entry)
+	}
+	return append(filtered, overrides...)
+}
+
+// commandStderr is what the command that ended with err, run with Output, wrote to
+// its standard error. It is for the log, not for the user.
+func commandStderr(err error) string {
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return ""
+	}
+	return strings.TrimSpace(string(exit.Stderr))
+}
+
+// opsRefused reports whether the output of a deploy that exited with 0 names an
+// action OpenServerless did not accept (oplugins/ide/deploy/deploy.js).
+func opsRefused(output string) bool { return strings.Contains(output, "❌") }
+
+// refusedActions returns, from such an output, every refusal with the few lines
+// before it, where OpenServerless gives the reason. The frontend build that
+// follows can be much longer.
+func refusedActions(output string) string {
+	const before = 4
+	lines := strings.Split(strings.TrimSpace(output), "\n")
+	kept, next := []string{}, 0
+	for i, line := range lines {
+		if opsRefused(line) {
+			kept = append(kept, lines[max(next, i-before):i+1]...)
+			next = i + 1
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
+// refusedReport is what to tell the user about the output of a deploy that exited
+// with 0: the refused functions, or "" when there are none.
+func refusedReport(output string) string {
+	if !opsRefused(output) {
+		return ""
+	}
+	log.Printf("ops ide deploy refused some functions, output: %s", output)
+	return "not every function was deployed:\n" + refusedActions(output)
+}
+
+// Folders of the app root that never change the page.
+var notFrontend = map[string]bool{"packages": true, "node_modules": true}
+
+// besideFrontend reports whether an entry of the app root is no source of the
+// page: documents, and dot files but .env. Trustant writes some at every launch,
+// and every deploy its record in .ops.
+func besideFrontend(name string) bool {
+	return notFrontend[name] || strings.EqualFold(path.Ext(name), ".md") ||
+		(strings.HasPrefix(name, ".") && !strings.HasPrefix(name, ".env"))
+}
+
+// deployBuildDir is the folder of the app that every deploy builds the frontend
+// into and uploads, "" when it uploads one that is written by hand: `ops ide
+// deploy` runs openserverless.deploy of package.json, then uploads
+// openserverless.upload, by default web (oplugins/ide/deploy/info.js).
+func deployBuildDir(root string) string {
+	var manifest struct {
+		OpenServerless struct {
+			Deploy string `json:"deploy"`
+			Upload string `json:"upload"`
+		} `json:"openserverless"`
+	}
+	data, err := workfiles.ReadWorkbenchFile(root, "package.json", 1<<20)
+	if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.OpenServerless.Deploy == "" {
+		return ""
+	}
+	if manifest.OpenServerless.Upload == "" {
+		return filepath.Join(root, "web")
+	}
+	return filepath.Join(root, filepath.FromSlash(manifest.OpenServerless.Upload))
+}
+
+// newestFrontendSource is the time of the newest file or folder that can change
+// the page. node_modules is too large to walk: an install writes its lock file.
+func newestFrontendSource(root string) time.Time {
+	var newest time.Time
+	see := func(info fs.FileInfo, err error) {
+		if err == nil && info.ModTime().After(newest) {
+			newest = info.ModTime()
+		}
+	}
+	built := deployBuildDir(root)
+	_ = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		if err != nil || file == root {
+			return nil
+		}
+		inRoot := filepath.Dir(file) == root
+		if d.IsDir() && (file == built || d.Name() == ".acp-data" || workfiles.SkippedDirs[d.Name()] || (inRoot && besideFrontend(d.Name()))) {
+			return fs.SkipDir
+		}
+		if inRoot && besideFrontend(d.Name()) {
+			return nil
+		}
+		see(d.Info())
+		return nil
+	})
+	see(os.Stat(filepath.Join(root, "node_modules", ".package-lock.json")))
+	return newest
+}
+
+// publishedPage is what this process last deployed of the frontend of an app.
+type publishedPage struct {
+	deployed time.Time
+	sources  time.Time // the newest source before that deploy
+}
+
+// pagePublisher remembers the frontends deployed since Trustant started, by app.
+type pagePublisher struct {
+	mu    sync.Mutex
+	pages map[string]publishedPage
+}
+
+var publishedPages = &pagePublisher{pages: map[string]publishedPage{}}
+
+// deployWholeApp runs `ops ide deploy`, functions and frontend, in the workbench
+// of an app and records the page. It is uploaded also when OpenServerless refused
+// a function.
+func deployWholeApp(workbenchPath string) ([]byte, error) {
+	// Before the deploy: a file saved while it runs may have missed it.
+	sources := newestFrontendSource(workbenchPath)
+	output, err := opsIDECommand(workbenchPath, "deploy").CombinedOutput()
+	if err == nil {
+		publishedPages.mu.Lock()
+		defer publishedPages.mu.Unlock()
+		publishedPages.pages[filepath.Base(workbenchPath)] = publishedPage{deployed: time.Now(), sources: sources}
+	}
+	return output, err
 }

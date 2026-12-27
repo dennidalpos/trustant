@@ -551,14 +551,3 @@ func loginProblem(output string, err error) string {
 	}
 	return reason
 }
-
-// opsUserPattern is an OpenServerless user name: a DNS label (the user is the
-// first label of its apps' hostnames), so lowercase letters, digits and '-'.
-var opsUserPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-
-func checkOpsUser(user string) error {
-	if !opsUserPattern.MatchString(user) {
-		return fmt.Errorf("invalid user %q: use lowercase letters, digits and '-'", user)
-	}
-	return nil
-}

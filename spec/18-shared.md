@@ -1,7 +1,8 @@
 # Shared service secrets
 
 Implemented in [shared.go](../shared.go) and [web/js/shared.js](../web/js/shared.js);
-the lookup in the pool is in [configure_appenv.go](../configure_appenv.go).
+the lookup in the pool is in [configure_appenv.go](../configure_appenv.go), the
+logins are in [ops_session.go](../ops_session.go).
 
 ## Why
 
@@ -316,8 +317,8 @@ shared-variable resolution, so a stale block is a wrong service binding.
 
 `removeOpsConfig()` therefore runs before **every** `ops ide login` call site:
 
-- `runOpsIDELogin` ([launch_ops.go](../launch_ops.go)), `opsLoginForApp`
-  ([shared.go](../shared.go)) and `deployProduction`
+- `runOpsIDELogin` and `opsLoginForApp`
+  ([ops_session.go](../ops_session.go)) and `deployProduction`
   ([publish.go](../publish.go)), all through `openOpsSession`
 
 `opsLoginForApp` regenerates the workbench env files with the **full**
@@ -339,7 +340,7 @@ binding — but a failed restore leaves the file absent until the next login.
 There is one `ops` session, and `ops ide deploy` and `ops ide undeploy` act on
 whatever login ran last: production after a publish, another app after its
 launch or after its Share dialog. `ensureDevelopmentLogin(app)`
-([shared.go](../shared.go)) therefore runs, under the lifecycle lock, before
+([ops_session.go](../ops_session.go)) therefore runs, under the lifecycle lock, before
 every development deploy or undeploy outside a full launch: Commit, revert,
 Git Pull > Deploy, Redeploy, Undeploy, and when Edit reuses a running app. It
 keeps a session whose `opsdev` user and host in `~/.ops/config.json` and whose
@@ -356,7 +357,7 @@ after a publish, after `/api/shared/tree` and `POST /api/shared/<app>`, after th
 A cluster made again under a kept workspace has no accounts (`wsku`), while the
 session of each app in the home still looks valid. The commands of the user therefore
 ask the cluster for the account before they trust the session
-(`openDeploySession` and `openUndeploySession` in [launch_steps.go](../launch_steps.go)),
+(`openDeploySession` and `openUndeploySession` in [ops_session.go](../ops_session.go)),
 with one `kubectl` call of at most 30 seconds:
 
 | The account | Commit, Revert, Redeploy, Git Pull > Deploy, deploys of the MCP server | Undeploy, deletion of a function by the MCP server |

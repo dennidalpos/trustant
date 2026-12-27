@@ -28,7 +28,7 @@ func TestLauncherUsesTruACPWithoutOpenCodeSessionBootstrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	allLaunch := ""
-	for _, file := range launchFiles {
+	for _, file := range append(launchFiles, "ops_command.go", "ops_session.go") {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}

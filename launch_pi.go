@@ -30,7 +30,6 @@ import (
 
 const trustantPiRuntimeManifestVersion = 2
 
-var trustantPiRuntimeManifestPathOverride string
 var trustantPiExtensionPathOverride string
 
 // trustantPiRuntimeWorkbench is one credential-free, host-owned application
@@ -52,20 +51,6 @@ type trustantPiRuntimeWorkbench struct {
 type trustantPiRuntimeManifest struct {
 	Version     int                          `json:"version"`
 	Workbenches []trustantPiRuntimeWorkbench `json:"workbenches"`
-}
-
-// trustantPiRuntimeManifestPath keeps the mutable host contract outside the
-// application checkout. WHY: generated project files are model-editable input,
-// while the selected workbench boundary must remain host-owned.
-func trustantPiRuntimeManifestPath() (string, error) {
-	if trustantPiRuntimeManifestPathOverride != "" {
-		return trustantPiRuntimeManifestPathOverride, nil
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("failed to resolve home for Trustant Pi runtime manifest: %w", err)
-	}
-	return filepath.Join(home, ".config", "trustant", "pi-runtime.json"), nil
 }
 
 // trustantPiExtensionPath resolves the extension installed by acp's

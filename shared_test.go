@@ -335,11 +335,11 @@ func TestEveryOpsLoginClearsTheGlobalConfigFirst(t *testing.T) {
 			}
 		}
 	}
-	// The launch login (runOpsIDELogin), the production deploy and
-	// opsLoginForApp.
-	for _, file := range []string{"launch_ops.go", "publish.go", "shared.go"} {
-		if found[file] == 0 {
-			t.Errorf("%s: no ops ide login found; update the patterns above if the call form changed", file)
+	// The launch login (runOpsIDELogin) and opsLoginForApp, then the
+	// production deploy.
+	for file, want := range map[string]int{"ops_session.go": 2, "publish.go": 1} {
+		if found[file] != want {
+			t.Errorf("%s: %d ops ide logins found, want %d; update the patterns above if the call form changed", file, found[file], want)
 		}
 	}
 }

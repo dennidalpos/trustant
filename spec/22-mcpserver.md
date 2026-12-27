@@ -20,7 +20,8 @@ Implemented by `mcpserver.go` (token, endpoint, resources), `mcpinit.go`
 `mcppublish.go`, `mcpworkbench.go` and `mcpmanage.go` ([views](#views), with their
 pages in `mcpviews/`), `browse*.go` ([23-browsers.md](23-browsers.md)), `mcpproxy.go`
 ([the app's own MCP servers](#the-apps-own-mcp-servers)) and
-`launch_steps.go` (the steps shared with [4-launch.md](4-launch.md)). The
+`launch_steps.go` and `ops_session.go` (the steps, the account and the login shared
+with [4-launch.md](4-launch.md)). The
 protocol is handled by the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
 
 ## Endpoints

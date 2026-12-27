@@ -30,7 +30,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,7 +40,6 @@ import (
 	"github.com/trustant/trustant/internal/httpjson"
 	"github.com/trustant/trustant/internal/runtimelog"
 	"github.com/trustant/trustant/internal/settings"
-	"github.com/trustant/trustant/internal/timeouts"
 	"github.com/trustant/trustant/internal/workfiles"
 )
 
@@ -51,18 +49,6 @@ import (
 const appPasswordAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 const appPasswordLength = 20
-
-// addOpsUser creates an OpenServerless user with every service enabled. The
-// password travels in OPS_ADMIN_PASSWORD so it is not visible in the process
-// list. The tasks in oplugins/ read it (OPS_ROOT, see ops_command.go). The output
-// is for the user and the log: kubectl can repeat the resource it refuses, so the
-// password is masked.
-func addOpsUser(name, email, password string) ([]byte, error) {
-	cmd := opsCommand("admin", "adduser", name, email, "--all")
-	cmd.Env = append(os.Environ(), "OPS_ADMIN_PASSWORD="+password)
-	output, err := cmd.CombinedOutput()
-	return []byte(maskSecret(string(output), password)), err
-}
 
 // generateAppPassword returns a random password for a newly created
 // OpenServerless user. The browser no longer supplies one — see spec/2-repo.md.
@@ -471,11 +457,6 @@ func (c *appCreation) lookupGitHub(ctx context.Context) *createFailure {
 	c.managedRepository = &details
 	return nil
 }
-
-// userCheckTimeout bounds the question to the cluster in checkNameIsFree: the
-// user is waiting, and a cluster that does not answer must not hold the request.
-// A variable so tests can shorten it.
-var userCheckTimeout = 30 * time.Second
 
 // checkNameIsFree refuses a name used by an app of this Trustant or by a user of
 // the cluster, and any name while the cluster cannot say.
@@ -931,50 +912,6 @@ func deleteOpenServerlessUser(ctx context.Context, app string) error {
 		return nil
 	}
 	return errors.Join(lastErr, err)
-}
-
-// openServerlessUserExists tells a user that is not there (false, nil) from a
-// cluster that cannot be asked (an error).
-func openServerlessUserExists(ctx context.Context, app string) (bool, error) {
-	probe := exec.CommandContext(ctx, "ops", "util", "kubectl", "--", "get", "wsku/"+app, "--ignore-not-found", "-o", "name")
-	probe.WaitDelay = time.Second // a kubectl that outlives a stopped ops keeps the pipe open
-	output, err := probe.Output()
-	if err != nil {
-		return false, fmt.Errorf("check OpenServerless user: %w", err)
-	}
-	return strings.TrimSpace(string(output)) != "", nil
-}
-
-// checkOpenServerlessUser is openServerlessUserExists within userCheckTimeout. The
-// log says why the cluster could not be asked.
-func checkOpenServerlessUser(ctx context.Context, app string) (bool, error) {
-	checkCtx, cancel := context.WithTimeout(ctx, timeouts.Scaled(userCheckTimeout))
-	defer cancel()
-	exists, err := openServerlessUserExists(checkCtx, app)
-	if err != nil {
-		log.Printf("Could not check the account of %s: %s (%v), output: %s", app, err, checkCtx.Err(), commandStderr(err))
-	}
-	return exists, err
-}
-
-// commandStderr is what the command that ended with err, run with Output, wrote to
-// its standard error. It is for the log, not for the user.
-func commandStderr(err error) string {
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) {
-		return ""
-	}
-	return strings.TrimSpace(string(exit.Stderr))
-}
-
-// clusterAccessDenied reports whether err is a kubectl that the cluster answered and
-// refused: no permission, or credentials it does not accept, expired ones included.
-func clusterAccessDenied(err error) bool {
-	output := commandStderr(err)
-	return slices.ContainsFunc([]string{
-		"(Forbidden)", "(Unauthorized)", "asked for the client to provide credentials",
-		"tls: expired certificate", // the client certificate, refused by the server
-	}, func(refusal string) bool { return strings.Contains(output, refusal) })
 }
 
 func handleRepo(w http.ResponseWriter, r *http.Request) {

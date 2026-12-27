@@ -702,3 +702,19 @@ func toStringMap(v interface{}) map[string]string {
 	}
 	return nil
 }
+
+// trustantPiRuntimeManifestPath keeps the mutable host contract outside the
+// application checkout. WHY: generated project files are model-editable input,
+// while the selected workbench boundary must remain host-owned.
+func trustantPiRuntimeManifestPath() (string, error) {
+	if trustantPiRuntimeManifestPathOverride != "" {
+		return trustantPiRuntimeManifestPathOverride, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve home for Trustant Pi runtime manifest: %w", err)
+	}
+	return filepath.Join(home, ".config", "trustant", "pi-runtime.json"), nil
+}
+
+var trustantPiRuntimeManifestPathOverride string

@@ -16,7 +16,6 @@
 package main
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -500,30 +499,6 @@ func waitForPortFree(port int, timeout time.Duration) error {
 		time.Sleep(250 * time.Millisecond)
 	}
 	return fmt.Errorf("port %d still listening after %v", port, timeout)
-}
-
-// managedRuntimeOwnsGroup checks the app marker against the live TruACP leader.
-// The group ID alone can be stale or refer to another workbench.
-func managedRuntimeOwnsGroup(app, workbenchPath string, pgid int) bool {
-	current, err := readCurrentApp()
-	if err != nil || current != app || pgid <= 0 {
-		return false
-	}
-	if group, err := proc.Getpgid(pgid); err != nil || group != pgid {
-		return false
-	}
-	procDir := filepath.Join("/proc", strconv.Itoa(pgid))
-	cwd, err := os.Readlink(filepath.Join(procDir, "cwd"))
-	if err != nil || cwd != workbenchPath {
-		return false
-	}
-	command, err := os.ReadFile(filepath.Join(procDir, "cmdline"))
-	if err != nil {
-		return false
-	}
-	args := bytes.SplitN(command, []byte{0}, 3)
-	// The installed TruACP launcher execs Node with truacp.cjs as its script.
-	return len(args) >= 2 && filepath.Base(string(args[1])) == "truacp.cjs"
 }
 
 func processInGroup(pid, pgid int) bool {

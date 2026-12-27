@@ -52,13 +52,15 @@ root. [main.go](../main.go) lists the routes, except those of the sign-in, which
 | JSON answers, refused methods | `internal/httpjson/` | — | `internal/httpjson/httpjson_test.go` |
 | Creating and deleting apps | `repo.go` | [2-repo](../spec/2-repo.md) | `repo_create_test.go`, `repo_link_test.go`, `repo_user_test.go` |
 | Launching an app | `launch.go`, `launch_*.go` | [4-launch](../spec/4-launch.md) | `launch_test.go`, `launch_*_test.go` |
+| Account of an app, `ops` logins and sessions, errors of a launch | `ops_session.go` | [4-launch](../spec/4-launch.md), [18-shared](../spec/18-shared.md) | `ops_session_test.go`, `app_account_test.go` |
+| Running `ops`: time limits, environment, deploy of the whole app | `ops_command.go` | [2a-config](../spec/2a-config.md) | `ops_command_test.go` |
 | Save, Pull, Deploy | `git.go`, `git_command.go` (running git) | [5-git](../spec/5-git.md) | `git_save_test.go`, `git_pull_test.go` |
 | Publishing | `publish.go`, `provision.go` | [6-publish](../spec/6-publish.md) | `publish_progress_test.go`, `provision_test.go` |
 | License checks | `license.go` | [14-license](../spec/14-license.md) | `license_test.go` |
 | Sign-in | `auth.go`, `auth_host.go` | [authentication](../spec/authentication.md) | `auth_test.go`, `auth_host_test.go` |
 | Host names and routing | `middleware.go` | [17-proxy](../spec/17-proxy.md) | `middleware_test.go`, `client_host_test.go` |
 | `trustant.json`: its types, loading, updating | `app_config.go` | [2a-config](../spec/2a-config.md) | `configure_test.go` |
-| `.env` and JSON files the server writes | `env_file.go` | [2a-config](../spec/2a-config.md) | `configure_appenv_test.go` |
+| Reading and writing `.env` and JSON files (the format; what goes in the `.env` of an app is in `configure_appenv.go`) | `env_file.go` | [2a-config](../spec/2a-config.md) | `configure_appenv_test.go` |
 | Ollama and models | `configure_models.go`, `ollama_instances.go`, `internal/ollamalocal/` | [2a-config](../spec/2a-config.md) | `configure_models_test.go`, `tests/ollama-instances.test.mjs` |
 | Tools for external agents | `mcp*.go`, `mcpviews/`, `cmd/trumcp/` | [22-mcpserver](../spec/22-mcpserver.md) | `mcpserver_test.go`, `tests/mcp-views.spec.mjs` |
 | Data browsers | `browse.go`, `internal/databrowse/`, `mcpviews/workbench.html` | [23-browsers](../spec/23-browsers.md) | `browse_test.go`, `tests/mcp-workbench.spec.mjs` |

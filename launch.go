@@ -25,7 +25,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/trustant/trustant/internal/apprepo"
@@ -34,38 +33,6 @@ import (
 	"github.com/trustant/trustant/internal/settings"
 	"github.com/trustant/trustant/internal/timeouts"
 )
-
-const (
-	// The ingress and proxy contracts name these ports: TruACP on the left pane,
-	// Vite on the right one.
-	truacpPort        = 4096
-	opsdevelPort      = 5173
-	localLoopbackHost = "127.0.0.1"
-	// WHY: ~/.local/bin contains the generated wrapper itself, so resolving the
-	// upstream Milvus CLI through PATH can recurse or follow a stale uv symlink.
-	globalMilvusCLIPath = "/usr/local/bin/milvus_cli"
-)
-
-// develPreviewPort is where the preview of the app in Edit listens. Tests replace it.
-var develPreviewPort = opsdevelPort
-
-var runtimeLifecycleMu sync.Mutex
-var workbenchActivityMu sync.RWMutex
-
-// lockRuntimeLifecycle serializes launch, stop, and redeploy operations because
-// all applications share TruACP :4096, Vite :5173, and one process-group marker.
-// Browser tabs can submit overlapping requests; allowing them to proceed in
-// parallel lets a late request mistake the runtime just started by an earlier
-// request for an orphan and either kill it or report a false port conflict.
-func lockRuntimeLifecycle(operation string) func() {
-	log.Printf("Runtime lifecycle: waiting for %s", operation)
-	runtimeLifecycleMu.Lock()
-	log.Printf("Runtime lifecycle: acquired for %s", operation)
-	return func() {
-		log.Printf("Runtime lifecycle: released for %s", operation)
-		runtimeLifecycleMu.Unlock()
-	}
-}
 
 // handleLaunchGet handles GET /api/launch/<app>
 const launchProgressTotal = 8

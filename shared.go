@@ -34,6 +34,9 @@ package main
 // the producer: they declare the expanded name and generateAppEnvFiles fills it
 // from the pool. Production values are kept per apihost, because the same
 // variable name means a different secret on a different cluster.
+//
+// The names and the lookup in the pool are in configure_appenv.go, the logins in
+// ops_session.go.
 
 import (
 	"encoding/json"
@@ -46,13 +49,11 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/trustant/trustant/internal/apprepo"
 	"github.com/trustant/trustant/internal/envsafe"
 	"github.com/trustant/trustant/internal/httpjson"
-	"github.com/trustant/trustant/internal/opsconfig"
 	"github.com/trustant/trustant/internal/settings"
 	"github.com/trustant/trustant/internal/workfiles"
 )
@@ -145,210 +146,6 @@ func sharedPathOf(value string) (string, bool) {
 // wrapSharedPath is the inverse, producing the stored `<.path>` form.
 func wrapSharedPath(path string) string {
 	return "<." + strings.TrimPrefix(strings.TrimSpace(path), ".") + ">"
-}
-
-// removeOpsConfig deletes ~/.ops/config.json. A missing file is success.
-//
-// This runs before EVERY ops ide login. The command merges into that single
-// global file rather than replacing it, so blocks written by a previous login
-// for a different app survive and are indistinguishable from the current app's.
-// That is not cosmetic: a path picked under a stale block resolves on the
-// machine that authored the .env.shared and resolves to nothing on a fresh
-// installation, producing a declaration that works for its author and nobody
-// else. The same file drives MCP generation and shared-variable resolution, so a
-// stale block is a wrong service binding.
-//
-// Consequence: a failed login now leaves NO config rather than a stale one.
-// That is the safer failure — nothing reads a wrong binding — but it means a
-// failed restore leaves the file absent until the next login.
-func removeOpsConfig() {
-	path := opsconfig.Path()
-	if path == "" {
-		return
-	}
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("Warning: failed to remove %s before ops ide login: %s", path, err)
-	}
-}
-
-// opsConfigTree reads ~/.ops/config.json as generic JSON for the picker.
-//
-// Deliberately NOT redacted: the picker exists precisely so the user can see
-// and choose secrets, in a local file they already own. The UI masks them on
-// screen instead. The auth block is excluded — it is credentials for the CLI
-// itself, never something an app shares.
-func opsConfigTree() (map[string]interface{}, error) {
-	path := opsconfig.Path()
-	if path == "" {
-		return map[string]interface{}{}, nil
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return map[string]interface{}{}, nil
-		}
-		return nil, err
-	}
-	var tree map[string]interface{}
-	if err := json.Unmarshal(data, &tree); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
-	}
-	delete(tree, "auth")
-	return tree, nil
-}
-
-// lookupOpsPath resolves a dot-path to a leaf. Only string/number/bool leaves
-// are shareable: an object node is a group of secrets, not a value, and
-// stringifying one would put a JSON blob into an env var.
-func lookupOpsPath(tree map[string]interface{}, path string) (string, bool) {
-	segments := strings.Split(path, ".")
-	var node interface{} = tree
-	for _, segment := range segments {
-		obj, ok := node.(map[string]interface{})
-		if !ok {
-			return "", false
-		}
-		node, ok = obj[segment]
-		if !ok {
-			return "", false
-		}
-	}
-	switch v := node.(type) {
-	case string:
-		return v, true
-	case bool:
-		return strconv.FormatBool(v), true
-	case float64:
-		// 'f' with precision -1 so a port is 5432, not 5432.000000.
-		return strconv.FormatFloat(v, 'f', -1, 64), true
-	case json.Number:
-		return v.String(), true
-	}
-	return "", false
-}
-
-// maskSecret hides secret in text that reaches the user or the log: nothing
-// guarantees that a command, or the server it calls, does not repeat it.
-func maskSecret(text, secret string) string {
-	if secret == "" {
-		return text
-	}
-	return strings.ReplaceAll(text, secret, "********")
-}
-
-// opsLoginForApp logs in as one app. generateAppEnvFiles writes the
-// OPS_APIHOST/OPS_USER/OPS_PASSWORD the command reads from the workbench .env,
-// exactly as the launch and publish paths do. It is the full generator, shared
-// values included: the files it writes are the ones the app keeps, and the
-// Share dialog and every launch run this, so a pool-less variant here left
-// .env and .env.production stripped of their imports.
-//
-// A login that leaves no session is an error, whatever its exit status. Unlike
-// runOpsIDELogin it neither waits nor retries: a launch logs in as every
-// producing app in turn.
-//
-// Callers must hold the runtime lifecycle lock: this rewrites the single global
-// ~/.ops/config.json, so running it while another app's launch is mid-flight
-// would hand that launch the wrong service bindings.
-func opsLoginForApp(app string) error {
-	if app == "" {
-		return nil
-	}
-	workbenchPath := filepath.Join(settings.WorkbenchDir, app)
-	if _, err := os.Stat(workbenchPath); err != nil {
-		return fmt.Errorf("no workbench for %s", app)
-	}
-	if err := generateAppEnvFiles(app); err != nil {
-		return fmt.Errorf("generate env for %s: %w", app, err)
-	}
-	var output []byte
-	if err := openOpsSession(func() (err error) {
-		output, err = opsIDECommand(workbenchPath, "login").CombinedOutput()
-		return err
-	}); err != nil {
-		password := parseEnvFile(filepath.Join(workbenchPath, ".env"))["OPS_PASSWORD"]
-		return fmt.Errorf("ops ide login for %s: %w: %s", app, err, maskSecret(strings.TrimSpace(string(output)), password))
-	}
-	return nil
-}
-
-// developmentSessionActive reports whether the global ops session is already
-// the one app's development deploys need. `ops ide login` records its target in
-// ~/.ops/config.json even when its inner login failed and left the previous
-// credentials in the properties file, so both must name the development host.
-// Anything unexpected only means one more login.
-func developmentSessionActive(app string) bool {
-	tree, err := opsConfigTree()
-	if err != nil {
-		return false
-	}
-	user, _ := lookupOpsPath(tree, "opsdev.username")
-	host, _ := lookupOpsPath(tree, "opsdev.apihost")
-	if user != app || sharedHostKey(host) != sharedHostKey(developmentAPIHost()) {
-		return false
-	}
-	props, err := os.ReadFile(wskPropsPath())
-	return err == nil && wskPropsHasSession(props) &&
-		sharedHostKey(parseEnvFile(wskPropsPath())["APIHOST"]) == sharedHostKey(developmentAPIHost())
-}
-
-// ensureDevelopmentLogin makes the global ops session the development session
-// of app. It must run before every `ops ide deploy` and `ops ide undeploy` that
-// does not follow its own login: those commands act on whatever session was
-// opened last, which after a publish is the production cluster and after
-// another app's launch or Share dialog is that app's namespace.
-//
-// A session that already matches is kept. The .env files are rewritten only
-// when they do not carry the development login, because Vite restarts on every
-// change to them.
-//
-// Callers must hold the runtime lifecycle lock.
-func ensureDevelopmentLogin(app string) error {
-	if developmentSessionActive(app) {
-		return nil
-	}
-	workbenchPath, err := canonicalWorkbenchPath(app)
-	if err != nil {
-		return err
-	}
-	cfg, err := loadTrustantConfig()
-	if err != nil {
-		return fmt.Errorf("load configuration: %w", err)
-	}
-	password := ""
-	if cfg.Apps[app] != nil {
-		password = cfg.Apps[app].Password
-	}
-	env := parseEnvFile(filepath.Join(workbenchPath, ".env"))
-	if env["OPS_USER"] != app || env["OPS_APIHOST"] != developmentAPIHost() || env["OPS_PASSWORD"] != password {
-		if err := generateAppEnvFiles(app); err != nil {
-			return fmt.Errorf("generate env for %s: %w", app, err)
-		}
-	}
-	output, err := runOpsIDELogin(workbenchPath, app, nil)
-	if err != nil {
-		// Leave no half-open session: the next deploy must log in again.
-		removeOpsConfig()
-		log.Printf("ops ide login for %s failed: %s, output: %s", app, err, string(output))
-		return fmt.Errorf("development login for %s failed: %w: %s", app, err, strings.TrimSpace(string(output)))
-	}
-	return nil
-}
-
-// restoreCurrentDevelopmentLogin gives the session back to the app open in Edit
-// after a publish or a login as another app. Without an open app there is
-// nothing to restore: every later deploy logs in for itself.
-// Callers must hold the runtime lifecycle lock.
-func restoreCurrentDevelopmentLogin() error {
-	current, err := readCurrentApp()
-	if err != nil || !apprepo.NamePattern.MatchString(current) {
-		return nil
-	}
-	if err := ensureDevelopmentLogin(current); err != nil {
-		log.Printf("Warning: failed to restore the ops login of %s: %s", current, err)
-		return err
-	}
-	return nil
 }
 
 // pauseForLogin stops the watcher of the app open in Edit before a login as app.

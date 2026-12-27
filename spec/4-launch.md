@@ -2,11 +2,12 @@ This file describes the api for launching.
 Put the code in `launch.go` (the launch handlers) and its feature files in the
 same package: `launch_steps.go` (steps shared with the MCP server),
 `launch_runtime.go` (starting truacp and the devel watcher),
-`launch_ops.go` (ops config, MCP wiring, ops ide login),
+`launch_ops.go` (MCP servers from the ops config),
 `launch_pi.go` (Pi runtime manifest), `launch_services.go` (service tooling
-wrappers), `launch_process.go` (current app, process groups, ports),
+wrappers), `launch_process.go` (current app, lifecycle lock, process groups, ports),
 `launch_workbench.go` (workbench folders and checkouts), `launch_watcher.go`
-(devel watcher) and `launch_redeploy.go` (redeploy stream).
+(devel watcher) and `launch_redeploy.go` (redeploy stream). The account of an app and the `ops` logins
+are in `ops_session.go`, the `ops` commands in `ops_command.go`.
 
 `<local.prefix>` is `/usr/bin` on Linux and `/opt/homebrew/bin/` on Mac for the
 `rclone`, `psql`, and `redis-cli` wrappers. The Milvus implementation has a
@@ -289,7 +290,7 @@ Make sure the OpenWhisk/whisk user backing this app exists and its password is i
 sync before logging in:
 
 - Ask the cluster for the user (`ops util kubectl -- get wsku/<name> --ignore-not-found`,
-  at most 30 seconds, `checkOpenServerlessUser` in [repo.go](../repo.go)). When it does
+  at most 30 seconds, `checkOpenServerlessUser` in [ops_session.go](../ops_session.go)). When it does
   not answer, create nothing and return an error that says so. When it answers that
   access is denied, or that the credentials of the kubeconfig are not valid
   (`clusterAccessDenied`), the error says that instead; the output of `kubectl` goes

@@ -28,7 +28,6 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -177,66 +176,6 @@ func (b *appBundler) ensure(ctx context.Context, app, root string, wait time.Dur
 			return appBundle{}, fmt.Errorf("the frontend of %s is still building: try again in a minute", app)
 		}
 	}
-}
-
-// Folders of the app root that never change the page.
-var notFrontend = map[string]bool{"packages": true, "node_modules": true}
-
-// besideFrontend reports whether an entry of the app root is no source of the
-// page: documents, and dot files but .env. Trustant writes some at every launch,
-// and every deploy its record in .ops.
-func besideFrontend(name string) bool {
-	return notFrontend[name] || strings.EqualFold(path.Ext(name), ".md") ||
-		(strings.HasPrefix(name, ".") && !strings.HasPrefix(name, ".env"))
-}
-
-// deployBuildDir is the folder of the app that every deploy builds the frontend
-// into and uploads, "" when it uploads one that is written by hand: `ops ide
-// deploy` runs openserverless.deploy of package.json, then uploads
-// openserverless.upload, by default web (oplugins/ide/deploy/info.js).
-func deployBuildDir(root string) string {
-	var manifest struct {
-		OpenServerless struct {
-			Deploy string `json:"deploy"`
-			Upload string `json:"upload"`
-		} `json:"openserverless"`
-	}
-	data, err := workfiles.ReadWorkbenchFile(root, "package.json", 1<<20)
-	if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.OpenServerless.Deploy == "" {
-		return ""
-	}
-	if manifest.OpenServerless.Upload == "" {
-		return filepath.Join(root, "web")
-	}
-	return filepath.Join(root, filepath.FromSlash(manifest.OpenServerless.Upload))
-}
-
-// newestFrontendSource is the time of the newest file or folder that can change
-// the page. node_modules is too large to walk: an install writes its lock file.
-func newestFrontendSource(root string) time.Time {
-	var newest time.Time
-	see := func(info fs.FileInfo, err error) {
-		if err == nil && info.ModTime().After(newest) {
-			newest = info.ModTime()
-		}
-	}
-	built := deployBuildDir(root)
-	_ = filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
-		if err != nil || file == root {
-			return nil
-		}
-		inRoot := filepath.Dir(file) == root
-		if d.IsDir() && (file == built || d.Name() == ".acp-data" || workfiles.SkippedDirs[d.Name()] || (inRoot && besideFrontend(d.Name()))) {
-			return fs.SkipDir
-		}
-		if inRoot && besideFrontend(d.Name()) {
-			return nil
-		}
-		see(d.Info())
-		return nil
-	})
-	see(os.Stat(filepath.Join(root, "node_modules", ".package-lock.json")))
-	return newest
 }
 
 // changesFrontend reports whether a change of the file rel can change the page.
@@ -581,35 +520,6 @@ func bundleStatus(app, root string) mcpStructured {
 		status["error"] = bundle.problem
 	}
 	return status
-}
-
-// publishedPage is what this process last deployed of the frontend of an app.
-type publishedPage struct {
-	deployed time.Time
-	sources  time.Time // the newest source before that deploy
-}
-
-// pagePublisher remembers the frontends deployed since Trustant started, by app.
-type pagePublisher struct {
-	mu    sync.Mutex
-	pages map[string]publishedPage
-}
-
-var publishedPages = &pagePublisher{pages: map[string]publishedPage{}}
-
-// deployWholeApp runs `ops ide deploy`, functions and frontend, in the workbench
-// of an app and records the page. It is uploaded also when OpenServerless refused
-// a function.
-func deployWholeApp(workbenchPath string) ([]byte, error) {
-	// Before the deploy: a file saved while it runs may have missed it.
-	sources := newestFrontendSource(workbenchPath)
-	output, err := opsIDECommand(workbenchPath, "deploy").CombinedOutput()
-	if err == nil {
-		publishedPages.mu.Lock()
-		defer publishedPages.mu.Unlock()
-		publishedPages.pages[filepath.Base(workbenchPath)] = publishedPage{deployed: time.Now(), sources: sources}
-	}
-	return output, err
 }
 
 // frontendStatus is what app_status says about the frontend: the page the app
