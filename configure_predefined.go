@@ -33,9 +33,6 @@ import (
 // connectivity probe on every call and the Configure page navigates away when
 // it succeeds — editing a variable must do neither. See spec/2a-config.md.
 
-// maxPredefinedEnvVars stops the config file being used as a data store.
-const maxPredefinedEnvVars = 256
-
 // PredefinedEnvVar is one name/value pair as exchanged with the frontend. The
 // list form keeps the order stable for rendering; storage is a map.
 type PredefinedEnvVar struct {

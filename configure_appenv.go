@@ -16,19 +16,15 @@
 package main
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
-	"maps"
-	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/trustant/trustant/internal/apprepo"
-	"github.com/trustant/trustant/internal/envsafe"
-	"github.com/trustant/trustant/internal/httpjson"
 	"github.com/trustant/trustant/internal/settings"
 )
 
@@ -274,334 +270,547 @@ func regenerateAllAppEnvFiles() {
 	}
 }
 
-// handleAppConfig handles GET and POST /api/appconfig/<name>
-func handleAppConfig(w http.ResponseWriter, r *http.Request) {
-
-	name := strings.TrimPrefix(r.URL.Path, "/api/appconfig/")
-	name = strings.TrimPrefix(name, "/api/appconfig")
-	if name == "" || !apprepo.NamePattern.MatchString(name) {
-		http.Error(w, "Invalid app name", http.StatusBadRequest)
-		return
-	}
-
-	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", name)
-	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
-		// Logged because this branch returns before anything else runs: a save
-		// that 404s here is otherwise invisible in the server log, which is what
-		// made a failed app creation look like a broken config editor.
-		log.Printf("appconfig %s: app not found at %s", name, workspacePath)
-		http.Error(w, "App not found", http.StatusNotFound)
-		return
-	}
-
-	switch r.Method {
-	case http.MethodGet:
-		handleGetAppConfig(w, r, name, workspacePath)
-	case http.MethodPost:
-		handlePostAppConfig(w, r, name, workspacePath)
-	default:
-		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
-	}
-}
-
-func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) {
-	cfg, err := loadTrustantConfig()
-	if err != nil {
-		http.Error(w, "Failed to load config: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	appCfg := cfg.Apps[name]
-	if appCfg == nil {
-		appCfg = &AppConfig{
-			Development: make(map[string]string),
-			Production:  make(map[string]string),
-		}
-	}
-	if appCfg.Development == nil {
-		appCfg.Development = make(map[string]string)
-	}
-	if appCfg.Production == nil {
-		appCfg.Production = make(map[string]string)
-	}
-
-	fixedKeys := []string{"OPS_APIHOST", "OPS_USER", "OPS_PASSWORD", "OPS_REPO", "OPS_SKILLS"}
-	var vars []EnvVar
-
-	// Fixed rows (readonly)
-	vars = append(vars, EnvVar{Name: "OPS_USER", DevValue: name, ProdValue: appCfg.Production["OPS_USER"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_PASSWORD", DevValue: appCfg.Password, ProdValue: appCfg.Production["OPS_PASSWORD"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_APIHOST", DevValue: developmentAPIHost(), ProdValue: appCfg.Production["OPS_APIHOST"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_REPO", DevValue: apprepo.GetAppRepo(name), ProdValue: appCfg.Production["OPS_REPO"], Readonly: true})
-	vars = append(vars, EnvVar{Name: "OPS_SKILLS", DevValue: settings.OpsSkills, ProdValue: appCfg.Production["OPS_SKILLS"], Readonly: true})
-
-	// Custom vars (per-app development/production only: there is no global env
-	// section, and predefined_env only resolves declared imports, it adds no rows)
-	seen := make(map[string]bool)
-	for _, k := range fixedKeys {
-		seen[k] = true
-	}
-
-	for k := range appCfg.Development {
-		if !seen[k] && !isServiceRuntimeEnvKey(k) {
-			vars = append(vars, EnvVar{
-				Name:      k,
-				DevValue:  appCfg.Development[k],
-				ProdValue: appCfg.Production[k],
-			})
-			seen[k] = true
-		}
-	}
-	for k := range appCfg.Production {
-		if !seen[k] && !isServiceRuntimeEnvKey(k) {
-			vars = append(vars, EnvVar{
-				Name:      k,
-				DevValue:  appCfg.Development[k],
-				ProdValue: appCfg.Production[k],
-			})
-			seen[k] = true
-		}
-	}
-
-	// Imported variables. A row already present is annotated in place rather
-	// than duplicated: the user resolved it once, and the editor must offer the
-	// pull-down to re-point it, not a second row for the same name.
-	for _, b := range readAppEnvDistBindings(name) {
-		if isEnvDistFixedKey(b.Name) || isServiceRuntimeEnvKey(b.Name) {
-			continue
-		}
-		res := resolveOneImport(b, appCfg.Development, cfg.PredefinedEnv)
-		if seen[b.Name] {
-			for i := range vars {
-				if vars[i].Name == b.Name {
-					vars[i].Imported = true
-					vars[i].Source = res.Source
-					vars[i].Matches = res.Matches
-					// The stored value may be a ${{NAME}} reference, which is
-					// storage, not something to show: the editor renders the
-					// value the app will actually get.
-					if res.Source != "" {
-						vars[i].DevValue = res.Value
-					}
-					break
-				}
-			}
-			continue
-		}
-		vars = append(vars, EnvVar{
-			Name:      b.Name,
-			DevValue:  res.Value,
-			ProdValue: appCfg.Production[b.Name],
-			Imported:  true,
-			Source:    res.Source,
-			Matches:   res.Matches,
-		})
-		seen[b.Name] = true
-	}
-
-	// The production column of an import gets its own pull-down, fed by the
-	// production host's pool. Without a production apihost there is no pool.
-	prodHost := strings.TrimSpace(appCfg.Production["OPS_APIHOST"])
-	if sharedHostKey(prodHost) != "" {
-		for _, res := range resolveProductionImportsFrom(cfg, name, prodHost) {
-			for i := range vars {
-				if vars[i].Name != res.Name {
-					continue
-				}
-				vars[i].ProdSource = res.Source
-				vars[i].ProdMatches = res.Matches
-				if res.Source != "" && vars[i].ProdMatches == nil {
-					vars[i].ProdMatches = []string{res.Source}
-				}
-				// Show what production will get, never the ${{…}} storage.
-				if res.Source != "" {
-					vars[i].ProdValue = res.Value
-				}
-				break
-			}
-		}
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(AppEnvConfig{
-		Vars:     vars,
-		LocalEnv: nil,
-		ProdHost: prodHost,
-	})
-}
-
 // namelessVariableError refuses a row with a value and no name, in both variable
 // editors (index from 0). It gives the position of the row, never its value.
 func namelessVariableError(index int) string {
 	return fmt.Sprintf("Variable %d has a value but no name. Give it a name or remove the row. Nothing was saved.", index+1)
 }
 
-func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string) {
-	var req struct {
-		Vars []EnvVar `json:"vars"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
+// maxPredefinedEnvVars stops the config file being used as a data store.
+const maxPredefinedEnvVars = 256
 
-	// A value without a name cannot be stored, and dropping it would lose what
-	// the user typed.
-	for i, v := range req.Vars {
-		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
-			httpjson.WriteError(w, http.StatusBadRequest, namelessVariableError(i))
-			return
+// sharedAppPlaceholder is the literal left-hand placeholder. It is not the app's
+// name: keeping it generic is what lets the same file work after a rename or a
+// clone under a different name.
+const sharedAppPlaceholder = "<app>"
+
+// sharedNameSeparator divides the producing app from the variable name in a
+// resolved name. Doubled so the producer stays machine-recoverable by splitting
+// on the first occurrence even when the app name itself contains an underscore.
+const sharedNameSeparator = "__"
+
+// sharedVarPrefix is the prefix every variable an app shares must carry once
+// expanded: the app name uppercased plus the separator.
+func sharedVarPrefix(app string) string {
+	return strings.ToUpper(app) + sharedNameSeparator
+}
+
+// splitSharedVarName recovers the producing app from a resolved name. Splitting
+// on the FIRST separator is what makes an app name containing an underscore
+// unambiguous.
+func splitSharedVarName(name string) (string, bool) {
+	idx := strings.Index(name, sharedNameSeparator)
+	if idx <= 0 || idx+len(sharedNameSeparator) >= len(name) {
+		return "", false
+	}
+	return name[:idx], true
+}
+
+// sharedProducerOf reports which known app produces a name, if any. Ownership is
+// recoverable from the name alone, which is why nothing records it: a name is
+// app-produced exactly when its prefix matches an app that exists.
+func sharedProducerOf(name string, apps map[string]*AppConfig) (string, bool) {
+	prefix, ok := splitSharedVarName(name)
+	if !ok {
+		return "", false
+	}
+	for app := range apps {
+		if strings.EqualFold(app, prefix) {
+			return app, true
 		}
 	}
+	return "", false
+}
 
-	// Imports are declared in .env.dist, not here: an import row arrives with the
-	// value the pool gave it, and an unresolved one legitimately has none.
-	bindings := readAppEnvDistBindings(name)
-	importNames := make(map[string]bool)
-	for _, b := range bindings {
-		importNames[b.Name] = true
+// sharedHostKey folds the forms of one apihost into a single production-pool
+// key, so https://api.nuvolaris.io/ and api.nuvolaris.io are not two pools.
+//
+// Deliberately not license.go's normalizeAPIHost: that one keeps the scheme and
+// rejects a schemeless host, because a license names hosts exactly. Here the
+// same cluster written either way must land in one pool, so the scheme is
+// stripped rather than required.
+func sharedHostKey(host string) string {
+	host = strings.TrimSpace(strings.ToLower(host))
+	host = strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://")
+	return strings.TrimSuffix(host, "/")
+}
+
+// productionPool is the pool imports match against when publishing to host. Its
+// base is every global variable no app produced (typed on Configure, or from
+// .env.default): such a value is not tied to a cluster, so it serves production
+// as it serves development. On top go the host's own secrets, flattened across
+// every producing app — names carry the producer prefix, so two apps never
+// collide, and a host value wins over a global one. An app-produced variable
+// never falls back to its development value: the same name on another cluster
+// is a different secret. That is judged by shape (APP__NAME), not by whether the
+// producer is installed, so a missing producer cannot leak its dev secret.
+func productionPool(cfg *trustantConfig, host string) map[string]string {
+	pool := make(map[string]string)
+	if cfg == nil {
+		return pool
 	}
-
-	base, baseErr := loadBaseConfig()
-	var productionCleared, developmentChanged bool
-	var validationError string
-	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
-		// An imported row arrives carrying the value its pool entry resolved to, not
-		// the ${{X}} reference that is stored. Writing that copy back would cut the
-		// link to the producer, so a value equal to its resolution keeps whatever
-		// was stored before (the reference, or nothing for a followed dev choice).
-		devResolved, prodResolved := map[string]string{}, map[string]string{}
-		var oldDev, oldProd map[string]string
-		if app := wsCfg.Apps[name]; app != nil {
-			oldDev, oldProd = app.Development, app.Production
+	for k, v := range cfg.PredefinedEnv {
+		if _, produced := splitSharedVarName(k); produced || strings.TrimSpace(v) == "" {
+			continue
 		}
-		if baseErr == nil {
-			cfg := mergeConfigs(base, wsCfg)
-			dev := map[string]string{}
-			if a := cfg.Apps[name]; a != nil && a.Development != nil {
-				dev = a.Development
-			}
-			for _, b := range bindings {
-				// A suggested candidate is displayed too, and saving the table
-				// does not confirm it.
-				if res := resolveOneImport(b, dev, cfg.PredefinedEnv); res.Source != "" || res.Suggested != "" {
-					devResolved[b.Name] = res.Value
-				}
-			}
-			if a := cfg.Apps[name]; a != nil {
-				if host := a.Production["OPS_APIHOST"]; sharedHostKey(host) != "" {
-					for _, res := range resolveProductionImportsFrom(cfg, name, host) {
-						if res.Source != "" {
-							prodResolved[res.Name] = res.Value
-						}
-					}
-				}
-			}
+		pool[k] = v
+	}
+	for _, vars := range cfg.SharedProduction[sharedHostKey(host)] {
+		for k, v := range vars {
+			pool[k] = v
 		}
+	}
+	return pool
+}
 
-		unedited := func(loaded *string, value string) bool { return loaded != nil && *loaded == value }
-		isRef := func(value string) bool { _, ok := importRefTarget(value); return ok }
+// EnvBinding is one .env.dist line: the app's own variable name, and the
+// pattern selecting which pool variable fills it.
+type EnvBinding struct {
+	Name    string `json:"name"`
+	Pattern string `json:"pattern"`
+}
 
-		devVars := make(map[string]string)
-		prodVars := make(map[string]string)
-		for _, v := range req.Vars {
-			imported := importNames[v.Name] || isRef(oldDev[v.Name])
-			if r, ok := devResolved[v.Name]; ok && v.DevValue == r || imported && unedited(v.DevLoaded, v.DevValue) {
-				v.DevValue = oldDev[v.Name]
-			}
-			if r, ok := prodResolved[v.Name]; ok && v.ProdValue == r ||
-				(imported || isRef(oldProd[v.Name])) && unedited(v.ProdLoaded, v.ProdValue) {
-				v.ProdValue = oldProd[v.Name]
-			}
-			if strings.TrimSpace(v.Name) == "" { // no value either: an empty row
-				continue
-			}
-			if isServiceRuntimeEnvKey(v.Name) {
-				continue
-			}
-			// The server computes the development value of the fixed keys; the
-			// editor only echoes it. Their production value is the user's.
-			if isEnvDistFixedKey(v.Name) {
-				v.DevValue = ""
-				if strings.TrimSpace(v.ProdValue) == "" {
-					continue
-				}
-				// The production user becomes a hostname label in the UI and
-				// in the deploy: only a valid user name may be stored. A value
-				// saved before this check is left alone until it is edited.
-				if v.Name == "OPS_USER" && v.ProdValue != oldProd[v.Name] {
-					if err := checkOpsUser(v.ProdValue); err != nil {
-						validationError = err.Error()
-						return err
-					}
-				}
-			}
-			if err := envsafe.CheckEnvName(v.Name); err != nil {
-				validationError = err.Error()
-				return err
-			}
-			for _, value := range []string{v.DevValue, v.ProdValue} {
-				if err := envsafe.CheckEnvField("value of "+v.Name, value); err != nil {
-					validationError = err.Error()
-					return err
-				}
-			}
-			// The env editor holds only variables that have a value. A blank one is
-			// not an under-specified variable to be carried along: it belongs in
-			// .env.dist, edited in the Import tab, where the pool can fill it. The two
-			// files are disjoint and this is the half that enforces it
-			// (spec/19-import.md).
-			if strings.TrimSpace(v.DevValue) == "" && strings.TrimSpace(v.ProdValue) == "" {
-				if importNames[v.Name] {
-					continue
-				}
-				validationError = fmt.Sprintf("%q has no value. Give it one, or declare it in the Import tab to take its value from a shared variable.", v.Name)
-				return errors.New(validationError)
-			}
-			if v.DevValue != "" {
-				devVars[v.Name] = v.DevValue
-			}
-			if v.ProdValue != "" {
-				prodVars[v.Name] = v.ProdValue
-			}
+// Exact reports whether this binding matches by name alone. An empty pattern is
+// not a missing declaration: it is the exact-match case, and the only case that
+// existed before this feature.
+func (b EnvBinding) Exact() bool {
+	return !strings.Contains(b.Pattern, "*")
+}
+
+// target returns the pool name an exact binding reads. A pattern without a `*`
+// is still allowed to rename: `MY_URL=APPSUITE__POSTGRES_URL` binds MY_URL to
+// that specific entry, which is what lets a consumer keep its own vocabulary
+// without resorting to a wildcard.
+func (b EnvBinding) target() string {
+	if p := strings.TrimSpace(b.Pattern); p != "" {
+		return p
+	}
+	return b.Name
+}
+
+// ImportResolution is one row of the launch popup: what the app asks for, what
+// the pool can offer, and what it will get.
+type ImportResolution struct {
+	Name string `json:"name"`
+	// Pattern is empty for a variable that is not an import at all — one that
+	// already carries a value in the app config.
+	Pattern string `json:"pattern"`
+	// Matches are the pool names this binding can draw from, sorted. Always
+	// populated for a wildcard so the frontend can render the pull-down, even
+	// when the binding is already resolved and the user is only re-pointing it.
+	Matches []string `json:"matches"`
+	// Source is the pool name the value comes from; empty when the value was
+	// typed by hand or supplied by the user through the popup.
+	Source string `json:"source"`
+	Value  string `json:"value"`
+	// Pending is true when the launch cannot proceed until the user acts: no
+	// match, several with no choice recorded, or a single candidate that has
+	// never been confirmed.
+	Pending bool `json:"pending"`
+	// Suggested is the single candidate of a first-time binding: pending until
+	// the user confirms it, but pre-selected so confirming is one click. Value
+	// then carries that candidate's value, so a regenerate outside the popup
+	// still fills .env.
+	Suggested string `json:"suggested,omitempty"`
+	// Producer names the app that would supply a missing production value — the
+	// one to publish to this host first. Production only.
+	Producer string `json:"producer,omitempty"`
+}
+
+// parseEnvDistBindings returns the bindings declared by a .env.dist body, in
+// file order. The value after `=` is the pattern.
+//
+// Duplicate names keep the FIRST occurrence. A later line would otherwise
+// silently reassign a variable declared above it, and the file is committed:
+// the author of the first line is not there to notice.
+func parseEnvDistBindings(content string) []EnvBinding {
+	var bindings []EnvBinding
+	seen := make(map[string]bool)
+	for _, rawLine := range strings.Split(content, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
+		line = strings.TrimPrefix(line, "export ")
+		eq := strings.Index(line, "=")
+		if eq <= 0 {
+			continue
+		}
+		name := strings.TrimSpace(line[:eq])
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		// Everything after the first `=` is the pattern, so a pool name
+		// containing `=` survives. Quotes are stripped: .env syntax allows them
+		// and a quoted pattern would otherwise never match anything.
+		pattern := strings.TrimSpace(line[eq+1:])
+		pattern = strings.Trim(pattern, `"'`)
+		bindings = append(bindings, EnvBinding{Name: name, Pattern: pattern})
+	}
+	return bindings
+}
 
-		app := wsCfg.ensureApp(name)
-		productionCleared = len(app.Production) > 0 && len(prodVars) == 0
-		developmentChanged = !maps.Equal(app.Development, devVars)
-		app.Development = devVars
-		app.Production = prodVars
+// readAppEnvDistBindings returns an app's declarations, preferring the workbench
+// checkout and falling back to the workspace bare repo so an app that has never
+// been launched can still be inspected. Missing file → nil.
+func readAppEnvDistBindings(appName string) []EnvBinding {
+	if !apprepo.IsSafePathSegment(appName) {
 		return nil
-	}); err != nil {
-		if validationError != "" {
-			httpjson.WriteError(w, http.StatusBadRequest, validationError)
-			return
-		}
-		http.Error(w, "Failed to save: "+err.Error(), http.StatusInternalServerError)
-		return
+	}
+	if data, err := os.ReadFile(filepath.Join(settings.WorkbenchDir, appName, ".env.dist")); err == nil {
+		return parseEnvDistBindings(string(data))
 	}
 
-	// With no production value left generateAppEnvFiles writes no
-	// .env.production, which would leave the previous credentials on disk. Only
-	// here: an app that never had values may carry a file of its own.
-	if productionCleared {
-		if err := os.Remove(filepath.Join(settings.WorkbenchDir, name, ".env.production")); err != nil && !os.IsNotExist(err) {
-			log.Printf("Warning: failed to remove .env.production for %s: %s", name, err)
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", appName)
+	if _, err := os.Stat(workspacePath); err != nil {
+		return nil
+	}
+	cmd := exec.Command("git", "show", "HEAD:.env.dist")
+	cmd.Dir = workspacePath
+	output, err := cmd.Output()
+	if err != nil {
+		return nil
+	}
+	return parseEnvDistBindings(string(output))
+}
+
+// matchPoolVariables returns the pool names a pattern selects, sorted so the
+// pull-down order is stable across refreshes.
+//
+// `*` matches any run of characters, including none. It is the only
+// metacharacter: these patterns are written by hand into a committed file, and
+// a full glob or regex would turn a typo into a silent mismatch.
+func matchPoolVariables(pattern string, pool map[string]string) []string {
+	var names []string
+	for name := range pool {
+		if matchWildcard(pattern, name) {
+			names = append(names, name)
 		}
 	}
+	sort.Strings(names)
+	return names
+}
 
-	// Regenerate .env files from config
-	if err := generateAppEnvFiles(name); err != nil {
-		log.Printf("Warning: failed to regenerate .env for %s: %s", name, err)
+// matchWildcard reports whether name matches a pattern whose only metacharacter
+// is `*`. A pattern with no `*` is an equality test.
+func matchWildcard(pattern, name string) bool {
+	if !strings.Contains(pattern, "*") {
+		return pattern == name
 	}
 
-	result := map[string]string{"status": "saved"}
-	// The watcher deploys with the development values only.
-	if developmentChanged {
-		if warning := redeployWithNewVariables(name); warning != "" {
-			result["warning"] = warning
+	parts := strings.Split(pattern, "*")
+	// The segment before the first `*` must be a prefix, and the one after the
+	// last must be a suffix; everything between is matched in order, greedily.
+	if !strings.HasPrefix(name, parts[0]) {
+		return false
+	}
+	rest := name[len(parts[0]):]
+	last := len(parts) - 1
+	for _, part := range parts[1:last] {
+		if part == "" {
+			continue
+		}
+		idx := strings.Index(rest, part)
+		if idx < 0 {
+			return false
+		}
+		rest = rest[idx+len(part):]
+	}
+	if parts[last] == "" {
+		return true
+	}
+	return strings.HasSuffix(rest, parts[last]) && len(rest) >= len(parts[last])
+}
+
+// A wildcard's chosen producer is recorded as a REFERENCE in the variable's own
+// value, not as a second entry beside it:
+//
+//	"EXT_URL": "${{BILLING__POSTGRESDB}}"
+//
+// The value is the binding, so there is no bookkeeping key to hide from .env
+// generation, from the env editor, or from a save that rebuilds the map from the
+// posted rows. One variable, one entry.
+//
+// WHY the app config and not .env.dist: .env.dist is committed, and the choice
+// is installation-specific. The same repo on another machine has a different set
+// of producers installed, so exporting the choice would hand a clone a binding
+// that names a producer it does not have.
+//
+// `${{...}}` rather than `${...}`: the single-brace form is shell syntax, and
+// these values are written into a .env file that a shell may well source.
+const (
+	importRefOpen  = "${{"
+	importRefClose = "}}"
+)
+
+// importRef renders a reference to a pool entry.
+func importRef(source string) string {
+	return importRefOpen + source + importRefClose
+}
+
+// importRefTarget returns the pool name a value refers to, and whether it is a
+// reference at all. A value that merely contains the delimiters somewhere is not
+// one: the whole value must be the reference, or an app could not hold a literal
+// string that happens to look like one.
+func importRefTarget(value string) (string, bool) {
+	v := strings.TrimSpace(value)
+	if !strings.HasPrefix(v, importRefOpen) || !strings.HasSuffix(v, importRefClose) {
+		return "", false
+	}
+	inner := strings.TrimSpace(v[len(importRefOpen) : len(v)-len(importRefClose)])
+	if inner == "" || strings.Contains(inner, importRefOpen) {
+		return "", false
+	}
+	return inner, true
+}
+
+// resolveImports answers, for every variable the app has, what it will be set to
+// at launch — and which ones the user still has to decide.
+//
+// The result is the whole popup: variables already carrying a value, imports
+// resolved from the pool, and imports that are pending. Returning all of them
+// rather than only the pending ones is deliberate — the popup shows the complete
+// picture, so the user can re-point a binding that is already resolved.
+func resolveImports(appName string) ([]ImportResolution, error) {
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return nil, err
+	}
+	appCfg := cfg.Apps[appName]
+	dev := map[string]string{}
+	if appCfg != nil && appCfg.Development != nil {
+		dev = appCfg.Development
+	}
+
+	var out []ImportResolution
+	declared := make(map[string]bool)
+
+	for _, b := range readAppEnvDistBindings(appName) {
+		if isEnvDistFixedKey(b.Name) || isServiceRuntimeEnvKey(b.Name) {
+			continue
+		}
+		declared[b.Name] = true
+		out = append(out, resolveOneImport(b, dev, cfg.PredefinedEnv))
+	}
+
+	// Variables that carry their own value are not imports, but the popup states
+	// that every variable ends up with a value, so it has to show them too.
+	var plain []string
+	for name, value := range dev {
+		if declared[name] || isEnvDistFixedKey(name) || isServiceRuntimeEnvKey(name) {
+			continue
+		}
+		plain = append(plain, name)
+		_ = value
+	}
+	sort.Strings(plain)
+	for _, name := range plain {
+		// A reference is an import even when .env.dist does not declare it: one
+		// whose producer is gone would otherwise reach the app as no value at all.
+		if source, isRef := importRefTarget(dev[name]); isRef {
+			res := ImportResolution{Name: name, Pending: true}
+			if v, ok := cfg.PredefinedEnv[source]; ok && strings.TrimSpace(v) != "" {
+				res.Source, res.Value, res.Pending = source, v, false
+			}
+			out = append(out, res)
+			continue
+		}
+		out = append(out, ImportResolution{
+			Name:    name,
+			Value:   dev[name],
+			Pending: strings.TrimSpace(dev[name]) == "",
+		})
+	}
+
+	return out, nil
+}
+
+// resolveOneImport applies the precedence: a value the user typed wins, then a
+// recorded choice, then an unambiguous match.
+func resolveOneImport(b EnvBinding, dev, pool map[string]string) ImportResolution {
+	res := ImportResolution{Name: b.Name, Pattern: b.Pattern}
+
+	if !b.Exact() {
+		res.Matches = matchPoolVariables(b.Pattern, pool)
+	}
+
+	if v := strings.TrimSpace(dev[b.Name]); v != "" {
+		if choice, isRef := importRefTarget(v); isRef {
+			// The value is a reference, so the binding tracks its producer: a
+			// rotated credential is picked up rather than a stale copy.
+			if poolValue, ok := pool[choice]; ok {
+				res.Source, res.Value = choice, poolValue
+				return res
+			}
+			// The referenced producer is gone. Re-pend rather than keep serving a
+			// value from a producer that no longer exists — silently falling back
+			// to another match would point the app at a different database.
+			res.Pending = true
+			return res
+		}
+		// A literal value typed by hand is the escape hatch for a producer that
+		// is not installed here, so it outranks the pool.
+		res.Value = v
+		return res
+	}
+
+	// Nothing recorded yet. Even an unambiguous candidate — an exact hit, or the
+	// only wildcard match — is pending: the user sees and confirms every binding
+	// once, and the confirmation records a ${{NAME}} reference that resolves
+	// silently from then on. The candidate is pre-selected.
+	if b.Exact() {
+		if v, ok := pool[b.target()]; ok {
+			res.Matches = []string{b.target()}
+			res.Suggested, res.Value = b.target(), v
+		}
+		res.Pending = true
+		return res
+	}
+
+	if len(res.Matches) == 1 {
+		res.Suggested, res.Value = res.Matches[0], pool[res.Matches[0]]
+	}
+
+	res.Pending = true
+	return res
+}
+
+// fillable reports whether a resolution carries a value .env may be written
+// with: a resolved one, or the single unconfirmed candidate. Writing the latter
+// is harmless — the launch gate still stops on the pending row — and it keeps a
+// regenerate outside the launch from blanking a value.
+func (r ImportResolution) fillable() bool {
+	return (!r.Pending || r.Suggested != "") && strings.TrimSpace(r.Value) != ""
+}
+
+// resolveProductionImports is the production twin of resolveImports: for every
+// .env.dist binding and every development ${{ref}}, what the app will get on
+// the target apihost, resolved against THAT host's pool only.
+func resolveProductionImports(appName, host string) ([]ImportResolution, error) {
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		return nil, err
+	}
+	return resolveProductionImportsFrom(cfg, appName, host), nil
+}
+
+func resolveProductionImportsFrom(cfg *trustantConfig, appName, host string) []ImportResolution {
+	dev, prod := map[string]string{}, map[string]string{}
+	if appCfg := cfg.Apps[appName]; appCfg != nil {
+		if appCfg.Development != nil {
+			dev = appCfg.Development
+		}
+		if appCfg.Production != nil {
+			prod = appCfg.Production
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(result)
+	pool := productionPool(cfg, host)
+
+	var out []ImportResolution
+	declared := make(map[string]bool)
+	for _, b := range readAppEnvDistBindings(appName) {
+		if isEnvDistFixedKey(b.Name) || isServiceRuntimeEnvKey(b.Name) {
+			continue
+		}
+		declared[b.Name] = true
+		out = append(out, resolveOneProductionImport(cfg, appName, b, dev, prod, pool))
+	}
+
+	// A development variable bound by reference is an import too, even when
+	// .env.dist does not declare it: the app expects that producer's value.
+	var refs []string
+	for name, value := range dev {
+		if declared[name] || isEnvDistFixedKey(name) || isServiceRuntimeEnvKey(name) {
+			continue
+		}
+		if _, isRef := importRefTarget(value); isRef {
+			refs = append(refs, name)
+		}
+	}
+	sort.Strings(refs)
+	for _, name := range refs {
+		target, _ := importRefTarget(dev[name])
+		b := EnvBinding{Name: name, Pattern: target}
+		out = append(out, resolveOneProductionImport(cfg, appName, b, dev, prod, pool))
+	}
+	return out
+}
+
+// resolveOneProductionImport applies the production precedence: a production
+// value the user recorded, then the development choice followed on this host,
+// then a match against this host's pool (first-time rule included).
+func resolveOneProductionImport(cfg *trustantConfig, appName string, b EnvBinding, dev, prod, pool map[string]string) ImportResolution {
+	if strings.TrimSpace(prod[b.Name]) != "" {
+		res := resolveOneImport(b, prod, pool)
+		if res.Pending {
+			if target, isRef := importRefTarget(prod[b.Name]); isRef {
+				res.Producer = producerOfShared(cfg, target)
+			}
+		}
+		return res
+	}
+
+	// The user already chose the producer in the development popup; publish
+	// follows that choice rather than asking again.
+	if target, isRef := importRefTarget(dev[b.Name]); isRef {
+		res := ImportResolution{Name: b.Name, Pattern: b.Pattern}
+		if !b.Exact() {
+			res.Matches = matchPoolVariables(b.Pattern, pool)
+		}
+		if v, ok := pool[target]; ok {
+			res.Source, res.Value = target, v
+			return res
+		}
+		producer := producerOfShared(cfg, target)
+		// An app never waits on its own exports: this publish resolves them.
+		if producer != "" && strings.EqualFold(producer, appName) {
+			res.Source = target
+			return res
+		}
+		res.Pending = true
+		res.Producer = producer
+		return res
+	}
+
+	res := resolveOneImport(b, prod, pool)
+	if res.Pending && res.Suggested == "" && b.Exact() {
+		res.Producer = producerOfShared(cfg, b.target())
+	}
+	return res
+}
+
+// producerOfShared names the app that exports a pool name, from its prefix.
+func producerOfShared(cfg *trustantConfig, name string) string {
+	if app, ok := sharedProducerOf(name, cfg.Apps); ok {
+		return app
+	}
+	return ""
+}
+
+// pendingProductionImports is the publish gate.
+func pendingProductionImports(cfg *trustantConfig, appName, host string) []ImportResolution {
+	var pending []ImportResolution
+	for _, r := range resolveProductionImportsFrom(cfg, appName, host) {
+		if r.Pending {
+			pending = append(pending, r)
+		}
+	}
+	return pending
+}
+
+// pendingImports is the launch gate: the rows the user must resolve before the
+// app can start. Replaces missingAppEnvKeys, which could only report names.
+func pendingImports(appName string) ([]ImportResolution, error) {
+	all, err := resolveImports(appName)
+	if err != nil {
+		return nil, err
+	}
+	var pending []ImportResolution
+	for _, r := range all {
+		if r.Pending {
+			pending = append(pending, r)
+		}
+	}
+	return pending, nil
 }

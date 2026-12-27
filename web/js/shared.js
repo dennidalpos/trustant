@@ -32,7 +32,7 @@
     // js/text.js, loaded before this file.
     const { escapeHtml, jsArg, maskValue } = global;
 
-    // The same normalization as sharedHostKey in shared.go, which keys the
+    // The same normalization as sharedHostKey in configure_appenv.go, which keys the
     // production pool.
     function sharedHostKey(host) {
         return String(host || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');

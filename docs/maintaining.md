@@ -32,7 +32,7 @@ development server reads `web/` from the disk, so reload the browser to see a ch
 | Addresses of the assistant and preview frames | `web/js/sibling-origin.js` | [authentication](../spec/authentication.md) | `tests/gated-frames.spec.mjs`, `tests/web-modules.test.mjs` |
 | Configure page | `web/configure.html`, `web/js/configure-page.js`, `configure*.go` | [2a-config](../spec/2a-config.md) | `tests/uix02.spec.mjs`, `configure_test.go` |
 | Table of an app's variables | `web/js/envtable.js` | [3-app](../spec/3-app.md) | `tests/envtable.test.mjs` |
-| Importing and sharing variables | `web/js/bind.js`, `web/js/shared.js`, `bind.go`, `shared.go` | [19-import](../spec/19-import.md), [18-shared](../spec/18-shared.md) | `tests/import-suggestions.spec.mjs`, `bind_test.go`, `shared_test.go` |
+| Importing and sharing variables | `web/js/bind.js`, `web/js/shared.js`, `bind.go`, `shared.go`, `configure_appenv.go` (resolution) | [19-import](../spec/19-import.md), [18-shared](../spec/18-shared.md) | `tests/import-suggestions.spec.mjs`, `bind_test.go`, `shared_test.go` |
 | Escaping of text, masking of secrets | `web/js/text.js` | [1-applist](../spec/1-applist.md#text-helpers) | `tests/web-modules.test.mjs` |
 | Messages shown in the page | `web/js/page-notice.js` | [1-applist](../spec/1-applist.md#page-notices-instead-of-native-dialogs) | `tests/web-modules.test.mjs` |
 | Colors and components | `web/trustant-ui.css` | [1-applist](../spec/1-applist.md) | `tests/web-modules.test.mjs`, `app_theme_test.go` |

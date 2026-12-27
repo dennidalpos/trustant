@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -28,6 +29,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/trustant/trustant/internal/apprepo"
+	"github.com/trustant/trustant/internal/envsafe"
 	"github.com/trustant/trustant/internal/httpjson"
 	"github.com/trustant/trustant/internal/settings"
 	"github.com/trustant/trustant/internal/timeouts"
@@ -646,4 +649,330 @@ func handlePostConfiguration(w http.ResponseWriter, r *http.Request) {
 		"status":    "saved",
 		"testmodel": result,
 	})
+}
+
+// handleAppConfig handles GET and POST /api/appconfig/<name>
+func handleAppConfig(w http.ResponseWriter, r *http.Request) {
+
+	name := strings.TrimPrefix(r.URL.Path, "/api/appconfig/")
+	name = strings.TrimPrefix(name, "/api/appconfig")
+	if name == "" || !apprepo.NamePattern.MatchString(name) {
+		http.Error(w, "Invalid app name", http.StatusBadRequest)
+		return
+	}
+
+	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", name)
+	if _, err := os.Stat(workspacePath); os.IsNotExist(err) {
+		// Logged because this branch returns before anything else runs: a save
+		// that 404s here is otherwise invisible in the server log, which is what
+		// made a failed app creation look like a broken config editor.
+		log.Printf("appconfig %s: app not found at %s", name, workspacePath)
+		http.Error(w, "App not found", http.StatusNotFound)
+		return
+	}
+
+	switch r.Method {
+	case http.MethodGet:
+		handleGetAppConfig(w, r, name, workspacePath)
+	case http.MethodPost:
+		handlePostAppConfig(w, r, name, workspacePath)
+	default:
+		httpjson.MethodNotAllowed(w, http.MethodGet, http.MethodPost)
+	}
+}
+
+func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) {
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		http.Error(w, "Failed to load config: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	appCfg := cfg.Apps[name]
+	if appCfg == nil {
+		appCfg = &AppConfig{
+			Development: make(map[string]string),
+			Production:  make(map[string]string),
+		}
+	}
+	if appCfg.Development == nil {
+		appCfg.Development = make(map[string]string)
+	}
+	if appCfg.Production == nil {
+		appCfg.Production = make(map[string]string)
+	}
+
+	fixedKeys := []string{"OPS_APIHOST", "OPS_USER", "OPS_PASSWORD", "OPS_REPO", "OPS_SKILLS"}
+	var vars []EnvVar
+
+	// Fixed rows (readonly)
+	vars = append(vars, EnvVar{Name: "OPS_USER", DevValue: name, ProdValue: appCfg.Production["OPS_USER"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_PASSWORD", DevValue: appCfg.Password, ProdValue: appCfg.Production["OPS_PASSWORD"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_APIHOST", DevValue: developmentAPIHost(), ProdValue: appCfg.Production["OPS_APIHOST"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_REPO", DevValue: apprepo.GetAppRepo(name), ProdValue: appCfg.Production["OPS_REPO"], Readonly: true})
+	vars = append(vars, EnvVar{Name: "OPS_SKILLS", DevValue: settings.OpsSkills, ProdValue: appCfg.Production["OPS_SKILLS"], Readonly: true})
+
+	// Custom vars (per-app development/production only: there is no global env
+	// section, and predefined_env only resolves declared imports, it adds no rows)
+	seen := make(map[string]bool)
+	for _, k := range fixedKeys {
+		seen[k] = true
+	}
+
+	for k := range appCfg.Development {
+		if !seen[k] && !isServiceRuntimeEnvKey(k) {
+			vars = append(vars, EnvVar{
+				Name:      k,
+				DevValue:  appCfg.Development[k],
+				ProdValue: appCfg.Production[k],
+			})
+			seen[k] = true
+		}
+	}
+	for k := range appCfg.Production {
+		if !seen[k] && !isServiceRuntimeEnvKey(k) {
+			vars = append(vars, EnvVar{
+				Name:      k,
+				DevValue:  appCfg.Development[k],
+				ProdValue: appCfg.Production[k],
+			})
+			seen[k] = true
+		}
+	}
+
+	// Imported variables. A row already present is annotated in place rather
+	// than duplicated: the user resolved it once, and the editor must offer the
+	// pull-down to re-point it, not a second row for the same name.
+	for _, b := range readAppEnvDistBindings(name) {
+		if isEnvDistFixedKey(b.Name) || isServiceRuntimeEnvKey(b.Name) {
+			continue
+		}
+		res := resolveOneImport(b, appCfg.Development, cfg.PredefinedEnv)
+		if seen[b.Name] {
+			for i := range vars {
+				if vars[i].Name == b.Name {
+					vars[i].Imported = true
+					vars[i].Source = res.Source
+					vars[i].Matches = res.Matches
+					// The stored value may be a ${{NAME}} reference, which is
+					// storage, not something to show: the editor renders the
+					// value the app will actually get.
+					if res.Source != "" {
+						vars[i].DevValue = res.Value
+					}
+					break
+				}
+			}
+			continue
+		}
+		vars = append(vars, EnvVar{
+			Name:      b.Name,
+			DevValue:  res.Value,
+			ProdValue: appCfg.Production[b.Name],
+			Imported:  true,
+			Source:    res.Source,
+			Matches:   res.Matches,
+		})
+		seen[b.Name] = true
+	}
+
+	// The production column of an import gets its own pull-down, fed by the
+	// production host's pool. Without a production apihost there is no pool.
+	prodHost := strings.TrimSpace(appCfg.Production["OPS_APIHOST"])
+	if sharedHostKey(prodHost) != "" {
+		for _, res := range resolveProductionImportsFrom(cfg, name, prodHost) {
+			for i := range vars {
+				if vars[i].Name != res.Name {
+					continue
+				}
+				vars[i].ProdSource = res.Source
+				vars[i].ProdMatches = res.Matches
+				if res.Source != "" && vars[i].ProdMatches == nil {
+					vars[i].ProdMatches = []string{res.Source}
+				}
+				// Show what production will get, never the ${{…}} storage.
+				if res.Source != "" {
+					vars[i].ProdValue = res.Value
+				}
+				break
+			}
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(AppEnvConfig{
+		Vars:     vars,
+		LocalEnv: nil,
+		ProdHost: prodHost,
+	})
+}
+
+func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string) {
+	var req struct {
+		Vars []EnvVar `json:"vars"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	// A value without a name cannot be stored, and dropping it would lose what
+	// the user typed.
+	for i, v := range req.Vars {
+		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
+			httpjson.WriteError(w, http.StatusBadRequest, namelessVariableError(i))
+			return
+		}
+	}
+
+	// Imports are declared in .env.dist, not here: an import row arrives with the
+	// value the pool gave it, and an unresolved one legitimately has none.
+	bindings := readAppEnvDistBindings(name)
+	importNames := make(map[string]bool)
+	for _, b := range bindings {
+		importNames[b.Name] = true
+	}
+
+	base, baseErr := loadBaseConfig()
+	var productionCleared, developmentChanged bool
+	var validationError string
+	if err := updateWorkspaceConfig(func(wsCfg *trustantConfig) error {
+		// An imported row arrives carrying the value its pool entry resolved to, not
+		// the ${{X}} reference that is stored. Writing that copy back would cut the
+		// link to the producer, so a value equal to its resolution keeps whatever
+		// was stored before (the reference, or nothing for a followed dev choice).
+		devResolved, prodResolved := map[string]string{}, map[string]string{}
+		var oldDev, oldProd map[string]string
+		if app := wsCfg.Apps[name]; app != nil {
+			oldDev, oldProd = app.Development, app.Production
+		}
+		if baseErr == nil {
+			cfg := mergeConfigs(base, wsCfg)
+			dev := map[string]string{}
+			if a := cfg.Apps[name]; a != nil && a.Development != nil {
+				dev = a.Development
+			}
+			for _, b := range bindings {
+				// A suggested candidate is displayed too, and saving the table
+				// does not confirm it.
+				if res := resolveOneImport(b, dev, cfg.PredefinedEnv); res.Source != "" || res.Suggested != "" {
+					devResolved[b.Name] = res.Value
+				}
+			}
+			if a := cfg.Apps[name]; a != nil {
+				if host := a.Production["OPS_APIHOST"]; sharedHostKey(host) != "" {
+					for _, res := range resolveProductionImportsFrom(cfg, name, host) {
+						if res.Source != "" {
+							prodResolved[res.Name] = res.Value
+						}
+					}
+				}
+			}
+		}
+
+		unedited := func(loaded *string, value string) bool { return loaded != nil && *loaded == value }
+		isRef := func(value string) bool { _, ok := importRefTarget(value); return ok }
+
+		devVars := make(map[string]string)
+		prodVars := make(map[string]string)
+		for _, v := range req.Vars {
+			imported := importNames[v.Name] || isRef(oldDev[v.Name])
+			if r, ok := devResolved[v.Name]; ok && v.DevValue == r || imported && unedited(v.DevLoaded, v.DevValue) {
+				v.DevValue = oldDev[v.Name]
+			}
+			if r, ok := prodResolved[v.Name]; ok && v.ProdValue == r ||
+				(imported || isRef(oldProd[v.Name])) && unedited(v.ProdLoaded, v.ProdValue) {
+				v.ProdValue = oldProd[v.Name]
+			}
+			if strings.TrimSpace(v.Name) == "" { // no value either: an empty row
+				continue
+			}
+			if isServiceRuntimeEnvKey(v.Name) {
+				continue
+			}
+			// The server computes the development value of the fixed keys; the
+			// editor only echoes it. Their production value is the user's.
+			if isEnvDistFixedKey(v.Name) {
+				v.DevValue = ""
+				if strings.TrimSpace(v.ProdValue) == "" {
+					continue
+				}
+				// The production user becomes a hostname label in the UI and
+				// in the deploy: only a valid user name may be stored. A value
+				// saved before this check is left alone until it is edited.
+				if v.Name == "OPS_USER" && v.ProdValue != oldProd[v.Name] {
+					if err := checkOpsUser(v.ProdValue); err != nil {
+						validationError = err.Error()
+						return err
+					}
+				}
+			}
+			if err := envsafe.CheckEnvName(v.Name); err != nil {
+				validationError = err.Error()
+				return err
+			}
+			for _, value := range []string{v.DevValue, v.ProdValue} {
+				if err := envsafe.CheckEnvField("value of "+v.Name, value); err != nil {
+					validationError = err.Error()
+					return err
+				}
+			}
+			// The env editor holds only variables that have a value. A blank one is
+			// not an under-specified variable to be carried along: it belongs in
+			// .env.dist, edited in the Import tab, where the pool can fill it. The two
+			// files are disjoint and this is the half that enforces it
+			// (spec/19-import.md).
+			if strings.TrimSpace(v.DevValue) == "" && strings.TrimSpace(v.ProdValue) == "" {
+				if importNames[v.Name] {
+					continue
+				}
+				validationError = fmt.Sprintf("%q has no value. Give it one, or declare it in the Import tab to take its value from a shared variable.", v.Name)
+				return errors.New(validationError)
+			}
+			if v.DevValue != "" {
+				devVars[v.Name] = v.DevValue
+			}
+			if v.ProdValue != "" {
+				prodVars[v.Name] = v.ProdValue
+			}
+		}
+
+		app := wsCfg.ensureApp(name)
+		productionCleared = len(app.Production) > 0 && len(prodVars) == 0
+		developmentChanged = !maps.Equal(app.Development, devVars)
+		app.Development = devVars
+		app.Production = prodVars
+		return nil
+	}); err != nil {
+		if validationError != "" {
+			httpjson.WriteError(w, http.StatusBadRequest, validationError)
+			return
+		}
+		http.Error(w, "Failed to save: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// With no production value left generateAppEnvFiles writes no
+	// .env.production, which would leave the previous credentials on disk. Only
+	// here: an app that never had values may carry a file of its own.
+	if productionCleared {
+		if err := os.Remove(filepath.Join(settings.WorkbenchDir, name, ".env.production")); err != nil && !os.IsNotExist(err) {
+			log.Printf("Warning: failed to remove .env.production for %s: %s", name, err)
+		}
+	}
+
+	// Regenerate .env files from config
+	if err := generateAppEnvFiles(name); err != nil {
+		log.Printf("Warning: failed to regenerate .env for %s: %s", name, err)
+	}
+
+	result := map[string]string{"status": "saved"}
+	// The watcher deploys with the development values only.
+	if developmentChanged {
+		if warning := redeployWithNewVariables(name); warning != "" {
+			result["warning"] = warning
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
 }

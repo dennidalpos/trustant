@@ -1,6 +1,7 @@
 # Shared service secrets
 
-Implemented in [shared.go](../shared.go) and [web/js/shared.js](../web/js/shared.js).
+Implemented in [shared.go](../shared.go) and [web/js/shared.js](../web/js/shared.js);
+the lookup in the pool is in [configure_appenv.go](../configure_appenv.go).
 
 ## Why
 

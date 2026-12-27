@@ -61,16 +61,6 @@ import (
 // app's repo. It holds pointers, never values.
 const sharedEnvFileName = ".env.shared"
 
-// sharedAppPlaceholder is the literal left-hand placeholder. It is not the app's
-// name: keeping it generic is what lets the same file work after a rename or a
-// clone under a different name.
-const sharedAppPlaceholder = "<app>"
-
-// sharedNameSeparator divides the producing app from the variable name in a
-// resolved name. Doubled so the producer stays machine-recoverable by splitting
-// on the first occurrence even when the app name itself contains an underscore.
-const sharedNameSeparator = "__"
-
 // sharedEnvPath returns the .env.shared of an app's workbench checkout.
 // Resolution needs a checkout anyway — ops ide login runs with Dir set to it.
 func sharedEnvPath(app string) string {
@@ -117,12 +107,6 @@ func saveSharedEnv(app string, vars map[string]string) error {
 	return workfiles.WriteFileNoFollow(path, []byte(b.String()), 0644)
 }
 
-// sharedVarPrefix is the prefix every variable an app shares must carry once
-// expanded: the app name uppercased plus the separator.
-func sharedVarPrefix(app string) string {
-	return strings.ToUpper(app) + sharedNameSeparator
-}
-
 // expandSharedName turns the stored `<app>__NAME` into the effective
 // `APPNAME__NAME`. A name that does not carry the placeholder is returned
 // unchanged, so a hand-written file that already spells the app out still works.
@@ -161,46 +145,6 @@ func sharedPathOf(value string) (string, bool) {
 // wrapSharedPath is the inverse, producing the stored `<.path>` form.
 func wrapSharedPath(path string) string {
 	return "<." + strings.TrimPrefix(strings.TrimSpace(path), ".") + ">"
-}
-
-// splitSharedVarName recovers the producing app from a resolved name. Splitting
-// on the FIRST separator is what makes an app name containing an underscore
-// unambiguous.
-func splitSharedVarName(name string) (string, bool) {
-	idx := strings.Index(name, sharedNameSeparator)
-	if idx <= 0 || idx+len(sharedNameSeparator) >= len(name) {
-		return "", false
-	}
-	return name[:idx], true
-}
-
-// sharedProducerOf reports which known app produces a name, if any. Ownership is
-// recoverable from the name alone, which is why nothing records it: a name is
-// app-produced exactly when its prefix matches an app that exists.
-func sharedProducerOf(name string, apps map[string]*AppConfig) (string, bool) {
-	prefix, ok := splitSharedVarName(name)
-	if !ok {
-		return "", false
-	}
-	for app := range apps {
-		if strings.EqualFold(app, prefix) {
-			return app, true
-		}
-	}
-	return "", false
-}
-
-// sharedHostKey folds the forms of one apihost into a single production-pool
-// key, so https://api.nuvolaris.io/ and api.nuvolaris.io are not two pools.
-//
-// Deliberately not license.go's normalizeAPIHost: that one keeps the scheme and
-// rejects a schemeless host, because a license names hosts exactly. Here the
-// same cluster written either way must land in one pool, so the scheme is
-// stripped rather than required.
-func sharedHostKey(host string) string {
-	host = strings.TrimSpace(strings.ToLower(host))
-	host = strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://")
-	return strings.TrimSuffix(host, "/")
 }
 
 // removeOpsConfig deletes ~/.ops/config.json. A missing file is success.
@@ -563,34 +507,6 @@ func setProductionShared(wsCfg *trustantConfig, host, app string, resolved map[s
 		copied[k] = v
 	}
 	wsCfg.SharedProduction[host][app] = copied
-}
-
-// productionPool is the pool imports match against when publishing to host. Its
-// base is every global variable no app produced (typed on Configure, or from
-// .env.default): such a value is not tied to a cluster, so it serves production
-// as it serves development. On top go the host's own secrets, flattened across
-// every producing app — names carry the producer prefix, so two apps never
-// collide, and a host value wins over a global one. An app-produced variable
-// never falls back to its development value: the same name on another cluster
-// is a different secret. That is judged by shape (APP__NAME), not by whether the
-// producer is installed, so a missing producer cannot leak its dev secret.
-func productionPool(cfg *trustantConfig, host string) map[string]string {
-	pool := make(map[string]string)
-	if cfg == nil {
-		return pool
-	}
-	for k, v := range cfg.PredefinedEnv {
-		if _, produced := splitSharedVarName(k); produced || strings.TrimSpace(v) == "" {
-			continue
-		}
-		pool[k] = v
-	}
-	for _, vars := range cfg.SharedProduction[sharedHostKey(host)] {
-		for k, v := range vars {
-			pool[k] = v
-		}
-	}
-	return pool
 }
 
 // pruneSharedPool removes every pool entry produced by one app, from the

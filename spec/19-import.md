@@ -1,6 +1,7 @@
 # Importing variables from the shared pool
 
-Implemented in [bind.go](../bind.go), [web/js/bind.js](../web/js/bind.js), and the
+Implemented in [configure_appenv.go](../configure_appenv.go) (reading and resolving
+the declarations), [bind.go](../bind.go) (the API), [web/js/bind.js](../web/js/bind.js), and the
 Import tab of the Share dialog in [web/js/shared.js](../web/js/shared.js).
 
 ## Export and import

@@ -37,8 +37,8 @@ point to them.
 | [16-screenshot.md](16-screenshot.md) | Screenshot recorder | `scripts/screenshot.sh` | `screenshot_script_test.go` |
 | [16-tutorial.md](16-tutorial.md) | Tutorial pulldown | `web/js/tutorial.js`, `acp/web/tour-bridge.ts` | `tests/tutorial-spotlight.test.mjs`, `acp/test/tour-bridge.test.ts` |
 | [17-proxy.md](17-proxy.md) | `scripts/proxy.sh` and hostname routing | `scripts/proxy.sh`, `middleware.go` | `proxy_test.go`, `client_host_test.go`, `middleware_test.go` |
-| [18-shared.md](18-shared.md) | Shared service secrets | `shared.go`, `web/js/shared.js` | `shared_test.go` |
-| [19-import.md](19-import.md) | Importing variables from the shared pool | `bind.go`, `web/js/bind.js`, `web/js/shared.js` | `bind_test.go`, `tests/import-suggestions.spec.mjs` |
+| [18-shared.md](18-shared.md) | Shared service secrets | `shared.go`, `configure_appenv.go`, `web/js/shared.js` | `shared_test.go` |
+| [19-import.md](19-import.md) | Importing variables from the shared pool | `bind.go`, `configure_appenv.go`, `web/js/bind.js`, `web/js/shared.js` | `bind_test.go`, `tests/import-suggestions.spec.mjs` |
 | [20-legal.md](20-legal.md) | DEPS, LICENSE and NOTICE | `legal/deps.py`, `scripts/deps.sh`, `legal.go` | `legal_test.go`, `tests/test_legal_deps.py` |
 | [21-lovable.md](21-lovable.md) | Lovable project import | `lovable.go` | `lovable_test.go`, `tests/lovable-source.spec.mjs` |
 | [application-test-completion-gate.md](application-test-completion-gate.md) | Completion checks run by the assistant | `assets/checkers/check_trustant_app.sh`, `assets/checkers/check_trustant_frontend.sh`, `assets/checkers/check_openserverless_actions.sh` | `configure_test.go` |
