@@ -228,7 +228,7 @@ Summary: equivalent 8, not applicable 51, not ported 78, partly ported 22, porte
 | `d44ba1f4` | 2026-12-24 | start.sh: show cloud-init progress while the VM boots (#361) | not ported | start.sh shows the cloud-init lines of Lima's serial log while the VM boots (#361); the fork's start_vm only runs limactl start. |
 | `4cc6d372` | 2026-12-24 | start.sh: always build trumcp; the Lima heredoc no longer runs it (#361) | not applicable | Always builds trumcp, which the host proxy needs, and removes a backtick that ran it from the Lima heredoc (#361); the fork has no host proxy (see cc7a91b2) and no backtick in that heredoc. |
 | `601bd868` | 2026-12-24 | .env: GIT_USER, GIT_EMAIL and GITHUB_TOKEN configure git and log in to GitHub (#362) | not ported | GIT_USER and GIT_EMAIL of .env replace the workspace's Git identity at every start and GITHUB_TOKEN logs in to GitHub (#362); in the fork setup.sh validates the first two and only build.sh uses them, the identity comes from Configure, and .env.dist has no GITHUB_TOKEN. |
-| `e662530b` | 2026-12-24 | gitenv: quotes around a .env value are not part of it (#362) | not applicable | Removes the quotes around the values that 601bd868 reads (#362); the fork's server does not read them. Its loadEnv (preflight.go) keeps the quotes of every .env value. |
+| `e662530b` | 2026-12-24 | gitenv: quotes around a .env value are not part of it (#362) | not applicable | Removes the quotes around the values that 601bd868 reads (#362); the fork's server does not read them. Its loadEnv (preflight.go) drops one pair of quotes around any .env value. |
 | `87d6ed13` | 2026-12-24 | start.sh: wait for the openserverless pods before probing OpenWhisk (#361) | not ported | start.sh waits for the openserverless pods before it probes OpenWhisk (#361); the fork's wait_for_openwhisk probes only miniops.me and /api/info, and a launch repeats the app's login for up to 5 minutes while its account is not ready. |
 | `9e7a4af6` | 2026-12-24 | start.sh: an existing VM also waits for the pods and OpenWhisk (#361) | not ported | The start of an existing VM also waits for the pods and OpenWhisk (#361); the fork's start.sh goes straight to run.sh there, which waits up to 60 seconds for the openserverless namespace. |
 | `bf2ab171` | 2026-12-24 | start.sh: the pod wait requires ready containers (#361) | not ported | The pod wait requires ready containers (#361); the fork has no pod wait (see 87d6ed13). |
@@ -3349,7 +3349,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 860 commits upstream lacks, upstream has 324 the fork lacks.
+- Merge base `b901510`; the fork has 862 commits upstream lacks, upstream has 324 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3387,7 +3387,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +822/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>... and 121 more |
+| `CHANGELOG.md` | A | +828/-0 |  | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>... and 122 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3582,7 +3582,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +699/-0 |  | c2f95fd6 2026-12-26 Docs: missing account, old shared values and refused publish in the user guides<br>eb4333a6 2026-12-25 Upstream comparison: classify the 22 commits of 2026-12-23 and 24<br>... and 81 more |
+| `legal/upstream_compare.py` | A | +699/-0 |  | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>c2f95fd6 2026-12-26 Docs: missing account, old shared values and refused publish in the user guides<br>... and 82 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +81/-51 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 4 more |
 | `license_test.go` | M | +96/-13 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
@@ -3629,8 +3629,8 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `pi_config_cutover_test.go` | M | +4/-14 | **yes** | 97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>... and 1 more |
 | `playground.txt` | D | +0/-5 |  | 511a64dd 2026-12-01 Move personal notes and the runtime draft to docs/notes |
 | `predefined_env_test.go` | M | +220/-120 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>... and 7 more |
-| `preflight.go` | M | +83/-109 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 6 more |
-| `preflight_test.go` | M | +72/-1 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>04e03950 2026-12-06 Read the two-line pgid file in preflight and terminate the leftover group (#234)<br>... and 1 more |
+| `preflight.go` | M | +93/-111 | **yes** | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 7 more |
+| `preflight_test.go` | M | +154/-1 | **yes** | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 2 more |
 | `prep.sh` | D | +0/-16 |  | 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>04a050c8 2026-12-02 Rewrite the kubeconfig server in prep.sh and remove setup-trustant-code.sh<br>... and 2 more |
 | `provision.go` | M | +90/-42 | **yes** | 7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 2 more |
 | `provision_test.go` | M | +99/-9 | **yes** | 7f4d8648 2026-12-26 Create App: save the credentials of a new user before waiting for the app<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
@@ -3675,7 +3675,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `shared_test.go` | M | +280/-38 | **yes** | ac7a5b3d 2026-12-26 Shared variables: a login that leaves no session is a failed login<br>a1ee0c0a 2026-12-25 Share: commit .env.shared when the app ignores .env.*, report a failed commit<br>... and 9 more |
 | `skills.go` | M | +201/-46 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API<br>... and 8 more |
 | `skills_test.go` | A | +300/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>ce7d0276 2026-12-20 Skills dialog names the bundled source; Configure shares the AI endpoint (upstream #329)<br>... and 3 more |
-| `spec/0-preflight.md` | M | +43/-20 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 6 more |
+| `spec/0-preflight.md` | M | +51/-20 |  | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 7 more |
 | `spec/1-applist.md` | M | +197/-81 |  | 04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>7a4adf8b 2026-12-25 Add App: a click outside the window no longer closes it<br>... and 25 more |
 | `spec/1-index.md` | M | +48/-19 |  | c6c50055 2026-12-23 Splash page: move the inline script to js/index-page.js<br>1c3e5dbc 2026-12-07 Private AI dialog: store only the limits the endpoint reports<br>... and 9 more |
 | `spec/11-files.md` | M | +10/-5 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>99c2239d 2026-12-23 Docs: the terminal and Files specs name the page scripts<br>... and 3 more |
@@ -3735,7 +3735,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `sse_keepalive_test.go` | A | +60/-0 |  | 509a710a 2026-12-01 Keep the redeploy event stream alive during the silent deploy step |
 | `start.ps1` | M | +129/-24 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 2 more |
 | `start.sh` | M | +422/-217 |  | fa30f73e 2026-12-22 start.sh: no size limit in the apihost-proxy<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 19 more |
-| `start_script_test.go` | M | +589/-7 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>6303920d 2026-12-22 ops: deleteuser succeeds for a user with no key in config.json<br>... and 11 more |
+| `start_script_test.go` | M | +567/-7 | **yes** | ad683748 2026-12-27 Preflight: drop the quotes around a value in .env<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 12 more |
 | `starter_vite.go` | A | +100/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starter_vite_test.go` | A | +81/-0 |  | c199521a 2026-12-03 Bind the preview of starter apps to loopback at creation |
 | `starters.go` | M | +7/-5 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c2d48eef 2026-12-23 Share the text helpers of the UI and the JSON answers of the API |
