@@ -113,7 +113,9 @@ the rules above. Every other setting and entry stays, and a second run changes
 nothing. A `+builtin:mcp` or `+builtin:codemode` of the user also stays, but has
 no effect, because in Pi the `-` entry wins; setup prints a note. When the file
 is not valid JSON, or `extensions` is not a list, setup stops and leaves it as
-it is.
+it is. In Pi an entry of the project's `.pi/settings.json` wins over the global
+one, so in a managed app TruACP also turns extension discovery off and names the
+global extensions itself (see [SPEC.md](SPEC.md)).
 
 Upstream Pi AI (1.8.0 through 1.10.0) treats any failed turn mentioning 429 as transient, and
 Pi restarts it up to `settings.retry.maxRetries` times. Ollama Cloud uses HTTP

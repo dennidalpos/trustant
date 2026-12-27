@@ -106,8 +106,8 @@ function pathIsWithin(root: string, target: string): boolean {
  * Build the typed Pi session metadata from a host-validated AgentConfig.
  *
  * Exported for contract tests. Standalone Pi retains discovery-only behavior;
- * a managed config adds only separately typed extension paths accepted by the
- * pinned pi-acp fork.
+ * a managed config turns extension discovery off and names every extension in
+ * separately typed paths accepted by the pinned pi-acp fork.
  */
 export function buildPiSessionRequestMeta(
 	config: AgentConfig | null,
@@ -128,7 +128,8 @@ export function buildPiSessionRequestMeta(
 				piLaunch: {
 					version: config.piLaunch?.version ?? 1,
 					extensions: {
-						discover: true,
+						// Discovery would also load the extensions of the project.
+						discover: !config.piLaunch,
 						paths: config.piLaunch?.extensionPaths ?? [],
 					},
 					skills: { discover: true },

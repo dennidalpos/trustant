@@ -71,6 +71,7 @@ LOCAL_TAG = {"oplugins": "vendor/oplugins-baseline", "skills": "vendor/skills-ba
 
 # Why each modified file differs from the baseline. Key: "<component>/<file>".
 REASONS = {
+    "acp/server/acp-host.ts": "Names every Pi extension of a managed app (pi-extensions.ts), because discovery would also load those of the project.",
     "acp/server/index.ts": "Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip. Errors go through route-errors.ts, and the managed server ignores the app's config.json (#208).",
     "acp/server/notebook-local.ts": "Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1). Parallel asks run in turn, so only the first one gets pending.",
     "acp/server/session-host.ts": "Shutdown removes the private temporary directory of the Thinking state file.",
@@ -95,7 +96,7 @@ REASONS = {
     "acp/web/theme-bridge.ts": "Applies ?theme= before the first paint and accepts valid trustant-theme messages from the parent window only (ported from trustant-acp a31d803, trustant/trustant#286).",
     "acp/test/theme-bridge.test.ts": "Tests first-paint URL selection, parent-only messages, invalid values and listener cleanup (ported from trustant-acp a31d803, trustant/trustant#286).",
     "acp/test/helpers/private-runtime-files.ts": "Supplies POSIX permission metadata for registered runtime fixtures on Windows.",
-    "acp/test/managed-runtime.test.ts": "Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks.",
+    "acp/test/managed-runtime.test.ts": "Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks, and expects extension discovery off for a managed Pi.",
     "acp/test/pi-config.test.ts": "Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform.",
     "acp/test/shell-executor.test.ts": "Exercises command execution and environment filtering with native commands for Windows and POSIX shells, and the credential names the shell does not inherit.",
     "acp/test/shell-route.test.ts": "Checks the actual session working directory using commands supported by Windows and POSIX shells.",
@@ -144,7 +145,7 @@ REASONS = {
     "acp/pi-acp/.github/workflows/npm-publish.yml": "Removed: npm publishing is not used; Trustant packages the source directly.",
     "acp/server/session-store.ts": "The session index is replaced atomically through a temporary file of its own, a failed write no longer blocks the next ones, and an unreadable index is moved to sessions.json.corrupt (#202). The notebook sidecar is replaced atomically too, and deleting it removes a leftover temporary file.",
     "acp/extensions/trustant-runtime.ts": "Trustant guardrails of the managed Pi runtime. Paths are checked as Pi resolves them (@, ~, file://); plain read-only commands, successful reads and names such as v1/game are no longer refused (#202). Secret paths are also checked through symlinks (real path). No mongodb managed server or mutation pattern any more; direct mongodb-mcp-server/mongosh launches stay refused (ported from upstream trustant/trustant#230, acp c0e75b4). MCP calls under an mcp__* name outside an approved mcp call, and mcp calls that name no server, are refused.",
-    "acp/src/acp/acp-client.ts": "Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, \"cancelled\" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit.",
+    "acp/src/acp/acp-client.ts": "Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, \"cancelled\" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit. A managed Pi session turns extension discovery off.",
     "acp/src/acp/acp-handler.ts": "Trustant activity and replay events, plus: user messages are forwarded only while a history is replayed (#202). Forwards a validated _meta.piAcp.providerError as providerError, ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18).",
     "acp/test/acp-client-delete.test.ts": "Tests for session deletion and for a failed load or resume.",
     "acp/test/acp-handler-activity.test.ts": "Tests for activity events and for replayed user messages. Tests the providerError forwarding, ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18).",

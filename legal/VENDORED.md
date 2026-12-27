@@ -14,7 +14,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - Upstream: https://github.com/RAIT-09/obsidian-agent-client
 - Baseline revision: `0.11.0`
 - License: Apache-2.0, Copyright 2025-2026 RAIT-09
-- Files: 9 unmodified, 23 modified, 110 added, 134 removed upstream files
+- Files: 9 unmodified, 23 modified, 112 added, 134 removed upstream files
 
 ### Modified (23)
 
@@ -42,7 +42,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `tsconfig.json`
 - `vitest.config.mts`
 
-### Added (110)
+### Added (112)
 
 - `.env.example`
 - `.gitattributes`
@@ -68,6 +68,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `server/notebook-github.ts`
 - `server/notebook-local.ts`
 - `server/pi-config.ts`
+- `server/pi-extensions.ts`
 - `server/protocol.ts`
 - `server/redaction.ts`
 - `server/request-guard.ts`
@@ -109,6 +110,7 @@ exist upstream; **removed** upstream files that are no longer present.
 - `test/permission-queue.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
 - `test/pi-config.test.ts`
+- `test/pi-extensions.test.ts`
 - `test/pi-thinking.test.ts`
 - `test/prompt-history.test.ts`
 - `test/provider-error.test.ts`
@@ -478,7 +480,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 
 - Source: https://github.com/trustant/trustant-acp.git, gitlink before vendoring
 - Commit: `9786f796380aa9b2000d8cebd913fa41150c89ed`
-- Files: 52 unmodified, 63 modified, 27 added, 62 removed
+- Files: 52 unmodified, 63 modified, 29 added, 62 removed
 
 #### Modified (63)
 
@@ -546,10 +548,11 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `web/styles.css`
 - `web/transport.ts`
 
-#### Added (27)
+#### Added (29)
 
 - `LICENSE-Apache-2.0-obsidian-agent-client`
 - `UPSTREAM.md`
+- `server/pi-extensions.ts`
 - `server/request-guard.ts`
 - `server/route-errors.ts`
 - `server/static-asset.ts`
@@ -560,6 +563,7 @@ Export a patch with `git diff --binary <commit>^{tree} HEAD:<directory>`.
 - `test/notebook-bootstrap.test.ts`
 - `test/permission-queue.test.ts`
 - `test/pi-ai-retry-patch.test.ts`
+- `test/pi-extensions.test.ts`
 - `test/provider-error.test.ts`
 - `test/provider-stream.integration.ts`
 - `test/request-guard.test.ts`

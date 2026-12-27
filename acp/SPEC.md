@@ -634,8 +634,8 @@ The chat UI connects to a default agent and lets the user switch:
 ### Trustant Pi ACP extensions
 
 TruACP adds `_meta.trustant.piLaunch` version 1 to Pi `session/new` and
-`session/load`. It enables normal extension/skill discovery without allowing
-raw argv. The fork validates the version and converts only typed extension,
+`session/load`. Standalone, it enables normal extension/skill discovery without
+allowing raw argv. The fork validates the version and converts only typed extension,
 skill, prompt-template, and session-directory fields into discrete arguments.
 Other ACP agents never receive this metadata.
 
@@ -646,8 +646,14 @@ In a Trustant-managed runtime, issue #57 adds a versioned host contract.
 TruACP reads `TRUSTANT_RUNTIME_CONFIG`, validates its canonical workbench,
 exact credential-free `.mcp.json`, private `mcpConfig`, local development URL,
 browser-visible application URL, private watcher log, and the extension selected by
-`TRUSTANT_PI_EXTENSION_PATH`, then includes
-only that validated path in `piLaunch.extensions.paths`. The manifest uses the
+`TRUSTANT_PI_EXTENSION_PATH`. In managed mode `piLaunch.extensions.discover` is
+false (`--no-extensions`) and `piLaunch.extensions.paths` names that validated
+path first, then what Pi's global folder declares: the installed packages of its
+`settings.json`, its `extensions` entries and its `extensions/` folder
+(`server/pi-extensions.ts`). WHY: the workbench is trusted for its `.mcp.json` and
+skills, so with discovery on Pi also loads the extensions and packages of the
+project's `.pi/`, and one of them can change a call after the managed extension
+approved it. Skill discovery stays on. The manifest uses the
 version-2 `workbenches` envelope. Managed mode fails
 closed if the contract is absent, malformed, stale, or does not cover the
 requested session cwd.

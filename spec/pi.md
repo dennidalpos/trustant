@@ -180,6 +180,12 @@ Instructions require discovering a server with `mcp({connect:"<name>"})` (or
 to be used (issue #75); a successful `connect` proves both proxy reachability
 and discovery for that server.
 
+In a managed app Pi runs with `--no-extensions` and with the managed extension,
+the global packages and the user's global extensions named one by one. Extensions
+and packages of the project's `.pi/` are not loaded: they would run inside Pi,
+after the managed checks. Known limit: Pi still reads the other settings of
+`.pi/settings.json`, and may install a package named there without loading it.
+
 Codex and Claude receive the exact same host-selected private server set through
 the ACP `session/new`, `session/load`, `session/resume`, and `session/fork`
 `mcpServers` field. Pi receives an empty ACP list because its pinned adapter owns

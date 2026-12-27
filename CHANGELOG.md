@@ -75,6 +75,12 @@ All notable changes to Trustant are listed here. The latest release tag is
   installation gets this at the next start of the server or run of `setup.sh`. A
   `+builtin:mcp` or `+builtin:codemode` of yours in Pi's global `settings.json`
   stays in the file but has no effect.
+- The Pi assistant no longer loads the Pi extensions of the app it edits, from
+  `.pi/extensions` or from `extensions` and `packages` in `.pi/settings.json`. An
+  extension that came with a cloned repository, or that the assistant wrote, ran
+  inside Pi and could change a call after Trustant's checks, or turn `codemode`
+  on again. The skills of the app and your own extensions in Pi's global folder
+  are still loaded.
 
 ### Added
 

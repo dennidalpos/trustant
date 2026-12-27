@@ -32,6 +32,7 @@ import {
 } from "./config-store";
 import { PublicError } from "../src/utils/public-error";
 import { resolveManagedPiRuntime } from "./managed-runtime";
+import { globalPiExtensionPaths } from "./pi-extensions";
 import {
 	claudeAcpPath,
 	claudeCliPath,
@@ -135,7 +136,11 @@ export function buildAgentConfig(
 			base.piLaunch = {
 				version: 1,
 				workbench: managed.workbench.workspace,
-				extensionPaths: [managed.extensionPath],
+				// The managed extension first: its checks run before the others.
+				extensionPaths: [
+					managed.extensionPath,
+					...globalPiExtensionPaths(env.PI_CODING_AGENT_DIR || undefined),
+				],
 				mcpProjectServers: "allow",
 			};
 			// Pi's adapter consumes the credential-free .mcp.json. It receives

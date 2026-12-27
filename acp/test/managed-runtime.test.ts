@@ -192,7 +192,7 @@ describe("Trustant managed Pi runtime", () => {
 					piLaunch: {
 						version: 1,
 						extensions: {
-							discover: true,
+							discover: false,
 							paths: ["/runtime/trustant-runtime.ts"],
 						},
 						skills: { discover: true },
