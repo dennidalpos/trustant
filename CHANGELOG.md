@@ -69,6 +69,12 @@ All notable changes to Trustant are listed here. The latest release tag is
   pi-mcp-adapter 7. They are turned off in `.mcp.json`, from the next launch of
   an app, and the Pi extension refuses them. It also refuses an `mcp` call that
   does not say which server its tool belongs to, such as a bare `execute_sql`.
+- Pi's built-in `mcp` and `codemode` extensions are turned off by `setup.sh`, in
+  the image too, and stay off when the server restores saved Pi settings. Before,
+  only pi-mcp-adapter turned off the first, at its first start. An existing
+  installation gets this at the next start of the server or run of `setup.sh`. A
+  `+builtin:mcp` or `+builtin:codemode` of yours in Pi's global `settings.json`
+  stays in the file but has no effect.
 
 ### Added
 

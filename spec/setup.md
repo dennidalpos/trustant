@@ -437,6 +437,10 @@ OpenCode runtime or `@opencode-ai/plugin`: issue #51 is a hard Pi cutover.
 The installer registers the pinned `pi-mcp-adapter` without patching it: the
 pinned version recovers an expired Streamable HTTP session natively, and a new
 pin must repeat that check.
+It then adds `-builtin:mcp` and `-builtin:codemode` to `extensions` in Pi's global
+`settings.json`, keeping every other setting and entry (see [pi.md](pi.md)). A
+file that is not valid JSON, or whose `extensions` is not a list, is a setup
+failure and is left as it is.
 After the global install, setup also adds `"session usage limit"` to the
 non-retryable limit patterns of every `@earendil-works/pi-ai` copy at the pinned
 version, so an exhausted Ollama Cloud session (HTTP 429, issue #206) is not

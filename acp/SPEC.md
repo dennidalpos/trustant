@@ -445,6 +445,9 @@ The agents and their adapters:
   Streamable HTTP `Session not found` response natively (checked in #65). The
   managed extension blocks its gateway `action` and `url` inputs, so an agent
   cannot install an MCP server outside the host-managed set.
+- Pi's built-in `mcp` and `codemode` extensions are off: `setup.sh` adds
+  `-builtin:mcp` and `-builtin:codemode` to `extensions` in Pi's global
+  `settings.json` (see [setup.md](setup.md)).
 - Every installed `@earendil-works/pi-ai` copy at the pinned version (top-level
   and nested) is patched after the global install: `"session usage limit"` joins
   the non-retryable limit patterns in `dist/utils/retry.js`, so an Ollama Cloud

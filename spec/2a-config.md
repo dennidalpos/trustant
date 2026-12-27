@@ -1070,7 +1070,9 @@ After the live files are written, the same JSON content is persisted under
 continues to come from the current image/setup.
 
 During server preflight, a valid durable snapshot is restored into the fresh
-runtime directory and merged with the current image's package registration.
+runtime directory and merged with the current image's package registration. Pi's
+built-in `mcp` and `codemode` stay off whatever the snapshot says (see
+[pi.md](pi.md)).
 When upgrading an existing workspace that predates the snapshot, preflight may
 recreate the three native files from the provider, model, limits, endpoint, and
 credential already stored in the workspace `trustant.json`. This recovery does

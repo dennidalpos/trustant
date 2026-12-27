@@ -381,6 +381,65 @@ for pkg in $PI_EXTENSION_PACKAGES; do
 	fi
 done
 
+# Turn off Pi's built-in `mcp` and `codemode` extensions: Trustant reaches the
+# MCP servers through pi-mcp-adapter, whose calls its Pi extension checks. The
+# adapter writes `-builtin:mcp` itself, but only at its first start. In Pi a `-`
+# entry wins over a `+` one, so an entry of the user is kept beside it. A file
+# that cannot be read as settings is never replaced: setup stops.
+node - "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/settings.json" <<'PI_BUILTINS_OFF'
+const {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	realpathSync,
+	renameSync,
+	statSync,
+	writeFileSync,
+} = require("node:fs");
+const { dirname } = require("node:path");
+
+const path = process.argv[2];
+const stop = (reason) => {
+	console.error(`✗ ${path}: ${reason}. Fix the file or move it away, then run setup again.`);
+	process.exit(1);
+};
+
+let settings = {};
+if (existsSync(path)) {
+	try {
+		// Pi accepts a byte order mark too.
+		settings = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+	} catch (error) {
+		stop(error.message);
+	}
+	if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
+		stop("the settings are not a JSON object");
+	}
+}
+const extensions = settings.extensions ?? [];
+if (!Array.isArray(extensions)) stop('"extensions" is not a list');
+
+const names = ["builtin:mcp", "builtin:codemode"];
+for (const name of names) {
+	if (extensions.includes(`+${name}`)) {
+		console.log(`  note: "+${name}" in ${path} has no effect: Trustant keeps ${name} off.`);
+	}
+}
+const missing = names.map((name) => `-${name}`).filter((entry) => !extensions.includes(entry));
+if (missing.length === 0) {
+	console.log("Pi built-in mcp and codemode already off");
+} else {
+	settings.extensions = [...extensions, ...missing];
+	mkdirSync(dirname(path), { recursive: true });
+	const target = existsSync(path) ? realpathSync(path) : path;
+	const mode = existsSync(path) ? statSync(path).mode & 0o777 : 0o644;
+	const temporary = `${target}.trustant-new`;
+	writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, { mode });
+	renameSync(temporary, target);
+	console.log(`Turned off in ${path}: ${missing.join(", ")}`);
+}
+PI_BUILTINS_OFF
+
 # pi-mcp-adapter 7.0.1 recovers an expired Streamable HTTP session natively
 # (qualified in #65 with a synthetic server restarted between two calls), so
 # the 2.11.0 source patch is gone. Keep this note: a future adapter pin must

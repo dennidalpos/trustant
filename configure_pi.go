@@ -22,6 +22,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -116,6 +117,28 @@ func writePiJSONFile(path string, content map[string]interface{}, mode os.FileMo
 	return nil
 }
 
+// piBuiltinsOff are the entries of `extensions` that turn off Pi's own MCP client
+// and codemode. acp/setup.sh writes the same ones.
+var piBuiltinsOff = []string{"-builtin:mcp", "-builtin:codemode"}
+
+// turnOffPiBuiltins adds the missing entries of piBuiltinsOff to Pi's settings.
+// WHY: Trustant's Pi extension checks the calls of pi-mcp-adapter; the built-ins
+// are a second way to the MCP servers. In Pi a `-` entry wins over a `+` one, so
+// the user's own entries stay. A value that is not a list is left as it is.
+func turnOffPiBuiltins(piSettings map[string]interface{}) {
+	extensions, isList := piSettings["extensions"].([]interface{})
+	if !isList && piSettings["extensions"] != nil {
+		log.Printf("Warning: \"extensions\" in Pi's settings.json is not a list: Pi's built-in mcp and codemode were not turned off")
+		return
+	}
+	for _, entry := range piBuiltinsOff {
+		if !slices.Contains(extensions, interface{}(entry)) {
+			extensions = append(extensions, entry)
+		}
+	}
+	piSettings["extensions"] = extensions
+}
+
 type piGlobalConfigFile struct {
 	name string
 	mode os.FileMode
@@ -205,6 +228,14 @@ func restorePiGlobalConfigAtStartup() error {
 			}
 			live := readPiJSONFile(filepath.Join(liveDir, file.name))
 			imagePackages, imageHasPackages := live["packages"]
+			if extensions, found := persistent["extensions"]; found && file.name == "settings.json" {
+				if _, isList := extensions.([]interface{}); !isList {
+					if extensions != nil {
+						log.Printf("Warning: ignoring \"extensions\" of the persistent Pi settings.json: not a list")
+					}
+					delete(persistent, "extensions")
+				}
+			}
 			for key, value := range persistent {
 				live[key] = value
 			}
@@ -212,6 +243,9 @@ func restorePiGlobalConfigAtStartup() error {
 			// settings file from an older pod must not pin stale image packages.
 			if file.name == "settings.json" && imageHasPackages {
 				live["packages"] = imagePackages
+			}
+			if file.name == "settings.json" {
+				turnOffPiBuiltins(live)
 			}
 			if err := writePiJSONFile(filepath.Join(liveDir, file.name), live, file.mode); err != nil {
 				return fmt.Errorf("failed to restore pi %s: %w", file.name, err)
@@ -388,6 +422,7 @@ func writePiGlobalConfig(cfg *trustantConfig) error {
 	// Scope model cycling to the active managed prefix so stale or built-in
 	// providers cannot become active through Pi's selector or shortcuts.
 	settings["enabledModels"] = []string{providerName + "/*"}
+	turnOffPiBuiltins(settings)
 	if err := writePiJSONFile(settingsPath, settings, 0644); err != nil {
 		return err
 	}

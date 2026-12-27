@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/trustant/trustant/internal/settings"
@@ -227,6 +228,72 @@ func TestPiGlobalConfigBootstrapsSnapshotForExistingWorkspace(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(piPersistentConfigDir(), file.name)); err != nil {
 			t.Fatalf("persistent %s snapshot was not created: %s", file.name, err)
+		}
+	}
+}
+
+// The snapshot of an older workspace must not turn Pi's built-in mcp and codemode
+// back on.
+func TestPiGlobalConfigRestoreKeepsBuiltinsOff(t *testing.T) {
+	const imageSettings = `{"packages":["npm:pi-mcp-adapter@7.0.1"],"extensions":["-builtin:mcp","-builtin:codemode"]}`
+	off := []interface{}{"-builtin:mcp", "-builtin:codemode"}
+	for _, tc := range []struct {
+		name, live, snapshot string
+		want                 interface{}
+	}{
+		{"snapshot without extensions", imageSettings, `{"theme":"light"}`, off},
+		{"snapshot with null extensions", imageSettings, `{"theme":"light","extensions":null}`, off},
+		{"snapshot with one entry", imageSettings, `{"theme":"light","extensions":["mine.ts","-builtin:mcp"]}`,
+			[]interface{}{"mine.ts", "-builtin:mcp", "-builtin:codemode"}},
+		{"snapshot with the opposite entry", imageSettings, `{"theme":"light","extensions":["+builtin:mcp"]}`,
+			[]interface{}{"+builtin:mcp", "-builtin:mcp", "-builtin:codemode"}},
+		{"snapshot with extensions of another type", imageSettings, `{"theme":"light","extensions":"mine.ts"}`, off},
+		{"home prepared by an older setup", `{}`, `{"theme":"light"}`, off},
+		{"live extensions of another type", `{"extensions":"mine.ts"}`, `{"theme":"light"}`, "mine.ts"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			origWorkspace := settings.WorkspaceDir
+			settings.WorkspaceDir = filepath.Join(root, "workspace")
+			t.Cleanup(func() { settings.WorkspaceDir = origWorkspace })
+			live := filepath.Join(root, "home", ".pi", "agent")
+			t.Setenv("PI_CODING_AGENT_DIR", live)
+			for dir, content := range map[string]string{live: tc.live, piPersistentConfigDir(): tc.snapshot} {
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(content), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := restorePiGlobalConfigAtStartup(); err != nil {
+				t.Fatal(err)
+			}
+			got := readPiJSONFile(filepath.Join(live, "settings.json"))
+			if !reflect.DeepEqual(got["extensions"], tc.want) || got["theme"] != "light" {
+				t.Fatalf("restored settings = %v, want extensions %v and the theme of the snapshot", got, tc.want)
+			}
+		})
+	}
+}
+
+// Configure writes a new settings.json when the old one is missing or damaged.
+func TestWritePiGlobalConfigTurnsBuiltinsOff(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PI_CODING_AGENT_DIR", dir)
+	cfg := &trustantConfig{
+		Provider: "trustant",
+		BaseURL:  "https://api.example.test/v1",
+		Models:   map[string]*ModelLimits{"qwen3-coder-next": {MaxToken: 240000}},
+		Pi:       &piConfig{Default: "qwen3-coder-next"},
+	}
+	for range 2 {
+		if err := writePiGlobalConfig(cfg); err != nil {
+			t.Fatal(err)
+		}
+		got := readPiJSONFile(filepath.Join(dir, "settings.json"))["extensions"]
+		if want := []interface{}{"-builtin:mcp", "-builtin:codemode"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("extensions = %v, want %v", got, want)
 		}
 	}
 }

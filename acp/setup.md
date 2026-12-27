@@ -104,6 +104,17 @@ extension refuses `mcp__*` calls outside an approved `mcp` call and `mcp` calls
 that name no server. Repeat this check, with calls that must be refused, for a
 new adapter pin.
 
+Pi 1.x has its own MCP client and `codemode`, two built-in extensions. After
+registering the packages, `setup.sh` adds `-builtin:mcp` and `-builtin:codemode`
+to `extensions` in `${PI_CODING_AGENT_DIR:-~/.pi/agent}/settings.json`, so both
+are off before the first start of Pi and do not depend on the adapter, which
+writes only the first and only when it starts. This is a second barrier behind
+the rules above. Every other setting and entry stays, and a second run changes
+nothing. A `+builtin:mcp` or `+builtin:codemode` of the user also stays, but has
+no effect, because in Pi the `-` entry wins; setup prints a note. When the file
+is not valid JSON, or `extensions` is not a list, setup stops and leaves it as
+it is.
+
 Upstream Pi AI (1.8.0 through 1.10.0) treats any failed turn mentioning 429 as transient, and
 Pi restarts it up to `settings.retry.maxRetries` times. Ollama Cloud uses HTTP
 429 with "session usage limit" when the session quota is exhausted

@@ -38,7 +38,7 @@ variable is unset, `~/.pi/agent`:
 | File | Mode | Trustant-owned values |
 |---|---:|---|
 | `models.json` | `0600` | the active managed provider with base URL and allowed coding models |
-| `settings.json` | `0644` | `defaultProvider`, `defaultModel`, and `enabledModels` for the active prefix |
+| `settings.json` | `0644` | `defaultProvider`, `defaultModel`, and `enabledModels` for the active prefix; `-builtin:mcp` and `-builtin:codemode` in `extensions` |
 | `auth.json` | `0600` | the real provider API key |
 
 Provider identity describes the endpoint origin: the Trustant status catalog
@@ -195,6 +195,16 @@ Unknown tools fail closed. The shared S3 entry sets
 primary connection reconstructed from private host configuration after every
 MCP restart. These guarantees are server-side and therefore do not depend on
 Pi, Codex, or Claude following prompt guidance.
+
+Pi's own MCP client and `codemode` are built-in extensions that the adapter's
+proxy and the managed policies do not cover. `acp/setup.sh`, which the image
+build runs too, turns both off with `-builtin:mcp` and `-builtin:codemode` in
+`extensions` of the global `settings.json`. Configure and the restore of a saved
+`settings.json` at startup add the entries that are missing, so an older
+snapshot cannot turn them back on. The other entries of the user stay; an
+opposite `+builtin:<name>` stays without effect, because in Pi the `-` entry
+wins. An `extensions` that is not a list is never replaced: setup stops, the
+server logs a warning, and such a value in the snapshot is ignored.
 
 The pinned `pi-mcp-adapter` (version in `acp/pi.version`) recovers natively when
 a co-located Streamable HTTP server restarts and rejects the cached session ID.
