@@ -141,7 +141,7 @@ esac
 VM_NAME="trudev"
 # The macOS app's support dir is a fixed Apple location; on Linux there is no
 # such app, so the same two files (current.ip, apihost) live under XDG config.
-# configure.go's apihostFilePath() resolves the identical path per OS.
+# app_config.go's apihostFilePath() resolves the identical path per OS.
 if $NATIVE_LINUX; then
   SUPPORT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/trustant"
 else

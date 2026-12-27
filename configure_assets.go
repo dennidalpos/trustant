@@ -17,7 +17,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -590,31 +589,6 @@ child.on("exit", (code, signal) => {
   process.exit(code === null ? 1 : code);
 });
 `
-
-func writeJSONAtomic(path string, value interface{}, mode os.FileMode) error {
-	data, err := json.MarshalIndent(value, "", "  ")
-	if err != nil {
-		return err
-	}
-	data = append(data, '\n')
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		return err
-	}
-	if mode == 0600 {
-		if err := os.Chmod(filepath.Dir(path), 0700); err != nil {
-			return err
-		}
-	}
-	temporaryPath := path + ".tmp"
-	defer os.Remove(temporaryPath)
-	if err := os.WriteFile(temporaryPath, data, mode); err != nil {
-		return err
-	}
-	if err := os.Chmod(temporaryPath, mode); err != nil {
-		return err
-	}
-	return os.Rename(temporaryPath, path)
-}
 
 func credentialBearingMCPServer(name string) bool {
 	// "mongodb" is legacy (upstream trustant/trustant#230: Trustant never uses

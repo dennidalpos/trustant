@@ -39,11 +39,6 @@ import (
 	"github.com/trustant/trustant/internal/settings"
 )
 
-// mcpWorkspaceConfig is the "mcp" section of the workspace trustant.json.
-type mcpWorkspaceConfig struct {
-	CurrentApp string `json:"current_app,omitempty"`
-}
-
 var errNoMCPApp = errors.New("there is no current app: call apps_list, then app_select one or app_create a new one")
 
 // mcpAppExists reports whether name is an app of this workspace.

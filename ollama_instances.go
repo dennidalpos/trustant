@@ -43,15 +43,6 @@ const (
 	localOllamaV1URL   = "http://localhost:11434/v1"
 )
 
-// ollamaInstance is a saved Ollama server. URL is the root without /v1. The
-// API key is not part of it: it is kept in settings.StateDir/secrets, so it never
-// reaches trustant.json or the browser.
-type ollamaInstance struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	URL  string `json:"url"`
-}
-
 var ollamaInstanceIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 
 func findOllamaInstance(cfg *trustantConfig, id string) *ollamaInstance {

@@ -752,7 +752,7 @@ There is no `id_ed25519`: nothing ssh's anywhere on this path.
 The apihost goes through the host-rewrite proxy for the same reason as on macOS —
 a bare `http://<ip>/api/info` sends `Host: <ip>`, which traefik does not match.
 
-`configure.go`'s `apihostFilePath()` resolves this identical location for
+`app_config.go`'s `apihostFilePath()` resolves this identical location for
 `GOOS=linux`, so the Go server honours the written value. Leaving that case
 empty would make the server silently fall back to `http://miniops.me`.
 

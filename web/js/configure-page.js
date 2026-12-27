@@ -1216,7 +1216,7 @@ async function deletePredefinedEnvVar(name, app) {
     setPredefinedEnvStatus('Removed ' + name + '.', 'success');
 }
 
-// Same rules as parseEnvFile in configure_appenv.go: trim the line, skip empty
+// Same rules as parseEnvFile in env_file.go: trim the line, skip empty
 // lines and comments, split on the FIRST '=', trim both sides. No
 // `export ` stripping and no quote unwrapping — the two paths have to
 // agree, so this parser is deliberately as plain as the Go one.

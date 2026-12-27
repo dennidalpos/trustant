@@ -1,5 +1,5 @@
 This file describes support git api
-Put the code in the file `git.go`
+Put the code in the file `git.go`; the functions that run git are in `git_command.go`
 
 # POST /api/git
 

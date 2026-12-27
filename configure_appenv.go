@@ -30,7 +30,6 @@ import (
 	"github.com/trustant/trustant/internal/envsafe"
 	"github.com/trustant/trustant/internal/httpjson"
 	"github.com/trustant/trustant/internal/settings"
-	"github.com/trustant/trustant/internal/workfiles"
 )
 
 // EnvVar represents a single environment variable with dev and prod values
@@ -69,52 +68,6 @@ type AppEnvConfig struct {
 	// ProdHost is the production apihost the prod_* fields were resolved
 	// against; the editor posts production choices for that host.
 	ProdHost string `json:"prod_host,omitempty"`
-}
-
-// parseEnvFile parses a .env file into a map
-func parseEnvFile(path string) map[string]string {
-	result := make(map[string]string)
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return result
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		parts := strings.SplitN(line, "=", 2)
-		if len(parts) == 2 {
-			result[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
-		}
-	}
-	return result
-}
-
-// writeEnvFile writes a map of key-value pairs to a .env file
-func writeEnvFile(path string, vars map[string]string, order []string) error {
-	for k, v := range vars {
-		if err := envsafe.CheckEnvField("variable name", k); err != nil {
-			return err
-		}
-		if err := envsafe.CheckEnvField("value of "+k, v); err != nil {
-			return err
-		}
-	}
-	var lines []string
-	written := make(map[string]bool)
-	for _, k := range order {
-		if v, ok := vars[k]; ok {
-			lines = append(lines, fmt.Sprintf("%s=%s", k, v))
-			written[k] = true
-		}
-	}
-	for k, v := range vars {
-		if !written[k] {
-			lines = append(lines, fmt.Sprintf("%s=%s", k, v))
-		}
-	}
-	return workfiles.WriteFileNoFollow(path, []byte(strings.Join(lines, "\n")+"\n"), 0600)
 }
 
 // isServiceRuntimeEnvKey: MONGODB_URI is legacy (upstream trustant/trustant#230

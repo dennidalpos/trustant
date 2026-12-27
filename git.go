@@ -29,13 +29,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/trustant/trustant/internal/apprepo"
 	"github.com/trustant/trustant/internal/envsafe"
 	"github.com/trustant/trustant/internal/github"
 	"github.com/trustant/trustant/internal/httpjson"
-	"github.com/trustant/trustant/internal/progress"
 	"github.com/trustant/trustant/internal/settings"
 )
 
@@ -81,17 +79,6 @@ func gitSaveExcludedFiles(workbenchPath string) []string {
 		files = append(files, "AGENTS.md")
 	}
 	return files
-}
-
-func gitIgnoredAndUntracked(workbenchPath, path string) bool {
-	ignored := exec.Command("git", "check-ignore", "--quiet", "--no-index", "--", path)
-	ignored.Dir = workbenchPath
-	if ignored.Run() != nil {
-		return false
-	}
-	tracked := exec.Command("git", "ls-files", "--error-unmatch", "--", path)
-	tracked.Dir = workbenchPath
-	return tracked.Run() != nil
 }
 
 func gitSaveAddArgs(workbenchPath string) []string {
@@ -247,145 +234,6 @@ func pushWorkbenchHead(workbenchPath, barePath, ref string) (string, error) {
 		return "", errors.New("could not verify the saved commit in the local app repository")
 	}
 	return head, nil
-}
-
-func ensureGitIdentity(workbenchPath string) error {
-	checks := map[string]string{
-		"user.email": "trustant@localhost",
-		"user.name":  "Trustant",
-	}
-	for key, fallback := range checks {
-		getCmd := exec.Command("git", "config", "--get", key)
-		getCmd.Dir = workbenchPath
-		if output, err := getCmd.Output(); err == nil && strings.TrimSpace(string(output)) != "" {
-			continue
-		}
-
-		setCmd := exec.Command("git", "config", key, fallback)
-		setCmd.Dir = workbenchPath
-		if output, err := setCmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("git config %s failed: %s", key, string(output))
-		}
-	}
-	return nil
-}
-
-// gitNetworkTimeout is the last resort for a git command that talks to a
-// remote. It is generous so a large clone on a slow link still completes; a
-// transfer that stops moving is ended earlier by the low-speed limit (HTTPS)
-// and by the keepalive in gitSSHCommand.
-var gitNetworkTimeout = 60 * time.Minute
-
-const gitStalledTransferSeconds = "300"
-
-// gitNetworkCommand is gitCommand bounded by gitNetworkTimeout. The caller must
-// call cancel once the command has finished.
-func gitNetworkCommand(dir string, args ...string) (*exec.Cmd, context.CancelFunc) {
-	ctx, cancel := context.WithTimeout(context.Background(), gitNetworkTimeout)
-	cmd := gitCommandContext(ctx, dir, args...)
-	// A transport helper that outlives git must not keep the output pipe open.
-	cmd.WaitDelay = 5 * time.Second
-	return cmd, cancel
-}
-
-func gitCommand(dir string, args ...string) *exec.Cmd {
-	return gitCommandContext(context.Background(), dir, args...)
-}
-
-func gitCommandContext(ctx context.Context, dir string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = dir
-	if environment, err := github.ManagedEnvironment(); err == nil {
-		cmd.Env = environment
-	} else {
-		cmd.Env = os.Environ()
-	}
-	if homeDir, err := os.UserHomeDir(); err == nil {
-		cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_SSH_COMMAND", gitSSHCommand(homeDir))
-	}
-	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_LIMIT", "1")
-	cmd.Env = envsafe.SetEnvValue(cmd.Env, "GIT_HTTP_LOW_SPEED_TIME", gitStalledTransferSeconds)
-	return cmd
-}
-
-// gitSSHCommand is the ssh command git uses for remotes. A host seen for the
-// first time is recorded in a Trustant-owned known-hosts file and any later key
-// change is refused, so a man in the middle cannot silently take over the
-// deploy key's connections. StrictHostKeyChecking=no must not come back here.
-func gitSSHCommand(homeDir string) string {
-	sshDir := filepath.Join(homeDir, ".ssh")
-	return fmt.Sprintf("ssh -i %s -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%s"+
-		" -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=4",
-		filepath.Join(sshDir, "id_ed25519"), filepath.Join(sshDir, "known_hosts_trustant"))
-}
-
-func runGitCommand(dir string, output *bytes.Buffer, args ...string) error {
-	return runGitCommandStreaming(nil, dir, output, args...)
-}
-
-// runGitCommandStreaming is runGitCommand with progress streaming: when stream
-// is an SSE writer each output line is also emitted as an `output` event as it
-// is produced. Passing nil gives the plain buffered behaviour.
-// See spec/6-publish.md.
-func runGitCommandStreaming(stream http.ResponseWriter, dir string, output *bytes.Buffer, args ...string) error {
-	cmd, cancel := gitNetworkCommand(dir, args...)
-	defer cancel()
-	banner := fmt.Sprintf("$ git %s", strings.Join(args, " "))
-	if stream != nil {
-		progress.ReportOutput(stream, banner)
-		var collected bytes.Buffer
-		err := progress.RunStreamingCommand(stream, &collected, cmd)
-		if output != nil && collected.Len() > 0 {
-			fmt.Fprintf(output, "%s\n%s", banner, collected.String())
-			if !bytes.HasSuffix(collected.Bytes(), []byte("\n")) {
-				output.WriteByte('\n')
-			}
-		}
-		return err
-	}
-	data, err := cmd.CombinedOutput()
-	if output != nil && len(data) > 0 {
-		fmt.Fprintf(output, "%s\n%s", banner, string(data))
-		if !bytes.HasSuffix(data, []byte("\n")) {
-			output.WriteByte('\n')
-		}
-	}
-	return err
-}
-
-func gitOutput(dir string, args ...string) (string, error) {
-	cmd := gitCommand(dir, args...)
-	output, err := cmd.Output()
-	return strings.TrimSpace(string(output)), err
-}
-
-func gitOutputRaw(dir string, args ...string) (string, error) {
-	cmd := gitCommand(dir, args...)
-	output, err := cmd.Output()
-	return string(output), err
-}
-
-func gitRefEquals(dir, left, right string) bool {
-	leftSha, leftErr := gitOutput(dir, "rev-parse", "--verify", left)
-	rightSha, rightErr := gitOutput(dir, "rev-parse", "--verify", right)
-	return leftErr == nil && rightErr == nil && leftSha == rightSha
-}
-
-func gitIsAncestor(dir, ancestor, descendant string) bool {
-	cmd := gitCommand(dir, "merge-base", "--is-ancestor", ancestor, descendant)
-	return cmd.Run() == nil
-}
-
-func gitDefaultBranch(dir string) (string, error) {
-	branch, err := gitOutput(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
-	if err != nil || strings.TrimSpace(branch) == "" {
-		return "", errors.New("repository default branch is not configured")
-	}
-	check := gitCommand(dir, "check-ref-format", "--branch", branch)
-	if check.Run() != nil {
-		return "", errors.New("repository default branch is invalid")
-	}
-	return branch, nil
 }
 
 func parseGitStatusEntries(status string) []gitStatusEntry {
