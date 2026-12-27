@@ -202,6 +202,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- On macOS, `start.sh` with an existing VM waits for OpenWhisk before it runs
+  `run.sh`, as the first start does. Before, the server could start minutes
+  before the cluster answered, for example after `./start.sh -s`.
 - The server drops a comment after a value in its `.env` (`X=value # note`), as
   `run.sh` and `setup.sh` do. Before, the comment was part of the value.
 - `setup.sh` no longer takes `X=""`, `X=''` or a value that is only a comment in

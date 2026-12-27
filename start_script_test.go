@@ -532,8 +532,8 @@ func TestInterruptedVMProvisioningIsCompleted(t *testing.T) {
 	branch := scriptBlock(t, "start.sh", "  if vm_provisioning_unfinished; then", "# --- download + cache the .deb on the host")
 	branch = strings.TrimSuffix(strings.TrimSpace(branch), "fi") // closes the enclosing `if limactl list`
 	for _, tc := range []struct{ name, limactl, installed, want string }{
-		{"complete", "echo done", "true", "refresh ssh run"},
-		{"no answer", "return 1", "true", "refresh ssh run"},
+		{"complete", "echo done", "true", "refresh ssh wait run"},
+		{"no answer", "return 1", "true", "refresh ssh wait run"},
 		{"setup.sh failed", "echo unfinished", "true", "finish"},
 		{"package missing", "echo unfinished", "false", "deb package finish"},
 	} {
@@ -541,9 +541,32 @@ func TestInterruptedVMProvisioningIsCompleted(t *testing.T) {
 			"limactl() { "+tc.limactl+"; }\npackage_installed() { "+tc.installed+"; }\n"+
 			"ensure_deb() { echo deb; }\ninstall_package() { echo package; }\nfinish() { echo finish; }\n"+
 			"refresh_support_files() { echo refresh; }\nwait_for_ssh_ready() { echo ssh; }\nrun_in_vm() { echo run; }\n"+
-			check+branch)
+			"wait_for_openwhisk() { echo wait; }\n"+check+branch)
 		if got := strings.Join(strings.Fields(out), " "); err != nil || got != tc.want {
 			t.Errorf("%s: got %q (%v), want %q", tc.name, got, err, tc.want)
+		}
+	}
+}
+
+// Starting an existing VM brings the cluster back minutes before OpenWhisk
+// serves: wait for it before run.sh, and only when run.sh is what comes next.
+func TestExistingVMWaitsForOpenWhiskBeforeRunningTheApp(t *testing.T) {
+	flags := scriptBlock(t, "start.sh", "OPEN_VSCODE=0\nRUN_APP=1", "# The native path has no VM")
+	branch := scriptBlock(t, "start.sh", "  if vm_provisioning_unfinished; then", "# --- download + cache the .deb on the host")
+	branch = strings.TrimSuffix(strings.TrimSpace(branch), "fi") // closes the enclosing `if limactl list`
+	for flag, want := range map[string]string{
+		"":   "refresh ssh wait run",
+		"-n": "refresh ssh",
+		"-m": "refresh ssh register",
+		"-v": "refresh ssh code",
+	} {
+		out, err := runStartupFixture(t, "set -- "+flag+"\n"+flags+
+			"vm_provisioning_unfinished() { return 1; }\n"+
+			"refresh_support_files() { echo refresh; }\nwait_for_ssh_ready() { echo ssh; }\n"+
+			"wait_for_openwhisk() { echo wait; }\nrun_in_vm() { echo run; }\n"+
+			"mcp_register() { echo register; }\nopen_vscode() { echo code; }\n"+branch)
+		if got := strings.Join(strings.Fields(out), " "); err != nil || got != want {
+			t.Errorf("flag %q: got %q (%v), want %q", flag, got, err, want)
 		}
 	}
 }

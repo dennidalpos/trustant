@@ -468,7 +468,9 @@ running `setup.sh`, on both hosts, `start.sh` blocks until the apihost is
 actually usable: `setup.sh` step 7 curls the apihost and would otherwise fail
 against a cluster that is merely booting. The check runs from where the cluster
 is (inside the VM on macOS, on this host on Linux), in two stages so a failure
-names the one that lost:
+names the one that lost (an existing VM that is already provisioned skips
+`setup.sh` and waits before `run.sh` instead, see "Re-running when the VM
+already exists"):
 
 `start.sh` adds `127.0.0.1 miniops.me` to the guest's `/etc/hosts` when no
 matching entry is present. The readiness probes explicitly resolve
@@ -571,6 +573,10 @@ exist yet at this point.
 	by default, VS Code with `-v`, neither with `-n`).
 - Stopped: `limactl start` the existing instance, skip provisioning/setup,
 	refresh support files, wait for SSH readiness, then take the same final step.
+- In both cases, when the final step is `run.sh`, first wait for OpenWhisk (see
+	"Waiting for OpenWhisk" above): the cluster serves minutes after the VM
+	boots. `-n`, `-m` and `-v` do not wait. A wait that times out fails the
+	start, and `run.sh` is not run.
 - Running or just started, but an earlier run stopped before provisioning was
 	complete (download, package or `setup.sh` failure, Ctrl-C): report it and
 	complete it, installing the package if it is missing and then running the

@@ -1939,7 +1939,8 @@ if limactl list --quiet 2>/dev/null | grep -qx "$VM_NAME"; then
   # Existing VM flow intentionally skips setup/provisioning.
   if [[ "$OPEN_VSCODE" == 1 ]]; then open_vscode; fi
   if [[ "$MCP_KEEP" == 1 ]]; then mcp_register; fi
-  if [[ "$RUN_APP" == 1 ]]; then run_in_vm; fi
+  # A VM that was just started serves OpenWhisk only minutes later.
+  if [[ "$RUN_APP" == 1 ]]; then wait_for_openwhisk; run_in_vm; fi
   exit 0
 fi
 
