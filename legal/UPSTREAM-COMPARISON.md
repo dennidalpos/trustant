@@ -287,7 +287,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
 - Gitlink in the original repository: `91d43a088a94093da5556ce96c62ec588c1e4503`; baseline is 24 commit(s) behind and 0 commit(s) ahead of it
-- Files changed since the baseline: 158; every other file is identical to the baseline.
+- Files changed since the baseline: 160; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
 |---|---|---|---|
@@ -304,7 +304,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `LICENSE-Apache-2.0-obsidian-agent-client` | added | +202/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `NOTICE` | modified | +8/-1 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `README.md` | modified | +79/-27 | (auto) 52519071 2026-12-04 Close the minor findings of the audit; da45f098 2026-11-21 Remove the legacy Obsidian plugin; 2c365043 2026-11-20 Fix optional Obsidian tooling advisories; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `SPEC.md` | modified | +194/-125 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. Documents when a template step counts as run (ported from upstream trustant/trustant#315, acp 520da7a). Documents the parent-controlled Trustant theme bridge and its palette (ported from trustant-acp a31d803, trustant/trustant#286). Provider-failure banner ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18). |
+| `SPEC.md` | modified | +204/-129 | Documents the shared favicon in the embedded browser bundle. Lists the four pinned Pi packages. Documents when a template step counts as run (ported from upstream trustant/trustant#315, acp 520da7a). Documents the parent-controlled Trustant theme bridge and its palette (ported from trustant-acp a31d803, trustant/trustant#286). Provider-failure banner ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18). |
 | `UPSTREAM.md` | added | +68/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; a0017e14 2026-11-26 Legal: audit del fork, confronto con trustant/trustant e avvisi Apache 4(b); b35ec054 2026-11-19 docs(legal): track vendored acp changes against the original submodule commits; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.config.mjs` | removed | +0/-90 | (auto) da45f098 2026-11-21 Remove the legacy Obsidian plugin; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `esbuild.web.mjs` | modified | +10/-9 | Embeds the shared Trustant favicon in the standalone browser bundle. |
@@ -318,7 +318,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `pi.integrity` | modified | +7/-6 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 2 more |
 | `pi.version` | modified | +11/-12 | (auto) eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; f8f165cf 2026-11-25 Aggiorna @agentclientprotocol/codex-acp a 2.12.0; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; ... and 2 more |
 | `run.sh` | modified | +2/-2 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout; 8b1c1091 2026-11-20 Update runtime dependencies and report development GUI readiness |
-| `server/acp-host.ts` | modified | +22/-1 | (auto) 52519071 2026-12-04 Close the minor findings of the audit; 57491a6a 2026-11-29 Fix the Redeploy hang with an internal credential; 6882ca35 2026-11-23 Qualificare e aggiornare Pi e le sue estensioni (#65); 01f73cff 2026-11-20 Update Trustant tooling and add Ollama import suggestions |
+| `server/acp-host.ts` | modified | +28/-2 | Names every Pi extension of a managed app (pi-extensions.ts), because discovery would also load those of the project. |
 | `server/claude-install.ts` | modified | +5/-3 | (auto) 52519071 2026-12-04 Close the minor findings of the audit |
 | `server/claude-login.ts` | modified | +7/-2 | (auto) 52519071 2026-12-04 Close the minor findings of the audit |
 | `server/claude-version.ts` | modified | +2/-1 | (auto) 404894a4 2026-11-20 Improve mobile workbench controls and update Claude Code pin |
@@ -327,6 +327,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `server/index.ts` | modified | +84/-42 | Restricts the server: loopback bind and loopback Host under the managed runtime, no CORS headers, cross-origin API and WebSocket refused, bounded request bodies, web bundle served with ETag and gzip. Errors go through route-errors.ts, and the managed server ignores the app's config.json (#208). |
 | `server/managed-runtime.ts` | modified | +1/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp |
 | `server/notebook-local.ts` | modified | +35/-0 | Adds consumeBootstrapNotebook: the one-shot first-launch run of the working copy (TRUSTANT_BOOTSTRAP_NOTEBOOK=1). Parallel asks run in turn, so only the first one gets pending. |
+| `server/pi-extensions.ts` | added | +102/-0 | (auto) b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project |
 | `server/protocol.ts` | modified | +10/-0 | Adds PromptResponse {ok, stopReason} for POST /api/session/prompt (ported from upstream trustant/trustant#315, acp 520da7a). |
 | `server/request-guard.ts` | added | +70/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
 | `server/route-errors.ts` | added | +78/-0 | (auto) 52519071 2026-12-04 Close the minor findings of the audit |
@@ -335,9 +336,9 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `server/session-store.ts` | modified | +60/-10 | The session index is replaced atomically through a temporary file of its own, a failed write no longer blocks the next ones, and an unreadable index is moved to sessions.json.corrupt (#202). The notebook sidecar is replaced atomically too, and deleting it removes a leftover temporary file. |
 | `server/shell-executor.ts` | modified | +12/-3 | The shell no longer inherits cloud and forge credentials (ACCESS_KEY, PRIVATE_KEY, KEY_ID, *_KEY, PAT, PASSPHRASE names) besides the earlier API key, token and password names. |
 | `server/static-asset.ts` | added | +72/-0 | (auto) 33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout |
-| `setup.md` | modified | +62/-24 | (auto) e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions; 850a18c2 2026-12-24 Docs: MCP calls of the assistant name their server; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; ... and 7 more |
+| `setup.md` | modified | +64/-24 | (auto) b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project; e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions; 850a18c2 2026-12-24 Docs: MCP calls of the assistant name their server; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; ... and 8 more |
 | `setup.sh` | modified | +154/-155 | (auto) e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions; bd42edae 2026-12-16 npm: approve the dependency install scripts explicitly; eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; ... and 3 more |
-| `src/acp/acp-client.ts` | modified | +44/-6 | Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, "cancelled" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit. |
+| `src/acp/acp-client.ts` | modified | +48/-9 | Trustant server integration, plus: a failed load or resume goes back to the session that was open (#202). sendPrompt resolves with the stop reason, "cancelled" for a user abort (ported from upstream trustant/trustant#315, acp 520da7a). MDB_MCP_CONNECTION_STRINGS (mongodb-mcp-server 3.x) joins the secret variables agents do not inherit. A managed Pi session turns extension discovery off. |
 | `src/acp/acp-handler.ts` | modified | +91/-2 | Trustant activity and replay events, plus: user messages are forwarded only while a history is replayed (#202). Forwards a validated _meta.piAcp.providerError as providerError, ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18). |
 | `src/acp/permission-handler.ts` | modified | +3/-1 | (auto) d7676045 2026-11-23 Major fase 3: SDK ACP 2.9.1 e diff 9 in acp e pi-acp; d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `src/acp/terminal-handler.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
@@ -405,7 +406,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `test/header-action-button.test.tsx` | modified | +15/-0 | Adds a test that aria-busy reaches the button, used by New session (#257). |
 | `test/helpers/private-runtime-files.ts` | added | +47/-0 | Supplies POSIX permission metadata for registered runtime fixtures on Windows. |
 | `test/managed-config.test.ts` | added | +109/-0 | (auto) 52519071 2026-12-04 Close the minor findings of the audit |
-| `test/managed-runtime.test.ts` | modified | +17/-6 | Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks. |
+| `test/managed-runtime.test.ts` | modified | +18/-7 | Uses private-file fixtures on Windows so the managed runtime tests can reach the later manifest checks, and expects extension discovery off for a managed Pi. |
 | `test/modal.test.ts` | added | +58/-0 | (auto) ae0b3c74 2026-11-23 Accessibilita: modali di acp/web e stati dinamici di web/index.html |
 | `test/notebook-bootstrap.test.ts` | added | +95/-0 | (auto) 5ab9622c 2026-12-02 TruACP: run the working copy once on first launch (TRUSTANT_BOOTSTRAP_NOTEBOOK) |
 | `test/notebook-session-store.test.ts` | modified | +46/-2 | Tests for the atomic write of the notebook sidecar and for the leftover temporary file. |
@@ -414,6 +415,7 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `test/permission-queue.test.ts` | added | +87/-0 | (auto) 60aa6095 2026-12-04 Assistant: keep the policy on respawn, end turns when Pi settles |
 | `test/pi-ai-retry-patch.test.ts` | added | +183/-0 | (auto) 81f92f45 2026-12-16 TruACP test: patch the real pi-ai at its own pinned version; 38853c2c 2026-12-04 Update Pi and the MongoDB MCP server and pin uv, air and Hadolint; 6d3b7350 2026-11-22 Migrate Pi to 1.6.0 with pi-mcp-adapter 7.0.1 and pi-web-access 0.48.0; 3133d65b 2026-11-21 Distinguere il limite di sessione Ollama dai 429 transitori (#5) |
 | `test/pi-config.test.ts` | modified | +8/-5 | Checks POSIX mode bits only on platforms that report them and checks credential placement on every platform. |
+| `test/pi-extensions.test.ts` | added | +84/-0 | (auto) b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project |
 | `test/platform.test.ts` | modified | +2/-0 | (auto) d229ffe1 2026-11-19 docs(legal): attribute acp to obsidian-agent-client and track vendored changes |
 | `test/provider-error.test.ts` | added | +74/-0 | Added: tests of web/provider-error.ts, ported from trustant-acp b6e13c6 (trustant#206, 2026-12-18). |
 | `test/provider-stream.integration.ts` | added | +178/-0 | (auto) 1609700f 2026-11-30 Fix code-scanning findings and shellcheck warnings; b45002ba 2026-11-19 chore: add repository lint and ACP streaming regression tests |
@@ -3350,7 +3352,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 874 commits upstream lacks, upstream has 324 the fork lacks.
+- Merge base `b901510`; the fork has 876 commits upstream lacks, upstream has 324 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3388,7 +3390,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
 | `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
-| `CHANGELOG.md` | A | +862/-0 |  | ed356cef 2026-12-27 Accounts and logins: say what failed, and stop a cancelled check<br>e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions<br>... and 127 more |
+| `CHANGELOG.md` | A | +868/-0 |  | b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project<br>ed356cef 2026-12-27 Accounts and logins: say what failed, and stop a cancelled check<br>... and 128 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
 | `CREDITS.md` | A | +150/-0 |  | c3185626 2026-12-22 PostgreSQL browser: use pgx<br>eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>... and 25 more |
@@ -3581,12 +3583,12 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `legal/NOTICE.head` | M | +3/-0 |  | 520933fd 2026-11-27 Legal: cli-table e redis-entraid nei registri, offerta sorgenti; CI su push e PR |
 | `legal/REVIEW.md` | A | +167/-0 |  | a05fb2fa 2026-12-24 Clean-up: remove the unreachable variables dialog and superseded documents<br>58f9c668 2026-12-09 Web assets: re-encode the favicon and the provider logos<br>... and 14 more |
 | `legal/SOURCE-OFFER.md` | A | +46/-0 |  | 5e217567 2026-11-27 Fix Trustant browser and development proxy behavior<br>a7298a98 2026-11-27 Proxy di sviluppo su ReverseProxy.Rewrite; legal: psycopg, apt senza copyright risolti<br>... and 1 more |
-| `legal/VENDORED.md` | A | +679/-0 |  | fef16a46 2026-12-25 TruACP: a long notebook output no longer stops the save, the sidecar is written atomically<br>69d8a9ca 2026-12-22 Actions: build the zip from scratch and without the interpreter<br>... and 56 more |
+| `legal/VENDORED.md` | A | +683/-0 |  | b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project<br>fef16a46 2026-12-25 TruACP: a long notebook output no longer stops the save, the sidecar is written atomically<br>... and 57 more |
 | `legal/deps.manual.txt` | M | +75/-30 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>c3185626 2026-12-22 PostgreSQL browser: use pgx<br>... and 30 more |
 | `legal/deps.py` | M | +120/-29 |  | eadf1fc6 2026-12-20 Add the MCP server and the trumcp bridge<br>eb3f4684 2026-12-16 Dependencies: Pi 1.10.0, Go 1.27.5 and current image binaries<br>... and 8 more |
 | `legal/licenses/OFL-1.1.txt` | A | +43/-0 |  | f5ee4bce 2026-11-12 docs: refresh third-party licensing records |
 | `legal/licenses/UPL-1.0.txt` | A | +17/-0 |  | 5da61d65 2026-12-22 action_add_database: MySQL, SQL Server and Oracle with the runtime's drivers |
-| `legal/upstream_compare.py` | A | +743/-0 |  | 2a1e424a 2026-12-27 Legal: classify 44 upstream commits<br>4991a1f9 2026-12-27 Server: move the ops sessions and commands out of the features<br>... and 85 more |
+| `legal/upstream_compare.py` | A | +744/-0 |  | b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project<br>2a1e424a 2026-12-27 Legal: classify 44 upstream commits<br>... and 86 more |
 | `legal/vendored_changes.py` | A | +235/-0 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 2 more |
 | `license.go` | M | +81/-51 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>97652933 2026-12-23 Application list: move the inline script to js/applist-page.js<br>... and 4 more |
 | `license_test.go` | M | +96/-13 | **yes** | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>0b37b3a4 2026-12-08 Server: fix the 2026-12-08 audit findings<br>... and 1 more |
@@ -3726,7 +3728,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/notebook.md` | M | +25/-1 |  | fef16a46 2026-12-25 TruACP: a long notebook output no longer stops the save, the sidecar is written atomically<br>f6138218 2026-12-02 Assistant chat UX: keep session titles visible, larger small targets, clearer hint<br>... and 2 more |
 | `spec/opencode-guardrail-flow.svg` | D | +0/-47 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/openserverless-instructions.md` | M | +171/-279 |  | 93a29766 2026-12-22 Docs: the runtime's Python libraries and the tenth macOS attempt<br>3f6c91ed 2026-12-22 Instructions: keep new apps away from the vulnerable orjson<br>... and 11 more |
-| `spec/pi.md` | M | +72/-49 |  | e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions<br>dc6c68df 2026-12-25 Pi extension: remove the react_validate state nobody read, correct the spec<br>... and 13 more |
+| `spec/pi.md` | M | +78/-49 |  | b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project<br>e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions<br>... and 14 more |
 | `spec/provider-e2e-flow.svg` | D | +0/-52 |  | 0384ee00 2026-11-25 Rimuove gli script e2e OpenCode e documenta i riferimenti trustable-ai |
 | `spec/run.md` | M | +93/-26 |  | ce234047 2026-12-21 MCP server: the frontend in the conversation, publishing and the app's MCP servers<br>c51b063c 2026-12-08 Scripts: harden start, setup, build, hotfix, run and the image workflow<br>... and 10 more |
 | `spec/setup.md` | M | +121/-58 |  | e2337c99 2026-12-27 Pi: setup turns off the built-in mcp and codemode extensions<br>b5384ee8 2026-12-27 Preflight: read comments and quotes in .env as the shell does<br>... and 22 more |
