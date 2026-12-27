@@ -897,7 +897,8 @@ JPEG would parse into mojibake rows rather than being refused.
 The parse rules are deliberately identical to `parseEnvFile` in
 [configure_appenv.go](../configure_appenv.go), so the two import paths cannot drift: trim the
 line, skip empty lines and lines starting with `#`, split on the **first** `=`,
-trim both sides. There is no `export ` stripping and no quote unwrapping.
+trim both sides. There is no `export ` stripping and no quote unwrapping, unlike the
+server's own `.env` ([0-preflight.md](0-preflight.md)).
 
 - **Merge rule: uploaded wins.** A parsed name already in the table replaces
   that row's value; a new name is appended. This is the opposite of the

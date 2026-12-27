@@ -186,7 +186,13 @@ The Go server loads a mandatory `.env` from its current directory. Startup seeds
 
 The first five variables are required by the server's `loadEnv` function in [preflight.go](../preflight.go). `OPENAI_BASE_URL` and `OPENAI_API_KEY` are not mandatory server variables; the selected provider is stored in workspace configuration and credentials are propagated to the assistant runtime.
 
-An optional `.env.default` seeds the predefined environment variable palette in Configure. It is separate from server `.env` and per-app environment files. See [configuration behavior](../spec/2a-config.md).
+`run.sh` and `setup.sh` source the same file, so write values as for a shell:
+
+- `X=value` and `X="value"` are the same, and variables such as `$HOME` are expanded in both.
+- `X='value'` is taken literally, without expanding variables.
+- Put comments on their own line: the server keeps a comment after a value as part of it.
+
+An optional `.env.default` seeds the predefined environment variable palette in Configure; there quotes are kept as part of the value. It is separate from server `.env` and per-app environment files. See [configuration behavior](../spec/2a-config.md).
 
 ### Application configuration and storage
 
