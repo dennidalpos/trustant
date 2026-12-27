@@ -75,6 +75,7 @@ root. [main.go](../main.go) lists the routes, except those of the sign-in, which
 | Checks the assistant must pass before it finishes | `assets/checkers/` | [completion gate](../spec/application-test-completion-gate.md) | `configure_checker_test.go` |
 | Chat interface and agent process | `acp/` | [acp/SPEC.md](../acp/SPEC.md), [pi](../spec/pi.md) | `npm test` in `acp/` |
 | Rules on the tool calls of Pi | `acp/extensions/trustant-runtime.ts` | [trustant-pi-runtime](../spec/trustant-pi-runtime.md) | `acp/test/trustant-runtime-extension.test.ts` |
+| Which extensions Pi loads in an app | `acp/server/pi-extensions.ts` | [trustant-pi-runtime](../spec/trustant-pi-runtime.md) | `acp/test/pi-extensions.test.ts` |
 | Tools that create actions | `mcp/` | [mcp/README.md](../mcp/README.md) | `npm test` in `mcp/` |
 | Deploy and watch of actions | `oplugins/ide/deploy/` | [4-launch](../spec/4-launch.md) | `bun test` in that folder |
 

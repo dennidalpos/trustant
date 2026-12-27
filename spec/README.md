@@ -47,7 +47,7 @@ point to them.
 | [notebook.md](notebook.md) | TruACP templates | `acp/server/notebook-github.ts`, `acp/server/notebook-local.ts`, `acp/src/services/notebook.ts` | `acp/test/notebook.test.ts` and the other `acp/test/notebook-*.test.ts`, `notebook_configuration_test.go`, `notebook_security_test.go` |
 | [openserverless-instructions.md](openserverless-instructions.md) | Embedded OpenServerless instructions for generated apps | `assets/prompts/openserverless-instructions.md`, `main.go` | — |
 | [pi.md](pi.md) | Pi and TruACP runtime | `acp/setup.sh`, `acp/extensions/trustant-runtime.ts`, `image/image.sh` | `truacp_runtime_test.go`, `pi_config_cutover_test.go`, `acp/test/pi-config.test.ts` |
-| [trustant-pi-runtime.md](trustant-pi-runtime.md) | Trustant-managed Pi runtime contract | `acp/extensions/trustant-runtime.ts`, `acp/setup.sh` | `trustant_pi_runtime_test.go`, `acp/test/trustant-runtime-extension.test.ts` |
+| [trustant-pi-runtime.md](trustant-pi-runtime.md) | Trustant-managed Pi runtime contract | `acp/extensions/trustant-runtime.ts`, `acp/server/pi-extensions.ts`, `acp/setup.sh` | `trustant_pi_runtime_test.go`, `acp/test/trustant-runtime-extension.test.ts`, `acp/test/pi-extensions.test.ts` |
 | [status_check.md](status_check.md) | `GET /api/status` | `internal/status/` | `internal/status/status_test.go` |
 
 ## Scripts and build

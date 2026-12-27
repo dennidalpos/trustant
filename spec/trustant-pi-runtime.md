@@ -81,7 +81,10 @@ creating a session. It passes the private MCP entries over ACP to Codex and
 Claude, while Pi retains its adapter proxy and resolves credential-bearing
 stdio entries through `trustant-mcp-launch`. It then uses the
 versioned `_meta.trustant.piLaunch` contract to pass the extension path to the
-pinned `pi-acp` fork. Raw browser requests and generic agent configuration
+pinned `pi-acp` fork, followed by the packages and extensions of Pi's global
+folder (`acp/server/pi-extensions.ts`), and turns Pi's own extension discovery
+off: the extensions of the project's `.pi/` would run after the managed checks
+(see [pi.md](pi.md)). Project skills are still discovered. Raw browser requests and generic agent configuration
 cannot inject extension paths or arbitrary Pi argv.
 
 TruACP strips host policy/config paths and service credentials from the base

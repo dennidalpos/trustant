@@ -57,6 +57,7 @@ Two processes, one repo (monorepo or two build targets):
 server/                  # Node
   index.ts               # http + ws server, --dir/--config/--cli, loopback bind, embedded web (§10a)
   acp-host.ts            # buildRuntime/buildAgentConfig → AcpClient inputs
+  pi-extensions.ts       # pi: the global extensions a managed app loads
   session-host.ts        # owns an AcpClient per agent, wires onSessionUpdate → ws
   session-store.ts       # saved-session metadata + message files (.acp-data)
   routes.ts              # REST handlers
