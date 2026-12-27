@@ -20,6 +20,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -326,14 +327,130 @@ func TestCommandsWithoutAnAnswerOfTheCluster(t *testing.T) {
 	}
 }
 
+// The next command would find the account and deploy, with the old service
+// passwords in .mcp.json: the answer says to open the app again, unless the account
+// was not created.
 func TestDeployReportsAFailedAccountCreation(t *testing.T) {
-	f := newAccountFixture(t, deployingCommands()[0])
-	t.Setenv("MISSING_ACCOUNT", "editapp")
-	t.Setenv("ADDUSER_FAILS", "1")
-	answer, failed, ran := f.run(t, "refused")
-	want := "the changes are saved but were not deployed: the account of editapp is missing on the cluster: Failed to create user: refused: ********"
-	if !failed || strings.TrimSpace(answer) != want || ran != "adduser editapp\n" {
-		t.Errorf("failed=%t\n%q\nwant\n%q\nops commands:\n%s", failed, answer, want, ran)
+	const missing = "the changes are saved but were not deployed: the account of editapp is missing on the cluster: Failed to create user: refused: ********"
+	for _, test := range []struct{ fails, want string }{
+		{"before", missing},
+		{"after", "the changes are saved but were not deployed: the account of editapp was missing on the cluster. It is there now, but its creation ended with an error. " +
+			testReopen + "\n\nFailed to create user: refused: ********"},
+		{"unknown", missing + "\n\nThe cluster did not say whether the account is there now. " + testReopen},
+	} {
+		t.Run(test.fails, func(t *testing.T) {
+			f := newAccountFixture(t, deployingCommands()[0])
+			t.Setenv("MISSING_ACCOUNT", "editapp")
+			t.Setenv("ADDUSER_FAILS", test.fails)
+			answer, failed, ran := f.run(t, "refused")
+			if !failed || strings.TrimSpace(answer) != test.want || ran != "adduser editapp\n" {
+				t.Errorf("failed=%t\n%q\nwant\n%q\nops commands:\n%s", failed, answer, test.want, ran)
+			}
+		})
+	}
+}
+
+const (
+	deniedError   = `Error from server (Forbidden): wsku.nuvolaris.org "x" is forbidden: User "system:fixture" cannot get resource`
+	expiredError  = "error: You must be logged in to the server (Unauthorized)"
+	deniedAccount = "the cluster denied access, so the account of %s could not be checked. Check the kubeconfig of Trustant, which may have expired, then %s"
+)
+
+func TestCommandsWithoutAccessToTheCluster(t *testing.T) {
+	for _, command := range []accountCommand{deployingCommands()[0], deployingCommands()[5], removingCommands()[0]} {
+		t.Run(command.name, func(t *testing.T) {
+			f := newAccountFixture(t, command)
+			retry := command.retry
+			if retry == "" {
+				retry = "try again"
+			}
+			for _, problem := range []string{deniedError, expiredError} {
+				t.Setenv("CLUSTER_ERROR", problem)
+				answer, failed, ran := f.run(t, problem)
+				if want := command.prefix + fmt.Sprintf(deniedAccount, command.app, retry); !failed || answer != want {
+					t.Errorf("failed=%t\n%q\nwant\n%q", failed, answer, want)
+				}
+				if want := f.restarted(false); ran != want {
+					t.Errorf("ops commands:\n%swant:\n%s", ran, want)
+				}
+				if !strings.Contains(f.logged.String(), problem) {
+					t.Errorf("the log does not say why:\n%s", f.logged.String())
+				}
+			}
+		})
+	}
+}
+
+// A cancelled MCP call must not hold the lifecycle lock for the question to the
+// cluster, but what it already changes goes on.
+func TestCancelledMCPDeploy(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		env   map[string]string
+		ready string // the file that says when to cancel
+		want  string
+		ran   string // among the ops commands; "" for none but the watcher
+	}{
+		{"during the check", map[string]string{"CHECK_HANGS": "1"}, ".checking", context.Canceled.Error(), ""},
+		{"during the creation", map[string]string{"MISSING_ACCOUNT": "demoapp", "ADDUSER_HOOK": `touch "$OPS_LOG.ready"; sleep 1`}, ".ready",
+			"the account of demoapp was missing on the cluster and has been created again. " + testSelect, "adduser demoapp\n"},
+		{"during the deploy", map[string]string{"DEPLOY_HOOK": `touch "$OPS_LOG.ready"; sleep 1`}, ".ready",
+			"deployed api/hello", demoSession + "ide deploy " + testAction + "\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			f := newAccountFixture(t, accountCommand{app: "demoapp", run: mcpCommand(func(_ *testing.T, root string) (string, error) {
+				return deployActions(ctx, "demoapp", root, []string{testAction})
+			})})
+			for name, value := range test.env {
+				t.Setenv(name, value)
+			}
+			cancelled := make(chan time.Time, 1)
+			go func() {
+				for ctx.Err() == nil {
+					if _, err := os.Stat(f.opsLog + test.ready); err == nil {
+						cancelled <- time.Now()
+						cancel()
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+			}()
+			answer, _, ran := f.run(t, "cancelled")
+			if took := time.Since(<-cancelled); took > 8*time.Second {
+				t.Errorf("the call went on for %s", took)
+			}
+			if !strings.HasPrefix(answer, test.want) {
+				t.Errorf("answer %q, want %q", answer, test.want)
+			}
+			if test.ran == "" && ran != f.restarted(false) || !strings.Contains(ran, test.ran) {
+				t.Errorf("ops commands:\n%s", ran)
+			}
+		})
+	}
+}
+
+// The browser can close: what it asked for still ends.
+func TestWebCommandsSurviveAClosedBrowser(t *testing.T) {
+	closed := func(handler http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			ctx, cancel := context.WithCancel(r.Context())
+			cancel()
+			handler(w, r.WithContext(ctx))
+		}
+	}
+	for _, command := range []accountCommand{
+		{name: "commit", app: "editapp", run: jsonCommand(closed(handleGitSave), `{"name":"editapp"}`), done: editSession + "ide deploy\n"},
+		{name: "revert", app: "editapp", run: jsonCommand(closed(handleGit), `{"name":"editapp","cmd":"checkout ."}`), done: editSession + "ide deploy\n"},
+		{name: "git deploy", app: "demoapp", run: jsonCommand(closed(handleGitDeploy), `{"name":"demoapp"}`), done: demoSession + "ide deploy\n"},
+		{name: "undeploy", app: "demoapp", run: jsonCommand(closed(handleUndeploy), `{"name":"demoapp"}`), done: demoSession + "ide undeploy\n"},
+	} {
+		t.Run(command.name, func(t *testing.T) {
+			f := newAccountFixture(t, command)
+			if answer, failed, ran := f.run(t, "closed"); failed || !strings.Contains(ran, command.done) {
+				t.Errorf("failed=%t %s\nops commands:\n%s", failed, answer, ran)
+			}
+		})
 	}
 }
 
@@ -375,12 +492,16 @@ func TestEnsureAppAccount(t *testing.T) {
 		{name: "missing", env: map[string]string{"MISSING_ACCOUNT": "demoapp"}, stored: "old", wanted: "old", wantOps: "adduser demoapp\n"},
 		{name: "missing, password only in .env", env: map[string]string{"MISSING_ACCOUNT": "demoapp"}, envPassword: "kept", wanted: "kept", wantOps: "adduser demoapp\n"},
 		// It can fail after it created the user: the configuration must agree with .env.
-		{name: "failed creation", env: map[string]string{"MISSING_ACCOUNT": "demoapp", "ADDUSER_FAILS": "1"}, envPassword: "kept", wanted: "kept",
+		{name: "failed creation", env: map[string]string{"MISSING_ACCOUNT": "demoapp", "ADDUSER_FAILS": "after"}, envPassword: "kept", wanted: "kept",
 			wantOps: "adduser demoapp\n", wantErr: "Failed to create user: refused: ********\n"},
 		{name: "missing without a password", env: map[string]string{"MISSING_ACCOUNT": "demoapp"},
 			wantErr: "No password in .env or config for user demoapp, cannot recreate"},
 		{name: "cluster down", env: map[string]string{"CLUSTER_DOWN": "1"}, stored: "old", wanted: "old",
 			wantErr: "the cluster did not answer, so the account of demoapp could not be checked. When it answers, open the app again"},
+		{name: "access denied", env: map[string]string{"CLUSTER_ERROR": deniedError}, stored: "old", wanted: "old",
+			wantErr: fmt.Sprintf(deniedAccount, "demoapp", "open the app again")},
+		{name: "password not readable", env: map[string]string{"PASSWORD_ERROR": expiredError}, stored: "old", wanted: "old",
+			wantErr: fmt.Sprintf(deniedAccount, "demoapp", "open the app again")},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			opsLog := installFakeOpsSession(t)
@@ -397,7 +518,7 @@ func TestEnsureAppAccount(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := ""
-			if err := ensureAppAccount("demoapp", path, cfg); err != nil {
+			if err := ensureAppAccount(t.Context(), "demoapp", path, cfg); err != nil {
 				got = fmt.Sprint(launchErrorPayload(err)["error"])
 			}
 			if got != test.wantErr {

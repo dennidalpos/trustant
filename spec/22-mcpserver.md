@@ -68,7 +68,8 @@ preparation. A ready app is prepared again on request: by `app_select`, by a
 `POST` to `/api/v1/init` and when its variables are saved in the apps view.
 Functions that do not deploy are a warning, so the agent can fix them. So are
 [shared values](18-shared.md#when-the-pool-is-refreshed) that could not be
-refreshed.
+refreshed. A variable without a value ends the preparation: the error names it and,
+when the app that shares it could not log in, that app.
 When the app is open in the web UI its launch already did this work.
 
 ## Tools

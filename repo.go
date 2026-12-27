@@ -30,6 +30,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -490,6 +491,9 @@ func (c *appCreation) checkNameIsFree(ctx context.Context) *createFailure {
 	// data, so the name is refused before anything is created (upstream #270).
 	// Without an answer the name may be taken, so that refuses it too.
 	exists, err := checkOpenServerlessUser(ctx, c.name)
+	if clusterAccessDenied(err) {
+		return &createFailure{http.StatusServiceUnavailable, fmt.Sprintf("Could not check whether the app name %q is free, because the cluster denied access. Nothing was created. Check the kubeconfig of Trustant, which may have expired.", c.name)}
+	}
 	if err != nil {
 		return &createFailure{http.StatusServiceUnavailable, fmt.Sprintf("Could not check whether the app name %q is free, because the cluster did not answer. Nothing was created. Try again when the cluster is reachable.", c.name)}
 	}
@@ -933,7 +937,7 @@ func deleteOpenServerlessUser(ctx context.Context, app string) error {
 // cluster that cannot be asked (an error).
 func openServerlessUserExists(ctx context.Context, app string) (bool, error) {
 	probe := exec.CommandContext(ctx, "ops", "util", "kubectl", "--", "get", "wsku/"+app, "--ignore-not-found", "-o", "name")
-	probe.WaitDelay = opsWaitDelay // a kubectl that outlives ops keeps the pipe open
+	probe.WaitDelay = time.Second // a kubectl that outlives a stopped ops keeps the pipe open
 	output, err := probe.Output()
 	if err != nil {
 		return false, fmt.Errorf("check OpenServerless user: %w", err)
@@ -948,14 +952,29 @@ func checkOpenServerlessUser(ctx context.Context, app string) (bool, error) {
 	defer cancel()
 	exists, err := openServerlessUserExists(checkCtx, app)
 	if err != nil {
-		detail := ""
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			detail = strings.TrimSpace(string(exit.Stderr))
-		}
-		log.Printf("Could not check the account of %s: %s (%v), output: %s", app, err, checkCtx.Err(), detail)
+		log.Printf("Could not check the account of %s: %s (%v), output: %s", app, err, checkCtx.Err(), commandStderr(err))
 	}
 	return exists, err
+}
+
+// commandStderr is what the command that ended with err, run with Output, wrote to
+// its standard error. It is for the log, not for the user.
+func commandStderr(err error) string {
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return ""
+	}
+	return strings.TrimSpace(string(exit.Stderr))
+}
+
+// clusterAccessDenied reports whether err is a kubectl that the cluster answered and
+// refused: no permission, or credentials it does not accept, expired ones included.
+func clusterAccessDenied(err error) bool {
+	output := commandStderr(err)
+	return slices.ContainsFunc([]string{
+		"(Forbidden)", "(Unauthorized)", "asked for the client to provide credentials",
+		"tls: expired certificate", // the client certificate, refused by the server
+	}, func(refusal string) bool { return strings.Contains(output, refusal) })
 }
 
 func handleRepo(w http.ResponseWriter, r *http.Request) {

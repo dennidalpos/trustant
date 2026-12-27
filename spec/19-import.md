@@ -186,6 +186,9 @@ resolution:
  "imports": [ ... every variable, resolved or not ... ]}
 ```
 
+`warning` is added when the app that shares a missing value could not log in
+([18-shared.md](18-shared.md#when-the-pool-is-refreshed)); the popup shows it.
+
 The popup lists **all** of them, not only the pending ones, so the user sees the
 whole picture and can re-point a binding that is already resolved:
 

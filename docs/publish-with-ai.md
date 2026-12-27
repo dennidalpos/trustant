@@ -72,8 +72,11 @@ configure that service for the app in production as well.
    test checks the Trustant workspace. The production URL check verifies the
    deployed app.
 
-If the message is **Login failed**, the host did not accept the user or the
-password and nothing was deployed. Click **Change settings** under the message:
+If the message is **Login failed**, nothing was deployed. The message says whether
+the host did not accept the user or the password, or the login could not be
+completed, for example because the host cannot be reached: then check the host and
+the network, and publish again. To correct the settings, click **Change settings**
+under the message:
 the form opens again with the host and the user. Correct them, type the password
 again and click **Publish**. The same button is in the **Host not licensed**
 window, and in the window that asks for variable values before a publish: use it

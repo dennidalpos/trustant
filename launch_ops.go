@@ -162,7 +162,9 @@ func openOpsSession(login func() error) error {
 		return nil
 	}
 	if data, err := os.ReadFile(path); err != nil || !wskPropsHasSession(data) {
-		return fmt.Errorf("%w (%s has no APIHOST/AUTH)", errNoOpsSession, path)
+		// Only in the log: the path on the server says nothing to the user.
+		log.Printf("ops ide login left no session: %s has no APIHOST/AUTH", path)
+		return errNoOpsSession
 	}
 	return nil
 }

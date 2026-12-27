@@ -16,6 +16,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -245,7 +246,7 @@ func connectLaunchAccount(app, workbenchPath string, progress func(stage int, me
 			"setup_required": true,
 		}}
 	}
-	if err := ensureAppAccount(app, workbenchPath, cfg); err != nil {
+	if err := ensureAppAccount(context.Background(), app, workbenchPath, cfg); err != nil {
 		return err
 	}
 

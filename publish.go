@@ -448,7 +448,7 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	publishErr := deployProduction(w, &output, req.Name, workbenchPath, prod["OPS_APIHOST"])
+	publishErr := deployProduction(w, &output, req.Name, workbenchPath, prod["OPS_APIHOST"], prod["OPS_PASSWORD"])
 	progress.Report(w, publishRemoteProgressTotal, "Returning to development...")
 	watcher.waitReady = true
 	warning := watcher.resume()
@@ -457,9 +457,10 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 	// a refused login may repeat the password.
 	text := strings.TrimSpace(maskSecret(output.String(), prod["OPS_PASSWORD"]))
 	if publishErr != nil {
-		log.Printf("Publish of %s failed: %s, output: %s", req.Name, publishErr, text)
+		problem := maskSecret(publishErr.Error(), prod["OPS_PASSWORD"])
+		log.Printf("Publish of %s failed: %s, output: %s", req.Name, problem, text)
 		writePublishJSON(w, http.StatusInternalServerError, map[string]string{
-			"error":  withWarning(publishErr.Error(), warning),
+			"error":  withWarning(problem, warning),
 			"output": text,
 		})
 		return
@@ -472,13 +473,15 @@ func handlePublishRemote(w http.ResponseWriter, r *http.Request) {
 
 // deployProduction logs in to the production host of app and deploys its
 // workbench there. It leaves the production session open.
-func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenchPath, apihost string) error {
+func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenchPath, apihost, password string) error {
 	log.Printf("Running ops ide login --mode=production for %s...", app)
 	// `ops ide login` exits 0 when the host refuses it: openOpsSession checks.
+	before := output.Len()
 	if err := openOpsSession(func() error {
 		return progress.RunStreamingCommand(w, output, opsIDECommand(workbenchPath, "login", "--mode=production"))
 	}); err != nil {
-		return fmt.Errorf("Login failed: the production host did not accept the login, check the user and the password: %w", err)
+		// Masked first: a reason cut inside the password would show a part of it.
+		return productionLoginFailure(maskSecret(output.String()[before:], password), err)
 	}
 
 	// The production login just wrote this cluster's service bindings. Resolve
@@ -494,7 +497,7 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 	progress.Report(w, 6, "Deploying application...")
 	log.Printf("Running ops ide deploy --mode=production for %s...", app)
 	deployCmd := opsIDECommand(workbenchPath, "deploy", "--mode=production")
-	before := output.Len()
+	before = output.Len()
 	if err := progress.RunStreamingCommand(w, output, deployCmd); err != nil {
 		return fmt.Errorf("Deploy failed: %w", err)
 	}
@@ -502,6 +505,51 @@ func deployProduction(w http.ResponseWriter, output *bytes.Buffer, app, workbenc
 		return errors.New("The rest of the app is published, but " + refused)
 	}
 	return nil
+}
+
+// opsLoginRefused matches the output of a login that the host answered with a
+// refusal of the user: 401 or 403, or the 400 of its login action. Another 400 can
+// come from anything in front of the host.
+var opsLoginRefused = regexp.MustCompile(`(?s)login failed (?:\(40[13]\)|with status code 40[13]\b|\(400\): .*(?:password mismatch|no user .* found))`)
+
+// productionLoginFailure tells the user why the production login failed with err:
+// output is what it printed, with the password masked.
+func productionLoginFailure(output string, err error) error {
+	reason := loginProblem(output, err)
+	if opsLoginRefused.MatchString(output) {
+		return fmt.Errorf("Login failed: the production host did not accept the login, check the user and the password: %s", reason)
+	}
+	return fmt.Errorf("Login failed: the login to the production host could not be completed: %s", reason)
+}
+
+// loginProblem is the part of the output of a failed `ops ide login` that says why,
+// on one line: from the first "error:" on, or the last line and err. Lines with the
+// path of the properties file of the server are left out.
+func loginProblem(output string, err error) string {
+	const limit = 300 // a proxy can answer with a whole page
+	path := wskPropsPath()
+	var lines []string
+	start := -1
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.Contains(line, ".wskprops") || path != "" && strings.Contains(line, path) {
+			continue
+		}
+		if problem, found := strings.CutPrefix(line, "error:"); found && start < 0 {
+			start, line = len(lines), strings.TrimSpace(problem)
+		}
+		lines = append(lines, line)
+	}
+	reason := err.Error()
+	if start >= 0 {
+		reason = strings.Join(lines[start:], " ")
+	} else if len(lines) > 0 {
+		reason = fmt.Sprintf("%s (%s)", lines[len(lines)-1], err)
+	}
+	if runes := []rune(reason); len(runes) > limit {
+		reason = string(runes[:limit]) + "..."
+	}
+	return reason
 }
 
 // opsUserPattern is an OpenServerless user name: a DNS label (the user is the

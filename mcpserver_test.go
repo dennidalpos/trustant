@@ -897,4 +897,16 @@ func TestPrepareMCPApp(t *testing.T) {
 	if _, err := os.Stat(getCurrentFile()); err == nil {
 		t.Error("the app was opened in Edit")
 	}
+
+	// Without an older value the preparation stops, and says which login failed.
+	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+		cfg.PredefinedEnv = nil
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = prepareMCPApp(t.Context(), "demoapp", func(string) {})
+	if err == nil || !strings.Contains(err.Error(), "variables: DB_USER.") || !strings.Contains(err.Error(), "Trustant could not log in as appsuite, which shares the value of DB_USER.") {
+		t.Errorf("error %v", err)
+	}
 }

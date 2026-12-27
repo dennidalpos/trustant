@@ -2495,7 +2495,7 @@ async function launchApp(name) {
             hideLaunchModal();
             importResolver.resumeLaunch = true;
             importResolver.resumePublish = false;
-            importResolver.open(name, data.imports);
+            importResolver.open(name, data.imports, { warning: data.warning });
             return;
         }
         if (data.error) {

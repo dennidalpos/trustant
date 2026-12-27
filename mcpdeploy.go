@@ -265,7 +265,7 @@ func deployFailure(output string, err error) string {
 // inMCPSession runs operation, which deploys or removes actions, with ops logged
 // in to development as app by openSession. Then it gives the app open in Edit its
 // session and watcher back.
-func inMCPSession(ctx context.Context, app, root string, actions []string, openSession func(app string) error, operation func() (string, error)) (string, error) {
+func inMCPSession(ctx context.Context, app, root string, actions []string, openSession func(ctx context.Context, app string) error, operation func() (string, error)) (string, error) {
 	if mcpPublish.publishing() {
 		return "", errMCPPublishing
 	}
@@ -278,7 +278,7 @@ func inMCPSession(ctx context.Context, app, root string, actions []string, openS
 	if err != nil {
 		return "", err
 	}
-	if err := openSession(app); err != nil {
+	if err := openSession(ctx, app); err != nil {
 		if warning := watcher.resumeAfterFailedLogin(app); warning != "" {
 			err = fmt.Errorf("%w\n\n%s", err, warning)
 		}
@@ -326,8 +326,8 @@ func deployActions(ctx context.Context, app, root string, actions []string) (str
 	if err := checkActionNames(actions); err != nil {
 		return "", err
 	}
-	openSession := func(app string) error {
-		return openDeploySession(app, "deploy again with action_deploy", selectForAccount)
+	openSession := func(ctx context.Context, app string) error {
+		return openDeploySession(ctx, app, "deploy again with action_deploy", selectForAccount)
 	}
 	return inMCPSession(ctx, app, root, actions, openSession, func() (string, error) {
 		report := []string{}

@@ -703,6 +703,29 @@ test("only the import window of a publish offers the publish settings", async ({
   await expect(change).toBeHidden();
 });
 
+test("a launch stopped at the variables says which shared login failed", async ({ page }) => {
+  const warning = "Trustant could not log in as appsuite, which shares the value of <b>KEY</b>.";
+  await open(page, "/applist.html", (url) =>
+    url.pathname === "/api/launch/demoapp"
+      ? { json: { error: "Missing", missing_env: ["KEY"], imports: [{ name: "KEY", pending: true }], warning } }
+      : null,
+  );
+  const resolver = page.locator("#importResolverModal");
+  const shown = page.locator("#importResolverWarning");
+  await page.evaluate(() => launchApp("demoapp"));
+  await expect(resolver).toBeVisible();
+  await expect(shown).toHaveText(warning);
+  // An error of the window does not replace it.
+  await resolver.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("#importResolverError")).toContainText("Still missing a value: KEY");
+  await expect(shown).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => importResolver.open("demoapp", [{ name: "KEY", pending: true }]));
+  await expect(resolver).toBeVisible();
+  await expect(shown).toBeHidden();
+});
+
 test("a second submit does not create the application twice", async ({ page }) => {
   let posts = 0;
   await open(page, "/applist.html", (url, request) => {

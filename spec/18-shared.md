@@ -129,7 +129,10 @@ producing app in turn. Each caller reports it:
 - a launch, and the preparation of an app for the MCP server, go on with the
   previous values and carry a `warning` that they may be old, naming the producing
   app. Only when the launched app imports from that producer
-  (`staleSharedWarning`): otherwise the log is enough;
+  (`staleSharedWarning`): otherwise the log is enough. When the pool has no previous
+  value, the launch stops at the variables popup, which shows which app could not log
+  in and what it shares (`missingSharedWarning`); the MCP server puts the same sentence
+  in the error of the preparation;
 - the installation of an app only logs it.
 
 The error carries the output of the login, with the app's password masked.
@@ -359,8 +362,15 @@ with one `kubectl` call of at most 30 seconds:
 |---|---|---|
 | exists | login as above, then the deploy | login as above, then the removal |
 | exists, but the login does not find it | error: it is still being created, open the app again | error: it is still being created, try again in a few minutes |
+| is missing, and its creation fails | error with the output of the command. If the account is there all the same, or the cluster does not say, also: open the app again | - |
 | is missing | created again as at launch ([4-launch.md](4-launch.md#ensure-openwhisk-user)); error: it was missing and has been created, open the app again | success: there is nothing to remove. Nothing is created |
 | cannot be asked for | error: the cluster did not answer, retry when it does. Nothing is created | the same |
+| is refused by the cluster (no permission, expired credentials) | error: the cluster denied access, check the kubeconfig. Nothing is created | the same |
+
+Cancelling a deploy or a deletion of the MCP server ends the question to the cluster,
+and with it the operation. It does not stop what comes after: the creation of the
+account, the login, the deploy. The commands of the web UI go on when the browser
+closes, and `app_save` deploys what it already saved.
 
 They answer at once instead of waiting for the operator, because they hold the
 lifecycle lock. Creating the account drops the session of the previous one, which has

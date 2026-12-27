@@ -243,7 +243,7 @@ func TestOpsLoginKeepsSharedValuesInEnvFiles(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("WSK_CONFIG_FILE", "")
 
-	if err := opsLoginForApp("demoapp", false); err != nil {
+	if err := opsLoginForApp("demoapp"); err != nil {
 		t.Fatalf("opsLoginForApp: %s", err)
 	}
 	for file, want := range map[string]string{

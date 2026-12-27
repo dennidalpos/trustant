@@ -16,6 +16,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -141,7 +142,7 @@ func serveRedeploy(w http.ResponseWriter, r *http.Request, previewPort int) {
 
 	// Before anything stops: a refusal leaves the preview as it is.
 	send("status", "Checking the application account...")
-	if err := openDeploySession(name, "run Redeploy again", reopenForAccount); err != nil {
+	if err := openDeploySession(context.Background(), name, "run Redeploy again", reopenForAccount); err != nil {
 		send("error", err.Error())
 		return
 	}
@@ -274,7 +275,7 @@ func runOpsIdeInWorkbench(w http.ResponseWriter, r *http.Request, subcommand, do
 	// Every card offers Undeploy, whatever app or cluster was logged in last.
 	// `ops ide clean` only touches local files and needs no session.
 	if subcommand != "clean" {
-		if err := openUndeploySession(req.Name); err != nil {
+		if err := openUndeploySession(context.Background(), req.Name); err != nil {
 			answer := withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))
 			if errors.Is(err, errNoAppAccount) {
 				httpjson.WriteStatus(w, http.StatusOK, map[string]string{"message": answer})

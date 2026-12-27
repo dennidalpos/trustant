@@ -647,7 +647,7 @@ func handleGitDeploy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Git Pull offers this for any card, whatever app was logged in last.
-	if err := openDeploySession(req.Name, retryWithRedeploy, reopenForAccount); err != nil {
+	if err := openDeploySession(context.Background(), req.Name, retryWithRedeploy, reopenForAccount); err != nil {
 		httpjson.WriteStatus(w, http.StatusInternalServerError, map[string]string{"error": withWarning(err.Error(), watcher.resumeAfterFailedLogin(req.Name))})
 		return
 	}
@@ -1085,8 +1085,9 @@ func commitAndDeploy(workbenchPath, app, message string) (answer map[string]stri
 	if err != nil {
 		return notDeployed("the changes are saved but were not deployed: " + err.Error())
 	}
-	// app_save can name another app than the one open in Edit.
-	if err := openDeploySession(app, retryWithRedeploy, reopenForAccount); err != nil {
+	// app_save can name another app than the one open in Edit. Its context is not
+	// used: the changes are saved, so a cancelled call deploys them all the same.
+	if err := openDeploySession(context.Background(), app, retryWithRedeploy, reopenForAccount); err != nil {
 		return notDeployed(withWarning("the changes are saved but were not deployed: "+err.Error(), watcher.resumeAfterFailedLogin(app)))
 	}
 	deployErr := ""
@@ -1224,7 +1225,7 @@ func handleGit(w http.ResponseWriter, r *http.Request) {
 		}
 		// Before ops ide clean, which ends the watcher: a refusal leaves the
 		// preview running.
-		if err := openDeploySession(req.Name, retryWithRedeploy, reopenForAccount); err != nil {
+		if err := openDeploySession(context.Background(), req.Name, retryWithRedeploy, reopenForAccount); err != nil {
 			log.Printf("Warning: deploy after revert skipped: %s", err)
 			httpjson.WriteStatus(w, http.StatusOK, map[string]string{
 				"error":  withWarning("the changes are reverted but were not deployed: "+err.Error(), watcher.resumeAfterFailedLogin(req.Name)),

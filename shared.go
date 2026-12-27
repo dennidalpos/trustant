@@ -306,7 +306,7 @@ func maskSecret(text, secret string) string {
 // Callers must hold the runtime lifecycle lock: this rewrites the single global
 // ~/.ops/config.json, so running it while another app's launch is mid-flight
 // would hand that launch the wrong service bindings.
-func opsLoginForApp(app string, production bool) error {
+func opsLoginForApp(app string) error {
 	if app == "" {
 		return nil
 	}
@@ -317,16 +317,12 @@ func opsLoginForApp(app string, production bool) error {
 	if err := generateAppEnvFiles(app); err != nil {
 		return fmt.Errorf("generate env for %s: %w", app, err)
 	}
-	envFile, args := ".env", []string{"login"}
-	if production {
-		envFile, args = ".env.production", append(args, "--mode=production")
-	}
 	var output []byte
 	if err := openOpsSession(func() (err error) {
-		output, err = opsIDECommand(workbenchPath, args...).CombinedOutput()
+		output, err = opsIDECommand(workbenchPath, "login").CombinedOutput()
 		return err
 	}); err != nil {
-		password := parseEnvFile(filepath.Join(workbenchPath, envFile))["OPS_PASSWORD"]
+		password := parseEnvFile(filepath.Join(workbenchPath, ".env"))["OPS_PASSWORD"]
 		return fmt.Errorf("ops ide login for %s: %w: %s", app, err, maskSecret(strings.TrimSpace(string(output)), password))
 	}
 	return nil
@@ -440,12 +436,12 @@ func refreshSharedWhileEditing(operation, app string) ([]string, error) {
 // into effective name -> value. An unresolvable pointer is logged and skipped,
 // never fatal: an app must stay usable when a service it does not itself need is
 // unavailable. Only names are logged, never values.
-func refreshSharedFrom(app string, production bool) (map[string]string, error) {
+func refreshSharedFrom(app string) (map[string]string, error) {
 	declared := loadSharedEnv(app)
 	if len(declared) == 0 {
 		return nil, nil
 	}
-	if err := opsLoginForApp(app, production); err != nil {
+	if err := opsLoginForApp(app); err != nil {
 		return nil, err
 	}
 	tree, err := opsConfigTree()
@@ -710,23 +706,23 @@ func removeSharedPoolVar(wsCfg *trustantConfig, name string) int {
 // Called before every launch. Service credentials are regenerated on every
 // ops ide login, so a pool refreshed only when the picker saves would hand a
 // consumer a stale secret and the failure would look like an application bug.
-// A producer that fails keeps its previous values; warning tells the user when
-// restoreApp uses them. Caller must hold the runtime lifecycle lock.
-func refreshSharedPool(restoreApp string) (warning string) {
+// A producer that fails keeps its previous values and is in failed: see
+// staleSharedWarning and missingSharedWarning. Caller must hold the runtime
+// lifecycle lock.
+func refreshSharedPool(restoreApp string) (failed []string) {
 	cfg, err := loadTrustantConfig()
 	if err != nil {
 		log.Printf("Warning: failed to load config for shared refresh: %s", err)
-		return ""
+		return nil
 	}
 	producers := sharedProducingApps(cfg)
 	if len(producers) == 0 {
-		return ""
+		return nil
 	}
 
-	var failed []string
 	resolved := make(map[string]string)
 	for _, app := range producers {
-		values, err := refreshSharedFrom(app, false)
+		values, err := refreshSharedFrom(app)
 		if err != nil {
 			log.Printf("Warning: shared refresh from %s failed, keeping previous values: %s", app, err)
 			failed = append(failed, app)
@@ -740,24 +736,23 @@ func refreshSharedPool(restoreApp string) (warning string) {
 	// Restore the caller's login before anything else runs: the loop above left
 	// the last producer's bindings in the global config.
 	if restoreApp != "" {
-		if err := opsLoginForApp(restoreApp, false); err != nil {
+		if err := opsLoginForApp(restoreApp); err != nil {
 			log.Printf("Warning: failed to restore ops login for %s after shared refresh: %s", restoreApp, err)
 		}
 	}
 
-	warning = staleSharedWarning(restoreApp, failed)
 	if len(resolved) == 0 {
-		return warning
+		return failed
 	}
 	stored, err := storeDevelopmentShared(resolved)
 	if err != nil {
 		log.Printf("Warning: failed to save shared variables: %s", err)
-		return warning
+		return failed
 	}
 	if len(stored) > 0 {
 		log.Printf("Shared: refreshed %d variables into the pool: %v", len(stored), stored)
 	}
-	return warning
+	return failed
 }
 
 // staleSharedWarning tells the user of app which of the failed producers it
@@ -787,11 +782,52 @@ func staleSharedWarning(app string, failed []string) string {
 		strings.Join(stale, ", "), app, app)
 }
 
+// missingSharedWarning tells the user of app which of the failed producers share a
+// value that a pending variable takes and the pool does not have.
+func missingSharedWarning(app string, failed []string, pending []ImportResolution) string {
+	if len(failed) == 0 {
+		return ""
+	}
+	cfg, err := loadTrustantConfig()
+	if err != nil {
+		log.Printf("Warning: failed to load the configuration for %s: %s", app, err)
+		return ""
+	}
+	var chosen map[string]string
+	if cfg.Apps[app] != nil {
+		chosen = cfg.Apps[app].Development
+	}
+	var warnings []string
+	for _, producer := range failed {
+		missing := make(map[string]string)
+		for rawName := range loadSharedEnv(producer) {
+			if name := expandSharedName(rawName, producer); strings.TrimSpace(cfg.PredefinedEnv[name]) == "" {
+				missing[name] = ""
+			}
+		}
+		var names []string
+		for _, r := range pending {
+			wanted := EnvBinding{Name: r.Name, Pattern: r.Pattern}.target()
+			if source, isRef := importRefTarget(chosen[r.Name]); isRef {
+				wanted = source
+			}
+			if len(matchPoolVariables(wanted, missing)) > 0 {
+				names = append(names, r.Name)
+			}
+		}
+		if len(names) > 0 {
+			warnings = append(warnings, fmt.Sprintf("Trustant could not log in as %s, which shares the value of %s. Open %s to see why, then open %s again.",
+				producer, strings.Join(names, ", "), producer, app))
+		}
+	}
+	return strings.Join(warnings, " ")
+}
+
 // refreshSharedForApp resolves one app's declarations into the pool. Used when
 // the picker saves and when an app carrying a .env.shared is installed.
 // Caller must hold the runtime lifecycle lock.
 func refreshSharedForApp(app string) ([]string, error) {
-	resolved, err := refreshSharedFrom(app, false)
+	resolved, err := refreshSharedFrom(app)
 	if err != nil {
 		return nil, err
 	}
@@ -989,7 +1025,7 @@ func handleSharedTree(w http.ResponseWriter, app string) {
 	}
 	defer watcher.resume()
 
-	if err := opsLoginForApp(app, false); err != nil {
+	if err := opsLoginForApp(app); err != nil {
 		http.Error(w, "Failed to log in as "+app+": "+err.Error(), http.StatusBadGateway)
 		return
 	}

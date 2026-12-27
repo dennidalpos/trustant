@@ -70,7 +70,9 @@ It prints the user when it exists and nothing when it does not; both exit with 0
 An error, or no answer within 30 seconds (times `TRUSTANT_TIMEOUT_FACTOR`), means
 that the cluster cannot be asked, not that the name is free: return 503 at once,
 without retrying, with a message that says that the name could not be checked and
-that nothing was created. The detail goes only to the server log.
+that nothing was created. When the cluster denied access, or did not accept the
+credentials of the kubeconfig, the message says so. The detail goes only to the
+server log.
 
 If it prints the user, return 409 `App name "<name>" is already in
 use on this cluster. Choose another name.` (upstream #270; until 2026-12-18 the

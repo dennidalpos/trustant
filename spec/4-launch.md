@@ -157,7 +157,9 @@ resolving here — rather than only when the Share picker saves — is what stop
 consumer being handed a stale secret. Failure is non-fatal: the previous pool
 values stand, and step 3's own login supersedes anything the refresh left behind.
 When the login as an app this one imports from fails, `warning` in the launch
-response says that its values may be old.
+response says that its values may be old. If the pool has no value yet, the launch
+stops at the next step, and `warning` there names the app that could not log in and
+the variables it shares (`missingSharedWarning`).
 
 ## resolve every variable
 
@@ -181,6 +183,9 @@ on the runtime: nothing is created on the cluster, no process group is started.
   ]
 }
 ```
+
+`warning` is there only when a login of the refresh above failed and left one of
+these variables without a value. The popup shows it above the variables.
 
 `imports` carries **every** variable, not only the pending ones, so the popup can
 show the whole picture and let the user re-point a binding that already resolves.
@@ -285,7 +290,10 @@ sync before logging in:
 
 - Ask the cluster for the user (`ops util kubectl -- get wsku/<name> --ignore-not-found`,
   at most 30 seconds, `checkOpenServerlessUser` in [repo.go](../repo.go)). When it does
-  not answer, create nothing and return an error that says so.
+  not answer, create nothing and return an error that says so. When it answers that
+  access is denied, or that the credentials of the kubeconfig are not valid
+  (`clusterAccessDenied`), the error says that instead; the output of `kubectl` goes
+  only to the log.
 - If the user does **not** exist: recreate it using the password from the
   workbench `.env` (`OPS_PASSWORD`, generated above), falling back to the stored
   config password (`apps.<name>.password`) only if `.env` has none, via
@@ -300,7 +308,9 @@ sync before logging in:
   adopt the live password: persist it to the workspace config
   (`apps.<name>.password`) and regenerate the `.env` files.
 
-The MCP preparation runs the same step ([22-mcpserver.md](22-mcpserver.md)). Commit,
+The MCP preparation runs the same step ([22-mcpserver.md](22-mcpserver.md)); choosing
+another app meanwhile ends the question to the cluster, not a creation. A launch goes
+on when the browser closes. Commit,
 Revert, Redeploy, Undeploy and the other deploys of a launched app check the account in
 their own way ([18-shared.md](18-shared.md#when-the-account-is-missing)).
 

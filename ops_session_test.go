@@ -72,7 +72,10 @@ case "$1 $2" in
     [ "$user" != "${FAIL_LOGIN_USER:-}" ] || { echo "login refused"; exit 1; }
     [ "$user" != "${PENDING_USER:-}" ] || { echo "error: login failed (400): no user $user found"; exit 1; }
     # The real command exits 0 when its inner login fails.
-    [ "$user" != "${NO_SESSION_USER:-}" ] || { echo "error: login failed (401): $(sed -n 's/^OPS_PASSWORD=//p' $env)"; exit 0; }
+    if [ "$user" = "${NO_SESSION_USER:-}" ]; then
+      printf '%s\n' "${LOGIN_OUTPUT:-error: login failed (401): $(sed -n 's/^OPS_PASSWORD=//p' $env)}"
+      exit "${LOGIN_STATUS:-0}"
+    fi
     mkdir -p "$HOME/.ops"
     printf '{"opsdev":{"username":"%s","apihost":"%s"}}' "$user" "$host" > "$config"
     printf 'APIHOST=%s\nAUTH=fixture\n' "$host" > "$HOME/.wskprops"
@@ -82,17 +85,25 @@ case "$1 $2" in
     # The check of an account: it exists, unless it is MISSING_ACCOUNT and nobody
     # created it yet, or the cluster does not answer. Not logged when it succeeds.
     app=${5#wsku/}
+    # Not exec: kubectl is a child of the real command and outlives it.
+    if [ -n "${CHECK_HANGS:-}" ]; then touch "$OPS_LOG.checking"; sleep 20; fi
+    [ -z "${CLUSTER_ERROR:-}" ] || { echo "$CLUSTER_ERROR" >&2; exit 1; }
+    [ ! -e "$OPS_LOG.down" ] || { echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1; }
     [ -z "${CLUSTER_DOWN:-}" ] || { echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1; }
     [ "$app" = "${MISSING_ACCOUNT:-}" ] && [ ! -e "$OPS_LOG.$app" ] || echo "whiskuser.openserverless.org/$app"
     ;;
   "util kubeget")
     [ -z "${CLUSTER_DOWN:-}" ] || exit 1
+    [ -z "${PASSWORD_ERROR:-}" ] || { echo "$PASSWORD_ERROR" >&2; exit 1; }
     if [ "$3" = "whiskuser/${MISSING_ACCOUNT:-}" ]; then cat "$OPS_LOG.$MISSING_ACCOUNT"; else echo "${ACCOUNT_PASSWORD:-}"; fi
     ;;
   "admin adduser")
     echo "adduser $3" >> "$OPS_LOG"
+    # The real command can fail before it created the user, or after.
+    [ "${ADDUSER_FAILS:-}" != before ] || { echo "refused: $OPS_ADMIN_PASSWORD"; exit 1; }
+    [ "${ADDUSER_FAILS:-}" != unknown ] || touch "$OPS_LOG.down"
+    sh -c "${ADDUSER_HOOK:-true}"
     echo "$OPS_ADMIN_PASSWORD" > "$OPS_LOG.$3"
-    # The real command can fail after it created the user.
     [ -z "${ADDUSER_FAILS:-}" ] || { echo "refused: $OPS_ADMIN_PASSWORD"; exit 1; }
     ;;
   "ide devel")
@@ -296,6 +307,51 @@ func TestPublishStopsAtARefusedProductionLogin(t *testing.T) {
 	}
 }
 
+// Only an answer of the host that refuses the user is a refusal.
+func TestPublishSaysWhyTheProductionLoginFailed(t *testing.T) {
+	originalLicense := settings.EnableLicense
+	settings.EnableLicense = false
+	t.Cleanup(func() { settings.EnableLicense = originalLicense })
+	const (
+		refused    = "Login failed: the production host did not accept the login, check the user and the password: "
+		incomplete = "Login failed: the login to the production host could not be completed: "
+		network    = `error: Post "https://prod.example.test/login": dial tcp: lookup prod.example.test: no such host`
+	)
+	for _, test := range []struct{ name, output, status, want string }{
+		{"wrong password", `error: login failed (401): {"error":"Invalid credentials"}`, "0", refused + `login failed (401): {"error":"Invalid credentials"}`},
+		{"password mismatch", "error: login failed (400): password mismatch for user prod", "0", refused + "login failed (400): password mismatch for user prod"},
+		{"unknown user", "error: login failed (400): no user prod found", "1", refused + "login failed (400): no user prod found"},
+		{"forbidden", "error: OIDC login failed with status code 403", "0", refused + "OIDC login failed with status code 403"},
+		{"repeated password", "error: login failed (401): fixture-password", "0", refused + "login failed (401): ********"},
+		{"network", "Logging in https://prod.example.test as prod\n" + network, "0", incomplete + strings.TrimPrefix(network, "error: ")},
+		{"other bad request", "error: login failed (400): <html>\n<body>Bad request</body>\n</html>", "0", incomplete + "login failed (400): <html> <body>Bad request</body> </html>"},
+		{"not ready", "error: login failed (202): {\n  \"error\": \"Response not yet ready.\"\n}", "0", incomplete + `login failed (202): { "error": "Response not yet ready." }`},
+		{"long page", "error: login failed (502): " + strings.Repeat("x", 1000), "0", incomplete + "login failed (502): " + strings.Repeat("x", 280) + "..."},
+		{"password at the cut", "error: login failed (502): " + strings.Repeat("x", 275) + "fixture-password", "0", incomplete + "login failed (502): " + strings.Repeat("x", 275) + "*****..."},
+		{"no error line", "Logging in https://prod.example.test as prod\nstat /home/u/.wskprops: no such file", "3", incomplete + "Logging in https://prod.example.test as prod (exit status 3)"},
+		{"silent", " ", "0", incomplete + "login finished without creating a session"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opsLog := installFakeOpsSession(t)
+			t.Setenv("NO_SESSION_USER", "prod")
+			t.Setenv("LOGIN_OUTPUT", test.output)
+			t.Setenv("LOGIN_STATUS", test.status)
+			makeWorkbench(t, "demoapp")
+			rec := postJSON(handlePublishRemote, `{"name":"demoapp","apihost":"https://prod.example.test","user":"prod","password":"fixture-password"}`)
+			var payload map[string]string
+			if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+				t.Fatalf("decode %q: %v", rec.Body, err)
+			}
+			if payload["error"] != test.want {
+				t.Errorf("error\n%q\nwant\n%q", payload["error"], test.want)
+			}
+			if ran := readOpsLog(t, opsLog); strings.Contains(ran, "deploy") {
+				t.Errorf("deployed: %s", ran)
+			}
+		})
+	}
+}
+
 func TestShareGivesTheSessionBackToTheAppInEdit(t *testing.T) {
 	installFakeOpsSession(t)
 	makeWorkbench(t, "demoapp")
@@ -346,32 +402,23 @@ func sharedPoolValue(t *testing.T, name string) string {
 func TestOpsLoginForAppNeedsASession(t *testing.T) {
 	installFakeOpsSession(t)
 	addSharedApps(t)
-	if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
-		cfg.ensureApp("appsuite").Production = map[string]string{
-			"OPS_APIHOST": "https://prod.example.test", "OPS_USER": "produser", "OPS_PASSWORD": "prod-secret"}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
+	setDevelopmentSession(t, "demoapp")
+	t.Setenv("NO_SESSION_USER", "appsuite")
+	err := opsLoginForApp("appsuite")
+	if !errors.Is(err, errNoOpsSession) || !strings.Contains(err.Error(), "ops ide login for appsuite") || !strings.Contains(err.Error(), "login failed (401)") {
+		t.Errorf("error %v", err)
+	} else if strings.Contains(err.Error(), "appsuite-secret") || strings.Contains(err.Error(), wskPropsPath()) {
+		t.Errorf("the error has the password or the path of the session: %s", err)
 	}
-	for _, test := range []struct {
-		user, secret string
-		production   bool
-	}{{"appsuite", "appsuite-secret", false}, {"produser", "prod-secret", true}} {
-		setDevelopmentSession(t, "demoapp")
-		t.Setenv("NO_SESSION_USER", test.user)
-		err := opsLoginForApp("appsuite", test.production)
-		if !errors.Is(err, errNoOpsSession) || !strings.Contains(err.Error(), "ops ide login for appsuite") || !strings.Contains(err.Error(), "login failed (401)") {
-			t.Errorf("%s: error %v", test.user, err)
-		} else if strings.Contains(err.Error(), test.secret) {
-			t.Errorf("%s: the error has the password: %s", test.user, err)
-		}
-		if _, err := os.Stat(wskPropsPath()); !os.IsNotExist(err) {
-			t.Errorf("%s: the session of the previous app is still there: %v", test.user, err)
-		}
-		t.Setenv("NO_SESSION_USER", "")
-		if err := opsLoginForApp("appsuite", test.production); err != nil {
-			t.Errorf("%s: a good login failed: %s", test.user, err)
-		}
+	if _, err := os.Stat(wskPropsPath()); !os.IsNotExist(err) {
+		t.Errorf("the session of the previous app is still there: %v", err)
+	}
+	t.Setenv("NO_SESSION_USER", "")
+	if err := opsLoginForApp("appsuite"); err != nil {
+		t.Errorf("a good login failed: %s", err)
+	}
+	if !developmentSessionActive("appsuite") {
+		t.Error("the login left another session")
 	}
 }
 
@@ -447,6 +494,46 @@ func TestLaunchWarnsAboutValuesItCouldNotRefresh(t *testing.T) {
 			}
 			if !developmentSessionActive(test.launched) {
 				t.Error("the session is not the one of the launched app")
+			}
+		})
+	}
+}
+
+// The login of the app that shares a value failed and there is no older value: the
+// launch stops at the variables, and says which login failed.
+func TestLaunchNamesTheFailedLoginOfAMissingValue(t *testing.T) {
+	const want = "Trustant could not log in as appsuite, which shares the value of DB_USER. Open appsuite to see why, then open demoapp again."
+	reference := map[string]string{"DB_USER": importRef("APPSUITE__USER")}
+	for _, test := range []struct {
+		name, failing, envDist string
+		development            map[string]string
+		want                   string
+	}{
+		{"chosen before", "appsuite", "", reference, want},
+		{"declared by name", "appsuite", "DB_USER=APPSUITE__USER\n", nil, want},
+		{"declared by pattern", "appsuite", "DB_USER=*__USER\n", nil, want},
+		{"a variable nobody shares", "appsuite", "API_KEY=\n", nil, ""},
+		{"another app fails", "billing", "DB_USER=APPSUITE__USER\n", nil, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			installFakeOpsSession(t)
+			addSharedApps(t)
+			writeTestFile(t, filepath.Join(makeWorkbench(t, "demoapp"), ".env.dist"), test.envDist)
+			if err := updateWorkspaceConfig(func(cfg *trustantConfig) error {
+				cfg.PredefinedEnv = nil
+				cfg.ensureApp("demoapp").Development = test.development
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("NO_SESSION_USER", test.failing)
+			_, _, _, err := prepareWorkbench("demoapp", func() {})
+			payload := launchErrorPayload(err)
+			if names, _ := payload["missing_env"].([]string); len(names) != 1 {
+				t.Fatalf("answer %v, want one missing variable", payload)
+			}
+			if got, _ := payload["warning"].(string); got != test.want {
+				t.Errorf("warning %q, want %q", got, test.want)
 			}
 		})
 	}

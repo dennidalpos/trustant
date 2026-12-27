@@ -316,7 +316,9 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 	root, _, warning, err := prepareWorkbench(app, func() { progress("setting up the skills") })
 	if err != nil {
 		if names, ok := launchErrorPayload(err)["missing_env"].([]string); ok {
-			return "", fmt.Errorf("%w: %s. The user sets them in the view apps_list opens, or by opening %s in the Trustant web UI", err, strings.Join(names, ", "), app)
+			failedLogin, _ := launchErrorPayload(err)["warning"].(string)
+			problem := fmt.Sprintf("%s: %s. The user sets them in the view apps_list opens, or by opening %s in the Trustant web UI", err, strings.Join(names, ", "), app)
+			return "", errors.New(withWarning(problem, failedLogin))
 		}
 		return "", err
 	}
@@ -328,7 +330,7 @@ func prepareMCPApp(ctx context.Context, app string, progress func(string)) (warn
 		message string
 		run     func() error
 	}{
-		{"checking the account", func() error { return ensureAppAccount(app, root, cfg) }},
+		{"checking the account", func() error { return ensureAppAccount(ctx, app, root, cfg) }},
 		{"logging in", func() error {
 			return loginLaunchedApp(app, root, func(bool) { progress("waiting for the account to be ready (up to 5 minutes)") })
 		}},

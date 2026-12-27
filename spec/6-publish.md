@@ -155,9 +155,14 @@ in the Trustant process. Returning on an error releases the lock.
    `openOpsSession` (see [18-shared.md](18-shared.md) and
    [4-launch.md](4-launch.md)), which removes what an earlier login left and
    requires a session afterwards: the command exits 0 even when the host refuses
-   the login. A failed login ends the publish with `Login failed: ...`, which
-   asks to check the user and the password; nothing is resolved or deployed.
-   The production password is masked in the streamed lines, in `output` and in
+   the login. A failed login ends the publish with `Login failed: ...`; nothing is
+   resolved or deployed. It says that the host did not accept the login, and asks to
+   check the user and the password, only when the output has a refusal of the host
+   (401, 403, or the 400 of its login action for an unknown user or a wrong
+   password). For any other failure, such as a network error, it says that the login
+   could not be completed. Both end with the reason in the output, at most 300
+   characters, without the path of `~/.wskprops`.
+   The production password is masked in the streamed lines, in `error`, in `output` and in
    the server log
 6a. Resolve this app's own `.env.shared` against the production config the login
    just wrote, and store them as `shared_production[<apihost>][<name>]`,

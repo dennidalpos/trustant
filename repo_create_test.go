@@ -54,6 +54,7 @@ case "$1 $2" in
     # The check of the name: free unless CREATE_CLUSTER says otherwise.
     case "$CREATE_CLUSTER" in
       down) echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1 ;;
+      denied) echo "error: You must be logged in to the server (Unauthorized)" >&2; exit 1 ;;
       hangs) exec sleep 60 ;;
       taken) echo "whiskuser.openserverless.org/${5#wsku/}" ;;
     esac ;;
@@ -148,6 +149,7 @@ func TestPostRepoValidatesBeforeDoingAnything(t *testing.T) {
 // cluster that cannot be asked, is refused before anything is created.
 func TestPostRepoAsksTheClusterForTheName(t *testing.T) {
 	const unchecked = "Could not check whether the app name \"demoapp1\" is free, because the cluster did not answer. Nothing was created. Try again when the cluster is reachable.\n"
+	const denied = "Could not check whether the app name \"demoapp1\" is free, because the cluster denied access. Nothing was created. Check the kubeconfig of Trustant, which may have expired.\n"
 	for _, test := range []struct {
 		name, cluster string
 		wantCode      int
@@ -156,6 +158,7 @@ func TestPostRepoAsksTheClusterForTheName(t *testing.T) {
 		{"free", "", http.StatusCreated, ""},
 		{"taken", "taken", http.StatusConflict, "App name \"demoapp1\" is already in use on this cluster. Choose another name.\n"},
 		{"cluster down", "down", http.StatusServiceUnavailable, unchecked},
+		{"access denied", "denied", http.StatusServiceUnavailable, denied},
 		{"cluster hangs", "hangs", http.StatusServiceUnavailable, unchecked},
 	} {
 		t.Run(test.name, func(t *testing.T) {

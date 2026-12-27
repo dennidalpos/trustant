@@ -343,7 +343,8 @@
     };
 
     // options: { mode: 'production', host } opens the publish popup for a host;
-    // onChangeSettings adds a "Change settings" button to it.
+    // onChangeSettings adds a "Change settings" button to it. warning says why a
+    // value is missing and stays while the popup is open.
     ImportResolver.prototype.open = async function (appName, rows, options) {
         options = options || {};
         const opening = ++this.opening;
@@ -396,6 +397,11 @@
                   + 'you choose here.';
         }
         this.showError(error);
+        const warningEl = this.el('Warning');
+        if (warningEl) {
+            warningEl.textContent = options.warning || '';
+            warningEl.classList.toggle('hidden', !options.warning);
+        }
         this.render();
 
         const modal = this.el('Modal');
@@ -719,6 +725,7 @@
                   you choose here.
                 </div>
                 <div id="${prefix}Error" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-[color:var(--nu-danger-soft)] text-[color:var(--nu-danger)]"></div>
+                <div id="${prefix}Warning" class="hidden mx-5 mt-3 px-3 py-2 text-xs rounded bg-[color:var(--nu-signal-soft)] text-[color:var(--nu-signal-text)]"></div>
                 <div id="${prefix}Body" class="flex-1 overflow-y-auto p-5"></div>
                 <div class="flex gap-2 px-5 py-4 border-t border-[color:var(--nu-border)]">
                   <button onclick="${globalName}.confirm()" class="nu-btn nu-btn-primary flex-1">Continue</button>

@@ -208,6 +208,19 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- A production login that fails for another reason than a refusal, such as a network
+  error, says that it could not be completed, and why. Before, every failure said that
+  the host did not accept the login, and showed the path of a file of the server.
+- A launch that stops because a shared variable has no value says which app could not
+  log in to share it, in the window that asks for the variables and in the MCP server.
+  Before, only the server log said it.
+- When creating a missing account again ends with an error but the account is there,
+  Commit, Redeploy and the other deploys say to open the app again. Before, the next
+  deploy worked, but the assistant kept the old service passwords.
+- When the cluster denies access or the kubeconfig has expired, the check of an account
+  says so instead of "the cluster did not answer".
+- A cancelled deploy or deletion of the MCP server no longer keeps other operations
+  waiting for up to 30 seconds while it asks the cluster for the account.
 - On macOS, `start.sh` with an existing VM waits for OpenWhisk before it runs
   `run.sh`, as the first start does. Before, the server could start minutes
   before the cluster answered, for example after `./start.sh -s`.

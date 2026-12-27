@@ -60,7 +60,7 @@ func launchErrorPayload(err error) map[string]interface{} {
 
 // prepareWorkbench checks app out, writes its environment files and refuses an
 // app with unresolved variables. It returns the workbench path, whether skills
-// were added and the warning of refreshSharedPool; beforeSkills runs just before
+// were added and the warning of staleSharedWarning; beforeSkills runs just before
 // the skills are added.
 func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded bool, warning string, err error) {
 	workspacePath := filepath.Join(settings.WorkspaceDir, "workspace", app)
@@ -113,7 +113,8 @@ func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded
 	// credentials are regenerated on every ops ide login, so resolving here —
 	// rather than only when the picker saves — is what stops a consumer being
 	// handed a stale secret. Logs back in as this app afterwards. Non-fatal.
-	warning = refreshSharedPool(app)
+	failedProducers := refreshSharedPool(app)
+	warning = staleSharedWarning(app, failedProducers)
 
 	// Gate: every variable must end up with a value before the app starts, or it
 	// would deploy and fail at runtime. Abort before ops ide login so nothing is
@@ -136,11 +137,15 @@ func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded
 			names = append(names, r.Name)
 		}
 		log.Printf("Launch of %s blocked, unresolved variables: %v", app, names)
-		return "", false, "", &launchError{payload: map[string]interface{}{
+		payload := map[string]interface{}{
 			"error":       "Missing required environment variables",
 			"missing_env": names,
 			"imports":     all,
-		}}
+		}
+		if failed := missingSharedWarning(app, failedProducers, pending); failed != "" {
+			payload["warning"] = failed
+		}
+		return "", false, "", &launchError{payload: payload}
 	}
 
 	beforeSkills()
@@ -149,25 +154,31 @@ func prepareWorkbench(app string, beforeSkills func()) (path string, skillsAdded
 
 // ensureAppAccount makes sure the OpenServerless user of app exists and that the
 // stored password is the one of that user. Only an answer of the cluster that the
-// user is not there creates it.
-func ensureAppAccount(app, workbenchPath string, cfg *trustantConfig) error {
-	exists, err := checkOpenServerlessUser(context.Background(), app)
+// user is not there creates it. ctx is the one of openAccountSession.
+func ensureAppAccount(ctx context.Context, app, workbenchPath string, cfg *trustantConfig) error {
+	exists, err := checkOpenServerlessUser(ctx, app)
 	if err != nil {
-		return launchFailure(accountUnchecked(app, "open the app again"))
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return launchFailure(accountUnchecked(app, "open the app again", err))
 	}
 	if !exists {
 		return createAppAccount(app, workbenchPath, cfg)
 	}
 	output, err := opsCommand("util", "kubeget", "whiskuser/"+app, ".spec.password").Output()
 	if err != nil {
-		log.Printf("Could not read the password of the account of %s: %s", app, err)
-		return launchFailure(accountUnchecked(app, "open the app again"))
+		log.Printf("Could not read the password of the account of %s: %s, output: %s", app, err, commandStderr(err))
+		return launchFailure(accountUnchecked(app, "open the app again", err))
 	}
 	if password := strings.TrimSpace(string(output)); password != "" {
 		storeAccountPassword(app, password, cfg)
 	}
 	return nil
 }
+
+// errAddUser is a failed `ops admin adduser`, which can have created the user.
+var errAddUser = errors.New("Failed to create user")
 
 // createAppAccount creates the OpenServerless user of app with the password from
 // the workbench .env (OPS_PASSWORD), or with the stored one if .env has none. The
@@ -190,7 +201,7 @@ func createAppAccount(app, workbenchPath string, cfg *trustantConfig) error {
 	log.Printf("User %s not found, creating with password from .env...", app)
 	if output, err := addOpsUser(app, app+"@n7s.co", password); err != nil {
 		log.Printf("Failed to create user %s: %s, output: %s", app, err, string(output))
-		return launchFailuref("Failed to create user: %s", string(output))
+		return fmt.Errorf("%w: %s", errAddUser, string(output))
 	}
 	log.Printf("User %s created successfully", app)
 	return nil
@@ -214,8 +225,11 @@ func storeAccountPassword(app, password string, cfg *trustantConfig) {
 }
 
 // accountUnchecked tells the user that the cluster could not be asked for the
-// account of app, and what to do once it answers.
-func accountUnchecked(app, retry string) string {
+// account of app, because of err, and what to do once it can.
+func accountUnchecked(app, retry string, err error) string {
+	if clusterAccessDenied(err) {
+		return fmt.Sprintf("the cluster denied access, so the account of %s could not be checked. Check the kubeconfig of Trustant, which may have expired, then %s", app, retry)
+	}
 	return fmt.Sprintf("the cluster did not answer, so the account of %s could not be checked. When it answers, %s", app, retry)
 }
 
@@ -237,11 +251,18 @@ const (
 // workspace has no accounts, while the session of the app still looks valid. retry
 // is the advice when the cluster does not answer, pending the one while the operator
 // is still creating the account, and missing answers when there is none.
+//
+// ctx ends only the question to the cluster, never the creation of the account, the
+// login or what the caller does next. The web handlers pass context.Background(): a
+// browser that closes does not stop the work it asked for.
 // Callers must hold the runtime lifecycle lock.
-func openAccountSession(app, retry, pending string, missing func() error) error {
-	exists, err := checkOpenServerlessUser(context.Background(), app)
+func openAccountSession(ctx context.Context, app, retry, pending string, missing func() error) error {
+	exists, err := checkOpenServerlessUser(ctx, app)
 	if err != nil {
-		return errors.New(accountUnchecked(app, retry))
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return errors.New(accountUnchecked(app, retry, err))
 	}
 	if !exists {
 		return missing()
@@ -256,8 +277,8 @@ func openAccountSession(app, retry, pending string, missing func() error) error 
 // openDeploySession is openAccountSession for a deploy. A missing account is created
 // and the answer is an error at once: the operator needs minutes to finish it, and
 // the callers hold the lock. reopen tells the user how to go on with a new account.
-func openDeploySession(app, retry, reopen string) error {
-	return openAccountSession(app, retry, reopen, func() error {
+func openDeploySession(ctx context.Context, app, retry, reopen string) error {
+	return openAccountSession(ctx, app, retry, reopen, func() error {
 		workbenchPath, err := canonicalWorkbenchPath(app)
 		if err != nil {
 			return err
@@ -267,10 +288,28 @@ func openDeploySession(app, retry, reopen string) error {
 			return fmt.Errorf("load configuration: %w", err)
 		}
 		if err := createAppAccount(app, workbenchPath, cfg); err != nil {
-			return fmt.Errorf("the account of %s is missing on the cluster: %w", app, err)
+			return accountNotCreated(ctx, app, reopen, err)
 		}
 		return fmt.Errorf("the account of %s was missing on the cluster and has been created again. %s", app, reopen)
 	})
+}
+
+// accountNotCreated is the answer to a deploy whose createAppAccount failed with
+// err. If the account is there all the same, the next deploy would find it and leave
+// the old service passwords in .mcp.json: only reopen writes the new ones.
+func accountNotCreated(ctx context.Context, app, reopen string, err error) error {
+	failure := fmt.Errorf("the account of %s is missing on the cluster: %w", app, err)
+	if !errors.Is(err, errAddUser) {
+		return failure
+	}
+	exists, checkErr := checkOpenServerlessUser(ctx, app)
+	switch {
+	case checkErr != nil:
+		return fmt.Errorf("%s\n\nThe cluster did not say whether the account is there now. %s", strings.TrimSpace(failure.Error()), reopen)
+	case exists:
+		return fmt.Errorf("the account of %s was missing on the cluster. It is there now, but its creation ended with an error. %s\n\n%w", app, reopen, err)
+	}
+	return failure
 }
 
 // errNoAppAccount is an account that is not there, for what only removes.
@@ -278,8 +317,8 @@ var errNoAppAccount = errors.New("there is nothing to remove")
 
 // openUndeploySession is openAccountSession for an operation that removes what is
 // deployed: a missing account is errNoAppAccount, and nothing is created.
-func openUndeploySession(app string) error {
-	return openAccountSession(app, "try again", "Wait a few minutes, then try again", func() error {
+func openUndeploySession(ctx context.Context, app string) error {
+	return openAccountSession(ctx, app, "try again", "Wait a few minutes, then try again", func() error {
 		return fmt.Errorf("the account of %s does not exist on the cluster: %w", app, errNoAppAccount)
 	})
 }
