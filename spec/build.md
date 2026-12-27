@@ -79,7 +79,8 @@ what `deploy` creates; Tika belongs to the installer, which runs the `tika` task
 the service, the ingresses, the ingress controller the `ingress` task wrote them
 for (Traefik, or nginx with the installer's catch-all), Ollama (the k3s service
 `openserverless/ollama`, or else an answer at the `OLLAMA_ENDPOINT` of the
-runtime) and the absence of the k3s HTTP/HTTPS block.
+runtime, read from its `.env` without sourcing it: the last line, less a comment,
+quotes and spaces; variables in it are not expanded) and the absence of the k3s HTTP/HTTPS block.
 
 `--no-deploy` stops after the image build, leaving the tag, `_build.txt` and the
 `opsroot.json` update in place.

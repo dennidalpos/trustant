@@ -552,7 +552,8 @@ user running the dev loop: the guest home on macOS and WSL2, the same place
 `setup.sh` uses when it has to create `.env` itself. They must not be under
 `/tmp`, which Ubuntu and Debian empty at boot, and the workspace holds every
 application. Older templates did that, so an existing `.env` whose `WORKSPACE_DIR`
-is `/tmp` or below gets a warning with the steps to move it, here and in `run.sh`.
+is `/tmp` or below, quoted or followed by a comment too, gets a warning with the
+steps to move it, here and in `run.sh`.
 Nothing is migrated or rewritten automatically.
 
 On a **native Linux host** the preflight and the `gh` install run right after

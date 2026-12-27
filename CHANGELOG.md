@@ -202,6 +202,14 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- The server drops a comment after a value in its `.env` (`X=value # note`), as
+  `run.sh` and `setup.sh` do. Before, the comment was part of the value.
+- `setup.sh` no longer takes `X=""`, `X=''` or a value that is only a comment in
+  an existing `.env` for a set one.
+- `start.sh` warns that the workspace is under `/tmp` also when `WORKSPACE_DIR`
+  is quoted or followed by a comment.
+- `ops trustant doctor` asks Ollama at the URL of `OLLAMA_ENDPOINT` without the
+  quotes or the comment of its `.env` line.
 - The server drops the quotes around a value in its `.env`, as `run.sh` and
   `setup.sh` do, and takes a value in single quotes literally. Before, the quotes
   stayed in the value, so `WORKSPACE_DIR="$HOME/workspace"` was not the folder it

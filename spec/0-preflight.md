@@ -16,8 +16,28 @@ since `run.sh` and `setup.sh` source the same file: variables are expanded in
 double quotes and without quotes, while a value in single quotes is literal.
 Other quotes stay in the value.
 
-Known limit: a comment after a value (`X=value # note`) stays part of the value,
-while the shell drops it. Put comments on their own line.
+A comment after a value is dropped as the shell does it: a `#` starts one only
+after a space or a tab that is neither quoted nor escaped. So `X=value # note`
+gives `value` and `X="a b" # note` gives `a b`, while `a#b`, `X=#b` and a `#`
+between quotes stay.
+
+The server does not parse the file as a shell. Among the differences, write none
+of these:
+
+- backslashes: the server keeps them, the shell takes them as escapes;
+- quotes inside a value (`a"b"`), or two quoted parts: the server removes only
+  one pair around the whole value;
+- spaces around `=`, or an unquoted space in a value (`X=a b`): the server reads
+  them, the shell runs a command;
+- `export X=value`, or several assignments on one line;
+- `~`, `$(…)`, backquotes, `${X:-default}` and other shell expansions: the server
+  expands only `$X` and `${X}`;
+- `;`, `&`, `|`, `<` or `>` outside quotes: they end the value for the shell;
+- a value on more than one line.
+
+`setup.sh` requires every variable of `.env.dist` in an existing `.env`: its last
+line counts, and an empty value, `""`, `''` or `<placeholder>`, alone or before a
+comment, is not set.
 
 use the provided environment to set internal variables
 expanding them also using environment variables for:

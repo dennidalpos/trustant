@@ -313,10 +313,11 @@ tasks:
           kubectl -n ingress-nginx get deploy/default-nginx svc/default-nginx ing/default-nginx-catchall >/dev/null 2>&1 || die "Missing OpenServerless proxy/catch-all" ;;
       esac
       # Without the k3s service the runtime uses the OLLAMA_ENDPOINT of its .env,
-      # by default the Ollama that supervisord starts in the pod.
+      # by default the Ollama that supervisord starts in the pod. The URL is read
+      # without sourcing .env: the last line, less a comment, quotes and spaces.
       if ! kubectl -n openserverless get svc/ollama >/dev/null 2>&1; then
         kubectl -n openserverless exec trustant-0 -c trustant -- sh -c \
-          'E="$(grep -m1 "^OLLAMA_ENDPOINT=" /home/trustant/.env | cut -d= -f2-)"; curl -fsS -m 10 "${E:-http://localhost:11434}/api/version"' >/dev/null 2>&1 \
+          'E="$(sed -n "s/^OLLAMA_ENDPOINT=//p" /home/trustant/.env | tail -n 1 | sed "s/[[:space:]]#.*//" | tr -d "\"\047[:space:]")"; curl -fsS -m 10 "${E:-http://localhost:11434}/api/version"' >/dev/null 2>&1 \
           || die "Ollama does not answer: no k3s service openserverless/ollama and no reply at the OLLAMA_ENDPOINT of the runtime"
       fi
       if test -f /etc/systemd/system/k3s.service.d/blockports.conf && grep -q -- '--dports 80,443' /etc/systemd/system/k3s.service.d/blockports.conf; then

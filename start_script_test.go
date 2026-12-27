@@ -447,8 +447,11 @@ func TestScriptsWarnAboutWorkspaceInTmp(t *testing.T) {
 	for value, warned := range map[string]bool{
 		"/tmp/workspace": true, "/tmp": true,
 		"$HOME/workspace": false, "/tmpfs/workspace": false, "/srv/tmp/workspace": false,
+		`"/tmp/workspace"`: true, `'/tmp/workspace'`: true, `"/tmp"`: true, `'/tmp'`: true,
+		"/tmp # old": true, `"/tmp" # old`: true, `"/tmp/my apps" # old`: true,
+		`"$HOME/workspace" # not /tmp`: false, "/tmp#old": false, `"/tmpfs"`: false,
 	} {
-		fixture := "HOME=/srv/dev\nenv=$(mktemp)\necho 'WORKSPACE_DIR=" + value + "' > \"$env\"\nbefore=$(cat \"$env\")\n"
+		fixture := "HOME=/srv/dev\nenv=$(mktemp)\ncat > \"$env\" <<'ENV'\nWORKSPACE_DIR=" + value + "\nENV\nbefore=$(cat \"$env\")\n"
 		for name, script := range map[string]string{
 			"start.sh": fixture + "NATIVE_LINUX=true\nENV_FILE=\"$env\"\nwarn() { echo \"$1\"; }\n" + start + "\nwarn_tmp_workspace\n",
 			"run.sh":   fixture + ". \"$env\"\n" + run,
@@ -460,6 +463,30 @@ func TestScriptsWarnAboutWorkspaceInTmp(t *testing.T) {
 			if warned != strings.Contains(out, "WORKSPACE_DIR=$HOME/workspace") || warned != strings.Contains(out, "cp -a /tmp") {
 				t.Errorf("%s with %s: warned should be %v, got %q", name, value, warned, out)
 			}
+		}
+	}
+}
+
+// setup.sh counts a value as set when the shell that sources .env gets one.
+func TestSetupRequiresValuesInEnv(t *testing.T) {
+	block := scriptBlock(t, "setup.sh", "  empty_re=", "  ok \".env is present")
+	for _, tc := range []struct {
+		lines string
+		set   bool
+	}{
+		{`X=a`, true}, {`X="a"`, true}, {`X='a b'`, true}, {`X=a # note`, true},
+		{`X=#a`, true}, {`X=""#a`, true}, {`X="#a"`, true}, {`X=" # a"`, true},
+		{"X=\nX=a", true},
+		{`X=`, false}, {`X=""`, false}, {`X=''`, false}, {`X="" # note`, false},
+		{`X= # note`, false}, {`X=   `, false}, {"X=a\nX=", false}, {`Y=a`, false},
+		{`X=<value>`, false}, {`X="<value>"`, false}, {`X='<value>' # note`, false},
+		{`X=<value> # note`, false},
+	} {
+		fixture := "dir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\ncd \"$dir\"\necho X=default > .env.dist\n" +
+			"cat > .env <<'ENV'\n" + tc.lines + "\nENV\nfail() { echo \"FAIL $*\"; exit 1; }\n" + block + "echo OK\n"
+		out, err := runStartupFixture(t, fixture)
+		if strings.Contains(out, "OK") != tc.set || (!tc.set && !strings.Contains(out, "FAIL Variable X is not set")) {
+			t.Errorf("%q: set should be %v, got %q (%v)", tc.lines, tc.set, out, err)
 		}
 	}
 }
@@ -771,6 +798,46 @@ func TestDeployWaitsForTrustant(t *testing.T) {
 	}
 	if _, undeploy, _ := strings.Cut(string(tasks), "\n  undeploy:"); strings.Contains(strings.SplitN(undeploy, "\n  redeploy:", 2)[0], "/tika") {
 		t.Error("undeploy removes tika, which deploy does not create")
+	}
+}
+
+// doctor asks Ollama at the URL the runtime reads from its .env, which it does
+// not source.
+func TestDoctorReadsTheOllamaEndpoint(t *testing.T) {
+	block := scriptBlock(t, "oplugins-truinst/trustant/opsfile.yml", "      if ! kubectl -n openserverless get svc/ollama", "      if test -f /etc/systemd")
+	const fallback = "http://localhost:11434"
+	for _, tc := range []struct{ lines, want string }{
+		{`OLLAMA_ENDPOINT=http://o:1`, "http://o:1"},
+		{`OLLAMA_ENDPOINT="http://o:1"`, "http://o:1"},
+		{`OLLAMA_ENDPOINT='http://o:1'`, "http://o:1"},
+		{`OLLAMA_ENDPOINT=http://o:1 # host`, "http://o:1"},
+		{`OLLAMA_ENDPOINT="http://o:1" # host`, "http://o:1"},
+		{"OLLAMA_ENDPOINT=http://o:1\t# host", "http://o:1"},
+		{`OLLAMA_ENDPOINT=http://o:1/#a`, "http://o:1/#a"},
+		{"OLLAMA_ENDPOINT=http://old:1\nOLLAMA_ENDPOINT=http://o:1", "http://o:1"},
+		{`OLLAMA_ENDPOINT=""`, fallback},
+		{`OLLAMA_ENDPOINT= # none`, fallback},
+		{`# OLLAMA_ENDPOINT=http://o:1`, fallback},
+		{`OLLAMA_ENDPOINT=$(touch ran)`, "$(touchran)"},
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(tc.lines+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// The fake kubectl runs the script of `exec` in sh, as in the pod, with a
+		// curl that records its URL.
+		fixture := "cd '" + filepath.ToSlash(dir) + "'\n" +
+			"kubectl() { case \" $* \" in *\" exec \"*) sh -c 'curl() { printf %s \"$4\" > url; }; '\"${!#}\" ;; *) return 1 ;; esac; }\n" +
+			"die() { echo \"DIE $*\"; exit 1; }\n" +
+			strings.ReplaceAll(block, "/home/trustant/.env", ".env")
+		out, err := runStartupFixture(t, fixture)
+		got, _ := os.ReadFile(filepath.Join(dir, "url"))
+		if string(got) != tc.want+"/api/version" {
+			t.Errorf("%q: asked %q, want %q (%v %s)", tc.lines, got, tc.want+"/api/version", err, out)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil {
+			t.Errorf("%q: doctor ran the content of .env", tc.lines)
+		}
 	}
 }
 

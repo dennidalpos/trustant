@@ -108,6 +108,55 @@ func TestLoadEnvReadsQuotesLikeBash(t *testing.T) {
 	})
 }
 
+// bash drops a comment after a value, so the server must drop it too.
+func TestLoadEnvDropsCommentsLikeBash(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs bash")
+	}
+	const required = "OLLAMA_ENDPOINT=http://localhost:11434\nAIP_REGISTER_URL=http://register\nAIP_BASE_URL=http://base\n"
+	t.Setenv("QUOTE_ROOT", "/srv/dev")
+	cases := []struct {
+		name, value, want string
+		// bash reads the line in another way on purpose (see spec/0-preflight.md).
+		notBash bool
+	}{
+		{name: "comment", value: `a # note`, want: "a"},
+		{name: "tab before the comment", value: "a\t# note", want: "a"},
+		{name: "empty comment", value: `a #`, want: "a"},
+		{name: "hash in a word", value: `a#b`, want: "a#b"},
+		{name: "hash first", value: `#b`, want: "#b"},
+		{name: "only a comment", value: ` # note`, want: ""},
+		{name: "hash in double quotes", value: `"a # b"`, want: "a # b"},
+		{name: "hash in single quotes", value: `'a # b'`, want: "a # b"},
+		{name: "after double quotes", value: `"a b" # note`, want: "a b"},
+		{name: "after single quotes", value: `'$QUOTE_ROOT' # it's "here"`, want: "$QUOTE_ROOT"},
+		{name: "after a variable", value: `$QUOTE_ROOT # $QUOTE_ROOT`, want: "/srv/dev"},
+		{name: "quotes in a word", value: `a" # "b`, want: `a" # "b`, notBash: true},
+		{name: "escaped quote", value: `a\"b # note`, want: `a\"b`, notBash: true},
+		{name: "escaped quote in quotes", value: `"a\" # b" # note`, want: `a\" # b`, notBash: true},
+		{name: "escaped space", value: `a\ #b`, want: `a\ #b`, notBash: true},
+		{name: "backslash in single quotes", value: `'a\' # note`, want: `a\`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			loadEnvFixture(t, "WORKSPACE_DIR=/w\nWORKBENCH_DIR=/b\n"+required+"QUOTE_VALUE="+tc.value+"\n")
+			if got := os.Getenv("QUOTE_VALUE"); got != tc.want {
+				t.Errorf("the server reads %s as %q, want %q", tc.value, got, tc.want)
+			}
+			if tc.notBash {
+				return
+			}
+			out, err := exec.Command("bash", "-c", `. ./.env; printf %s "$QUOTE_VALUE"`).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(out) != tc.want {
+				t.Errorf("bash reads %s as %q, want %q", tc.value, out, tc.want)
+			}
+		})
+	}
+}
+
 func TestCheckSSHKeyPersistsKeyInWorkspace(t *testing.T) {
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
 		t.Skip("ssh-keygen not available")

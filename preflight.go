@@ -46,6 +46,32 @@ func envFlag(key string, def bool) bool {
 	return true
 }
 
+// dropEnvComment returns the value of a .env line without its comment, found as
+// bash does: a # right after a space or a tab, neither quoted nor escaped. It is
+// not a shell parser (see spec/0-preflight.md).
+func dropEnvComment(val string) string {
+	var quote byte
+	blank := false // the byte before is an unquoted space or tab
+	for i := 0; i < len(val); i++ {
+		c := val[i]
+		if c == '#' && blank {
+			return val[:i]
+		}
+		blank = quote == 0 && (c == ' ' || c == '\t')
+		switch {
+		case c == '\\' && quote != '\'':
+			i++ // the next byte is escaped
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		}
+	}
+	return val
+}
+
 // loadEnv reads .env from the current directory and sets the config variables,
 // expanding nested environment variables.
 func loadEnv() error {
@@ -66,7 +92,7 @@ func loadEnv() error {
 			continue
 		}
 		key := strings.TrimSpace(parts[0])
-		val := strings.TrimSpace(parts[1])
+		val := strings.TrimSpace(dropEnvComment(parts[1]))
 		// One pair of quotes around the value is not part of it, and single
 		// quotes stop the expansion: run.sh and setup.sh source the same file.
 		var quote byte

@@ -152,12 +152,16 @@ GIT_EMAIL=noreply@example.com
 ENV
   ok "created .env"
 else
-  # Present: do not overwrite — validate every .env.dist key is set.
+  # Present: do not overwrite — validate every .env.dist key is set, reading each
+  # value as the shell does: the last line wins, and nothing, "" or '', alone or
+  # before a comment, is empty.
+  empty_re='^(""|'"''"')?([[:space:]]+(#.*)?)?$'
+  placeholder_re='^["'"'"']?<.*>["'"'"']?([[:space:]]+(#.*)?)?$'
   while IFS='=' read -r key _; do
     [[ -z "$key" || "$key" =~ ^# ]] && continue
     key=$(echo "$key" | xargs)
-    val=$(grep "^${key}=" .env | cut -d'=' -f2- || true)
-    if [[ -z "$val" || "$val" == "<"*">" ]]; then
+    val=$(grep "^${key}=" .env | tail -n1 | cut -d'=' -f2- || true)
+    if [[ "$val" =~ $empty_re || "$val" =~ $placeholder_re ]]; then
       fail "Variable $key is not set in .env (still has placeholder or is empty)"
     fi
   done < .env.dist

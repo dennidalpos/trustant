@@ -937,7 +937,9 @@ GUEST
 # boot: every application would be lost. An existing .env is the user's, so it is
 # only reported, never rewritten. run.sh repeats the warning where it runs.
 warn_tmp_workspace() {
-  grep -qE '^[[:space:]]*WORKSPACE_DIR=/tmp(/|[[:space:]]*$)' "$ENV_FILE" || return 0
+  # The value may be quoted and followed by a comment, as run.sh reads it.
+  local end='([[:space:]]*$|[[:space:]]+#)'
+  grep -qE "^[[:space:]]*WORKSPACE_DIR=(/tmp(/|$end)|\"/tmp(/|\"$end)|'/tmp(/|'$end))" "$ENV_FILE" || return 0
   local where="on this host"
   if ! $NATIVE_LINUX; then where="in the VM (./scripts/ssh.sh)"; fi
   warn "WORKSPACE_DIR in .env is under /tmp, which is emptied at boot: your applications can be lost."

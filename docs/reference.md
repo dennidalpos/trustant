@@ -190,7 +190,8 @@ The first five variables are required by the server's `loadEnv` function in [pre
 
 - `X=value` and `X="value"` are the same, and variables such as `$HOME` are expanded in both.
 - `X='value'` is taken literally, without expanding variables.
-- Put comments on their own line: the server keeps a comment after a value as part of it.
+- A comment can follow a value after a space (`X=value # note`); in `a#b`, or between quotes, `#` is part of the value.
+- Do not use other shell syntax (backslashes, `export`, `$(…)`, `~`, spaces around `=`): the server is not a shell, see [preflight](../spec/0-preflight.md).
 
 An optional `.env.default` seeds the predefined environment variable palette in Configure; there quotes are kept as part of the value. It is separate from server `.env` and per-app environment files. See [configuration behavior](../spec/2a-config.md).
 

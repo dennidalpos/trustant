@@ -21,7 +21,7 @@
 // handlers of the page, and it expects the elements above it to exist.
 
 // Model limits live in js/model-limits.js (defaults matching
-// piDefaultContextWindow / piDefaultMaxOutput in configure.go, parsing,
+// piDefaultContextWindow / piDefaultMaxOutput in configure_pi.go, parsing,
 // presets, source of each value and the discovery merge).
 const ModelLimits = window.TrustantModelLimits;
 const { DEFAULT_CONTEXT, DEFAULT_MAX_OUTPUT, parseSizeInput, formatSize,
@@ -1216,7 +1216,7 @@ async function deletePredefinedEnvVar(name, app) {
     setPredefinedEnvStatus('Removed ' + name + '.', 'success');
 }
 
-// Same rules as parseEnvFile in configure.go: trim the line, skip empty
+// Same rules as parseEnvFile in configure_appenv.go: trim the line, skip empty
 // lines and comments, split on the FIRST '=', trim both sides. No
 // `export ` stripping and no quote unwrapping — the two paths have to
 // agree, so this parser is deliberately as plain as the Go one.
