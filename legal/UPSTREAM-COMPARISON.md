@@ -3349,7 +3349,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 862 commits upstream lacks, upstream has 324 the fork lacks.
+- Merge base `b901510`; the fork has 864 commits upstream lacks, upstream has 324 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3476,7 +3476,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `docs/ollama.md` | A | +75/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>bd7bae68 2026-12-08 Docs and legal: changelog, counts, E2E list, deps baselines<br>... and 4 more |
 | `docs/operations.md` | A | +141/-0 |  | 34a15f09 2026-12-09 Docs: operations runbook |
 | `docs/publish-with-ai.md` | A | +88/-0 |  | acd33cd7 2026-12-27 Publish: open the form again after a failed publish<br>c2f95fd6 2026-12-26 Docs: missing account, old shared values and refused publish in the user guides<br>... and 2 more |
-| `docs/reference.md` | A | +304/-0 |  | 8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>... and 5 more |
+| `docs/reference.md` | A | +310/-0 |  | 31cf2ba9 2026-12-27 Docs: how to write values in the server .env<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 6 more |
 | `docs/setup-macos.md` | A | +104/-0 |  | d3b65a0e 2026-12-23 Docs: link the maintainer guide and record it in the changelog<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 5 more |
 | `docs/setup-ubuntu.md` | A | +103/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `docs/setup-windows.md` | A | +129/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 5 more |
@@ -3693,7 +3693,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `spec/21-lovable.md` | A | +98/-0 |  | 81eda6a5 2026-12-16 Add App: Import from Lovable button instead of the starter row (upstream #263)<br>31eac12c 2026-12-03 Bind TruACP and generated Vite previews to loopback and report exposed previews<br>... and 2 more |
 | `spec/22-mcpserver.md` | A | +370/-0 |  | 04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>ac7a5b3d 2026-12-26 Shared variables: a login that leaves no session is a failed login<br>... and 13 more |
 | `spec/23-browsers.md` | A | +110/-0 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>8ece382b 2026-12-25 Server: move the shared code and the independent features into internal/<br>... and 3 more |
-| `spec/2a-config.md` | M | +342/-86 |  | 12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>00cf1521 2026-12-22 Shared Variables: refuse a row with a value and no name<br>... and 31 more |
+| `spec/2a-config.md` | M | +344/-87 |  | 31cf2ba9 2026-12-27 Docs: how to write values in the server .env<br>12583988 2026-12-23 Configure page: move the inline script to js/configure-page.js<br>... and 32 more |
 | `spec/3-app.md` | M | +124/-39 |  | 14151cb9 2026-12-26 Docs: Env in the editor is read-only, Milvus row counts, silent login failure<br>2847e473 2026-12-25 Editor: Enter closes the Route dialog, an early Redeploy error is not lost<br>... and 18 more |
 | `spec/309-setup-ssl.md` | A | +83/-0 |  | f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>ae815a56 2026-12-17 setup-ssl.sh: port the Cloudflare wildcard certificate script (upstream #309) |
 | `spec/4-launch.md` | M | +262/-157 |  | 04b450cf 2026-12-26 Create a missing app account again on Commit, Redeploy and the other deploys<br>ac7a5b3d 2026-12-26 Shared variables: a login that leaves no session is a failed login<br>... and 39 more |
