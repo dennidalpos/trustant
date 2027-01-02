@@ -10,7 +10,7 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 | Path | Original gitlink | Fork now | Vendored baseline | Baseline against the original gitlink |
 |---|---|---|---|---|
-| `acp` | `91d43a0` | directory | `9786f79` | baseline is 24 commit(s) behind and 0 commit(s) ahead of it |
+| `acp` | `04b955b` | directory | `9786f79` | baseline is 27 commit(s) behind and 0 commit(s) ahead of it |
 | `mcp` | `ec13cd2` | directory | `baf1400` | baseline is 4 commit(s) behind and 0 commit(s) ahead of it |
 | `oplugins` | `27b281e` | directory | `27b281e` | same commit |
 | `oplugins-truinst` | `3eac25f` | directory | `b65d58d` | baseline is 2 commit(s) behind and 0 commit(s) ahead of it |
@@ -20,9 +20,9 @@ Scope: line diffs are reproduced for every vendored file except lockfiles and di
 
 ## Original repository commits not in this fork
 
-Non-merge commits of `upstream/main` after the merge base `b901510` (69 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
+Non-merge commits of `upstream/main` after the merge base `b901510` (71 merge commits omitted), with their status in this fork. Status and notes are hand-written in `UPSTREAM_COMMITS` in the script; `untriaged` marks a commit that still needs an entry. The fork does not merge upstream: this is a record, not a plan.
 
-Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, ported 52.
+Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, ported 52, untriaged 22.
 
 | Commit | Date | Subject | Status | Note |
 |---|---|---|---|---|
@@ -281,12 +281,34 @@ Summary: equivalent 8, not applicable 87, not ported 86, partly ported 22, porte
 | `d020293f` | 2026-12-26 | Terms, mail and Deploy: free for 7 days, what the Developer Kit subscription adds (#373) | not applicable | Gateway terms, mail and Deploy texts (#373); the fork has no gateway. |
 | `32e8bb83` | 2026-12-26 | Hosted apps: no second npm install at the start, waiting page (#373) | not applicable | No second npm install after unpacking the image's starter, and a waiting page for hosted apps (#373); the fork has neither (see 29e80900). |
 | `aea0e54e` | 2026-12-26 | Hosted apps: old-film countdown while the app is prepared (#373) | not applicable | Old-film countdown while a hosted app is prepared (#373); the fork has no hosted mode. |
+| `f0c9c36f` | 2026-12-26 | trumcp: no Codex, only -c -d -C -D -l; build.sh --go (#379) | untriaged |  |
+| `b8a6ac54` | 2026-12-26 | Trustant Cloud and Desktop together: disable in trugw, desktop_ tools (#379) | untriaged |  |
+| `f66d5e6d` | 2026-12-27 | Gateway script tests run only on Linux (#379) | untriaged |  |
+| `01554717` | 2026-12-27 | Gateway connect page: new title, Developer Kit card, animation below (#379) | untriaged |  |
+| `d5a7e61a` | 2026-12-27 | Gateway: privacy policy page at /privacy (#379) | untriaged |  |
+| `5af9dfde` | 2026-12-27 | Gateway connect page: centred logo, Pricing tab with the table (#379) | untriaged |  |
+| `abd7f5d1` | 2026-12-27 | Gateway: one app per email, checked against the WhisksUser objects (#379) | untriaged |  |
+| `a063cfcd` | 2026-12-27 | Gateway: emails normalised, no activation code for an email already in a WhisksUser (#379) | untriaged |  |
+| `92cc9b77` | 2026-12-27 | trumcp: "Trustant" means the desktop; never look for the cloud when it is not connected (#379) | untriaged |  |
+| `3a64cdfe` | 2026-12-27 | Gateway connect page: the Pricing tab has the website's pricing table (#379) | untriaged |  |
+| `fe2889dd` | 2026-12-27 | run.sh: a starting kubefwd is no longer taken for dead, and the shutdown cannot hang (#379) | untriaged |  |
+| `7928e80b` | 2026-12-27 | Gateway connect page: new Developer Kit card, Pricing opens the website (#379) | untriaged |  |
+| `416f8729` | 2026-12-27 | Gateway: test that no image comes before the animation's own (#379) | untriaged |  |
+| `7d0b056e` | 2026-12-25 | Restore Codex next to Pi and Hermes: image, setup.sh, persistent login (#366) | untriaged |  |
+| `4292dfe6` | 2026-12-25 | Image: build Hermes in, and run the whole image on its Node and uv (#367) | untriaged |  |
+| `f59b6529` | 2026-12-25 | Hermes: turn off kanban jobs, conversation review and update check (#367) | untriaged |  |
+| `01d31cef` | 2026-12-25 | Hermes admin: show the dashboard on the app's ingress, from Configure (#367) | untriaged |  |
+| `de93688e` | 2026-12-27 | setup.sh: build Hermes first and run the VM on its Node and uv, like the image (#367) | untriaged |  |
+| `d36e1204` | 2026-12-27 | Codex reads the whole AGENTS.md of the app: project_doc_max_bytes at launch (#366) | untriaged |  |
+| `4b645e4e` | 2026-12-27 | Codex's instruction budget is written at server start too, not only at launch (#366) | untriaged |  |
+| `c926def4` | 2026-12-27 | Codex runs on the configured AI, through a Responses to Chat Completions bridge (#366) | untriaged |  |
+| `11030b3c` | 2026-12-29 | Codex bridge removed; Hermes dashboard on the app list, permissions auto-allowed (#366, #367) | untriaged |  |
 
 ## `acp/`
 
 - Origin: https://github.com/trustant/trustant-acp
 - Baseline vendored by the fork: `9786f796380aa9b2000d8cebd913fa41150c89ed` (vendored 2026-11-19 (b06dc8d))
-- Gitlink in the original repository: `91d43a088a94093da5556ce96c62ec588c1e4503`; baseline is 24 commit(s) behind and 0 commit(s) ahead of it
+- Gitlink in the original repository: `04b955b09ad6533afb458c8f97b7a42536073834`; baseline is 27 commit(s) behind and 0 commit(s) ahead of it
 - Files changed since the baseline: 160; every other file is identical to the baseline.
 
 | File | Status | +/- | Why |
@@ -3352,7 +3374,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 
 ## Root repository against `upstream/main`
 
-- Merge base `b901510`; the fork has 878 commits upstream lacks, upstream has 324 the fork lacks.
+- Merge base `b901510`; the fork has 880 commits upstream lacks, upstream has 348 the fork lacks.
 - Files also changed upstream since the merge base are marked **conflict risk**.
 
 | File | St | +/- | Conflict risk | Latest fork commits touching it (the reason) |
@@ -3389,7 +3411,7 @@ The `acp/` delta is too large to reproduce line by line. Per-file diff: `git dif
 | `.gitmodules` | D | +0/-20 |  | 35078e8f 2026-11-28 Vendor oplugins-truinst into the repository and drop the last gitlink<br>c41c63c0 2026-11-24 Vendorizza oplugins, skills e mcp e rimuove i gitlink<br>... and 6 more |
 | `.licenserc.yaml` | M | +8/-7 |  | e162b3bf 2026-12-04 Correct specs, guides and legal records to the current behaviour<br>33042491 2026-12-03 Harden exposed services, speed up static assets and tidy the repository layout<br>... and 4 more |
 | `.sbcheck-ignore` | A | +132/-0 |  | b0d18769 2026-12-25 sb check: the made-up credentials of two moved tests are reviewed<br>70f7fb6f 2026-12-22 sb check: three made-up credentials in the data browser tests<br>... and 7 more |
-| `AGENTS.md` | M | +43/-145 |  | 95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>b6aedd96 2026-12-09 Legal: regenerate the upstream comparison once per push, not per commit<br>... and 39 more |
+| `AGENTS.md` | M | +45/-145 |  | fa694ab2 2027-01-02 Docs: refresh the SecondBrain block of AGENTS.md<br>95bc9748 2026-12-16 Docs: the Go test suite runs only in Linux<br>... and 40 more |
 | `CHANGELOG.md` | A | +868/-0 |  | b7144385 2026-12-27 Pi: a managed app no longer loads the extensions of the project<br>ed356cef 2026-12-27 Accounts and logins: say what failed, and stop a cancelled check<br>... and 128 more |
 | `CLAUDE.md` | M | +1/-258 |  | 75b289dc 2026-11-25 Link SecondBrain 5: sb block in AGENTS.md, CLAUDE.md points to it, v4 files removed<br>3c49237a 2026-11-12 docs: consolidate agent instructions in AGENTS.md |
 | `CONTRIBUTING.md` | M | +85/-9 |  | 25e273f6 2026-12-23 Scripts: one copy of the build functions and of the analyzer versions<br>f9f2eee5 2026-12-23 Docs: a guide to where things are changed, one Ollama procedure<br>... and 20 more |
