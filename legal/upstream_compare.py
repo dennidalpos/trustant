@@ -420,7 +420,7 @@ UPSTREAM_COMMITS = {
     "fdef28a5": ("not applicable", "Animated Codex steps on the gateway home page (#311); the fork has no gateway."),
     "a9eaac5b": ("not applicable", "The animated steps move to the ChatGPT tab of the gateway home page (#311); the fork has no gateway."),
     "2f78da4b": ("not applicable", "The gateway home page says what to ask after installing (#311); the fork has no gateway."),
-    "7996d268": ("not ported", "Apps must have a backend (instructions, contract, frontend checker, react-mcp browser-storage rule, app_show warnings), and the MCP App shim keeps localStorage/sessionStorage in memory and shows a startup error instead of a blank page (#311). Not only hosted mode: the fork's mcpviews/shim.js has neither, so in the app_show view an app that touches storage while starting can draw nothing."),
+    "7996d268": ("partly ported", "The MCP App shim keeps localStorage/sessionStorage in memory and shows a startup error instead of a blank page (#311; written for mcpviews/shim.js on 2027-01-02, after reproducing the blank page). Not ported: apps must have a backend (instructions, contract, frontend checker, react-mcp browser-storage rule, app_show warnings)."),
     "de39ccef": ("not applicable", "Adds action_add_tika to mcptools.json, the tool catalog of hosted mode (#311); the fork has no embedded catalog and already has the tool (mcp/src/tools/add-tika.ts)."),
     "b8f711ba": ("not applicable", "Hosted mode: tests and specs that keep the ENV tab (#311); the fork has no hosted mode."),
     "e43bef13": ("not ported", "New start.sh -i that installs only truserverless to prepare a gateway server, and removal of util/proxy.sh (#311); the fork has no -i and its start.sh still runs scripts/proxy.sh."),

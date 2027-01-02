@@ -51,6 +51,41 @@
     };
   }
 
+  // --- The same sandbox refuses localStorage and sessionStorage: reading them
+  // throws, and an app that does it while starting draws nothing. They are kept in
+  // memory instead, until the view is closed.
+  function memoryStorage() {
+    const items = new Map();
+    const methods = {
+      getItem: (key) => items.get(String(key)) ?? null,
+      setItem: (key, value) => void items.set(String(key), String(value)),
+      removeItem: (key) => void items.delete(String(key)),
+      clear: () => items.clear(),
+      key: (index) => [...items.keys()][index] ?? null,
+      get length() {
+        return items.size;
+      },
+    };
+    // Apps also write localStorage.name and list the keys.
+    return new Proxy(methods, {
+      get: (target, key) => (key in target ? target[key] : items.get(key)),
+      set: (target, key, value) => Boolean(items.set(String(key), String(value))),
+      has: (target, key) => key in target || items.has(key),
+      deleteProperty: (target, key) => items.delete(key) || true,
+      ownKeys: () => [...items.keys()],
+      getOwnPropertyDescriptor: (target, key) =>
+        items.has(key) ? { value: items.get(key), writable: true, enumerable: true, configurable: true } : undefined,
+    });
+  }
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      if (window[name]) continue;
+    } catch {
+      // refused
+    }
+    Object.defineProperty(window, name, { configurable: true, value: memoryStorage() });
+  }
+
   // --- The frame must never navigate: the host removes it. A srcdoc page
   // resolves relative addresses against its parent, so only fragments are kept.
   for (const name of ["pushState", "replaceState"]) {
@@ -208,8 +243,7 @@
     }
   };
 
-  function banner(message) {
-    const id = "trustant-banner";
+  function banner(message, id = "trustant-banner") {
     if (!document.body || document.getElementById(id)) return;
     const box = document.createElement("div");
     box.id = id;
@@ -269,6 +303,21 @@
     }
   }
 
+  // An app that throws while starting leaves an empty page: say what happened. The
+  // message goes if the app draws after all.
+  const FAILURE = "trustant-failure";
+  let failure = "";
+  function onError(event) {
+    const error = event.error || event.reason;
+    failure ||= String(error?.message || event.message || error || "unknown error");
+  }
+  function reportFailure() {
+    if (!failure || !document.body) return;
+    const drawn = [...document.body.children].some((child) => !child.id.startsWith("trustant-") && child.offsetHeight > 0);
+    if (drawn) document.getElementById(FAILURE)?.remove();
+    else banner(`The app stopped with an error: ${failure}. Ask the agent to fix it.`, FAILURE);
+  }
+
   // Inline hosts size the frame from its content.
   let width = 0;
   let height = 0;
@@ -287,12 +336,15 @@
       ["message", onMessage],
       ["click", onClick],
       ["submit", onSubmit],
+      ["error", onError],
+      ["unhandledrejection", onError],
     ]) {
       window.removeEventListener(type, listener);
       window.addEventListener(type, listener);
     }
+    failure = "";
     timers.forEach(clearInterval);
-    timers = [setInterval(reportSize, 200), setInterval(poll, 2000)];
+    timers = [setInterval(reportSize, 200), setInterval(reportFailure, 200), setInterval(poll, 2000)];
   }
   window.__trustant = { attach };
   attach(VERSION);

@@ -182,6 +182,9 @@ root, except `.env*`.
   `/api/my/...`, any other path is a 404; 60 seconds, 8 MB, redirects only on the
   same host;
 - links open through the agent, routes and forms never leave the frame;
+- `localStorage` and `sessionStorage`, which the sandbox refuses, are kept in memory
+  until the view is closed: an app that reads them while starting stayed blank;
+- an app that fails while starting and draws nothing shows its error, until it draws;
 - every 2 seconds it asks `app_version`, which builds again when the sources
   changed, and replaces the page. A host that loses an answer must not stop this:
   `app_version` is given up after 10 seconds and a later poll asks again, a piece

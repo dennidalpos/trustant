@@ -182,3 +182,30 @@ test("the publish view asks for the host it lacks and reports a failure", async 
   await expect.poll(() => seen.messages).toEqual(["Publishing demoapp failed: Host not reachable"]);
   expect(seen.calls.find((call) => call.name === "publish_run").arguments).toEqual({ apihost: "https://prod.example.test", user: "demoapp", password: "pw", key: "k3y" });
 });
+
+test("an app that uses storage while starting is drawn", async ({ page }) => {
+  const body = `<div id="root"></div><script type="module">
+    for (const store of [localStorage, sessionStorage]) {
+      store.clear();
+      store.setItem("a", 1);
+      store.b = "two";
+    }
+    sessionStorage.removeItem("a");
+    document.getElementById("root").textContent =
+      [localStorage.getItem("a"), localStorage.b, localStorage.length, localStorage.key(0), localStorage.getItem("none"),
+       sessionStorage.getItem("a"), Object.keys(sessionStorage), "b" in sessionStorage].join(" ");
+  </script>`;
+  const { view } = await openView(page, appPage("v1", body), { app_version: () => ({ version: "v1" }) });
+  await expect(view.locator("#root")).toHaveText("1 two 2 a   b true");
+});
+
+test("an app that fails while starting says why", async ({ page }) => {
+  const body = `<div id="root"></div><script type="module">
+    setTimeout(() => { document.getElementById("root").textContent = "drawn"; }, 1500);
+    throw new Error("no such thing");
+  </script>`;
+  const { view } = await openView(page, appPage("v1", body), { app_version: () => ({ version: "v1" }) });
+  await expect(view.locator("#trustant-failure")).toContainText("no such thing");
+  await expect(view.locator("#root")).toHaveText("drawn");
+  await expect(view.locator("#trustant-failure")).toHaveCount(0);
+});

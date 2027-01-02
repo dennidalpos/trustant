@@ -219,6 +219,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- In the `app_show` view, an app that uses `localStorage` or `sessionStorage` while
+  starting is drawn instead of staying blank: the view keeps them in memory. An
+  app that fails while starting shows its error (after upstream 7996d268).
 - An account whose creation failed at its last step, the ingress, no longer stays
   without a web address: the next launch or deploy of the app creates it.
 - Codex reads the whole `AGENTS.md` of an app: the server adds
