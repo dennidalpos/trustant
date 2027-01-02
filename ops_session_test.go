@@ -90,7 +90,19 @@ case "$1 $2" in
     [ -z "${CLUSTER_ERROR:-}" ] || { echo "$CLUSTER_ERROR" >&2; exit 1; }
     [ ! -e "$OPS_LOG.down" ] || { echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1; }
     [ -z "${CLUSTER_DOWN:-}" ] || { echo "dial tcp 10.0.0.1:6443: connection refused" >&2; exit 1; }
-    [ "$app" = "${MISSING_ACCOUNT:-}" ] && [ ! -e "$OPS_LOG.$app" ] || echo "whiskuser.openserverless.org/$app"
+    if [ "$app" != "${MISSING_ACCOUNT:-}" ] || [ -e "$OPS_LOG.$app" ]; then echo "whiskuser.openserverless.org/$app"; fi
+    # Its ingresses, when asked for: MISSING_INGRESS has none until they are created.
+    shift 5
+    for resource; do
+      case "$resource" in
+        ingress/*) if [ "$app" != "${MISSING_INGRESS:-}" ] || [ -e "$OPS_LOG.ingress" ]; then echo "ingress.networking.k8s.io/${resource#ingress/}"; fi ;;
+      esac
+    done
+    ;;
+  "admin ingress")
+    echo "ingress $3 $4" >> "$OPS_LOG"
+    [ -z "${INGRESS_FAILS:-}" ] || { echo "no ingress class"; exit 1; }
+    touch "$OPS_LOG.ingress"
     ;;
   "util kubeget")
     [ -z "${CLUSTER_DOWN:-}" ] || exit 1

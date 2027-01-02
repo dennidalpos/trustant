@@ -336,6 +336,12 @@ requires non-empty `APIHOST` and `AUTH` in the first afterwards. If they are
 missing `runOpsIDELogin` retries once, then returns an error naming the missing
 session. The password of the app is masked in the output it returns and logs.
 
+The check of the account also asks for its three ingresses, in the same question.
+`adduser` creates them last, so a creation that failed in between leaves an account
+without a web address: the launch, and every deploy, then runs
+`ops admin ingress deploy U=<name>` (`checkWholeAccount`). A failure is only
+logged, because the app works without them, and the next check tries again.
+
 `ops admin adduser` only creates the `whiskuser` resource: the operator finishes
 the user later, which right after a deploy can take minutes. While the login
 output says `no user <name> found`, `runOpsIDELogin` repeats the login every 10

@@ -479,6 +479,55 @@ func TestDeployMasksThePasswordOfARefusedLogin(t *testing.T) {
 	}
 }
 
+// A creation that failed after the user left an account without its ingresses: the
+// next deploy creates them, and one that removes does not.
+func TestDeployCompletesAnAccountWithoutIngress(t *testing.T) {
+	for _, command := range []accountCommand{deployingCommands()[0], deployingCommands()[5]} {
+		t.Run(command.name, func(t *testing.T) {
+			f := newAccountFixture(t, command)
+			t.Setenv("MISSING_INGRESS", command.app)
+			created := "ingress deploy U=" + command.app + "\n"
+			t.Setenv("INGRESS_FAILS", "1")
+			if answer, failed, ran := f.run(t, "refused"); failed || !strings.HasPrefix(ran, created) || !strings.Contains(ran, command.done) {
+				t.Errorf("refused: failed=%t %s\nops commands:\n%s", failed, answer, ran)
+			}
+			if !strings.Contains(f.logged.String(), "no ingress class") {
+				t.Errorf("the log does not say why:\n%s", f.logged.String())
+			}
+			t.Setenv("INGRESS_FAILS", "")
+			if answer, failed, ran := f.run(t, "created"); failed || !strings.HasPrefix(ran, created) || !strings.Contains(ran, command.done) {
+				t.Errorf("created: failed=%t %s\nops commands:\n%s", failed, answer, ran)
+			}
+			if answer, failed, ran := f.run(t, "complete"); failed || strings.Contains(ran, created) {
+				t.Errorf("complete: failed=%t %s\nops commands:\n%s", failed, answer, ran)
+			}
+		})
+	}
+	f := newAccountFixture(t, removingCommands()[0])
+	t.Setenv("MISSING_INGRESS", "demoapp")
+	if _, failed, ran := f.run(t, "undeploy"); failed || strings.Contains(ran, "ingress deploy") {
+		t.Errorf("undeploy: failed=%t\nops commands:\n%s", failed, ran)
+	}
+}
+
+// The names asked for must be those of the templates.
+func TestAccountIngressesMatchTheTemplates(t *testing.T) {
+	for _, file := range []string{"nginx", "traefik"} {
+		template, err := os.ReadFile("oplugins/admin/ingress/" + file + "-template.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := strings.Count(string(template), "kind: Ingress"); n != len(accountIngresses) {
+			t.Errorf("%s has %d ingresses, want %d", file, n, len(accountIngresses))
+		}
+		for _, suffix := range accountIngresses {
+			if !strings.Contains(string(template), "name: ${USERNAME}"+suffix+"\n") {
+				t.Errorf("%s has no ingress %s", file, suffix)
+			}
+		}
+	}
+}
+
 // The launch and the MCP preparation share ensureAppAccount.
 func TestEnsureAppAccount(t *testing.T) {
 	for _, test := range []struct {
@@ -494,6 +543,7 @@ func TestEnsureAppAccount(t *testing.T) {
 		// It can fail after it created the user: the configuration must agree with .env.
 		{name: "failed creation", env: map[string]string{"MISSING_ACCOUNT": "demoapp", "ADDUSER_FAILS": "after"}, envPassword: "kept", wanted: "kept",
 			wantOps: "adduser demoapp\n", wantErr: "Failed to create user: refused: ********\n"},
+		{name: "without its ingresses", env: map[string]string{"MISSING_INGRESS": "demoapp"}, stored: "old", wanted: "old", wantOps: "ingress deploy U=demoapp\n"},
 		{name: "missing without a password", env: map[string]string{"MISSING_ACCOUNT": "demoapp"},
 			wantErr: "No password in .env or config for user demoapp, cannot recreate"},
 		{name: "cluster down", env: map[string]string{"CLUSTER_DOWN": "1"}, stored: "old", wanted: "old",
@@ -527,7 +577,7 @@ func TestEnsureAppAccount(t *testing.T) {
 			if ran := readOpsLog(t, opsLog); ran != test.wantOps {
 				t.Errorf("ops commands %q, want %q", ran, test.wantOps)
 			}
-			if test.wantOps != "" {
+			if strings.HasPrefix(test.wantOps, "adduser") {
 				if used, _ := os.ReadFile(opsLog + ".demoapp"); strings.TrimSpace(string(used)) != test.wanted {
 					t.Errorf("created with password %q, want %q", used, test.wanted)
 				}

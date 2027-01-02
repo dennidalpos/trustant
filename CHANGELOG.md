@@ -219,6 +219,8 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- An account whose creation failed at its last step, the ingress, no longer stays
+  without a web address: the next launch or deploy of the app creates it.
 - Codex reads the whole `AGENTS.md` of an app: the server adds
   `project_doc_max_bytes = 262144` to Codex's `config.toml` unless it is set
   there. Before, Codex stopped after 32 KB, about half of the instructions

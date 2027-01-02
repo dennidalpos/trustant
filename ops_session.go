@@ -346,25 +346,73 @@ var userCheckTimeout = 30 * time.Second
 // openServerlessUserExists tells a user that is not there (false, nil) from a
 // cluster that cannot be asked (an error).
 func openServerlessUserExists(ctx context.Context, app string) (bool, error) {
-	probe := exec.CommandContext(ctx, "ops", "util", "kubectl", "--", "get", "wsku/"+app, "--ignore-not-found", "-o", "name")
+	found, err := clusterResources(ctx, "wsku/"+app)
+	return len(found) > 0, err
+}
+
+// clusterResources returns the names of the given resources (type/name) that are on
+// the cluster, as kubectl prints them: with the whole type.
+func clusterResources(ctx context.Context, resources ...string) ([]string, error) {
+	args := append([]string{"util", "kubectl", "--", "get"}, resources...)
+	probe := exec.CommandContext(ctx, "ops", append(args, "--ignore-not-found", "-o", "name")...)
 	probe.WaitDelay = time.Second // a kubectl that outlives a stopped ops keeps the pipe open
 	output, err := probe.Output()
 	if err != nil {
-		return false, fmt.Errorf("check OpenServerless user: %w", err)
+		return nil, fmt.Errorf("check OpenServerless user: %w", err)
 	}
-	return strings.TrimSpace(string(output)) != "", nil
+	return strings.Fields(string(output)), nil
 }
 
 // checkOpenServerlessUser is openServerlessUserExists within userCheckTimeout. The
 // log says why the cluster could not be asked.
 func checkOpenServerlessUser(ctx context.Context, app string) (bool, error) {
+	found, err := checkAccountResources(ctx, app, "wsku/"+app)
+	return len(found) > 0, err
+}
+
+func checkAccountResources(ctx context.Context, app string, resources ...string) ([]string, error) {
 	checkCtx, cancel := context.WithTimeout(ctx, timeouts.Scaled(userCheckTimeout))
 	defer cancel()
-	exists, err := openServerlessUserExists(checkCtx, app)
+	found, err := clusterResources(checkCtx, resources...)
 	if err != nil {
 		log.Printf("Could not check the account of %s: %s (%v), output: %s", app, err, checkCtx.Err(), commandStderr(err))
 	}
-	return exists, err
+	return found, err
+}
+
+// accountIngresses are the ingresses of an account, its web address, after the name
+// of the user: see oplugins/admin/ingress.
+var accountIngresses = []string{"-my-streamer-web-ingress", "-my-streamer-action-ingress", "-my-s3-ingress"}
+
+// checkWholeAccount is checkOpenServerlessUser for what needs the whole account.
+// `ops admin adduser` creates the user first and its ingresses last, so one that
+// failed in between left an account without a web address: they are created here. A
+// failure is only logged, because the app works without them, and the next check
+// tries again.
+func checkWholeAccount(ctx context.Context, app string) (bool, error) {
+	resources := []string{"wsku/" + app}
+	for _, suffix := range accountIngresses {
+		resources = append(resources, "ingress/"+app+suffix)
+	}
+	found, err := checkAccountResources(ctx, app, resources...)
+	if err != nil {
+		return false, err
+	}
+	exists, ingresses := false, 0
+	for _, name := range found {
+		if strings.HasPrefix(name, "ingress") {
+			ingresses++
+		} else {
+			exists = true
+		}
+	}
+	if exists && ingresses < len(accountIngresses) {
+		log.Printf("The account of %s has no complete web address, creating it...", app)
+		if output, err := opsCommand("admin", "ingress", "deploy", "U="+app).CombinedOutput(); err != nil {
+			log.Printf("Warning: failed to create the web address of %s: %s, output: %s", app, err, string(output))
+		}
+	}
+	return exists, nil
 }
 
 // clusterAccessDenied reports whether err is a kubectl that the cluster answered and
@@ -382,7 +430,7 @@ func clusterAccessDenied(err error) bool {
 // user is not there creates it. ctx is the one of openAccountSession.
 // Callers must hold the runtime lifecycle lock.
 func ensureAppAccount(ctx context.Context, app, workbenchPath string, cfg *trustantConfig) error {
-	exists, err := checkOpenServerlessUser(ctx, app)
+	exists, err := checkWholeAccount(ctx, app)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -610,14 +658,15 @@ const (
 // checking that the account of app is there: a cluster made again under a kept
 // workspace has no accounts, while the session of the app still looks valid. retry
 // is the advice when the cluster does not answer, pending the one while the operator
-// is still creating the account, and missing answers when there is none.
+// is still creating the account, and missing answers when there is none. check is
+// checkWholeAccount, or checkOpenServerlessUser for what creates nothing.
 //
 // ctx ends only the question to the cluster, never the creation of the account, the
 // login or what the caller does next. The web handlers pass context.Background(): a
 // browser that closes does not stop the work it asked for.
 // Callers must hold the runtime lifecycle lock.
-func openAccountSession(ctx context.Context, app, retry, pending string, missing func() error) error {
-	exists, err := checkOpenServerlessUser(ctx, app)
+func openAccountSession(ctx context.Context, app, retry, pending string, check func(context.Context, string) (bool, error), missing func() error) error {
+	exists, err := check(ctx, app)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -638,7 +687,7 @@ func openAccountSession(ctx context.Context, app, retry, pending string, missing
 // and the answer is an error at once: the operator needs minutes to finish it, and
 // the callers hold the lock. reopen tells the user how to go on with a new account.
 func openDeploySession(ctx context.Context, app, retry, reopen string) error {
-	return openAccountSession(ctx, app, retry, reopen, func() error {
+	return openAccountSession(ctx, app, retry, reopen, checkWholeAccount, func() error {
 		workbenchPath, err := canonicalWorkbenchPath(app)
 		if err != nil {
 			return err
@@ -660,7 +709,7 @@ var errNoAppAccount = errors.New("there is nothing to remove")
 // openUndeploySession is openAccountSession for an operation that removes what is
 // deployed: a missing account is errNoAppAccount, and nothing is created.
 func openUndeploySession(ctx context.Context, app string) error {
-	return openAccountSession(ctx, app, "try again", "Wait a few minutes, then try again", func() error {
+	return openAccountSession(ctx, app, "try again", "Wait a few minutes, then try again", checkOpenServerlessUser, func() error {
 		return fmt.Errorf("the account of %s does not exist on the cluster: %w", app, errNoAppAccount)
 	})
 }
