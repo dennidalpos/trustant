@@ -266,8 +266,9 @@ func TestGitPullFastForwardsWorkbenchWithoutDeploy(t *testing.T) {
 	}
 }
 
-// testAccountExists begins a fake ops for which the account of every app exists.
-const testAccountExists = "#!/bin/sh\n[ \"$2\" != kubectl ] || { echo \"whiskuser.openserverless.org/app\"; exit 0; }\n"
+// testAccountExists begins a fake ops for which the account of every app exists, with
+// its three ingresses.
+const testAccountExists = "#!/bin/sh\n[ \"$2\" != kubectl ] || { echo \"whiskuser.openserverless.org/app ingress.networking.k8s.io/a ingress.networking.k8s.io/b ingress.networking.k8s.io/c\"; exit 0; }\n"
 
 func TestGitDeployRefreshesOpsOnRequest(t *testing.T) {
 	isolateSharedWorkspace(t)
