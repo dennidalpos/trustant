@@ -214,6 +214,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- Codex reads the whole `AGENTS.md` of an app: the server adds
+  `project_doc_max_bytes = 262144` to Codex's `config.toml` unless it is set
+  there. Before, Codex stopped after 32 KB, about half of the instructions
+  (ported from upstream d36e1204 and 4b645e4e).
 - A start right after the VM boots no longer stops with "kubefwd supervisor exited
   before recording its child PID" while `kubefwd` is still starting, and the
   shutdown of `run.sh` no longer waits for ever for a process it cannot signal

@@ -438,6 +438,8 @@ UPSTREAM_COMMITS = {
     "32e8bb83": ("not applicable", "No second npm install after unpacking the image's starter, and a waiting page for hosted apps (#373); the fork has neither (see 29e80900)."),
     "aea0e54e": ("not applicable", "Old-film countdown while a hosted app is prepared (#373); the fork has no hosted mode."),
     "fe2889dd": ("ported", "run.sh reads from /proc whether kubefwd's sudo supervisor is there, signals it through sudo and never waits for ever for it (#379; ported 2027-01-02 as sudo_alive and stop_kubefwd_supervisor, beside the fork's OLLAMA_PID and reaper)."),
+    "d36e1204": ("ported", "Codex reads the whole AGENTS.md: project_doc_max_bytes in config.toml at launch (#366; ported 2027-01-02 in codex.go). Not taken: CODEX_HOME on the workspace volume in the image."),
+    "4b645e4e": ("ported", "The same setting at server start (#366; ported 2027-01-02)."),
 }
 
 

@@ -853,7 +853,12 @@ assistant guidance folded into its managed block). `CLAUDE.md` is a symlink to
 it and `.claude` a symlink to `.agents`, so Pi, Codex, and Claude Code read the
 same instructions and the same skills. If an app already has `AGENTS.md`,
 Trustant updates only its managed block and preserves app-local notes below
-it; text written above the block moves below it instead of being dropped. The action tools come from the
+it; text written above the block moves below it instead of being dropped. Codex
+reads only the first 32768 bytes of these instructions by default, less than the
+managed block, so the server, at its start and at launch, adds
+`project_doc_max_bytes = 262144` at the top of `config.toml` in Codex's home
+(`CODEX_HOME` or `~/.codex`) when the file does not set it (`codex.go`; ported
+from upstream d36e1204 and 4b645e4e). The action tools come from the
 `openserverless` MCP server, not from an embedded `tools/` folder.
 
 `.mcp.json` is written in credential-free standard `mcpServers` form (see "MCP servers"

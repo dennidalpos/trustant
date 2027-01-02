@@ -154,6 +154,7 @@ func (rt *launchedRuntime) startTruACP(leftPort int) error {
 	// Start truacp. It serves its React UI on :4096 and owns the ACP session,
 	// spawning pi-acp (and therefore Pi) in the selected workbench directory.
 	// Trustant does not bootstrap or rewrite an agent session URL.
+	ensureCodexReadsInstructions()
 	log.Printf("Starting truacp for %s on port %d...", app, leftPort)
 	truacpCmd := exec.Command("truacp", "--port", strconv.Itoa(leftPort), "--dir", workbenchPath)
 	truacpCmd.Dir = workbenchPath

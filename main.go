@@ -181,6 +181,9 @@ func main() {
 	// /api/version serves the cached result. Non-fatal if ops is absent.
 	probeOpsInfo()
 
+	// Codex reads the whole AGENTS.md of an app from its first session on.
+	ensureCodexReadsInstructions()
+
 	// Fit the OpenWhisk invoker pool to the node, also where run.sh does not
 	// run (the release image, a whisk resource applied again). Background, never
 	// blocks the server; see internal/invokerpool.
