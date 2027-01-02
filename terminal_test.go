@@ -646,6 +646,9 @@ func TestTerminalKeepaliveEndsSessionOfDeadClient(t *testing.T) {
 	// live phase therefore allows 2 s per pong and watches for 3 s: a client
 	// that did not answer would still lose its session inside the window
 	// (interval + timeout = 2.1 s). The dead client keeps the short timeout.
+	// Waiting for the lock orders the writes after the reads of the session that an
+	// earlier test left closing.
+	expectTerminalReleased(t)
 	interval, timeout := terminalPingInterval, terminalPingTimeout
 	terminalPingInterval, terminalPingTimeout = 100*time.Millisecond, 2*time.Second
 	t.Cleanup(func() { terminalPingInterval, terminalPingTimeout = interval, timeout })
