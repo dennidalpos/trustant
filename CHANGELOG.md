@@ -7,6 +7,11 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- The passwords of an app account are no longer left in
+  `oplugins/admin/_user-crd.yaml`, readable by every user of the machine, when
+  the account is created; the same goes for CouchDB's in `_api.yaml`. The file
+  with the cluster's passwords, `_whisk.yaml`, is private. `run.sh` removes or
+  closes the files left by earlier versions.
 - The `use-tika` examples read, store and delete only uploaded documents, under
   `docs/`: a key or file name from the request is checked first. Before, an app
   built from them let anyone who could call the action read every file of its

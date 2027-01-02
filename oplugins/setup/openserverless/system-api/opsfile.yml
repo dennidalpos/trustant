@@ -1,3 +1,4 @@
+# Modified by the Trustant project (see legal/VENDORED.md and TRUSTANT-CHANGES.md for the changes).
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -89,9 +90,11 @@ tasks:
     cmds:
     - test -e ${INGRESS_TYPE}-template.yaml || die "No avalable template for ingress type ${INGRESS_TYPE}."
     - test -n "$IMAGES_SYSTEMAPI" || die "IMAGES_SYSTEMAPI is not set. Please set it to the desired image version."
-    - envsubst -i api-template.yaml -o _api.yaml > /dev/null 2>&1
     - envsubst -i ${INGRESS_TYPE}-template.yaml -o _ingress.yaml > /dev/null 2>&1
-    - kubectl -n openserverless apply -f "$OPS_ROOT/setup/openserverless/system-api/_api.yaml"
+    # Trustant: the resource holds the CouchDB password, so it goes to kubectl
+    # through a pipe. Earlier versions left it in _api.yaml.
+    - rm -f _api.yaml
+    - envsubst -i api-template.yaml | kubectl -n openserverless apply -f -
     #- cat _ingress.yaml
     - kubectl -n openserverless apply -f "$OPS_ROOT/setup/openserverless/system-api/_ingress.yaml"
     - task: install-toml

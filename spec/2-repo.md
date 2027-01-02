@@ -85,7 +85,7 @@ Otherwise:
   only create quoting hazards.
 - create the user with
 
-`ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it.
+`ops admin adduser <name> <name>@n7s.co --all` with the password in `OPS_ADMIN_PASSWORD` (`addOpsUser`), never on the command line. The tasks in `oplugins/` read it, and pipe the resource with the passwords to `kubectl`: no file holds them. `run.sh` removes what earlier versions left.
 
 Return error if fails. `adduser` can fail after it wrote the user, so read the
 password of the user again with

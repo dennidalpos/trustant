@@ -119,6 +119,8 @@ tasks:
   adduser:
     silent: true
     cmds:
+      # Trustant: earlier versions left the passwords of the last account here.
+      - rm -f _user-crd.yaml
       - |
         export USERNAME={{._username_}}
         export EMAIL={{._email_}}
@@ -230,9 +232,9 @@ tasks:
           fi
         fi
 
-        envsubst -i user-crd.yaml -o _user-crd.yaml
-      - |
-        {{.DRY}} kubectl apply -f _user-crd.yaml
+        # Trustant: the resource holds the passwords of the account, so it goes
+        # to kubectl through a pipe, never into a file.
+        envsubst -i user-crd.yaml | {{.DRY}} kubectl apply -f -
       - ops admin ingress deploy U="{{._username_}}"
 
   compact:

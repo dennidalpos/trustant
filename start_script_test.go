@@ -889,6 +889,52 @@ func TestDoctorFollowsTheIngressAndOllama(t *testing.T) {
 	}
 }
 
+// The resources of an account and of the cluster hold passwords: they go to kubectl
+// through a pipe, and a file that must stay is private before it is written.
+func TestGeneratedResourcesExposeNoPassword(t *testing.T) {
+	read := func(path string) string {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.ReplaceAll(string(content), "\r\n", "\n")
+	}
+	for path, want := range map[string][]string{
+		"oplugins/admin/opsfile.yml":                           {"- rm -f _user-crd.yaml\n", "envsubst -i user-crd.yaml | {{.DRY}} kubectl apply -f -\n"},
+		"oplugins/setup/openserverless/system-api/opsfile.yml": {"- rm -f _api.yaml\n", "envsubst -i api-template.yaml | kubectl -n openserverless apply -f -\n"},
+		"oplugins/setup/kubernetes/opsfile.yml":                {"- touch _whisk.yaml\n", "- chmod 600 _whisk.yaml\n", "- envsubst -i whisk.yaml -o _whisk.yaml\n"},
+	} {
+		rest := read(path)
+		for _, fragment := range want {
+			_, after, ok := strings.Cut(rest, fragment)
+			if !ok {
+				t.Errorf("%s: %q is missing or out of order", path, fragment)
+				break
+			}
+			rest = after
+		}
+		for _, file := range []string{"-o _user-crd.yaml", "-o _api.yaml"} {
+			if strings.Contains(read(path), file) {
+				t.Errorf("%s writes the passwords with %q", path, file)
+			}
+		}
+	}
+
+	if runtime.GOOS == "windows" {
+		t.Skip("needs POSIX file modes")
+	}
+	// What an earlier version left, at the start of run.sh.
+	block := scriptBlock(t, "run.sh", "rm -f \"$OPS_ROOT/admin/_user-crd.yaml\"", "\n\n")
+	out, err := runStartupFixture(t, "OPS_ROOT=$(mktemp -d); trap 'rm -rf \"$OPS_ROOT\"' EXIT\n"+
+		"(\n"+block+"\n)\necho CLEAN\n"+
+		"mkdir -p \"$OPS_ROOT\"/admin \"$OPS_ROOT\"/setup/kubernetes \"$OPS_ROOT\"/setup/openserverless/system-api\n"+
+		"umask 022; cd \"$OPS_ROOT\"\ntouch admin/_user-crd.yaml setup/openserverless/system-api/_api.yaml setup/kubernetes/_whisk.yaml\n"+
+		block+"\nfind . -type f -printf '%m %p\\n'\n")
+	if want := "CLEAN\n600 ./setup/kubernetes/_whisk.yaml\n"; err != nil || out != want {
+		t.Errorf("run.sh leaves %q (%v), want %q", out, err, want)
+	}
+}
+
 // deleteuser succeeds for a user with no key in config.json, and fails for any
 // other error. ops runs the block with errexit, as the fixture does.
 func TestDeleteUserToleratesAMissingConfigKey(t *testing.T) {

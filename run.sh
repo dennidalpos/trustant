@@ -172,6 +172,10 @@ export PATH="$HOME/.local/bin:$NPM_GLOBAL_PREFIX/bin:$PATH"
 # the copy it downloaded into ~/.ops. WHY only here and not in setup.sh: with
 # OPS_ROOT set, ops never downloads its tools (bun, kubectl...).
 export OPS_ROOT="$PWD/oplugins"
+# Earlier versions left account and cluster passwords readable by every user here.
+rm -f "$OPS_ROOT/admin/_user-crd.yaml" "$OPS_ROOT/setup/openserverless/system-api/_api.yaml"
+[[ ! -f "$OPS_ROOT/setup/kubernetes/_whisk.yaml" ]] || chmod 600 "$OPS_ROOT/setup/kubernetes/_whisk.yaml"
+
 for runtime_command in pi pi-acp; do
     command -v "$runtime_command" &>/dev/null \
         || { echo "$runtime_command is missing from the configured npm prefix $NPM_GLOBAL_PREFIX — run ./setup.sh first" >&2; exit 1; }
