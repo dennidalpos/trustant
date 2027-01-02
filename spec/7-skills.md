@@ -4,16 +4,19 @@ Put the backend code in `skills.go`.
 # Initial skill setup
 
 On every app launch:
-- if `.agents` does not exist, create it
-- if `.agents` exists and is not empty, skip (skills already installed)
-- if `.agents` exists and is empty, proceed to add skills
+- if `.agents/skills` holds anything but hidden files (such as `.gitkeep`), skip:
+  the skills are installed already, or they came with the starter or the cloned
+  repository, and then they take the place of the default ones
+- otherwise (`.agents` or `.agents/skills` missing or empty, or other files only in
+  `.agents`) proceed to add skills
 
-Because a non-empty `.agents` skips setup entirely, nothing may create that
-directory earlier in the launch sequence. In particular the `.claude` →
-`.agents` symlink (see [13-gitignore.md](13-gitignore.md)) is created **after**
-this step; creating it first would permanently suppress skills installation.
-Once linked, `.claude/skills/` resolves to the same skills, so Claude Code and
-Pi share one set.
+The `.claude` → `.agents` symlink (see [13-gitignore.md](13-gitignore.md)) is
+created after this step. Once linked, `.claude/skills/` resolves to the same
+skills, so Claude Code and Pi share one set.
+
+Pi loads the skills of a project only when it trusts it: without an answer, in RPC
+mode, it leaves them out. The managed extension answers `project_trust` for the
+workbench of the app, so they are loaded there (checked with Pi 1.10.0).
 
 # Adding the skills
 
@@ -64,7 +67,7 @@ In `app.html` toolbar, show a "Skills" button. On click, show a modal with:
     styles, frames, forms, SVG and MathML are dropped with their content; images
     become their alternative text, so nothing is loaded
 
-Clicking "Update Skills to Latest" shows a confirmation: "Warning: I will remove current skills and replace with the latest." On accept, calls POST `/api/skills/<name>/update` and reloads the skills list.
+Clicking "Update Skills to Latest" shows a confirmation: "This removes all the skills of this app, also those of its starter and your own, and installs the latest ones from the source above." On accept, calls POST `/api/skills/<name>/update` and reloads the skills list.
 
 # Memory API (AGENTS.md editor)
 

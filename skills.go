@@ -27,6 +27,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/trustant/trustant/internal/apprepo"
@@ -264,14 +265,25 @@ func setupSkills(appName, confirmedSource string) error {
 	return nil
 }
 
-// ensureSkills sets up skills if .agents folder doesn't exist or is empty.
-// Called during app launch. Returns true if skills were added.
-func ensureSkills(appName string) bool {
-	workbenchPath := filepath.Join(settings.WorkbenchDir, appName)
-	agentsDir := filepath.Join(workbenchPath, ".agents")
+// hasSkills reports whether .agents/skills of the workbench holds anything that an
+// installation would replace. Hidden files such as .gitkeep do not count, and what
+// cannot be read counts: it is not ours to replace.
+func hasSkills(workbenchPath string) bool {
+	skillsDir := filepath.Join(workbenchPath, ".agents", "skills")
+	if _, err := os.Lstat(skillsDir); os.IsNotExist(err) {
+		return false
+	}
+	entries, err := os.ReadDir(skillsDir)
+	return err != nil || slices.ContainsFunc(entries, func(entry os.DirEntry) bool {
+		return !strings.HasPrefix(entry.Name(), ".")
+	})
+}
 
-	if entries, err := os.ReadDir(agentsDir); err == nil && len(entries) > 0 {
-		// .agents exists and is not empty
+// ensureSkills installs the default skills in an app that has none: those of its
+// starter take their place. Called during app launch. Returns true if skills were
+// added.
+func ensureSkills(appName string) bool {
+	if hasSkills(filepath.Join(settings.WorkbenchDir, appName)) {
 		return false
 	}
 

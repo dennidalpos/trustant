@@ -225,6 +225,45 @@ func TestSkillsUpdateReplacesSkillsAndPushesCurrentBranch(t *testing.T) {
 	}
 }
 
+// The default skills go only in an app that has none; those of a starter stay alone.
+func TestLaunchInstallsTheDefaultSkillsOnlyWhereThereAreNone(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		files   map[string]string
+		install bool
+	}{
+		{"no folder", nil, true},
+		{"empty folder", map[string]string{".agents/skills/.gitkeep": ""}, true},
+		{"other files only", map[string]string{".agents/commands/run.md": "run\n"}, true},
+		{"starter with its own", map[string]string{".agents/skills/mine/SKILL.md": "mine\n"}, false},
+		{"not a folder", map[string]string{".agents/skills": "x"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			workbench, _, _ := skillsRepoTestApp(t)
+			settings.OpsSkills = defaultOpsSkills
+			agents := filepath.Join(workbench, ".agents")
+			if err := os.RemoveAll(agents); err != nil {
+				t.Fatal(err)
+			}
+			writeFixture(t, workbench, tc.files)
+			if got := ensureSkills("demoapp1"); got != tc.install {
+				t.Fatalf("ensureSkills = %t, want %t", got, tc.install)
+			}
+			if _, err := os.Stat(filepath.Join(agents, "skills", "use-tika", "SKILL.md")); (err == nil) != tc.install {
+				t.Errorf("default skills: %v, want installed %t", err, tc.install)
+			}
+			for name, want := range tc.files {
+				if got, err := os.ReadFile(filepath.Join(workbench, name)); !strings.HasSuffix(name, ".gitkeep") && (err != nil || string(got) != want) {
+					t.Errorf("%s = %q, %v", name, got, err)
+				}
+			}
+			if ensureSkills("demoapp1") {
+				t.Error("a second launch installed them again")
+			}
+		})
+	}
+}
+
 func TestSkillsUpdateInstallsBundledSkillsForTheDefaultSource(t *testing.T) {
 	workbench, origin, _ := skillsRepoTestApp(t) // GitHub has no repository: a clone would fail
 	settings.OpsSkills = defaultOpsSkills

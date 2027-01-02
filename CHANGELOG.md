@@ -142,6 +142,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Changed
 
+- The default skills are installed in an app that has no skill in
+  `.agents/skills`, whatever else `.agents` holds; those of a starter still take
+  their place. The confirmation of **Update Skills to Latest** says that it removes
+  the starter's skills and yours too.
 - The launch and publish popup for imported variables masks a value like the
   rest of the UI: only its last four characters, instead of the first four and
   the last two.

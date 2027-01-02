@@ -9,6 +9,9 @@ organization** whose description begins with `Trustant:`. The Add Application
 modal ([1-applist.md](1-applist.md)) lists them so the user picks a known-good,
 convention-compatible repository instead of typing one.
 
+A starter can bring its own skills in `.agents/skills`: they take the place of the
+default ones ([7-skills.md](7-skills.md)).
+
 # Where starters come from
 
 Starters and applications are published as a **static `index.json`**, generated

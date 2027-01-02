@@ -165,8 +165,7 @@ func generateLaunchProjectFiles(workbenchPath string) (*opsconfig.Config, error)
 		return nil, launchFailuref("failed to generate project assets: %s", err)
 	}
 	// Link CLAUDE.md -> AGENTS.md and .claude -> .agents so every agent shares
-	// one configuration. Runs here because AGENTS.md must exist first, and
-	// because creating .agents before ensureSkills would suppress skills setup.
+	// one configuration. Runs here because AGENTS.md must exist first.
 	ensureAgentConfigLinks(workbenchPath)
 	// Commit the launch-owned content that belongs in the repo: the lock file
 	// npm install produced earlier and the freshly written AGENTS.md. Last,

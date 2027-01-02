@@ -392,9 +392,7 @@ func ensureManagedSymlink(workbenchPath, name, target string) error {
 // configuration: CLAUDE.md and AGENTS.md are the same bytes, .claude and
 // .agents the same directory, so instructions and skills cannot drift.
 //
-// Ordering: this must run after ensureSkills, which skips cloning when .agents
-// already exists and is non-empty. Creating the .claude link first would create
-// .agents and permanently suppress skills setup.
+// Ordering: this runs after ensureSkills, so the folder that .claude names is there.
 func ensureAgentConfigLinks(workbenchPath string) {
 	// Must run before the rename: once CLAUDE.md is a .removed backup it is
 	// ignored, and any app-local notes in it would never be committed again.
