@@ -7,6 +7,9 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Security
 
+- glob 14.0.9 in the action deployer (GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v) and
+  minimatch 11.0.33 there and in the development tools of `pi-acp`
+  (GHSA-p9q2-3w37-w9wr).
 - The passwords of an app account are no longer left in
   `oplugins/admin/_user-crd.yaml`, readable by every user of the machine, when
   the account is created; the same goes for CouchDB's in `_api.yaml`. The file
