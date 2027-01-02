@@ -48,6 +48,8 @@ is the **matching pattern**:
 DATABASE_PASSWORD=
 EXT_POSTGRESQLURL=*__POSTGRESDB
 MY_URL=APPSUITE__POSTGRES_URL
+GREETING=?hello
+OPTIONAL=?
 ```
 
 | Pattern | Meaning |
@@ -55,6 +57,7 @@ MY_URL=APPSUITE__POSTGRES_URL
 | empty | **exact**: the pool entry named `DATABASE_PASSWORD` |
 | no `*` | **exact, renamed**: `MY_URL` takes the value of `APPSUITE__POSTGRES_URL` |
 | contains `*` | **wildcard**: every pool entry matching the shape |
+| `?value` | **default**: not an import, see [Defaults](#defaults) |
 
 `*` matches any run of characters, including none, and is the only
 metacharacter. A full glob or regex would turn a typo in a committed file into a
@@ -67,6 +70,32 @@ they see is that the file is no longer rewritten and committed under them.
 Parsing keeps the **first** occurrence of a duplicate name: a later line would
 silently reassign a variable declared above it, and the author of the first line
 is not there to notice.
+
+### Defaults
+
+`NAME=?value` declares a variable of the app's own that starts with `value`
+([env_defaults.go](../env_defaults.go)). The value is the rest of the line, `=`, `#`
+and `?` included, without one pair of quotes around it. It is never matched against
+the pool.
+
+- **Launch**: `initEnvDefaults`, called by `prepareWorkbench` (the UI launch and the
+  MCP init), stores the default as the development value when there is none, so
+  nothing is pending. A value already there is never replaced, also when the default
+  changes.
+- **Publish**: the default is not a production value. The row is pending with
+  `default`, which the popup has typed in; confirming it stores the value in
+  `apps.<name>.production`. Until then it is not in `.env.production`.
+- **`NAME=?`** is an optional variable: empty in `.env`, never asked for, at launch or
+  at publish.
+- **`NAME=?${{X}}`** is read as `NAME=`: a cloned app must not take a shared secret
+  with nobody asked.
+- They are edited in the **Default** column of the env editor
+  ([2a-config.md](2a-config.md#the-default-column)), which changes only that line
+  (`setEnvDistDefaults`) and commits the file. The Import tab does not list these
+  variables, keeps their lines, and refuses their names and any pattern starting
+  with `?`.
+- **They are public**: the file is committed and pushed, so a default is no place for
+  a password. The editor says so.
 
 ## The two editors are disjoint
 
@@ -81,6 +110,9 @@ A variable is in exactly one of the two, and **migrates** from `.env.dist` to
 the Import tab applies only to a name that is **not yet declared** and holds a
 literal value. A name already in `.env.dist`, or whose value is a `${{NAME}}`
 reference, is an import, and the tab posts those rows back on every save.
+
+A variable with a default is the exception: it is declared in `.env.dist`, its value
+is in `.env`, and only the Env editor touches both.
 
 Rewriting a pattern so that it no longer selects the recorded producer deletes that
 choice, in development and production: the next popup asks again instead of feeding
@@ -274,9 +306,11 @@ when `.env.dist` does not declare it). Precedence, in
    development popup, so publish follows it rather than asking again. If `X`
    has no value on this host the row is pending with `producer` set — *publish
    that app to this host first*;
-3. otherwise exact/wildcard matching against the host pool, with the same
+3. a variable with a [default](#defaults) is pending with that default, unless the
+   default is empty;
+4. otherwise exact/wildcard matching against the host pool, with the same
    first-time rule as development;
-4. otherwise pending.
+5. otherwise pending.
 
 `generateAppEnvFiles` writes the resolved (and suggested) values into
 `.env.production` — the resolved value, never the `${{…}}` reference.

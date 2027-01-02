@@ -28,6 +28,12 @@ package main
 //	DATABASE_PASSWORD=                 exact:    pool entry named DATABASE_PASSWORD
 //	EXT_POSTGRESQLURL=*__POSTGRESDB    wildcard: any pool entry matching that shape
 //
+// A value starting with `?` declares a variable of the app's own instead
+// (env_defaults.go):
+//
+//	GREETING=?hello                    default:  not an import, starts as "hello"
+//	OPTIONAL=?                         optional: empty by default, never asked for
+//
 // An empty pattern is the pre-existing meaning of every .env.dist ever written,
 // so old files keep resolving exactly as they did.
 //
@@ -83,13 +89,14 @@ func writeEnvDistBindings(path string, bindings []EnvBinding) (bool, error) {
 	}
 	var sb strings.Builder
 	for _, b := range bindings {
-		sb.WriteString(b.Name)
-		sb.WriteString("=")
-		sb.WriteString(b.Pattern)
+		sb.WriteString(b.line())
 		sb.WriteString("\n")
 	}
-	content := sb.String()
+	return writeEnvDist(path, sb.String())
+}
 
+// writeEnvDist writes the file unless it already has that content.
+func writeEnvDist(path, content string) (bool, error) {
 	if existing, err := os.ReadFile(path); err == nil && string(existing) == content {
 		return false, nil
 	}
@@ -261,9 +268,12 @@ func writeImports(w http.ResponseWriter, app string, includeSuggestions bool, wa
 	}
 	sort.Strings(poolNames)
 
-	bindings := readAppEnvDistBindings(app)
-	if bindings == nil {
-		bindings = []EnvBinding{}
+	// The Import tab edits the imports; the defaults belong to the env editor.
+	bindings := []EnvBinding{}
+	for _, b := range readAppEnvDistBindings(app) {
+		if !b.HasDefault {
+			bindings = append(bindings, b)
+		}
 	}
 	if resolutions == nil {
 		resolutions = []ImportResolution{}
@@ -499,7 +509,16 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 	}
 	appCfg := cfg.Apps[app]
 	declared := make(map[string]bool)
+	// The tab does not show the variables with a default, so it cannot mean to
+	// delete them.
+	defaults := make(map[string]bool)
+	var kept []EnvBinding
 	for _, b := range readAppEnvDistBindings(app) {
+		if b.HasDefault {
+			defaults[b.Name] = true
+			kept = append(kept, b)
+			continue
+		}
 		declared[b.Name] = true
 	}
 
@@ -518,6 +537,12 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 		}
 		if isEnvDistFixedKey(name) || isServiceRuntimeEnvKey(name) {
 			return fmt.Errorf("%q is supplied by the server and cannot be imported", name)
+		}
+		if defaults[name] {
+			return fmt.Errorf("%q has a default value in this app's environment — remove it there first", name)
+		}
+		if strings.HasPrefix(strings.TrimSpace(b.Pattern), "?") {
+			return fmt.Errorf("%q: a default value is set in the environment editor, not here", name)
 		}
 		// The disjunction. A name that already has a value is owned by the env
 		// editor; importing it too would give one variable two sources. An
@@ -540,7 +565,7 @@ func saveImportBindings(app string, bindings []EnvBinding) error {
 		return fmt.Errorf("application %s has no workbench — launch it once first", app)
 	}
 
-	changed, err := writeEnvDistBindings(filepath.Join(workbenchPath, ".env.dist"), cleaned)
+	changed, err := writeEnvDistBindings(filepath.Join(workbenchPath, ".env.dist"), append(kept, cleaned...))
 	if err != nil {
 		return err
 	}

@@ -442,6 +442,7 @@ UPSTREAM_COMMITS = {
     "fe2889dd": ("ported", "run.sh reads from /proc whether kubefwd's sudo supervisor is there, signals it through sudo and never waits for ever for it (#379; ported 2027-01-02 as sudo_alive and stop_kubefwd_supervisor, beside the fork's OLLAMA_PID and reaper)."),
     "d36e1204": ("ported", "Codex reads the whole AGENTS.md: project_doc_max_bytes in config.toml at launch (#366; ported 2027-01-02 in codex.go). Not taken: CODEX_HOME on the workspace volume in the image."),
     "4b645e4e": ("ported", "The same setting at server start (#366; ported 2027-01-02)."),
+    "df225c53": ("ported", "Default values for variables, NAME=?value in .env.dist, with a Default column (#384; ported 2027-01-02 in env_defaults.go from the branch issue-384, which was not merged upstream). Not taken: the ENV tab of the workbench and its MCP tools; the fork's apps view tells only whether a variable has a default."),
 }
 
 

@@ -48,19 +48,24 @@
     <main class="nu-shell-wide px-4 md:px-6 py-6">
         <!-- Env Table -->
         <div class="nu-card p-5 mb-4 overflow-x-auto">
-            <table class="nu-table text-sm min-w-[760px]">
+            <table class="nu-table text-sm min-w-[900px]">
                 <thead>
                     <tr>
                         <th class="text-left">Variable</th>
+                        <th class="text-left" title="Every new copy of the app starts with it">Default</th>
                         <th class="text-left">Development</th>
                         <th class="text-left">Production</th>
                         <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="envTableBody">
-                    <tr><td colspan="4" class="text-center py-4 text-[color:var(--nu-muted)]">Loading...</td></tr>
+                    <tr><td colspan="5" class="text-center py-4 text-[color:var(--nu-muted)]">Loading...</td></tr>
                 </tbody>
             </table>
+            <p class="mt-3 text-xs text-[color:var(--nu-muted)]">
+                Default: the development value until you set another one. Saved in the repository: no passwords.
+                It can be changed after the first launch of the app.
+            </p>
             <div class="mt-4 flex flex-wrap gap-2">
                 <button onclick="addVariable()"
                     class="nu-btn nu-btn-primary">
@@ -101,7 +106,8 @@
         EnvTable.register('envTable', new EnvTable({
             appName: appName,
             tbodyId: 'envTableBody',
-            columns: 4
+            columns: 5,
+            showDefault: true
         }));
 
         // The Shared Variables pool picker. An app-produced name is added with an

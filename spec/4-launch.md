@@ -138,8 +138,9 @@ runtime setup still happens only when `/api/launch/<name>` is called.
 
 If `<workbenchdir>/<name>` already exists, keep it (continue previous work) and skip to the login step. After a restart it never does, so this restore — not persistence — is how work reappears.
 
-A cloned repo declares what it imports in `.env.dist`. Nothing is seeded into the
-app config from it: an unresolved import belongs to `.env.dist`, and the env
+A cloned repo declares what it imports in `.env.dist`. Its defaults (`NAME=?value`) are
+stored as development values when the workbench is prepared, before `.env` is written
+([19-import.md](19-import.md#defaults)). Nothing else is seeded into the app config: an unresolved import belongs to `.env.dist`, and the env
 editor holds only variables that have a value (see
 [19-import.md](19-import.md)). Imports the pool can already resolve are written
 into `.env` by the generation pass that follows.

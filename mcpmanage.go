@@ -81,6 +81,7 @@ type appVariable struct {
 	Suggested string   `json:"suggested,omitempty"`
 	Pending   bool     `json:"pending"`
 	Set       bool     `json:"set"`
+	Default   bool     `json:"default,omitempty"` // declared with a default, which may be empty
 }
 
 // appVariables lists the variables the app declares, never their values.
@@ -98,7 +99,7 @@ func appVariables(ctx context.Context, app string, _ mcpNoArgs) (map[string]any,
 	variables := []appVariable{}
 	for _, v := range imports.Resolutions {
 		variables = append(variables, appVariable{Name: v.Name, Matches: append([]string{}, v.Matches...), Source: v.Source,
-			Suggested: v.Suggested, Pending: v.Pending, Set: strings.TrimSpace(v.Value) != ""})
+			Suggested: v.Suggested, Pending: v.Pending, Set: strings.TrimSpace(v.Value) != "", Default: v.HasDefault})
 	}
 	return map[string]any{"variables": variables}, nil
 }

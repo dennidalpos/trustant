@@ -193,6 +193,7 @@ test("the apps view chooses, sets variables, pushes and deletes with a second st
     app_variables: () => ({ variables: [
       { name: "API_KEY", matches: ["SHARED_KEY"], suggested: "SHARED_KEY", pending: true, set: false },
       { name: "MODEL", matches: [], pending: false, set: true },
+      { name: "NOTE", matches: [], pending: false, set: false, default: true },
     ] }),
     app_variables_set: (_, app) => start("variables", app, { result: { message: "The variables are saved." } }),
     push_state: () => ({ repo: "o/one", account: "" }),
@@ -206,6 +207,7 @@ test("the apps view chooses, sets variables, pushes and deletes with a second st
     view_call: ({ app, name, arguments: args }) => functions[name](args, app),
   });
   await view.getByRole("button", { name: "Variables demoapp" }).click();
+  await expect(view.getByText("NOTE (optional)")).toBeVisible();
   await view.getByLabel("Value of MODEL").fill("m1");
   await view.getByRole("button", { name: "Save" }).click();
   await expect(view.getByText("The variables are saved.")).toBeVisible();

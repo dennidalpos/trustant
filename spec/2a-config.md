@@ -541,8 +541,9 @@ launch. See [19-import.md](19-import.md) for the format and the resolution rules
 - One `NAME=PATTERN` per line, in the order the user arranged them. An empty
   pattern is an exact match by name, which is what every pre-existing `.env.dist`
   contains, so old files keep working unchanged.
-- **Values are never written here.** The file is committed and pushed; a pattern
-  names a pool entry, it is not a value.
+- **Only defaults are values here.** The file is committed and pushed; a pattern
+  names a pool entry, it is not a value. `NAME=?value` is a default, public like the
+  rest of the file ([19-import.md](19-import.md#defaults)).
 - The fixed `OPS_*` keys (`OPS_USER`, `OPS_PASSWORD`, `OPS_APIHOST`, `OPS_REPO`,
   `OPS_SKILLS`) are **rejected**. The server supplies them on every launch from
   the workspace config, never from user input, so declaring them would state a
@@ -602,6 +603,22 @@ displays, even when that value changed while the page was open: each row is post
 with the values it was loaded with (`dev_loaded`, `prod_loaded`). See
 [19-import.md](19-import.md#where-the-choice-is-recorded).
 
+### The Default column
+
+`GET /api/appconfig/<name>` gives `default_value` for the variables with a default
+(`""` for an optional one) and `defaults_editable`, false for an app never launched:
+it has no checkout to write `.env.dist` in. On `POST`:
+
+- `default_value` absent: the default stays as it is, so an older client loses
+  nothing;
+- a value: `.env.dist` gets `NAME=?value`, and an empty development value becomes it;
+- `""`: the default is removed (an optional variable stays optional);
+- a row that is gone takes its line in `.env.dist` with it.
+
+Refused with 400, writing nothing: a default for an imported variable, one that is a
+`${{X}}` reference or has a line break, and a bad name. The read-only Env view of the
+workbench has no such column.
+
 ### The env editor holds no empty values
 
 `POST /api/appconfig/<name>` **refuses** a variable whose development and
@@ -613,7 +630,7 @@ are disjoint:
 | holds | variables **with a value** | variables **to be imported** |
 | rejects | empty values | a name already valued in `.env` |
 
-A row declared in `.env.dist` is exempt: an unresolved import legitimately
+A row with a default is valid with no value. A row declared in `.env.dist` is exempt: an unresolved import legitimately
 arrives with no value, and the popup is what fills it.
 
 The refusal is **total** — one bad row writes nothing, so a partial save can

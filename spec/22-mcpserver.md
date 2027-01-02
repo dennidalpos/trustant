@@ -229,7 +229,7 @@ data, and no answer has a credential of a service.
 
 | Action | What it does |
 |---|---|
-| Variables | the variables the app declares ([19-import.md](19-import.md)): take one from the shared pool or type a value. The view shows which are set, never a value |
+| Variables | the variables the app declares ([19-import.md](19-import.md)): take one from the shared pool or type a value. The view shows which are set and which are optional, never a value or a default |
 | Git Push | commit the workbench without deploying, then push to an existing GitHub repository as the web UI does, with the account connected there or the SSH key of Trustant. No token is asked |
 | Delete | what the web UI deletes ([2-repo.md](2-repo.md)), after a second button. For an app whose OpenServerless user has no recorded origin it asks whether to delete that too |
 

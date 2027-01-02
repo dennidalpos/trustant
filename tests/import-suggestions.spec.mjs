@@ -90,4 +90,14 @@ test("development variables support suggested, shared, and manual values", async
   await expect(page.getByText("on publish.example.test")).toBeVisible();
   await expect(page.locator("datalist")).toHaveCount(0);
   expect(requests).toBe(2);
+
+  // Publishing a variable that has a default: typed in, one click to confirm.
+  await page.evaluate(() => window.resolver.open("demoapp", [
+    { name: "GREETING", pending: true, has_default: true, default: "hello" },
+    { name: "NOTE", has_default: true, value: "" },
+  ], { mode: "production", host: "publish.example.test" }));
+  await expect(page.getByLabel("GREETING value")).toHaveValue("hello");
+  await expect(page.getByText("optional, empty")).toBeVisible();
+  await page.evaluate(() => window.resolver.confirm());
+  expect(saves[1]).toEqual({ choices: {}, values: { GREETING: "hello" } });
 });

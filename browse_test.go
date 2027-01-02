@@ -306,6 +306,26 @@ func TestPushFromView(t *testing.T) {
 	}
 }
 
+// The view tells that a variable has a default, never which one.
+func TestAppVariablesDoNotShowTheDefault(t *testing.T) {
+	installFakeOpsSession(t)
+	setupAppsView(t)
+	_, workbench := makeSavedApp(t, "demoapp")
+	writeTree(t, workbench, map[string]string{".env.dist": "GREETING=?the-default\nNOTE=?\n"})
+	got, err := appVariables(t.Context(), "demoapp", mcpNoArgs{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	variables := got["variables"].([]appVariable)
+	if len(variables) != 2 || !variables[0].Default || !variables[0].Set || !variables[1].Default || variables[1].Set ||
+		variables[0].Pending || variables[1].Pending {
+		t.Errorf("%+v", variables)
+	}
+	if text, _ := json.Marshal(got); strings.Contains(string(text), "the-default") {
+		t.Errorf("%s", text)
+	}
+}
+
 func TestAppVariablesHaveNoValues(t *testing.T) {
 	installFakeOpsSession(t)
 	setupAppsView(t)

@@ -33,8 +33,11 @@ type EnvVar struct {
 	Name      string `json:"name"`
 	DevValue  string `json:"dev_value"`
 	ProdValue string `json:"prod_value"`
-	Readonly  bool   `json:"readonly,omitempty"`
-	Fixed     bool   `json:"fixed,omitempty"`
+	// DefaultValue is the default declared in .env.dist (NAME=?value). nil is no
+	// default; on POST nil leaves it as it is and "" removes it.
+	DefaultValue *string `json:"default_value,omitempty"`
+	Readonly     bool    `json:"readonly,omitempty"`
+	Fixed        bool    `json:"fixed,omitempty"`
 	// Imported marks a variable whose value comes from the shared pool via a
 	// .env.dist binding. The editor renders it with the pull-down below rather
 	// than a plain text field, so it can be re-pointed at another producer.
@@ -64,6 +67,9 @@ type AppEnvConfig struct {
 	// ProdHost is the production apihost the prod_* fields were resolved
 	// against; the editor posts production choices for that host.
 	ProdHost string `json:"prod_host,omitempty"`
+	// DefaultsEditable is false for an app that was never launched: it has no
+	// checkout whose .env.dist could be written.
+	DefaultsEditable bool `json:"defaults_editable"`
 }
 
 // isServiceRuntimeEnvKey: MONGODB_URI is legacy (upstream trustant/trustant#230
@@ -157,6 +163,13 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 		}
 	}
 
+	bindings := readAppEnvDistBindings(appName)
+	// A variable with a default is the app's own: the pool never fills it.
+	ownVariable := make(map[string]bool)
+	for _, b := range bindings {
+		ownVariable[b.Name] = b.HasDefault
+	}
+
 	// Build development env
 	devVars = make(map[string]string)
 	devVars["OPS_USER"] = appName
@@ -188,6 +201,9 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 		// Empty-only: a value the user typed always wins, and the pool is never
 		// a source of variables the app does not already declare.
 		if strings.TrimSpace(v) == "" {
+			if ownVariable[k] {
+				continue // its default, below
+			}
 			if shared, ok := cfg.PredefinedEnv[k]; ok && strings.TrimSpace(shared) != "" {
 				v = shared
 			}
@@ -197,8 +213,8 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 
 	// Imports declared in .env.dist are variables too: they are not in the config
 	// until the popup resolves them, but an unambiguous one needs no decision and
-	// must reach .env all the same.
-	for _, b := range readAppEnvDistBindings(appName) {
+	// must reach .env all the same. So must a default, an empty one included.
+	for _, b := range bindings {
 		if _, ok := devVars[b.Name]; ok {
 			continue
 		}
@@ -206,7 +222,7 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 			continue
 		}
 		res := resolveOneImport(b, appCfg.Development, cfg.PredefinedEnv)
-		if res.fillable() {
+		if res.fillable() || b.HasDefault && !res.Pending {
 			devVars[b.Name] = res.Value
 		}
 	}
@@ -229,7 +245,7 @@ func appEnvValues(appName string) (devVars, prodVars map[string]string, err erro
 			}
 			continue
 		}
-		if strings.TrimSpace(v) == "" {
+		if strings.TrimSpace(v) == "" && !ownVariable[k] {
 			if shared, ok := prodPool[k]; ok && strings.TrimSpace(shared) != "" {
 				v = shared
 			}
@@ -368,6 +384,10 @@ func productionPool(cfg *trustantConfig, host string) map[string]string {
 type EnvBinding struct {
 	Name    string `json:"name"`
 	Pattern string `json:"pattern"`
+	// HasDefault marks a `NAME=?value` line: a variable of the app's own that
+	// starts with Default, never matched against the pool (spec/19-import.md).
+	HasDefault bool   `json:"-"`
+	Default    string `json:"-"`
 }
 
 // Exact reports whether this binding matches by name alone. An empty pattern is
@@ -412,6 +432,11 @@ type ImportResolution struct {
 	// then carries that candidate's value, so a regenerate outside the popup
 	// still fills .env.
 	Suggested string `json:"suggested,omitempty"`
+	// HasDefault marks a variable declared with a default. Default is what the
+	// publish popup starts with when it has no production value; development
+	// takes it as the value instead.
+	HasDefault bool   `json:"has_default,omitempty"`
+	Default    string `json:"default,omitempty"`
 	// Producer names the app that would supply a missing production value — the
 	// one to publish to this host first. Production only.
 	Producer string `json:"producer,omitempty"`
@@ -427,28 +452,64 @@ func parseEnvDistBindings(content string) []EnvBinding {
 	var bindings []EnvBinding
 	seen := make(map[string]bool)
 	for _, rawLine := range strings.Split(content, "\n") {
-		line := strings.TrimSpace(rawLine)
-		if line == "" || strings.HasPrefix(line, "#") {
+		b, ok := parseEnvDistLine(rawLine)
+		if !ok || seen[b.Name] {
 			continue
 		}
-		line = strings.TrimPrefix(line, "export ")
-		eq := strings.Index(line, "=")
-		if eq <= 0 {
-			continue
-		}
-		name := strings.TrimSpace(line[:eq])
-		if name == "" || seen[name] {
-			continue
-		}
-		seen[name] = true
-		// Everything after the first `=` is the pattern, so a pool name
-		// containing `=` survives. Quotes are stripped: .env syntax allows them
-		// and a quoted pattern would otherwise never match anything.
-		pattern := strings.TrimSpace(line[eq+1:])
-		pattern = strings.Trim(pattern, `"'`)
-		bindings = append(bindings, EnvBinding{Name: name, Pattern: pattern})
+		seen[b.Name] = true
+		bindings = append(bindings, b)
 	}
 	return bindings
+}
+
+// parseEnvDistLine reads one declaration; false for a blank line, a comment or
+// anything else.
+func parseEnvDistLine(rawLine string) (EnvBinding, bool) {
+	line := strings.TrimSpace(rawLine)
+	if line == "" || strings.HasPrefix(line, "#") {
+		return EnvBinding{}, false
+	}
+	name, rest, found := strings.Cut(strings.TrimPrefix(line, "export "), "=")
+	b := EnvBinding{Name: strings.TrimSpace(name)}
+	if !found || b.Name == "" {
+		return EnvBinding{}, false
+	}
+	// Everything after the first `=` counts, so a pool name or a default
+	// containing `=` survives.
+	rest = strings.TrimSpace(rest)
+	if value, ok := strings.CutPrefix(rest, "?"); ok {
+		value = unquoteOnce(strings.TrimSpace(value))
+		// A default naming a shared variable would hand its secret to a cloned
+		// app with nobody asked: it is read as NAME=, an import to confirm.
+		if _, isRef := importRefTarget(value); !isRef {
+			b.HasDefault, b.Default = true, value
+		}
+		return b, true
+	}
+	// Quotes are stripped: .env syntax allows them and a quoted pattern would
+	// otherwise never match anything.
+	b.Pattern = strings.Trim(rest, `"'`)
+	return b, true
+}
+
+// unquoteOnce removes one pair of quotes around a value.
+func unquoteOnce(v string) string {
+	if n := len(v); n >= 2 && (v[0] == '"' || v[0] == '\'') && v[n-1] == v[0] {
+		return v[1 : n-1]
+	}
+	return v
+}
+
+// line is the declaration as .env.dist holds it; parseEnvDistLine reads it back.
+func (b EnvBinding) line() string {
+	if !b.HasDefault {
+		return b.Name + "=" + b.Pattern
+	}
+	value := b.Default
+	if unquoteOnce(value) != value || strings.TrimSpace(value) != value {
+		value = `"` + value + `"`
+	}
+	return b.Name + "=?" + value
 }
 
 // readAppEnvDistBindings returns an app's declarations, preferring the workbench
@@ -629,7 +690,7 @@ func resolveImports(appName string) ([]ImportResolution, error) {
 // resolveOneImport applies the precedence: a value the user typed wins, then a
 // recorded choice, then an unambiguous match.
 func resolveOneImport(b EnvBinding, dev, pool map[string]string) ImportResolution {
-	res := ImportResolution{Name: b.Name, Pattern: b.Pattern}
+	res := ImportResolution{Name: b.Name, Pattern: b.Pattern, HasDefault: b.HasDefault}
 
 	if !b.Exact() {
 		res.Matches = matchPoolVariables(b.Pattern, pool)
@@ -652,6 +713,12 @@ func resolveOneImport(b EnvBinding, dev, pool map[string]string) ImportResolutio
 		// A literal value typed by hand is the escape hatch for a producer that
 		// is not installed here, so it outranks the pool.
 		res.Value = v
+		return res
+	}
+
+	// A variable of the app's own that starts with its default: nothing to ask.
+	if b.HasDefault {
+		res.Value = b.Default
 		return res
 	}
 
@@ -754,7 +821,7 @@ func resolveOneProductionImport(cfg *trustantConfig, appName string, b EnvBindin
 	// The user already chose the producer in the development popup; publish
 	// follows that choice rather than asking again.
 	if target, isRef := importRefTarget(dev[b.Name]); isRef {
-		res := ImportResolution{Name: b.Name, Pattern: b.Pattern}
+		res := ImportResolution{Name: b.Name, Pattern: b.Pattern, HasDefault: b.HasDefault}
 		if !b.Exact() {
 			res.Matches = matchPoolVariables(b.Pattern, pool)
 		}
@@ -771,6 +838,12 @@ func resolveOneProductionImport(cfg *trustantConfig, appName string, b EnvBindin
 		res.Pending = true
 		res.Producer = producer
 		return res
+	}
+
+	// A default is a value to start developing with: for production the user
+	// confirms it or types another one. An empty one has nothing to confirm.
+	if b.HasDefault {
+		return ImportResolution{Name: b.Name, HasDefault: true, Default: b.Default, Pending: b.Default != ""}
 	}
 
 	res := resolveOneImport(b, prod, pool)

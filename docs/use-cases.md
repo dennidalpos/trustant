@@ -144,6 +144,8 @@ An application can export selected secrets under stable names, and another can i
 2. In the consuming app, declare what it needs in `.env.dist` and import it from the Import tab of the Share dialog.
 3. Launch resolves every imported variable; credentials that rotate are refreshed from the pool. When Trustant cannot log in as the producing app, the app that imports from it still opens, with a warning that those values may be old: open the producing app to see why.
 
+To give a variable of the app itself a starting value, fill its Default column in **Env** in the application list. The default is saved in the repository with the code, so never put a password there; publishing asks you to confirm the production value.
+
 See [shared secrets](../spec/18-shared.md) and [importing variables](../spec/19-import.md).
 
 ## 7. Save and publish

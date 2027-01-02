@@ -213,7 +213,7 @@
       : `${pending ? `${pending} still to set before the app can start.` : "Every variable is set."} The values go to Trustant, not to the AI, and are not shown here.`;
     $("fields").replaceChildren(...got.variables.map((v) => {
       const label = document.createElement("label");
-      label.append(v.name + (v.pending ? " (to set)" : v.source ? ` (from ${v.source})` : v.set ? " (set)" : ""));
+      label.append(v.name + (v.pending ? " (to set)" : v.source ? ` (from ${v.source})` : v.set ? " (set)" : v.default ? " (optional)" : ""));
       if (v.matches.length) {
         const from = document.createElement("select");
         from.dataset.choice = v.name;

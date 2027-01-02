@@ -748,10 +748,15 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 			continue
 		}
 		res := resolveOneImport(b, appCfg.Development, cfg.PredefinedEnv)
+		var defaultValue *string
+		if b.HasDefault { // the app's own variable, not an import
+			defaultValue = &b.Default
+		}
 		if seen[b.Name] {
 			for i := range vars {
 				if vars[i].Name == b.Name {
-					vars[i].Imported = true
+					vars[i].Imported = !b.HasDefault
+					vars[i].DefaultValue = defaultValue
 					vars[i].Source = res.Source
 					vars[i].Matches = res.Matches
 					// The stored value may be a ${{NAME}} reference, which is
@@ -766,12 +771,13 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 			continue
 		}
 		vars = append(vars, EnvVar{
-			Name:      b.Name,
-			DevValue:  res.Value,
-			ProdValue: appCfg.Production[b.Name],
-			Imported:  true,
-			Source:    res.Source,
-			Matches:   res.Matches,
+			Name:         b.Name,
+			DevValue:     res.Value,
+			ProdValue:    appCfg.Production[b.Name],
+			DefaultValue: defaultValue,
+			Imported:     !b.HasDefault,
+			Source:       res.Source,
+			Matches:      res.Matches,
 		})
 		seen[b.Name] = true
 	}
@@ -801,9 +807,10 @@ func handleGetAppConfig(w http.ResponseWriter, _ *http.Request, name, _ string) 
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(AppEnvConfig{
-		Vars:     vars,
-		LocalEnv: nil,
-		ProdHost: prodHost,
+		Vars:             vars,
+		LocalEnv:         nil,
+		ProdHost:         prodHost,
+		DefaultsEditable: envDefaultsEditable(name),
 	})
 }
 
@@ -819,7 +826,11 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	// A value without a name cannot be stored, and dropping it would lose what
 	// the user typed.
 	for i, v := range req.Vars {
-		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(v.DevValue+v.ProdValue) != "" {
+		typed := v.DevValue + v.ProdValue
+		if v.DefaultValue != nil {
+			typed += *v.DefaultValue
+		}
+		if strings.TrimSpace(v.Name) == "" && strings.TrimSpace(typed) != "" {
 			httpjson.WriteError(w, http.StatusBadRequest, namelessVariableError(i))
 			return
 		}
@@ -830,7 +841,13 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 	bindings := readAppEnvDistBindings(name)
 	importNames := make(map[string]bool)
 	for _, b := range bindings {
-		importNames[b.Name] = true
+		importNames[b.Name] = !b.HasDefault
+	}
+	oldDefaults := envDefaults(bindings)
+	defaultChanges, err := envDefaultChanges(req.Vars, oldDefaults, importNames)
+	if err != nil {
+		httpjson.WriteError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 
 	base, baseErr := loadBaseConfig()
@@ -917,6 +934,18 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 					return err
 				}
 			}
+			// A variable with a default is never without a development value.
+			value, hasDefault := oldDefaults[v.Name]
+			if change, ok := defaultChanges[v.Name]; ok {
+				if hasDefault = change != nil; hasDefault {
+					value = *change
+				}
+			}
+			if hasDefault && strings.TrimSpace(v.DevValue) == "" {
+				if v.DevValue = value; value == "" && strings.TrimSpace(v.ProdValue) == "" {
+					continue // optional, and left empty
+				}
+			}
 			// The env editor holds only variables that have a value. A blank one is
 			// not an under-specified variable to be carried along: it belongs in
 			// .env.dist, edited in the Import tab, where the pool can fill it. The two
@@ -937,6 +966,11 @@ func handlePostAppConfig(w http.ResponseWriter, r *http.Request, name, _ string)
 			}
 		}
 
+		// Every row is good: only now something is written.
+		if err := setEnvDistDefaults(name, defaultChanges); err != nil {
+			validationError = err.Error()
+			return err
+		}
 		app := wsCfg.ensureApp(name)
 		productionCleared = len(app.Production) > 0 && len(prodVars) == 0
 		developmentChanged = !maps.Equal(app.Development, devVars)

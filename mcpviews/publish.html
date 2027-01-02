@@ -162,7 +162,7 @@
     if (job.state === "failed") return { message: job.error, className: "err" };
     if (result.needs_token) return { message: result.token_invalid ? "The host refused the token." : "A provisioning token is needed.", className: "err" };
     if (result.pending_imports) {
-      return { message: `The app takes ${result.pending_imports.join(", ")} from other apps, and ${hostName(result.host)} has no value for them. Publish it once from the Trustant web UI, which asks where they come from.`, className: "err" };
+      return { message: `${result.pending_imports.join(", ")}: no value for ${hostName(result.host)}. Publish the app once from the Trustant web UI, which asks for them.`, className: "err" };
     }
     if (result.needs_config) return { message: result.message || "The host, the user and the password are needed.", className: "err" };
     return { message: result.message || "Done.", className: "ok", url: job.kind === "publish" ? state.production.url : "" };

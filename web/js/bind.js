@@ -379,6 +379,8 @@
         // suggested: pre-select it, so confirming is one click.
         this.rows.forEach((row) => {
             if (row.pending && row.suggested) this.choices[row.name] = row.suggested;
+            // Publishing a variable that has a default: typed in, to confirm.
+            else if (row.pending && row.default) this.values[row.name] = row.default;
         });
 
         const nameEl = this.el('AppName');
@@ -390,7 +392,7 @@
         const introEl = this.el('Intro');
         if (introEl) {
             introEl.textContent = this.mode === 'production'
-                ? 'Every imported variable needs a value on this host before the application is published. '
+                ? 'Every variable listed here needs a value on this host before the application is published. '
                   + 'Choose the shared variable published to this host, or enter the value.'
                 : 'Every variable needs a value before the application starts. Variables '
                   + 'imported from another application are filled from the shared variable '
@@ -578,7 +580,8 @@
                     </div>`;
             } else if (row.pending) {
                 control = `
-                    <input type="text" value="${escapeHtml(row.value || '')}"
+                    <input type="text" value="${escapeHtml(row.value || row.default || '')}"
+                        aria-label="${escapeHtml(row.name)} value"
                         oninput="${g}.setValue(${jsArg(row.name)}, this.value)"
                         placeholder="Enter a value"
                         class="nu-input nu-mono text-xs w-full" />`;
@@ -588,8 +591,9 @@
                 const from = row.source
                     ? `<div class="text-[11px] text-[color:var(--nu-muted)] mt-1">from <span class="nu-code">${escapeHtml(row.source)}</span></div>`
                     : '';
+                const shown = row.has_default && !row.value ? 'optional, empty' : maskValue(row.value);
                 control = `
-                    <div class="nu-mono text-xs text-[color:var(--nu-muted)] px-2 py-1">${escapeHtml(maskValue(row.value))}</div>
+                    <div class="nu-mono text-xs text-[color:var(--nu-muted)] px-2 py-1">${escapeHtml(shown)}</div>
                     ${from}`;
             }
             if (editable) {
@@ -612,7 +616,7 @@
             }
 
             const flag = row.pending
-                ? `<span class="text-[11px] text-[color:var(--nu-signal-text)] ml-2">${row.suggested ? 'confirm' : 'needs a value'}</span>`
+                ? `<span class="text-[11px] text-[color:var(--nu-signal-text)] ml-2">${row.suggested || row.default ? 'confirm' : 'needs a value'}</span>`
                 : '';
             const help = VARIABLE_HELP[row.name];
             const helpIcon = help

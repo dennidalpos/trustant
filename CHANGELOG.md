@@ -92,6 +92,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Added
 
+- Variables can have a default: `NAME=?value` in `.env.dist`, or the new Default
+  column of the variables page. An app starts with it and asks nothing; publishing
+  asks for the production value with the default typed in. `NAME=?` declares an
+  optional variable. Defaults are saved in the repository: no passwords.
 - `npm run test:docs-links` checks the relative links and anchors of the
   documentation and the paths named in `docs/maintaining.md`. CI and the check
   scripts run it.

@@ -111,3 +111,55 @@ test('a renamed row has no loaded values', async () => {
     assert.equal(row.name, 'NEW');
     assert.ok(!('dev_loaded' in row) && !('prod_loaded' in row));
 });
+
+const defaultsState = () => ({ defaults_editable: true, vars: [
+    { name: 'GREETING', dev_value: '', prod_value: '', default_value: 'hello' },
+    { name: 'NOTE', dev_value: '', prod_value: '', default_value: '' },
+] });
+
+test('the default column is drawn only where it is asked for', async () => {
+    const { env, tbody } = await table(defaultsState());
+    assert.ok(!tbody.innerHTML.includes('default value'));
+    assert.deepEqual(plain(env.missingNames()), []);
+    env.showDefault = true;
+    env.render();
+    assert.ok(tbody.innerHTML.includes('aria-label="GREETING default value"'));
+    env.defaultsEditable = false;
+    env.render();
+    assert.ok(!tbody.innerHTML.includes('default value'));
+    assert.ok(tbody.innerHTML.includes('hello'));
+});
+
+test('a default is enough, and becomes the development value as on the server', async () => {
+    const { env, posts } = await table(defaultsState());
+    await env.save();
+    assert.deepEqual(posts[0].body.vars.map((v) => v.default_value), ['hello', '']);
+    assert.deepEqual([env.vars[0].dev_value, env.vars[0].dev_loaded], ['hello', 'hello']);
+    assert.equal(env.hasUnsavedChanges(), false);
+});
+
+test('a row without a default posts none, and one that was removed is forgotten', async () => {
+    const { env, posts } = await table({ defaults_editable: true, vars: [
+        { name: 'A', dev_value: 'x', prod_value: '' },
+        { name: 'B', dev_value: 'y', prod_value: '', default_value: 'old' },
+    ] });
+    env.update(1, 'default_value', '');
+    await env.save();
+    assert.ok(!('default_value' in posts[0].body.vars[0]));
+    assert.equal(posts[0].body.vars[1].default_value, '');
+    assert.ok(!('default_value' in env.vars[1]));
+});
+
+test('a renamed optional variable needs a value', async () => {
+    const { env, posts } = await table(defaultsState());
+    env.update(1, 'name', 'OTHER');
+    await assert.rejects(env.save(), /OTHER has no value/);
+    assert.equal(posts.length, 0);
+});
+
+test('a default without a name is refused', async () => {
+    const { env, posts } = await table(defaultsState());
+    env.vars.push({ name: '', dev_value: '', prod_value: '', default_value: 'x' });
+    await assert.rejects(env.save(), /no name/);
+    assert.equal(posts.length, 0);
+});

@@ -105,15 +105,21 @@
 
     // A variable is missing when it is declared but has no development value.
     // Fixed rows never count: the server supplies those itself on every launch.
+    // Neither does a default, which is the development value until there is one.
     function isMissing(v) {
-        return !v.readonly && !(v.dev_value || '').trim();
+        return !v.readonly && !hasDefault(v) && !(v.dev_value || '').trim();
+    }
+
+    // Declared in .env.dist as NAME=?value, or as NAME=? for an optional one.
+    function hasDefault(v) {
+        return Boolean(v.optional || (v.default_value || '').trim());
     }
 
     // A value typed in a row that has no name yet: it cannot be saved, and it
     // must not be dropped either. A row with neither holds nothing to lose.
     function isNameless(v) {
         return !(v.name || '').trim() &&
-            Boolean((v.dev_value || '').trim() || (v.prod_value || '').trim());
+            Boolean((v.dev_value || '').trim() || (v.prod_value || '').trim() || (v.default_value || '').trim());
     }
 
     // The server refuses the row with the same words (namelessVariableError). The
@@ -161,6 +167,9 @@
         // mutator is inert. Used by the workbench Env modal, which shows what a
         // launched app received — editing lives in the app list's Env action.
         this.readOnly = Boolean(options.readOnly);
+        // The Default column: the NAME=?value lines of .env.dist.
+        this.showDefault = Boolean(options.showDefault);
+        this.defaultsEditable = false;
         this.vars = [];
         this.savedSnapshot = '[]';
         this.localEnvKeys = [];
@@ -182,7 +191,11 @@
         }
         const data = await resp.json();
         this.vars = data.vars || [];
-        this.vars.forEach((v) => markLoaded(v, v.dev_value, v.prod_value));
+        this.vars.forEach((v) => {
+            markLoaded(v, v.dev_value, v.prod_value);
+            v.optional = v.default_value === '';
+        });
+        this.defaultsEditable = Boolean(data.defaults_editable);
         this.localEnvKeys = data.localenv_keys || [];
         this.prodHost = data.prod_host || '';
         this.savedSnapshot = JSON.stringify(this.vars);
@@ -222,6 +235,14 @@
                 : `<input type="text" value="${escapeHtml(v.name)}" onchange="${id}.update(${i}, 'name', this.value)"
                     aria-label="Variable ${i + 1} name" class="nu-input nu-code w-full px-2 py-1 text-xs">
                     ${NAME_ERROR_HTML}`;
+
+            let defaultCell = '';
+            if (this.showDefault) {
+                defaultCell = (this.readOnly || v.readonly || v.fixed || v.imported || !this.defaultsEditable)
+                    ? `<td><span class="text-xs text-[color:var(--nu-muted)]">${escapeHtml(v.default_value || '')}</span></td>`
+                    : `<td><input type="text" value="${escapeHtml(v.default_value || '')}" onchange="${id}.update(${i}, 'default_value', this.value)"
+                        aria-label="${label} default value" placeholder="${v.optional ? 'optional' : 'no default'}" class="nu-input w-full px-2 py-1 text-xs"></td>`;
+            }
 
             // An imported variable takes its value from a shared variable another
             // application exports, so it is re-pointed with a pull-down rather
@@ -268,8 +289,9 @@
             return `
                 <tr>
                     <td>${nameField}</td>
-                    <td>${devField}</td>
-                    <td>${prodField}</td>
+                    ${defaultCell}
+                    <td data-dev>${devField}</td>
+                    <td data-prod>${prodField}</td>
                     <td class="text-right">${removeBtn}</td>
                 </tr>`;
         }).join('');
@@ -295,12 +317,13 @@
         if (field === 'name') {
             delete this.vars[index].dev_loaded;
             delete this.vars[index].prod_loaded;
+            this.vars[index].optional = false;
         }
         // Re-render only when the flag state could change, so typing in a value
         // does not steal focus from the input being edited.
         if (this.highlightMissing && field === 'dev_value') {
             const stillMissing = isMissing(this.vars[index]);
-            const input = this.tbody.querySelectorAll('tr')[index]?.querySelectorAll('input')[field === 'name' ? 0 : 1];
+            const input = this.tbody.querySelectorAll('tr')[index]?.querySelector('[data-dev] input');
             if (input) input.classList.toggle('border-[color:var(--nu-danger)]', stillMissing);
         }
         this.showNameErrors();
@@ -321,10 +344,8 @@
         }
         this.vars.push({ name: '', dev_value: '', prod_value: '', readonly: false, fixed: false });
         this.render();
-        const inputs = this.tbody.querySelectorAll('input[type="text"]');
-        if (inputs.length > 0) {
-            inputs[inputs.length - 3]?.focus();
-        }
+        const rows = this.tbody.querySelectorAll('tr');
+        rows[rows.length - 1]?.querySelector('input')?.focus();
     };
 
     EnvTable.prototype.importEnvText = function (text, target) {
@@ -446,14 +467,14 @@
         // this one just makes the message immediate (spec/19-import.md).
         const blank = this.vars.filter((v) =>
             v.name && !v.readonly && !v.fixed && !v.imported &&
-            !(v.dev_value || '').trim() && !(v.prod_value || '').trim());
+            !(v.dev_value || '').trim() && !(v.prod_value || '').trim() && !hasDefault(v));
         if (blank.length) {
             throw new Error(
                 blank.map((v) => v.name).join(', ') +
                 ' has no value. Give it one, or declare it in the Import tab to take its value from a shared variable.');
         }
 
-        const posted = this.vars.map((v) => [v, v.dev_value, v.prod_value]);
+        const posted = this.vars.map((v) => [v, v.dev_value, v.prod_value, v.default_value]);
         const resp = await fetch(`/api/appconfig/${encodeURIComponent(this.appName)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -466,8 +487,22 @@
         // redeployed with the new values (spec/18-shared.md).
         const saved = await resp.json().catch(() => ({}));
         this.warning = typeof saved.warning === 'string' ? saved.warning : '';
-        posted.forEach(([v, dev, prod]) => markLoaded(v, dev, prod));
+        let filled = false;
+        posted.forEach(([v, dev, prod, def]) => {
+            // As the server does: the default is the development value until
+            // there is one. A cell edited meanwhile keeps what was typed.
+            const value = (def || '').trim();
+            if (value && !(dev || '').trim()) {
+                if (v.dev_value === dev) v.dev_value = value;
+                dev = value;
+                filled = true;
+            }
+            if (value) v.optional = false;
+            else if (!v.optional && v.default_value === def) delete v.default_value;
+            markLoaded(v, dev, prod);
+        });
         this.savedSnapshot = JSON.stringify(this.vars);
+        if (filled) this.render();
         return this.missingNames();
     };
 
@@ -516,7 +551,7 @@
         v.prod_source = row.prod_source;
         // Updated in place: a render would drop text being typed in another row.
         const cell = this.tbody && this.tbody.querySelectorAll('tr')[this.vars.indexOf(v)]
-            ?.querySelector('td:nth-child(3) select, td:nth-child(3) input');
+            ?.querySelector('[data-prod] select, [data-prod] input');
         if (cell) cell.value = (cell.tagName === 'SELECT' ? v.prod_source : v.prod_value) || '';
     };
 
