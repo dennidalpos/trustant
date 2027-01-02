@@ -437,6 +437,7 @@ UPSTREAM_COMMITS = {
     "d020293f": ("not applicable", "Gateway terms, mail and Deploy texts (#373); the fork has no gateway."),
     "32e8bb83": ("not applicable", "No second npm install after unpacking the image's starter, and a waiting page for hosted apps (#373); the fork has neither (see 29e80900)."),
     "aea0e54e": ("not applicable", "Old-film countdown while a hosted app is prepared (#373); the fork has no hosted mode."),
+    "fe2889dd": ("ported", "run.sh reads from /proc whether kubefwd's sudo supervisor is there, signals it through sudo and never waits for ever for it (#379; ported 2027-01-02 as sudo_alive and stop_kubefwd_supervisor, beside the fork's OLLAMA_PID and reaper)."),
 }
 
 

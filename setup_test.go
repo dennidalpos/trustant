@@ -934,6 +934,40 @@ func TestRunOwnsOneNamespaceWideKubefwd(t *testing.T) {
 	}
 }
 
+// While sudo checks its policy an unprivileged kill -0 on it fails, so run.sh asks
+// /proc whether the supervisor is there, and never waits for ever for one that
+// does not end (upstream fe2889dd).
+func TestRunStopsTheKubefwdSupervisor(t *testing.T) {
+	content, err := os.ReadFile("run.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(content), `kill -0 "$KUBEFWD_SUDO_PID"`) {
+		t.Error("run.sh must ask sudo_alive, not kill -0, whether the supervisor is there")
+	}
+	block := scriptBlock(t, "run.sh", "sudo_alive() {", "\n") + "\n" +
+		scriptBlock(t, "run.sh", "stop_kubefwd_supervisor() {", "\n}\n") + "\n}\n"
+	const stays = "is still running"
+	for _, tc := range []struct{ name, sudo, want string }{
+		{"ends on TERM", `shift; "$@"`, ""},
+		{"cannot be signalled", "return 1", stays},
+	} {
+		// kill fails as it does on a process of root; the pauses between the checks
+		// are short, and the supervisor outlives the fixture unless it is stopped.
+		out, err := runStartupFixture(t, "command sleep 30 >/dev/null 2>&1 &\nKUBEFWD_SUDO_PID=$!\n"+
+			"trap 'builtin kill -KILL $KUBEFWD_SUDO_PID 2>/dev/null || true' EXIT\n"+
+			"kill() { return 1; }\nsleep() { command sleep 0.01; }\n"+
+			"sudo() { [ \"$2\" != kill ] || { shift 2; set -- x builtin kill \"$@\"; }; "+tc.sudo+"; }\n"+
+			block+"sudo_alive $KUBEFWD_SUDO_PID && echo ALIVE\nstop_kubefwd_supervisor\nwait\necho DONE\n")
+		if err != nil || !strings.HasPrefix(out, "ALIVE\n") || !strings.HasSuffix(out, "DONE\n") {
+			t.Errorf("%s: %v\n%s", tc.name, err, out)
+		}
+		if strings.Contains(out, stays) != (tc.want != "") {
+			t.Errorf("%s: unexpected output\n%s", tc.name, out)
+		}
+	}
+}
+
 // After a forced kill, run.sh removes only the kubefwd entries from /etc/hosts:
 // the snapshot it compares against can be days old, so copying it back would
 // undo every change made since. The file as it was is kept as a backup.

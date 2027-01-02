@@ -214,6 +214,10 @@ All notable changes to Trustant are listed here. The latest release tag is
 
 ### Fixed
 
+- A start right after the VM boots no longer stops with "kubefwd supervisor exited
+  before recording its child PID" while `kubefwd` is still starting, and the
+  shutdown of `run.sh` no longer waits for ever for a process it cannot signal
+  (ported from upstream fe2889dd).
 - A production login that fails for another reason than a refusal, such as a network
   error, says that it could not be completed, and why. Before, every failure said that
   the host did not accept the login, and showed the path of a file of the server.
